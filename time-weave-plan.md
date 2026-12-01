@@ -37,7 +37,7 @@
 Readers choose people, and polities such as empires and caliphates, and see their lives in parallel lanes on one calendar. They can:
 
 - see what each selected person was doing at a stage in history: at a date, during a period, or at a specific event;
-- see a shared event once, with each participant's role in it (one person led, another accompanied, a third stayed behind);
+- see a shared event once, with each participant's role in it (one person led, another accompanied, a third stayed behind), and read it from the point of view of whichever person is in focus;
 - see each person's age, whether they were alive yet, which office they held, and which era it was;
 - follow curated reading paths, and share any comparison as a link;
 - (MVP 2) save progress, return to the last event they were reading, bookmark, and save comparisons.
@@ -76,7 +76,7 @@ The engine sees only numbers, strictness flags, and rule references. It never se
 3. A date range for a momentary event represents possible occurrence, not duration.
 4. All lanes use the same axis and the same scale.
 5. Author rules, engine results, and screen coordinates are separate artifacts.
-6. Shared events are deduplicated by ID, never automatically by title or date.
+6. Shared events are deduplicated by ID, never automatically by title or date. A shared event's timing, title, and sources exist once; each participant's part is stored as that participant's own participation (Section 2.9).
 7. Published releases are always consistent. Contradictions may exist in the workspace, never in a release.
 8. A reader response never combines rules from one release with engine results from another.
 9. Events outside the viewport or selection still constrain visible ones. Filtering happens after timing resolution.
@@ -101,7 +101,7 @@ The platform has three primitives:
 |---|---|---|
 | **Entity** | Something with a lifespan that takes part in events. Types: *person*, *polity* (empire, caliphate, dynasty, state), *group* (tribe, clan, movement). | ʿAlī, the Abbasid Caliphate, Quraysh |
 | **Event** | Something that happened, either momentary or with duration. A duration event can be displayed as a *period*, *phase*, *tenure*, or *residence*. | The Hijra, the Battle of Badr, the Medinan phase, ʿUmar's caliphate |
-| **Participation** | An entity's part in an event, with a role. | Abu Bakr: *companion on the journey* (Hijra); Byzantine Empire: *defeated* (Yarmouk) |
+| **Participation** | An entity's part in an event: a role plus that entity's own account of what it did. | Abu Bakr: *companion on the journey* (Hijra); Byzantine Empire: *defeated* (Yarmouk) |
 
 They are organized and supported by:
 
@@ -136,7 +136,7 @@ Whether an event falls *inside* a period is worked out by the engine, never tagg
 
 ### 2.4 Participations, roles, and implied rules
 
-A participation is `(entity, event, role)` with an optional contextual description and an editorial ordering. An entity may have several roles in one event; each role is its own participation.
+A participation is `(entity, event, role)` plus that entity's **perspective content**: an optional short *headline* (“Commanded the Muslim army”), an optional *narrative* body describing what this entity did in the event, its own sources, and an editorial ordering among the event's participants. An entity may have several roles in one event; each role is its own participation, and a perspective view shows them together in editorial order. Section 2.9 explains why participations, not per-person copies of the event, carry this content.
 
 Roles come from the domain profile's vocabulary; a free-text label is also allowed. Each role declares which **implied timing rules** it carries. The compiler generates them as named built-in rules, so explanations can show them, and the author may switch them off for an individual participation.
 
@@ -167,13 +167,33 @@ Places are optional records: a name, a name in its original script, and optional
 
 ### 2.7 Reading paths, entity timelines, and comparisons
 
-- **Reading path:** an author-curated ordered sequence of events or lifespan endpoints with narrative text, such as “The life of ʿAlī” or “The road to Badr.” The order is editorial and asserts no timing unless timing rules do. Reader progress refers to a position in a path.
+- **Reading path:** an author-curated ordered sequence of events or lifespan endpoints with narrative text, such as “The life of ʿAlī” or “The road to Badr.” The order is editorial and asserts no timing unless timing rules do. A path, or an individual item in it, may name a **perspective entity**; shared events on that path then open from that entity's point of view (Section 2.9), so “The life of ʿAlī” shows his part in Badr first. Reader progress refers to a position in a path.
 - **Entity timeline:** derived automatically. It contains the entity's lifespan, phases, tenures, residences, and every event the entity took part in. Its default order is deterministic within a release (earliest bound, then ID) and may legitimately change when timing is edited.
 - **Comparison:** a reader's selection of entities, display mode, cursor, zoom window, and display calendars. In MVP 1 it lives entirely in the URL; in MVP 2 a reader can save it to their account. The author may publish featured comparisons.
 
 ### 2.8 Relationships between entities
 
 Family, marriage, teacher–student, and alliance relationships are deferred as a dedicated feature. Relationships that happen in time can already be modeled now as events with two participants, such as the marriage of ʿAlī and Fāṭimah.
+
+### 2.9 Shared events and perspectives
+
+Many entities take part in the same event, each in a different way, and a reader following one person's life should read that event from that person's point of view. The model handles this with **one event and one participation per entity and role**:
+
+| What | Stored once on | Example (Battle of Badr) |
+|---|---|---|
+| When it happened, where, what it was, general sources | The **event** | Date rules, place, the shared summary of the battle |
+| Who took part, in what role, and what *they* did | Each **participation** | The Prophet ﷺ: *commander*, with his headline and narrative; ʿAlī: *combatant*, with his |
+
+**Perspective view.** Opening an event “as” an entity shows, in order: that entity's role(s), headline, and narrative; then the shared event summary and body; then the other participants with their roles and headlines, paginated. Opening an event with no perspective (merged mode, search, a direct link) shows the shared summary first, then all participants with their roles and headlines, paginated. Timing, title, and sources are identical in every perspective; only which participation leads changes.
+
+**Rejected alternatives.** This was an explicit design decision:
+
+- *One event row holding an array of participants and their narratives* (for example a JSON column). The row grows with every participant, every narrative edit rewrites it, and every read loads every participant's text. Rejected.
+- *A separate copy of the event for each participant, linked to the other copies.* The copies need a shared group ID or pairwise links to be found again, which recreates a shared event with its title, place, sources, and timing duplicated in every copy. Each copy needs the same timing rules, or equality rules tying the copies together, which multiplies the size of the engine's groups and turns a typo in one copy into a contradiction. Correcting a date becomes *N* edits and *N* new versions. The cross-section at an event, merged mode, deduplicated search, and reading-path items would all have to reassemble the group. Rejected.
+
+With participations as their own rows, reading one entity's timeline touches only that entity's participations (indexed by `entity_id`), editing one narrative writes one row, and a large event's participant list is paginated by `event_id` (Sections 6.7 and 9.7). Narratives and headlines are not timing inputs, so editing them never forces re-solving (Section 6.3).
+
+**When a participant's part becomes its own event.** A participation has no timing of its own; it shares its event's timing. If what one entity did has **its own time or order** (it happened at a different moment, or the author wants to place it before or after something), or it is **notable in its own right** (it would be linked to, bookmarked, or put on a reading path by itself), make it a separate event and relate it to the shared event with a timing rule, usually containment or order. ʿAlī's emigration is an example: it is its own event after the Hijra's start, not part of his *stayed behind* participation (Section 3.1). Everything else stays a participation.
 
 ## 3. Worked examples
 
@@ -232,6 +252,20 @@ Two points matter here:
 
 - Status comes from **order**, not from comparing date windows. Even if a birth window were wide enough to overlap the battle, participation implies the person was born before it ended.
 - Ages come from the engine's **difference bounds** (Section 8.5). If the author also records that ʿAlī was born *N* years after some other event, the age range tightens automatically, which subtracting two calendar windows could not achieve.
+
+### 3.4 One event, two perspectives: the Battle of Badr
+
+All content here is illustrative. There is one event, *Battle of Badr*, with its date rules, place, shared summary, and general sources. Its participations are:
+
+| Participation | Role | Headline (illustrative) | Narrative |
+|---|---|---|---|
+| The Prophet ﷺ → Badr | Commander | Commanded the Muslim army | The author's account of his part |
+| Abu Bakr → Badr | Companion | Stayed beside the Prophet ﷺ at the command shelter | The author's account of his part |
+| ʿAlī → Badr | Combatant | Fought in the battle | The author's account of his part |
+
+Reading the life of the Prophet ﷺ, Badr opens with *Commander · Commanded the Muslim army* and his narrative, then the shared account of the battle, then “Others at Badr.” Reading the life of ʿAlī, the same event, with the same date and the same shared account, opens with *Combatant* and his narrative instead.
+
+If the author wants to place the opening single combats, in which ʿAlī took part, before the main engagement, that part has its own order and becomes a separate event, *Opening single combats at Badr*. A containment rule places it inside Badr, and the author can order it against any other part of the battle that is also modeled as its own event. ʿAlī and the other duelists take part in it as *combatant* (Section 2.9). ʿAlī's Badr participation keeps its role and narrative; the sub-event adds what is specific to the duels.
 
 ## 4. System architecture
 
@@ -469,7 +503,7 @@ erDiagram
     RELEASES ||--o| RELEASES : parent
 ```
 
-A release pins exactly one version of every included entity, event, participation, rule, source, and reading path. Earlier versions are audit history, not competing interpretations. A component result can be reused by later releases when its timing inputs are unchanged. Its input hash covers event kinds, active normalized rules, implied participation rules (role key and enabled flag), and the policy, compiler, and solver versions. It excludes titles, descriptions, and sources, so editorial changes never force re-solving.
+A release pins exactly one version of every included entity, event, participation, rule, source, and reading path. Earlier versions are audit history, not competing interpretations. A component result can be reused by later releases when its timing inputs are unchanged. Its input hash covers event kinds, active normalized rules, implied participation rules (role key and enabled flag), and the policy, compiler, and solver versions. It excludes titles, descriptions, participation headlines and narratives, and sources, so editorial changes never force re-solving.
 
 ### 6.4 Required fields
 
@@ -500,9 +534,13 @@ event_versions: event_id, revision, title, summary, body,
 ```text
 participations: id, created_at, archived_at
 participation_versions: participation_id, revision, entity_id, event_id,
-                        role_key, role_label, description, editorial_order,
-                        implied_rules_enabled, created_at
+                        role_key, role_label, headline, narrative,
+                        editorial_order, implied_rules_enabled, created_at
 ```
+
+`headline` is a short plain-text line shown on lane marks and participant lists. `narrative` is the entity's own account of its part, in the same rich-text format as event bodies. Participation sources use `source_links` with `target_type = participation`. At most one current participation exists per `(entity_id, event_id, role_key)`.
+
+Events never store a list of participants, and participants never get their own copy of an event (Section 2.9). The participant list of an event is always the set of participation rows that reference it.
 
 **Timing rules**
 
@@ -528,8 +566,10 @@ Typed API schemas and write-time validation are mandatory; the payload is not a 
 sources: id, kind, title, author, locator, url, note, created_at
 source_links: source_id, target_type, target_id, created_at
 places: id, name, original_script_name, approx_lat, approx_lon, created_at
-reading_paths: id, slug, title, summary, created_at, archived_at
-reading_path_items: path_id, revision, position, target_type, target_id, narrative
+reading_paths: id, slug, title, summary, perspective_entity_id (optional),
+               created_at, archived_at
+reading_path_items: path_id, revision, position, target_type, target_id, narrative,
+                    perspective_entity_id (optional; overrides the path's)
 workspace_edits: id, created_at, summary, changed_records, readiness_changes
 ```
 
@@ -631,7 +671,7 @@ Never use the default half-open range for an exact point. Preserve both inclusio
 
 ### 6.7 Indexing
 
-- Index participations by `entity_id` and by `event_id`.
+- Index participations by `entity_id` and by `(event_id, editorial_order, entity_id)`; the second index serves paginated participant lists on large events.
 - Index release items by `(release_id, item_type, item_id)`.
 - Index rule references in both endpoint directions for dependency discovery.
 - Use range indexes to find calendar candidates, then apply exact query semantics.
@@ -665,7 +705,8 @@ This is candidate retrieval only. Ordering, limits, exact filters, and a release
 ### 7.1 Editing experience
 
 - **Entity editor:** names following the profile's name schema, type, summary, honorific, imagery policy, lifespan rules (birth and death, or founding and end), and an “ongoing” flag.
-- **Event editor:** content, kind, display class, place, date, before/after, duration, participants with roles, and sources. Each rule shows a plain-language explanation of what it means.
+- **Event editor:** content, kind, display class, place, date, before/after, duration, participants with roles, and sources. Each rule shows a plain-language explanation of what it means. Each participant row expands to that participant's headline, narrative, and sources, and can be previewed as the event will read from that participant's perspective.
+- **Splitting a part into its own event:** participations have no timing of their own. When the author wants to give one participant's part a date or an order, the editor offers to create a sub-event with that participant, contained in the shared event (Section 2.9), and to move the relevant narrative into it.
 - Adding an existing event or entity references its ID; creating one allocates a new ID. Possible duplicates are suggested (similar names or titles), but merging is always an explicit action.
 - Editing a shared event shows every entity lane and reading path it appears in.
 - Replacing a date or relation creates a new rule version; removing a rule removes it from the workspace. Old and new versions are never both active.
@@ -896,7 +937,8 @@ For momentary pairs, return `before`, `after`, `same_time`, or `unknown`. For du
 | `GET /r/{release}/entities/{id}` | Entity summary, names, lifespan, phases, tenures, participations |
 | `GET /r/{release}/comparison?entities=…&from=…&to=…&mode=…` | Lanes, events, participations, and period bands for a viewport |
 | `GET /r/{release}/cross-section?entities=…&at=event:{id}` or `at=date:{value}` | Cross-section per entity |
-| `GET /r/{release}/events/{id}` | Timing, participants with roles, sources, explanations |
+| `GET /r/{release}/events/{id}?perspective={entityId}` | Timing, shared content, sources, explanations; the perspective entity's participations with narratives first; the first page of other participants with roles and headlines |
+| `GET /r/{release}/events/{id}/participants?cursor=…` | Further pages of participants with roles and headlines |
 | `GET /r/{release}/order?a=…&b=…` | What is known about the order of two endpoints |
 | `GET /r/{release}/paths/{id}` | A reading path with narrative and resolved timing |
 | `GET /r/{release}/unplaced?entities=…` | Relative-order groups with no calendar bounds |
@@ -932,9 +974,11 @@ Representative comparison response, with synthetic axis values:
   }],
   "participations": [
     {"entityId": "abu-bakr", "eventId": "hijra",
-     "role": "companion", "roleLabel": "Companion on the journey"},
+     "role": "companion", "roleLabel": "Companion on the journey",
+     "headline": "Accompanied the Prophet ﷺ on the journey"},
     {"entityId": "ali", "eventId": "hijra",
-     "role": "stayed-behind", "roleLabel": "Stayed behind in Mecca"}
+     "role": "stayed-behind", "roleLabel": "Stayed behind in Mecca",
+     "headline": "Slept in the Prophet's ﷺ bed; returned entrusted goods"}
   ],
   "periods": [{"id": "medinan-phase", "eventId": "medinan-phase"}],
   "orderSummary": {"ali-emigration,hijra.start": "after"},
@@ -942,11 +986,11 @@ Representative comparison response, with synthetic axis values:
 }
 ```
 
-Identifiers are illustrative. Authoritative timing has no `displayDate`. A requested example arrangement comes in a separate `arrangement` object labeled `illustrative`, with its own version and release ID.
+Identifiers are illustrative. Comparison payloads carry participation headlines but never narratives, so a payload's size depends on the selection and viewport, not on how much has been written about each participant; narratives load with the event detail route. Authoritative timing has no `displayDate`. A requested example arrangement comes in a separate `arrangement` object labeled `illustrative`, with its own version and release ID.
 
 ### 9.6 Shareable URLs
 
-A comparison URL encodes entity IDs (with slugs for readability), mode, cursor (`event:` or `date:`), zoom window, display calendars, year type for ages, and optionally a release. Slugs may change; old slugs redirect to the canonical ID-based route. The same encoded state is what MVP 2 stores as a saved comparison.
+A comparison URL encodes entity IDs (with slugs for readability), mode, cursor (`event:` or `date:`), zoom window, display calendars, year type for ages, the open event and its perspective entity if any, and optionally a release. Slugs may change; old slugs redirect to the canonical ID-based route. The same encoded state is what MVP 2 stores as a saved comparison.
 
 ### 9.7 Pagination and scale
 
@@ -955,6 +999,7 @@ A comparison URL encodes entity IDs (with slugs for readability), mode, cursor (
 - Do not promise that an event's sort position survives a timing edit.
 - When capping detail, return explicit totals or aggregate buckets; never silently drop overflow after an arbitrary limit.
 - Fetch unplaced relative-order groups through their own route.
+- Paginate an event's participants by editorial order, then entity ID. An event with hundreds of participants never loads every participant, or any narrative other than the perspective entity's, in one response.
 
 ## 10. Rendering
 
@@ -966,7 +1011,9 @@ The default is a linear calendar axis. Each selected entity (person, polity, or 
 - phases, tenures, and residences inside the lane;
 - the entity's participations as marks, each labeled with the role.
 
-A shared event appears in every participant's lane with a shared-event indicator. Selecting it highlights all its marks and lists every participant and role. **Merged mode** draws one stream with each shared event once and participant badges on it.
+A shared event appears in every participant's lane with a shared-event indicator, labeled with that lane's role and headline. Selecting it highlights all its marks and lists every participant and role. **Merged mode** draws one stream with each shared event once and participant badges on it.
+
+Opening a shared event **from a lane** opens it from that lane entity's perspective (Section 2.9): that entity's role, headline, and narrative first, then the shared account, then the other participants. Opening it from merged mode, search, or the period bands opens the neutral view. The reader can switch perspective to any listed participant without leaving the event, and the timing shown never changes when they do.
 
 Periods are drawn as labeled background bands across all lanes; nested periods are drawn as stacked bands. A period band with uncertain boundaries uses the same uncertainty encoding as any duration.
 
@@ -1008,7 +1055,7 @@ A nonlinear or compressed axis is optional later. It must show visible breaks an
 | Ongoing entity | Lifespan band open at the right | “Continues” |
 | Period | Background band across lanes | Name, with boundary uncertainty shown |
 | Tenure / phase | Interval inside a lane | Office or phase name |
-| Shared event | Mark in each participant lane | Shared indicator; role label per lane |
+| Shared event | Mark in each participant lane | Shared indicator; role label and headline per lane |
 | No absolute bounds | Branching order diagram | “Date unknown”; spacing is not elapsed time |
 | Approximate wording | Approximate text badge | Kept separate from hard placement |
 | Interpretation pending | Pending indicator | Original text inspectable |
@@ -1210,7 +1257,7 @@ Serve files through the CDN using release-pinned paths. Clean up unreferenced te
 
 ### 13.2 Exports
 
-- **JSON** preserves all timing rules, bounds, endpoint flags, entity and event IDs, participations with roles, periods, sources, and the release ID.
+- **JSON** preserves all timing rules, bounds, endpoint flags, entity and event IDs, participations with roles, headlines, and narratives, periods, sources, and the release ID.
 - **CSV** uses explicit columns such as `start_lower`, `start_upper`, `start_lower_inclusive`, `start_upper_inclusive`, `timing_status`, `entity_ids`, and `roles`. It never replaces an unknown date with a guessed value.
 - The export schema states units, epoch, calendar policy, source precision, and which fields are authored and which are inferred.
 - Example-arrangement coordinates, if exported, go in separately named `illustrative_*` fields with an explanatory label.
@@ -1270,6 +1317,12 @@ exports:
 | Edit replacement | Change an exact date from 0 to 10 | Old rule inactive |
 | Rule removal | Delete the bridge between groups | Groups split; bounds recompute |
 | Shared event | Same event in two lanes | One payload, two participations with roles, same timing |
+| Perspective view | Badr opened as the Prophet ﷺ, then as ʿAlī | Same event ID, timing, title, and sources; each view leads with that entity's role, headline, and narrative |
+| Several roles in one event | An entity with two participations in one event | The perspective view shows both, in editorial order |
+| Narrative edit | Change a participation headline or narrative only | No re-solve; component results reused; new participation version in the next release |
+| Large event | An event with several hundred participants | Comparison payload has headlines only; event detail paginates participants; no narrative except the perspective entity's is loaded |
+| Sub-event split | A participant's part given its own order | Separate event contained in the shared one; a rule placing it outside the shared event is a contradiction |
+| Path perspective | Reading path with a perspective entity | Shared events on the path open from that entity's perspective; an item-level perspective overrides it |
 | Selection invariance | Add or remove a lane | Existing bounds unchanged |
 | Hidden dependency | Unselected B links visible A and C | Inferred relation retained |
 | Save with contradiction | Contradictory edit saved | Saved; publish blocked; public site unchanged |
@@ -1290,7 +1343,7 @@ exports:
 - **Oracles:** closed integer fixtures can use exhaustive enumeration. Strict dense-time tests need an exact independent difference-logic or SMT oracle, or mathematically justified fixtures; a coarse integer grid can falsely reject valid dense-time solutions.
 - **PostgreSQL integration tests:** range overlap, release manifests, deduplication, the publish pointer, and participation joins.
 - **Browser tests:** geometry, accessible labels, dense bands, open endpoints, period bands, the cross-section panel, right-to-left names, and pending states.
-- **End-to-end:** create two persons and a shared event with different roles; add a period; publish; compare; move the cross-section cursor; share a link; export; edit and republish; confirm the old link and local progress still resolve.
+- **End-to-end:** create two persons and a shared event with different roles and narratives; open the event from each lane and confirm each perspective; add a period; publish; compare; move the cross-section cursor; share a link; export; edit and republish; confirm the old link and local progress still resolve.
 
 Reproducing a handful of demonstrations never makes an engine production-ready.
 
@@ -1320,7 +1373,8 @@ This is the default order, not a schedule. Every phase has a completion gate. Ne
 - The calendar plug-in interface; the Hijri policy (variant, tolerance, intercalation handling); the Julian and Gregorian plug-ins; elapsed-year envelopes; the BCE/CE/AH conventions.
 - Strict before versus at-or-before; momentary versus duration; the role properties.
 - Versioned API types for rule inputs and bound outputs.
-- Fixtures: the Hijra with three roles; Meccan and Medinan phases; the Uḥud cross-section; same-day order; undated branches; lunar ages.
+- The shared-event and perspective model (Section 2.9), including when a part becomes its own event.
+- Fixtures: the Hijra with three roles; Badr read from two perspectives, with the opening single combats as a contained sub-event; Meccan and Medinan phases; the Uḥud cross-section; same-day order; undated branches; lunar ages.
 
 **Exit gate:** every accepted input has an explicit expected meaning, and every unsupported input has a defined saved/pending behavior. No schema is approved that requires inventing dates.
 
@@ -1353,7 +1407,7 @@ This is the default order, not a schedule. Every phase has a completion gate. Ne
 
 **Implement:** Sections 7.1, 7.2, 7.8, and the profile configuration in Section 11.
 
-- Entity and event editors with roles, sources, and plain-language rule explanations.
+- Entity and event editors with roles, per-participant headlines, narratives, and sources, a perspective preview, the split-into-sub-event action, and plain-language rule explanations.
 - Live checking with contradiction chains.
 - JSON/CSV import.
 - Profile configuration: name schema, roles, honorifics, eras, and imagery policy.
@@ -1368,6 +1422,7 @@ This is the default order, not a schedule. Every phase has a completion gate. Ne
 - The public read API for comparison, cross-section, events, order, and unplaced groups.
 - Shared axis with AH/CE labels; lanes for persons and polities; lifespans, phases, tenures, period bands.
 - Exact markers, buckets, bands, duration core and extent, open bands, shared-event indicators, merged mode.
+- The event detail view with perspectives and paginated participants.
 - The cross-section cursor and panel.
 - Unplaced branching groups.
 
@@ -1379,7 +1434,7 @@ This is the default order, not a schedule. Every phase has a completion gate. Ne
 
 **Implement:** Sections 2.7, 8.6, 9.5, 9.6, 12.2 (items 2–5), 13.1, and 13.2.
 
-- Reading paths with narrative.
+- Reading paths with narrative and optional perspective entities.
 - Navigable explanations, and sources on every public page.
 - Shareable URLs and slug redirects.
 - Local reader progress with the MVP 2 schema.
@@ -1443,6 +1498,7 @@ This is the default order, not a schedule. Every phase has a completion gate. Ne
 | Topic | Initial decision | Revisit when |
 |---|---|---|
 | Competing accounts of an event | One timing per event, chosen by the author; alternatives may be noted in sources | The product explicitly needs switchable accounts |
+| Storing shared events | One event plus one participation per entity and role, each with its own headline and narrative; no participant arrays on events and no per-participant event copies (Section 2.9) | A measured hot spot that indexes, pagination, and release-keyed caching cannot fix |
 | Probabilities | No “most likely” dates or priors | A separate statistical model and source semantics are designed |
 | Either/or rules | Unsupported as active rules; source wording kept | Real requirements justify a richer solver |
 | Unknown mutual order | Simply the absence of an order rule | No feature work needed |
