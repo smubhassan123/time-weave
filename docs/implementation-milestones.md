@@ -2,7 +2,7 @@
 
 **Source spec:** [`timeline-platform-plan.md`](../timeline-platform-plan.md) (the revised plan). Section numbers below (§) refer to it.
 **Rule:** each milestone is one pull request that can be reviewed and merged on its own, leaves `main` deployable, and keeps CI green.
-**Testing policy:** every PR ships **unit tests only**, written in Vitest against TypeScript code. There is no database test suite (no pgTAP or integration tests against Postgres): migrations, RLS, and SQL functions are checked by hand on the local Supabase stack against each milestone's acceptance criteria, and logic that can live in TypeScript does. No Playwright, no browser automation, and no end-to-end suite until the app is complete. Browser user flows are listed in [Milestone 32](#m32--browser-user-flow-test-catalogue) for manual testing or a later Playwright PR.
+**Testing policy:** every PR ships **unit tests only**, written in Vitest against TypeScript code. There is no database test suite (no pgTAP or integration tests against Postgres): migrations, RLS, and SQL functions are checked by hand on the local Supabase stack against each milestone's acceptance criteria, and logic that can live in TypeScript does. No Playwright, no browser automation, and no end-to-end suite until the app is complete. Browser user flows are listed in [Milestone 33](#m33--browser-user-flow-test-catalogue) for manual testing or a later Playwright PR.
 
 ## Stack assumptions
 
@@ -12,10 +12,12 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 |---|---|---|
 | App + API | Next.js (App Router) + TypeScript, deployed on Vercel | One deployable for UI and API routes (§3); no separate worker for now |
 | System of record | Supabase PostgreSQL (`numeric`, `numrange`, GiST indexes) | §6 relies on Postgres range types |
-| Auth | Supabase Auth + Row Level Security | §11.3 access boundaries per history space |
-| Object storage | Supabase Storage (private buckets, signed URLs) | §11.1 attachments |
+| Access (MVP) | Anyone can read everything without signing in. Editing needs sign-in through Supabase Auth, for a single editor account; public sign-ups are disabled. RLS allows anonymous reads of published data and writes only by the editor | MVP has one editor and public readers; reader accounts and multi-user spaces come later (P2) |
+| Reader state | First-party cookies hold each visitor's reading checkpoint and bookmarks; nothing about readers is stored on the server | No reader accounts in the MVP |
+| Dates and calendars | One standalone module, `src/lib/calendar`, with no dependencies. It owns every date and calendar rule: conversion, BCE, precision windows, parsing, and display labels. Everything else imports it | Reusable by the engine, API, UI, and scripts; no date library fits (§4.1) |
+| Object storage | Supabase Storage (bucket readable by anyone for attached files, editor-only uploads) | §11.1 attachments |
 | Timing engine | Pure TypeScript module (`src/lib/timing`), exact arithmetic on `BigInt` rationals | Runs in API routes; no floating point (§4.1) |
-| Background jobs | None for now. Edits are validated and published inside the request and recorded in an `operations` table; an edit over the configured size limit is rejected with a limit message. Maintenance runs on demand through a local `npm run cleanup` script (M30). The outbox and a job worker arrive with exports, after M32 | Nothing before exports needs work outside a request, and no scheduled jobs means nothing to run or monitor |
+| Background jobs | None for now. Edits are validated and published inside the request and recorded in an `operations` table; an edit over the configured size limit is rejected with a limit message. Maintenance runs on demand through a local `npm run cleanup` script (M31). The outbox and a job worker arrive with exports, after M33 | Nothing before exports needs work outside a request, and no scheduled jobs means nothing to run or monitor |
 | Validation | Zod schemas shared by API and client | §5.4 "typed API schemas and write-time validation are mandatory" |
 | Unit tests | Vitest + fast-check (property tests) | Matches the unit-only policy; SQL objects are verified by hand per milestone |
 | Code quality | ESLint (flat config, `typescript-eslint` strict + type-checked, Next.js, import ordering, boundary rules) + Prettier, enforced in CI and on commit | Consistent, clean code from the first PR |
@@ -30,13 +32,13 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 | M2 | Repository scaffold, ESLint + Prettier rules, and CI | — | M1 |
 | M3 | Supabase project setup and local dev stack | 2 | M2 |
 | M4 | Vercel project setup and environment wiring | — | M3 |
-| M5 | Migration: spaces, membership, and access (RLS) | 2 | M3 |
+| M5 | Migration: default space, editor role, and public read access | 2 | M3 |
 | M6 | Migration: events, timelines, views | 2 | M5 |
 | M7 | Migration: timing rules, change sets, snapshots, results | 2 | M6 |
 | M8 | Generated DB types and data-access layer | 2 | M7 |
 | **Contracts (Phase 0)** | | | |
 | M9 | Domain types and API schemas | 0 | M2 |
-| M10 | Calendar normalization | 0–1 | M9 |
+| M10 | Reusable calendar and date module | 0–1 | M2 |
 | M11 | Acceptance fixtures | 0 | M9, M10 |
 | **Timing engine (Phase 1)** | | | |
 | M12 | Exact arithmetic and strict weights | 1 | M2 |
@@ -49,24 +51,26 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 | M18 | Atomic publish function and rebase | 2 | M17 |
 | M19 | Operations and size limits | 2 | M18 |
 | **API (Phase 3)** | | | |
-| M20 | Auth flow and history spaces API | 3 | M5, M4 |
+| M20 | Editor sign-in and public read access | 3 | M5, M4 |
 | M21 | Change-set, operation, and event-timing endpoints | 3 | M19, M20 |
 | M22 | Timelines, memberships, and views endpoints | 3 | M21 |
 | M23 | View query, unplaced query, and order query | 3 | M22 |
 | **UI (Phase 4) — first usable milestone at M29** | | | |
-| M24 | App shell, sign-in, spaces and timelines pages | 4 | M20, M22 |
+| M24 | App shell, public browsing, editor sign-in, timeline pages | 4 | M20, M22 |
 | M25 | Event and timing-rule editor | 4 | M21, M24 |
 | M26 | Calendar axis and lanes | 4 | M23, M24 |
 | M27 | Timing marks | 4 | M26 |
 | M28 | Merged mode, selection panel, explanations, accessible table | 4 | M27, M15 |
 | M29 | Unplaced order groups | 4 | M27 |
+| M30 | Reading checkpoints and bookmarks (cookies) | — | M28, M29 |
 | **Phase 5–7** | | | |
-| M30 | Attachments and on-demand cleanup script | 5 | M21 |
-| M31 | Scale, density, and hardening (split into M31a–M31d) | 6–7 | M29 |
+| M31 | Attachments and on-demand cleanup script | 5 | M21 |
+| M32 | Scale, density, and hardening (split into M32a–M32d) | 6–7 | M29 |
 | **Testing** | | | |
-| M32 | Browser user-flow test catalogue | — | all |
-| **After M32** | | | |
-| P1 | Exports (JSON/CSV), outbox, and job worker | 5 | M32 |
+| M33 | Browser user-flow test catalogue | — | all |
+| **After M33** | | | |
+| P1 | Exports (JSON/CSV), outbox, and job worker | 5 | M33 |
+| P2 | Reader accounts and multi-user spaces | 3 | M33 |
 
 ---
 
@@ -79,13 +83,14 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 **Scope**
 - `docs/adr/0001-stack.md`: the stack table above, including the decision to run no background jobs or scheduled tasks before P1, and the on-demand cleanup script.
 - `docs/adr/0002-database-schema.md`: the complete table list with columns, types, keys, foreign keys, check constraints, and indexes, covering every artifact in §5.1, §5.4, §6.1, and §11.1, plus tables the spec implies but does not name:
-  - `history_spaces`, `space_members (space_id, user_id, role)` with roles `owner | editor | viewer`.
+  - `history_spaces` with a single seeded row for the MVP. Every content table still carries `history_space_id`, so multi-user spaces (P2) need no schema rewrite.
+  - `editors (user_id)`: the account(s) allowed to edit. One row in the MVP, added by hand. `space_members` and roles are deferred to P2.
   - `space_heads (space_id, published_snapshot_id, generation)` as the single publication pointer that §7.3 step 8 locks.
   - `operations (id, space_id, kind, status, idempotency_key, error, result)` for §7.2 states and §9.2 `GET /operations/{id}`.
   - `timing_rules (id, history_space_id)` as stable rule identity next to `timing_rule_versions`.
   - `snapshot_timeline_versions` or equivalent so a snapshot can pin membership revisions (§9.1).
 - `docs/adr/0003-coordinates-and-ranges.md`: seconds from a declared epoch as `numeric`, decimal strings at the API boundary, `numrange` with explicit inclusivity, `null` only for unbounded, rejection of non-finite values (§4.1, §4.5, §6.2).
-- `docs/adr/0004-access-model.md`: RLS on every table keyed by `history_space_id` through `space_members`; derived tables readable only through the space; service role only in server code.
+- `docs/adr/0004-access-model.md`: anonymous `select` on published content and results; drafts (`change_sets`, `operations`, unpublished candidates) and every write limited to `is_editor()`; service role only in server code and the local cleanup script. Notes how P2 replaces `is_editor()` with per-space membership.
 - `docs/adr/0005-testing.md`: the unit-only policy from this document.
 
 **Unit tests:** none (no code).
@@ -111,11 +116,12 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
   - `no-console` (allow `warn`/`error`), `eqeqeq`, `curly`, `no-floating-promises`, `switch-exhaustiveness-check`, `consistent-type-imports`.
   - `no-restricted-imports` boundaries: `src/lib/timing` imports nothing from Next.js, Supabase, `src/app`, or `src/lib/server`; client components cannot import `src/lib/server`.
   - `no-restricted-syntax` in `src/lib/timing` banning `parseFloat`, `Number(...)`, and `Math.*` so engine arithmetic stays exact (§4.1).
+  - `src/lib/calendar` may import nothing from the rest of the app. Outside it, `Date`, `Intl.DateTimeFormat`, and date libraries are banned except for audit timestamps in `src/lib/server`, so every calendar rule lives in one place.
   - Zero warnings allowed in CI (`--max-warnings=0`).
 - npm scripts: `format`, `format:check`, `lint`, `lint:fix`, `typecheck`, `test`.
 - Pre-commit hook (Husky + lint-staged) running Prettier and ESLint `--fix` on staged files.
 - `.editorconfig` and a recommended-extensions file for VS Code (ESLint, Prettier, format on save).
-- Directory layout: `src/app` (routes), `src/lib/timing` (engine, no framework imports), `src/lib/domain` (types/schemas), `src/lib/server` (DB and services), `supabase/` (later).
+- Directory layout: `src/app` (routes), `src/lib/calendar` (date and calendar rules, imports nothing else in the app), `src/lib/timing` (engine, no framework imports), `src/lib/domain` (types/schemas), `src/lib/server` (DB and services), `supabase/` (later).
 - Vitest + fast-check configured; coverage reporter.
 - GitHub Actions workflow: install, `format:check`, `lint`, `typecheck`, `vitest run`.
 - `README.md` with setup commands.
@@ -135,8 +141,9 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 **Goal:** a hosted Supabase project and a reproducible local one, with migrations tracked in the repo.
 
 **Scope**
-- Create the Supabase project (one project for now; staging/production split is decided in M31d). Record region and project ref in the README, not keys.
+- Create the Supabase project (one project for now; staging/production split is decided in M32d). Record region and project ref in the README, not keys.
 - `supabase init`; commit `supabase/config.toml`; link the project.
+- Auth settings: email sign-in on, public sign-ups off (the editor account is created by hand).
 - Enable extensions needed later: `btree_gist`, `pgcrypto` (UUIDs).
 - First migration: extensions only.
 - Private storage bucket `attachments` declared in config/migration (no policies yet beyond deny-all).
@@ -150,6 +157,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - [ ] `supabase db push` applied the extensions migration to the hosted project.
 - [ ] Extensions exist and the bucket is private (checked in Supabase Studio or `psql`).
 - [ ] No secret is committed.
+- [ ] The sign-up endpoint rejects new accounts.
 
 ### M4 — Vercel project setup and environment wiring
 
@@ -170,23 +178,24 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - [ ] `main` deploys to production automatically.
 - [ ] The service-role key is configured only as a server-side variable.
 
-### M5 — Migration: spaces, membership, and access
+### M5 — Migration: default space, editor role, and public read access
 
-**Goal:** the ownership and authorization boundary (§1.1 history space, §11.3).
+**Goal:** the MVP access model: everyone reads, one editor writes (§11.3, simplified).
 
 **Scope**
-- Tables: `history_spaces`, `space_members`, `space_heads` (pointer, nullable until first publish).
-- Helper SQL functions: `is_space_member(space_id, min_role)`.
-- RLS on all three; trigger that makes the creator the `owner`.
+- Tables: `history_spaces` with one seeded default space; `editors (user_id)`; `space_heads` (publication pointer, nullable until the first publish).
+- SQL function `is_editor()` checking `auth.uid()` against `editors`.
+- RLS: anyone (including `anon`) may read `history_spaces` and `space_heads`; only the service role can change `editors`; nobody can create another space yet.
+- README step for adding the editor: create the user in Supabase Auth, then insert their id into `editors`.
 
 **Unit tests:** none; this PR is SQL only.
 
 **Acceptance criteria** (checked by hand on the local stack, with the SQL used recorded in the PR description)
 - [ ] Migration applies cleanly on an empty DB and on the hosted project.
-- [ ] A non-member cannot select, insert, or update a space or its members.
-- [ ] A viewer can read but not modify; an editor cannot change membership; an owner can.
-- [ ] Creating a space inserts exactly one `owner` row.
-- [ ] A space cannot lose its last owner.
+- [ ] Exactly one space exists after migration.
+- [ ] An anonymous request can read the space and its pointer but cannot write.
+- [ ] A signed-in user who is not in `editors` cannot write; the editor can.
+- [ ] `editors` cannot be changed through the public API.
 
 ### M6 — Migration: events, timelines, views
 
@@ -196,7 +205,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - `events`, `event_versions` (immutable; `kind in ('momentary','duration')`), `timelines`, `timeline_versions`, `timeline_memberships (timeline_id, timeline_revision, event_id)` with contextual overrides and editorial order, `views`, `view_timelines`.
 - Indexes from §6.3: memberships by `(timeline_id, timeline_revision)` and by `event_id`.
 - Immutability: triggers reject `UPDATE`/`DELETE` on version tables.
-- RLS via `is_space_member`.
+- RLS: anyone may `select`; only `is_editor()` may insert.
 
 **Unit tests:** none; this PR is SQL only.
 
@@ -206,7 +215,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - [ ] Membership is unique on `(timeline_id, timeline_revision, event_id)`.
 - [ ] A membership cannot reference an event from another space (initially: same space only).
 - [ ] `timeline_memberships` has no date/time column.
-- [ ] Non-members see no rows in any of these tables.
+- [ ] Anonymous requests can read these tables but cannot write; only the editor can write.
 - [ ] Archiving is modeled as a new `event_versions` row with `is_archived`, not a delete.
 
 ### M7 — Migration: timing rules, change sets, snapshots, results
@@ -221,12 +230,14 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - `operations`.
 - GiST indexes on `possible_extent` and `start_window`; rule lookup by both endpoint events (§6.3).
 - Check: `numeric` columns reject `NaN` and infinities.
+- RLS: published snapshots, results, explanations, and rule versions readable by anyone; `change_sets` and `operations` readable and writable only by the editor.
 
 **Unit tests:** none; this PR is SQL only.
 
 **Acceptance criteria** (checked by hand on the local stack)
 - [ ] Every table in ADR 0002 now exists.
 - [ ] RLS is enabled on every table (`pg_tables.rowsecurity`).
+- [ ] An anonymous request cannot read `change_sets` or `operations`.
 - [ ] `numrange(100,100,'[]')` stores and overlaps a viewport containing 100 (§12.1 exact dates).
 - [ ] Empty `start_window`, `end_window`, or `possible_extent` is rejected, as are unknown bound kinds.
 - [ ] `component_results` is unique on `(space, input_hash, versions)`; `change_sets` idempotency keys are unique per space.
@@ -273,17 +284,20 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - [ ] Every row of the §4.3 table has a schema or an explicit rejection.
 - [ ] Schemas are importable from both server and client code.
 
-### M10 — Calendar normalization
+### M10 — Reusable calendar and date module
 
-**Goal:** correct, independently verified date conversion (§4.1).
+**Goal:** every date and calendar rule in one standalone, independently verified module (§4.1), reused by the engine, API, UI, and scripts.
 
 **Scope**
+- `src/lib/calendar` with a single public entry point (`index.ts`) and a short README describing its API. No dependencies, no framework imports, nothing imported from the rest of the app, so it could later move into its own package unchanged.
 - Gregorian and Julian civil date ⇄ day number (Hinnant algorithms), astronomical years, BCE/CE formatting (year 0 = 1 BCE).
 - Precision buckets: day, month, year → half-open windows `[start, next)`; exact instant → `[t,t]`.
 - Known UTC offset for modern timestamps; date-only input requires a declared convention, else `normalization_state = pending`.
 - "Around 1250" → approximate label, no bounds. Unknown calendars/regnal/unsupported EDTF → saved as text, pending.
 - Inclusive "ends on 5 March" converts to the exclusive end of that day (§4.2).
 - Versioned policy id, e.g. `civil-axis-v1`.
+- Parsing of the editor's date input (precision, calendar, era) into a typed result, and display helpers used everywhere: "In 1250", "Sometime between …", "Before …", BCE/CE labels, and axis tick labels for any scale (used by M26).
+- Later milestones add date rules here, never inline in other modules (enforced by the M2 lint rule).
 
 **Unit tests**
 - Oracle table of known Julian Day Numbers (independent source, committed as fixture) across BCE, year 0, leap years (1900, 2000, Julian 1500), Gregorian switch dates.
@@ -291,10 +305,12 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - Property: conversion is monotonic; Julian↔Gregorian agree on the same day number.
 - Year-only input yields the whole year window, never a singleton (§12.1 precision).
 - Unsupported calendar yields pending with original text retained.
+- Display labels for each precision and for BCE years; parse → format round-trips for supported inputs.
 
 **Acceptance criteria**
 - [ ] Oracle fixtures come from a source other than the implementation, documented in the test file.
 - [ ] No code path converts unknown input into numeric bounds.
+- [ ] The module has no imports from outside itself, and its public API is documented.
 
 ### M11 — Acceptance fixtures
 
@@ -412,7 +428,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 **Goal:** steps 1–7 of §7.3 as a service, independent of HTTP.
 
 **Scope**
-- Accept a change set (idempotency key, expected snapshot), authorize, validate.
+- Accept a change set (idempotency key, expected snapshot), check that the caller is the editor, validate.
 - Materialize candidate versions; find affected old groups; regroup over their union (merge on new cross-group edge, split on removal).
 - Normalize → compile → solve affected groups; reuse unchanged component results by input hash (hash excludes titles, bodies, memberships).
 - Membership-only and content-only edits skip solving (§7.4).
@@ -423,7 +439,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - Removing a bridge rule splits a group and recomputes both (§12.1 rule removal).
 - Adding a cross-group rule merges groups.
 - Same idempotency key returns the same operation.
-- Unauthorized edit is rejected before any work.
+- An edit from anyone but the editor is rejected before any work.
 
 **Acceptance criteria**
 - [ ] The service never writes to the publication pointer (that is M18).
@@ -464,14 +480,18 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 
 ## API (Phase 3)
 
-### M20 — Auth flow and history spaces API
+### M20 — Editor sign-in and public read access
 
-**Scope:** Supabase email magic-link sign-in, session middleware, `POST/GET /api/spaces`, member invite by email (owner only).
+**Scope**
+- Editor sign-in and sign-out through Supabase Auth (email magic link or password; sign-ups stay disabled), session middleware.
+- A `requireEditor()` guard used by every write route; read routes need no session or cookie.
+- No spaces API and no invites in the MVP; all requests use the default space.
 
-**Unit tests:** route handlers reject unauthenticated calls; role checks for invite; input validation.
+**Unit tests:** write routes reject anonymous callers and signed-in non-editors; read routes succeed without a session; the guard accepts the editor; there is no sign-up route.
 
 **Acceptance criteria**
-- [ ] A signed-in user can create a space and see only spaces they belong to.
+- [ ] On the preview deployment, an anonymous visitor can call read endpoints and gets a clear error on write endpoints.
+- [ ] The editor can sign in, write, and sign out.
 
 ### M21 — Change-set, operation, and event-timing endpoints
 
@@ -484,7 +504,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 
 ### M22 — Timelines, memberships, and views endpoints
 
-**Scope:** `POST /timelines`, `POST /timelines/{id}/memberships` (existing or new event), `POST /views`, `GET /views/{id}`; membership changes create timeline revisions without solving.
+**Scope:** `POST /timelines`, `POST /timelines/{id}/memberships` (existing or new event), `POST /views`, `GET /views/{id}`; membership changes create timeline revisions without solving. Writes are editor-only; saved views are created by the editor and readable by everyone (readers keep their own place with cookie bookmarks, M30).
 
 **Unit tests:** adding an existing event references its id (no duplicate event); removing membership never touches rules; views store no dates; "latest" resolves to explicit revisions.
 
@@ -502,18 +522,19 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 
 ## UI (Phase 4)
 
-### M24 — App shell, sign-in, spaces and timelines pages
+### M24 — App shell, public browsing, editor sign-in, timeline pages
 
-**Scope:** layout, navigation, sign-in page, space list/create, timeline list/create, add existing event to a timeline.
+**Scope:** layout and navigation; timeline list and timeline pages readable without signing in; an editor sign-in page reachable from a small link (no sign-up); edit controls (create timeline, add an existing event to a timeline) shown only to the signed-in editor.
 
-**Unit tests:** component tests (Vitest + Testing Library, jsdom) for forms and validation messages; no browser automation.
+**Unit tests:** component tests (Vitest + Testing Library, jsdom) for forms and validation messages; edit controls hidden without an editor session; no browser automation.
 
 **Acceptance criteria**
 - [ ] Usable on the preview deployment at phone and desktop widths.
+- [ ] An anonymous visitor never sees a sign-in prompt while reading.
 
 ### M25 — Event and timing-rule editor
 
-**Scope:** event content, kind, Date (precision + calendar + convention), Before/After with endpoint help text (§4.3), optional Duration and gap; citation; affected-timelines notice before save (§7.1); pending, invalid (conflict chain), and failed states.
+**Scope:** editor-only; event content, kind, Date (precision + calendar + convention, parsed and labeled by the M10 calendar module), Before/After with endpoint help text (§4.3), optional Duration and gap; citation; affected-timelines notice before save (§7.1); pending, invalid (conflict chain), and failed states.
 
 **Unit tests:** form → change-set payload mapping for each rule kind; "before" help text explains end-to-start for durations; invalid response renders the chain and keeps last published timing.
 
@@ -522,7 +543,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 
 ### M26 — Calendar axis and lanes
 
-**Scope:** shared linear axis for all lanes; date→pixel via exact origin subtraction then float (§4.1); tick generation across scales including BCE labels; lane ordering from the view.
+**Scope:** shared linear axis for all lanes; date→pixel via exact origin subtraction then float (§4.1); tick generation across scales including BCE labels, using the M10 calendar module for all date maths and labels; lane ordering from the view.
 
 **Unit tests:** every lane gets the identical scale function; tick labels around 1 BCE/1 CE; no precision loss for far-past dates near a viewport origin; zoom/pan math.
 
@@ -556,12 +577,34 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 **Acceptance criteria**
 - [ ] **First usable milestone:** users can create and compare timelines with correct handling of uncertainty.
 
-## Phase 5–7
+### M30 — Reading checkpoints and bookmarks (cookies)
 
-### M30 — Attachments and on-demand cleanup script
+**Goal:** let anonymous readers pick up where they left off and keep bookmarks, with no account and nothing stored on the server.
 
 **Scope**
-- Temp upload to Supabase Storage under an id-based key, checksum/metadata verification, attach through a change set, signed download URLs, storage RLS by space (§11.1).
+- One first-party cookie (for example `tw_reader`), versioned, `SameSite=Lax`, one-year expiry, readable on the server for first render and in the browser.
+- **Checkpoint:** last timeline or view, visible date range (decimal strings, as the API uses), and selected event id, updated as the reader moves (debounced). A "Continue where you left off" prompt on return.
+- **Bookmarks:** a list of event ids with the timeline they were saved from, a bookmarks panel, remove and clear-all actions.
+- Size cap so the cookie stays under the 4 KB browser limit (for example 50 bookmarks, oldest dropped first with a notice).
+- Bookmarks to archived or missing events show "no longer available".
+- Functional cookie only: no analytics or tracking. P2 moves this data into reader accounts when they exist.
+
+**Unit tests**
+- Cookie codec round-trips checkpoints and bookmarks; a corrupt or old-version cookie resets cleanly instead of throwing.
+- The size cap drops the oldest bookmarks and keeps the encoded cookie under the limit.
+- Restoring a checkpoint whose timeline or event no longer exists falls back to the timeline list.
+- Missing bookmarked events are flagged, not removed silently.
+
+**Acceptance criteria**
+- [ ] On the preview deployment, an anonymous reader resumes at the same place after closing and reopening the browser.
+- [ ] No reader state is written to the database.
+
+## Phase 5–7
+
+### M31 — Attachments and on-demand cleanup script
+
+**Scope**
+- Temp upload to Supabase Storage under an id-based key, checksum/metadata verification, attach through a change set (editor only); attached files readable by anyone, temp uploads readable only by the editor (§11.1).
 - `npm run cleanup`: a local script, not a cron job or public route. Only the project author runs it, from their own machine with the service-role key in a local `.env`; it is not deployed. It removes:
   - temp uploads older than a retention period (default 24 hours) that were never attached;
   - candidate snapshots, component results, and change sets that never published and are older than the retention period, but never anything referenced by a published snapshot or a saved view.
@@ -576,94 +619,97 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - The script refuses to run without a service-role key and when `NODE_ENV=production` is set in a deployed environment.
 
 **Acceptance criteria**
-- [ ] An attachment cannot be read through another space.
+- [ ] Anonymous visitors can open attached files but not temp uploads, and cannot upload.
 - [ ] Running the script on the local stack removes a seeded abandoned upload and draft, and leaves published history untouched.
 - [ ] Turning cleanup into a scheduled job is listed as later work, not built.
 
-### M31 — Scale, density, and hardening
+### M32 — Scale, density, and hardening
 
 Split into four PRs when reached; each keeps the unit-only rule.
 
-- **M31a Optimized solver:** faster calendar-bound path; unit tests assert equivalence with the reference solver on randomized and fixture graphs (§8.3).
-- **M31b Dense views:** aggregation buckets labeled "events that could fall in this period", lane virtualization, scroll/selection preservation by event id (§10.6). Unit tests on bucketing (non-additive totals) and anchor preservation.
-- **M31c One possible arrangement (optional):** witness-based layout mode labeled illustrative; unit tests that every arrangement passes the rule checker; omit if not ready (§8.5).
-- **M31d Production readiness:** staging vs production Supabase/Vercel split, resource limits, monitoring/metrics from §11.4, extending the on-demand cleanup script to cover everything §11.4 retention needs (still run by hand), backup/restore runbook. Unit tests on limit enforcement and retention rules.
+- **M32a Optimized solver:** faster calendar-bound path; unit tests assert equivalence with the reference solver on randomized and fixture graphs (§8.3).
+- **M32b Dense views:** aggregation buckets labeled "events that could fall in this period", lane virtualization, scroll/selection preservation by event id (§10.6). Unit tests on bucketing (non-additive totals) and anchor preservation.
+- **M32c One possible arrangement (optional):** witness-based layout mode labeled illustrative; unit tests that every arrangement passes the rule checker; omit if not ready (§8.5).
+- **M32d Production readiness:** staging vs production Supabase/Vercel split, resource limits, monitoring/metrics from §11.4, extending the on-demand cleanup script to cover everything §11.4 retention needs (still run by hand), backup/restore runbook. Unit tests on limit enforcement and retention rules.
 
 **Acceptance criteria**
 - [ ] Measured targets agreed on representative fixtures (§11.4); failed solver results never appear as valid history.
 
 ---
 
-## M32 — Browser user-flow test catalogue
+## M33 — Browser user-flow test catalogue
 
 **Goal:** the list of flows that must work in a real browser once the app is complete. Use it for a manual test pass, and later as the spec for a Playwright suite. This milestone **does not** add Playwright or any browser-testing dependency.
 
 **Deliverable:** this catalogue kept up to date, plus a manual test run record (date, build, pass/fail per flow).
 
-### Accounts and spaces
-1. Sign in with a magic link, sign out, and sign back in; the session persists across reloads.
-2. Create a history space; it appears only for its members.
-3. Invite a second user as editor and as viewer; each sees the space with the right controls.
-4. A viewer cannot see edit controls, and a direct edit attempt fails with a clear message.
-5. A user who is not a member cannot open the space by URL.
+### Browsing, sign-in, and reader state
+1. Visit without signing in; every timeline, event, and saved view is readable and no sign-in prompt appears.
+2. An anonymous visitor sees no edit controls, and a direct write request fails with a clear message.
+3. The editor signs in, sees edit controls, reloads (still signed in), and signs out.
+4. There is no sign-up page, and a signed-in account that is not the editor cannot edit.
+5. Leave a timeline part-way through, close the tab, and come back; the app offers to continue at the same timeline, position, and selected event.
+6. Bookmark several events, restart the browser, and they are still listed; remove one and clear all.
+7. Bookmark an event the editor later archives; the bookmark shows it is no longer available instead of breaking.
+8. Clearing the browser's cookies resets the checkpoint and bookmarks without errors.
 
 ### Events and timing
-6. Create a momentary event with an exact date; it shows as a point marker with the date at stated precision.
-7. Create an event with a year-only date; it shows as a whole-year bucket labeled "In [year]", not 1 January.
-8. Create an event with a month-only and a day-only date; each shows the correct bucket.
-9. Enter a BCE date; labels show BCE correctly and the event sorts before CE events.
-10. Enter a Julian-calendar date; it converts and aligns with the equivalent Gregorian event.
-11. Enter "around 1250" with no tolerance; it shows an approximate badge, not a hard band.
-12. Enter an unsupported calendar or text date; it saves, shows "normalization pending", and keeps the original text.
-13. Create an undated event; it appears in the unplaced order panel labeled "Date unknown".
-14. Add "X before Y" between two undated events; the order panel shows the arrow.
-15. Add a rule anchoring one event of an undated branch; only logically implied bounds appear on the others.
-16. Create a duration event with uncertain start and end; possible extent and definite core both render, with a legend.
-17. Create a duration with an empty definite core; only the possible extent shows.
-18. Add a minimum/maximum gap and a duration bound; bounds narrow accordingly.
-19. Add a containment rule; the inner event's bounds fall within the outer event.
-20. Try to enter a gap in months or years; the UI explains it is not supported yet.
-21. Replace an event's exact date; the old date disappears everywhere and only the new one is active.
-22. Delete a rule that bridged two groups; both groups recompute independently.
+9. Create a momentary event with an exact date; it shows as a point marker with the date at stated precision.
+10. Create an event with a year-only date; it shows as a whole-year bucket labeled "In [year]", not 1 January.
+11. Create an event with a month-only and a day-only date; each shows the correct bucket.
+12. Enter a BCE date; labels show BCE correctly and the event sorts before CE events.
+13. Enter a Julian-calendar date; it converts and aligns with the equivalent Gregorian event.
+14. Enter "around 1250" with no tolerance; it shows an approximate badge, not a hard band.
+15. Enter an unsupported calendar or text date; it saves, shows "normalization pending", and keeps the original text.
+16. Create an undated event; it appears in the unplaced order panel labeled "Date unknown".
+17. Add "X before Y" between two undated events; the order panel shows the arrow.
+18. Add a rule anchoring one event of an undated branch; only logically implied bounds appear on the others.
+19. Create a duration event with uncertain start and end; possible extent and definite core both render, with a legend.
+20. Create a duration with an empty definite core; only the possible extent shows.
+21. Add a minimum/maximum gap and a duration bound; bounds narrow accordingly.
+22. Add a containment rule; the inner event's bounds fall within the outer event.
+23. Try to enter a gap in months or years; the UI explains it is not supported yet.
+24. Replace an event's exact date; the old date disappears everywhere and only the new one is active.
+25. Delete a rule that bridged two groups; both groups recompute independently.
 
 ### Validation and conflicts
-23. Add a contradictory rule (exact same instant plus "A before B"); the save is rejected, the conflict chain is shown, and the published timeline is unchanged.
-24. Create a floating cycle (A before B before A) with no dates; it is rejected with the cycle explained.
-25. Gap contradiction (A at day 0, B at day 10, gap at least 20 days) is rejected.
-26. Two unknown instants in the same day with "A before B" are accepted.
-27. An edit that exceeds the size limit is rejected with a clear limit message; the previous timeline stays as it was.
-28. Two users make individually valid but jointly contradictory edits at the same time; only one publishes and the other is told to revise.
+26. Add a contradictory rule (exact same instant plus "A before B"); the save is rejected, the conflict chain is shown, and the published timeline is unchanged.
+27. Create a floating cycle (A before B before A) with no dates; it is rejected with the cycle explained.
+28. Gap contradiction (A at day 0, B at day 10, gap at least 20 days) is rejected.
+29. Two unknown instants in the same day with "A before B" are accepted.
+30. An edit that exceeds the size limit is rejected with a clear limit message; the previous timeline stays as it was.
+31. In two tabs signed in as the editor, make individually valid but jointly contradictory edits at the same time; only one publishes and the other tab is told to revise.
 
 ### Timelines and comparison
-29. Create two timelines and add the same existing event to both; it is one event, not a duplicate.
-30. Editing the shared event's timing updates it in both timelines.
-31. Editing a timeline-specific title override changes only that timeline's label.
-32. Removing the event from one timeline leaves it in the other and keeps its rules.
-33. Save a view with both timelines in lanes mode; every lane uses the same calendar scale.
-34. Switch to merged mode; the shared event appears once with both timeline badges.
-35. Add or remove a timeline from the view; existing events' bounds do not change.
-36. Reproduce the §2 worked example; X and Y show their full bands and their order shows "unknown".
-37. Add "X before Y"; the order shows "before" while the bands still overlap and do not move.
-38. Select an event; the panel shows its band, the rules that bound it, and the explanation chain.
-39. An event constrained by an event outside the selected timelines still shows the correct bounds and explanation.
-40. Pan and zoom; bands clipped at the viewport edge show a continuation indicator, not a new date.
-41. Open and inclusive endpoints are distinguishable without color.
-42. Reload a saved view; the selection, mode, and lane order are restored.
+32. Create two timelines and add the same existing event to both; it is one event, not a duplicate.
+33. Editing the shared event's timing updates it in both timelines.
+34. Editing a timeline-specific title override changes only that timeline's label.
+35. Removing the event from one timeline leaves it in the other and keeps its rules.
+36. Save a view with both timelines in lanes mode; every lane uses the same calendar scale.
+37. Switch to merged mode; the shared event appears once with both timeline badges.
+38. Add or remove a timeline from the view; existing events' bounds do not change.
+39. Reproduce the §2 worked example; X and Y show their full bands and their order shows "unknown".
+40. Add "X before Y"; the order shows "before" while the bands still overlap and do not move.
+41. Select an event; the panel shows its band, the rules that bound it, and the explanation chain.
+42. An event constrained by an event outside the selected timelines still shows the correct bounds and explanation.
+43. Pan and zoom; bands clipped at the viewport edge show a continuation indicator, not a new date.
+44. Open and inclusive endpoints are distinguishable without color.
+45. Reload a saved view; the selection, mode, and lane order are restored.
 
 ### Accessibility and layout
-43. Navigate events and the selection panel with the keyboard only.
-44. The table projection lists the same events and bounds as the chart.
-45. Use the app at phone width and with large text; labels do not overlap critical controls.
-46. Light and dark appearance both keep every timing state distinguishable.
+46. Navigate events and the selection panel with the keyboard only.
+47. The table projection lists the same events and bounds as the chart.
+48. Use the app at phone width and with large text; labels do not overlap critical controls.
+49. Light and dark appearance both keep every timing state distinguishable.
 
 ### Attachments
-47. Upload an image to an event; it displays and downloads through an expiring link.
-48. A user from another space cannot open that attachment URL.
+50. The editor uploads an image to an event; it displays and downloads for anonymous visitors too.
+51. An upload that was never attached cannot be opened by an anonymous visitor.
 
-### Scale (after M31)
-49. A dense view shows aggregate buckets labeled "events that could fall in this period".
-50. Selection and scroll position survive a timing edit.
-51. "One possible arrangement" mode, if shipped, is clearly labeled illustrative.
+### Scale (after M32)
+52. A dense view shows aggregate buckets labeled "events that could fall in this period".
+53. Selection and scroll position survive a timing edit.
+54. "One possible arrangement" mode, if shipped, is clearly labeled illustrative.
 
 **Acceptance criteria**
 - [ ] Every flow has expected results written next to it before testing starts.
@@ -672,11 +718,11 @@ Split into four PRs when reached; each keeps the unit-only rule.
 
 ---
 
-## After M32 (deferred)
+## After M33 (deferred)
 
 ### P1 — Exports (JSON/CSV), outbox, and job worker
 
-Deferred until the app is built and M32 has passed. Exports are the first feature that needs work outside a request, so the outbox and a job worker come with them.
+Deferred until the app is built and M33 has passed. Exports are the first feature that needs work outside a request, so the outbox and a job worker come with them.
 
 **Scope**
 - `outbox` table written in the same transaction as `publish_snapshot` (§7.3 steps 8 and 10); `exports` table and private `exports` bucket.
@@ -691,3 +737,21 @@ Deferred until the app is built and M32 has passed. Exports are the first featur
 **Browser flows to add to the catalogue**
 - Export a view as JSON and CSV; files include bounds, inclusivity flags, snapshot ids, and empty cells for unknown dates.
 - Edit an event while an export runs; the export reflects the snapshot that was requested.
+
+### P2 — Reader accounts and multi-user spaces
+
+Deferred until after M33. The MVP has one editor and anonymous readers.
+
+**Scope**
+- Public sign-up and sign-in for readers.
+- History spaces that users create, `space_members` with `owner | editor | viewer` roles, invitations by email, and private spaces.
+- RLS rewritten from `is_editor()` to per-space membership; attachments and results follow the same rules (§11.3).
+- On a reader's first sign-in, copy their cookie checkpoint and bookmarks into their account.
+
+**Browser flows to add to the catalogue**
+- Sign up, sign in, sign out; the session persists across reloads.
+- Create a space; it appears only for its members.
+- Invite a second user as editor and as viewer; each sees the right controls.
+- A viewer cannot edit, and a direct edit attempt fails with a clear message.
+- A non-member cannot open a private space by URL, or its attachments.
+- Cookie bookmarks appear in the account after first sign-in.
