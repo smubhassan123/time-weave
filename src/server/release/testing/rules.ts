@@ -29,22 +29,41 @@ export const instant = (value: string): DateBound => ({
   upperInclusive: true,
 });
 
+/** The half-open window `[lower, upper)`, as a day or a month is. */
+export const span = (lower: string, upper: string): DateBound => ({
+  lower,
+  lowerInclusive: true,
+  upper,
+  upperInclusive: false,
+});
+
+const normalizedDate = (bound: DateBound) =>
+  ({
+    ...COMMON,
+    originalText: '3 Rabi I 2 AH',
+    normalizationState: 'normalized',
+    normalizationPolicyVersion: 'civil-axis-v1',
+    sourceCalendar: 'hijri',
+    sourcePrecision: 'day',
+    definition: {
+      original: { form: 'date', calendar: 'hijri', precision: 'day', year: 2, month: 3, day: 3 },
+      bound,
+      approximate: false,
+    },
+  }) as const;
+
 /** A normalized date that says the event happened inside `bound`. */
 export const occurrenceDateAt = (eventId: string, bound: DateBound): TimingRule => ({
   kind: 'occurrence_window',
   eventA: { eventId },
-  ...COMMON,
-  originalText: '3 Rabi I 2 AH',
-  normalizationState: 'normalized',
-  normalizationPolicyVersion: 'civil-axis-v1',
-  sourceCalendar: 'hijri',
-  sourcePrecision: 'day',
-  definition: {
-    original: { form: 'date', calendar: 'hijri', precision: 'day', year: 2, month: 3, day: 3 },
-    bound,
-    approximate: false,
-  },
+  ...normalizedDate(bound),
 });
+
+/** A normalized date that says one endpoint of an event is inside `bound`. */
+export const endpointDateAt = (
+  point: { eventId: string; endpoint: Endpoint },
+  bound: DateBound,
+): TimingRule => ({ kind: 'endpoint_window', eventA: point, ...normalizedDate(bound) });
 
 /** A date whose normalization has not finished: it has no bound yet. */
 export const pendingDate = (point: { eventId: string; endpoint: Endpoint }): TimingRule => ({

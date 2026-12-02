@@ -12,7 +12,13 @@ import {
   eventKindSchema,
   sourceKindSchema,
 } from './content';
-import { derivationSchema, orderAnswerSchema } from './engine-answers';
+import {
+  crossSectionKnownSchema,
+  crossSectionStatusSchema,
+  derivationSchema,
+  membershipAnswerSchema,
+  orderAnswerSchema,
+} from './engine-answers';
 import {
   endpointSchema,
   entityTypeSchema,
@@ -21,6 +27,7 @@ import {
   roleKeySchema,
   slugSchema,
 } from './primitives';
+import { defaultDisplaySettings, displaySettingValues } from './reader-cookie';
 
 /**
  * Public read responses (plan 9.5), built from reusable parts. Every object is strict, so a
@@ -29,7 +36,7 @@ import {
  *
  * The routes of M32 are defined here: the current release, an entity, a life's contents, an event
  * (with a perspective), a page of participants, the comparison, order, and unplaced groups. The
- * cross-section, paths, and search compose the same parts in M33 and later.
+ * cross-section (M33) composes the same parts; paths and search will in later milestones.
  *
  * A release is named by its number, a positive integer (ADR 0004: `getPublishedRelease(number)`),
  * in URLs (`/r/42/...`) and in every response (`"release": 42`).
@@ -293,3 +300,98 @@ export const unplacedResponseSchema = z.strictObject({
   ),
 });
 export type UnplacedResponse = z.infer<typeof unplacedResponseSchema>;
+
+/**
+ * Where a cross-section is taken, as `at=` writes it (plan 9.3): `event:{id}`, `date:{seconds}`
+ * for an instant, or `date:{from}..{to}` for a span, the half-open `[from, to)` of a day or a
+ * year. The values are axis seconds. Reading a calendar date ("5 AH") into a span is the
+ * client's job, with the calendar module (M40).
+ */
+const afterPrefix = (prefix: string) =>
+  z
+    .string()
+    .startsWith(prefix)
+    .transform((text) => text.slice(prefix.length));
+
+export const crossSectionAtSchema = z.union(
+  [
+    afterPrefix('event:')
+      .pipe(idSchema)
+      .transform((eventId) => ({ kind: 'event' as const, eventId })),
+    afterPrefix('date:')
+      .pipe(decimalStringSchema)
+      .transform((at) => ({ kind: 'instant' as const, at })),
+    afterPrefix('date:')
+      .transform((text) => text.split('..'))
+      .pipe(z.tuple([decimalStringSchema, decimalStringSchema]))
+      .refine(([from, to]) => (compareDecimalStrings(from, to) ?? 0) < 0, {
+        error: 'A span must start before it ends',
+      })
+      .transform(([from, to]) => ({ kind: 'span' as const, from, to })),
+  ],
+  { error: 'Expected event:<id>, date:<seconds>, or date:<from>..<to>' },
+);
+export type CrossSectionAt = z.infer<typeof crossSectionAtSchema>;
+
+export const agesSchema = z.enum(displaySettingValues.ages);
+
+/** The query of `GET /r/{release}/cross-section`; `ages` defaults to the reader default (lunar). */
+export const crossSectionQuerySchema = z.object({
+  entities: entityListSchema,
+  at: crossSectionAtSchema,
+  ages: agesSchema.default(defaultDisplaySettings.ages),
+});
+
+/** An event that definitely or possibly contains the cursor; the event is in `events`. */
+export const crossSectionMembershipSchema = z.strictObject({
+  eventId: idSchema,
+  membership: membershipAnswerSchema.exclude(['not']),
+});
+
+/**
+ * An age is the engine's bound on `E.start - birth` in seconds (ADR 0003 bounds, never clamped),
+ * with the whole years it allows in the chosen year type, rounded outward. `years` is `null`
+ * where the calendar has no reading of it (an age before birth, or past its range), and
+ * `maxYears` is `null` when the age has no upper limit. The age is omitted (`null`) when no
+ * bound exists.
+ */
+export const crossSectionAgeSchema = z.strictObject({
+  seconds: numrangeBoundsSchema,
+  years: z
+    .strictObject({ minYears: z.int().min(0), maxYears: z.int().min(0).nullable() })
+    .nullable(),
+});
+
+export const crossSectionEntrySchema = z.strictObject({
+  entityId: idSchema,
+  status: crossSectionStatusSchema,
+  known: crossSectionKnownSchema,
+  age: crossSectionAgeSchema.nullable(),
+  /** The life's participations in the cursor event, as the engine lists its roles. */
+  roles: z.array(participationSummarySchema),
+  office: z.array(crossSectionMembershipSchema),
+  residence: z.array(crossSectionMembershipSchema),
+  era: z.array(crossSectionMembershipSchema),
+});
+
+/**
+ * `GET /r/{release}/cross-section?entities=&at=&ages=` (plan 9.3): who was alive, their ages,
+ * roles, offices, residences, and era at a cursor. The offices, residences, and periods an
+ * entry names are listed once in `events`. When the cursor is a date and none of the lives
+ * takes part in an event that may be on it, `nearest` has the closest events before (`above`)
+ * and after (`below`) it, either of which may be `null`; otherwise `nearest` is `null`.
+ */
+export const crossSectionResponseSchema = z.strictObject({
+  release: releaseNumberSchema,
+  at: nonBlankSchema,
+  ages: agesSchema,
+  entries: z.array(crossSectionEntrySchema),
+  events: z.array(eventSummarySchema),
+  nearest: z
+    .strictObject({
+      above: eventSummarySchema.nullable(),
+      below: eventSummarySchema.nullable(),
+    })
+    .nullable(),
+});
+export type CrossSectionResponse = z.infer<typeof crossSectionResponseSchema>;

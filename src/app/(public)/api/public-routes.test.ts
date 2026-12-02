@@ -12,6 +12,7 @@ import {
 import type { PublicRepos } from '@/server/repo/public-reads';
 
 import { GET as comparison } from './r/[release]/comparison/route';
+import { GET as crossSection } from './r/[release]/cross-section/route';
 import { GET as contents } from './r/[release]/entities/[id]/contents/route';
 import { GET as entity } from './r/[release]/entities/[id]/route';
 import { GET as participants } from './r/[release]/events/[id]/participants/route';
@@ -69,6 +70,10 @@ describe('the public read routes', () => {
       ['event', call(event, { release: '1', id: BADR }, { perspective: ALI })],
       ['participants', call(participants, { release: '1', id: BIG })],
       ['comparison', call(comparison, { release: '1' }, { entities: ALI })],
+      [
+        'cross-section',
+        call(crossSection, { release: '1' }, { entities: ALI, at: `event:${BADR}` }),
+      ],
       ['order', call(order, { release: '1' }, { a: `${HIJRA}.start`, b: `${BADR}.start` })],
       ['unplaced', call(unplaced, { release: '1' }, { entities: CAROL })],
     ];
@@ -102,6 +107,9 @@ describe('the public read routes', () => {
     expect((await call(order, { release: '1' }, { a: 'nope', b: 'nope' })).status).toBe(400);
     expect((await call(contents, { release: '1', id: ALI }, { order: 'random' })).status).toBe(400);
     expect((await call(comparison, { release: '1' }, {})).status).toBe(400);
+    expect(
+      (await call(crossSection, { release: '1' }, { entities: ALI, at: 'date:5 AH' })).status,
+    ).toBe(400);
     expect((await call(event, { release: '1', id: 'not-an-id' })).status).toBe(400);
   });
 
@@ -112,6 +120,13 @@ describe('the public read routes', () => {
     const unknownLife = await call(entity, { release: '1', id: HIJRA });
     expect(unknownLife.status).toBe(404);
     expect(unknownLife.headers.get('cache-control')).toBe(CACHE_CONTROL.noStore);
+    const unknownLifeAt = await call(
+      crossSection,
+      { release: '1' },
+      { entities: HIJRA, at: `event:${BADR}` },
+    );
+    expect(unknownLifeAt.status).toBe(404);
+    expect(unknownLifeAt.headers.get('cache-control')).toBe(CACHE_CONTROL.noStore);
   });
 
   it('answer a cursor that is not valid with 400', async () => {
