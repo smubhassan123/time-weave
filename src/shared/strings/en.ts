@@ -33,6 +33,7 @@ export const en = {
     placeholder: 'Placeholder page. The reading app is under construction.',
   },
   honorific: { prophet: prophetHonorific },
+  richText: { playVideo: 'Play video', source: 'Source' },
   settings: {
     title: 'Display settings',
     done: 'Done',

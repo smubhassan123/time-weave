@@ -302,6 +302,13 @@ describe('module table', () => {
     );
   });
 
+  it('lets editor import strings', async () => {
+    await expectClean(
+      "import { strings } from '@/shared/strings';\n\nexport const exported = strings;\n",
+      'src/shared/editor/uses-strings.ts',
+    );
+  });
+
   it('lets timing import model only as a type', async () => {
     await expectViolation(
       "import { schema } from '@/shared/model';\n\nexport const exported = schema;\n",

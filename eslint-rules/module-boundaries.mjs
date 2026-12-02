@@ -30,7 +30,7 @@ const ALLOWED = {
   'shared/model': ['shared/calendar', 'shared/types', 'shared/helpers'],
   'shared/conventions': ['shared/model', 'shared/calendar', 'shared/helpers'],
   'shared/timing': ['shared/calendar', 'shared/model', 'shared/helpers'],
-  'shared/editor': ['shared/model', 'shared/helpers'],
+  'shared/editor': ['shared/model', 'shared/helpers', 'shared/strings'],
   'shared/fixtures': ['shared/model', 'shared/conventions', 'shared/calendar', 'shared/helpers'],
   'shared/other': [],
   'server/helpers': [],
