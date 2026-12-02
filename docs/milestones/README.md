@@ -37,6 +37,7 @@ flowchart TB
         Conventions["src/shared/conventions<br/>Islamic history conventions"]
         Calendar["src/shared/calendar<br/>Gregorian, Julian, Hijri"]
         Types["src/shared/types<br/>generated DB types, shared types"]
+        Strings["src/shared/strings<br/>UI strings, English"]
     end
     Fixtures["src/shared/fixtures<br/>acceptance fixtures, tests only"]
     DB[("Supabase<br/>Postgres, Auth, Storage")]
@@ -76,8 +77,9 @@ flowchart TB
 | Timing engine | `src/shared/timing` | Consistency, possible-date windows, order, ages, cross-sections, explanations, exact arithmetic | Use floating point; know calendars, roles, or the database | [M14](m14-exact-arithmetic.md)–[M19](m19-explanations-checker.md) |
 | Editor | `src/shared/editor` | Rich-text (Tiptap/ProseMirror) per-field schemas and extensions, validation, derived search text, the one renderer for previews and public pages | Store names, honorifics, or URLs inside text | [M26](m26-rich-text-foundation.md) |
 | Types | `src/shared/types` | Generated database types and plain types used by both server and client | Contain runtime code | [M7](m07-data-access-layer.md) |
+| Strings | `src/shared/strings` | Every user-facing UI string, English at launch, as one plain object that later languages sit beside | Import anything; hold logic | [M34](m34-design-system-shell.md) |
 | Client components | `src/client/components` | Every `'use client'` component, including the Tiptap editor UI and the weave canvas | Import `src/server` | [M27](m27-tiptap-editor.md), [M34](m34-design-system-shell.md)–[M46](m46-attachments-cleanup.md) |
-| Reader state | `src/client/reader` | The versioned reader cookie: continue reading, read marks, display settings | Send reader data to the database (MVP 1) | [M35](m35-home-continue-reading.md) |
+| Reader state | `src/client/reader` | The versioned reader cookie: continue reading, read marks, display settings | Send reader data to the database (MVP 1) | [M34](m34-design-system-shell.md), [M35](m35-home-continue-reading.md) |
 | Server | `src/server` | Repositories, workspace edits, release builder, atomic publish, read services | Be imported by `src/client` or client components | [M7](m07-data-access-layer.md), [M20](m20-workspace-edit-service.md)–[M22](m22-atomic-publish.md), [M32](m32-public-read-api.md)–[M33](m33-cross-section-api.md) |
 | Author app | `src/app/author` | Author sign-in, editors, Tiptap, workspace, import, path editor | Be reachable without the author role | [M23](m23-author-api.md)–[M31](m31-path-editor.md) |
 | Server start-up | `src/instrumentation.ts` | Runs once per server start: validates the server environment and checks the database ([ADR 0006](../adr/0006-password-only-authoring.md)). Counts as app code for imports | Run at build time; throw because the database is down | ADR 0006 |
