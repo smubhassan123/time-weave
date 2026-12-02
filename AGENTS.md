@@ -129,7 +129,7 @@ The names are easy to mix up, so check here before deciding where code goes:
 
 - Use Vitest (and fast-check for property tests). Name test files `*.test.ts` and keep them next to the code.
 - For test data, use the acceptance fixtures in `src/shared/fixtures` (M13) instead of making up histories.
-- Test pure modules without mocks. Mock the Supabase client only in `src/server` tests.
+- Test `src/shared` modules without mocks. Mock the Supabase client only in `src/server` tests.
 - Migrations and access rules are checked by hand against the milestone's acceptance criteria on the local Supabase stack. List what you checked in the PR.
 
 Run all of these before every push:

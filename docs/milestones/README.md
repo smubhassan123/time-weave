@@ -8,7 +8,7 @@ Each milestone is one pull request that can be reviewed and merged on its own, l
 
 ## Architecture
 
-The app is one Next.js deployment on Vercel, backed by Supabase (PostgreSQL, Auth, Storage). Inside it, code is split into modules with one-way dependencies, enforced by ESLint import rules ([M2](m02-repo-scaffold.md)). The pure modules at the bottom have no I/O, so they run unchanged in the author's browser and on the server.
+The app is one Next.js deployment on Vercel, backed by Supabase (PostgreSQL, Auth, Storage). Inside it, code is split into modules with one-way dependencies, enforced by ESLint import rules ([M2](m02-repo-scaffold.md)). `src/` is split into `app` (Next.js routes), `client` (browser-only code), `server` (server-only code), and `shared` (pure code). `client` and `server` import only `shared`, never each other, and `shared` imports neither. The modules in `src/shared` have no I/O, so they run unchanged in the author's browser and on the server. [`AGENTS.md`](../../AGENTS.md) has the full import rules.
 
 ```mermaid
 flowchart TB
