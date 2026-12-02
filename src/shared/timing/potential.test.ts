@@ -230,7 +230,7 @@ describe('reweighting with strict weights', () => {
             if (!potential.has(start)) {
               continue;
             }
-            expect(shortestPaths(graph, potential, start, direction)).toEqual(
+            expect(shortestPaths(graph, potential, start, direction).distances).toEqual(
               bellmanFord(group.edges, start, direction),
             );
           }
@@ -253,7 +253,7 @@ describe('reweighting with strict weights', () => {
       throw new Error('expected a feasible graph');
     }
     const graph = buildGraph(edges);
-    expect(shortestPaths(graph, found.potential, ORIGIN, 'forward').get('x')).toEqual(
+    expect(shortestPaths(graph, found.potential, ORIGIN, 'forward').distances.get('x')).toEqual(
       weight(one, true),
     );
   });

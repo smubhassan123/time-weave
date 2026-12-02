@@ -41,10 +41,18 @@ export type {
 
 export {
   crossSectionStatusSchema,
+  derivationSchema,
+  derivationStepSchema,
   membershipAnswerSchema,
   orderAnswerSchema,
 } from './engine-answers';
-export type { CrossSectionStatus, MembershipAnswer, OrderAnswer } from './engine-answers';
+export type {
+  CrossSectionStatus,
+  Derivation,
+  DerivationStep,
+  MembershipAnswer,
+  OrderAnswer,
+} from './engine-answers';
 
 export {
   changedRecordSchema,

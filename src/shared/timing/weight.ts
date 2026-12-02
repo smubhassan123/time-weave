@@ -48,3 +48,15 @@ export function compareWeight(a: Weight, b: Weight): -1 | 0 | 1 {
 export function isNegativeWeight(a: Weight): boolean {
   return compareWeight(a, ZERO_WEIGHT) < 0;
 }
+
+/**
+ * Whether a bound on `x - y` entails `x <= y` (`x < y` when `strict`): the bound is at most zero
+ * (below zero when strict). A `null` bound is unbounded and entails nothing.
+ */
+export function entailsOrder(bound: Weight | null, strict: boolean): boolean {
+  if (bound === null) {
+    return false;
+  }
+  const side = compareWeight(bound, ZERO_WEIGHT);
+  return strict ? side < 0 : side <= 0;
+}

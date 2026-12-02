@@ -47,19 +47,31 @@ function potentialOf(potential: ReadonlyMap<string, Weight>, id: string): Weight
   return value;
 }
 
+/** One single-source run: the distances, and the edge each reached point was reached by. */
+export interface ShortestPaths {
+  /** Every point the source reaches, in the original weights. The source itself is at zero. */
+  readonly distances: ReadonlyMap<string, Weight>;
+  /**
+   * The last edge of the shortest path to each reached point other than the source (the edge
+   * leaving it, going `backward`). Following them back to the source gives the path.
+   */
+  readonly via: ReadonlyMap<string, Edge>;
+}
+
 /**
- * The shortest distance between `source` and every point it reaches, in the original weights.
- * A point that is not reached is absent (unbounded). `potential` must be feasible for every
- * edge of `graph`, and cover every point on them. `source` itself is at zero.
+ * The shortest distance between `source` and every point it reaches, in the original weights,
+ * and the tree of edges that gives them. A point that is not reached is absent (unbounded).
+ * `potential` must be feasible for every edge of `graph`, and cover every point on them.
  */
 export function shortestPaths(
   graph: Graph,
   potential: ReadonlyMap<string, Weight>,
   source: string,
   direction: Direction,
-): Map<string, Weight> {
+): ShortestPaths {
   const edgesOf = direction === 'forward' ? graph.out : graph.into;
   const reduced = new Map<string, Weight>([[source, ZERO_WEIGHT]]);
+  const via = new Map<string, Edge>();
   const settled = new Set<string>();
   const heap = createMinHeap<{ id: string; dist: Weight }>((a, b) => compareWeight(a.dist, b.dist));
   heap.push({ id: source, dist: ZERO_WEIGHT });
@@ -78,6 +90,7 @@ export function shortestPaths(
       const known = reduced.get(other);
       if (known === undefined || compareWeight(dist, known) < 0) {
         reduced.set(other, dist);
+        via.set(other, edge);
         heap.push({ id: other, dist });
       }
     }
@@ -95,5 +108,20 @@ export function shortestPaths(
         : addWeight(dist, addWeight(sourcePotential, negateWeight(here))),
     );
   }
-  return distances;
+  return { distances, via };
+}
+
+/**
+ * The edges of the shortest path between `source` and `target`, in the order a walk along the
+ * edges takes them: from `source` to `target` going `forward`, from `target` to `source` going
+ * `backward`. Empty when `target` is the source. `target` must be a point the run reached.
+ */
+export function pathEdges(run: ShortestPaths, direction: Direction, target: string): Edge[] {
+  const edges: Edge[] = [];
+  let edge = run.via.get(target);
+  while (edge !== undefined) {
+    edges.push(edge);
+    edge = run.via.get(direction === 'forward' ? edge.from : edge.to);
+  }
+  return direction === 'forward' ? edges.reverse() : edges;
 }
