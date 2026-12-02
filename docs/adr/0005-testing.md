@@ -45,7 +45,7 @@ The one place where SQL is read in a unit test is the check that the starter rol
 ### CI and hooks
 
 - GitHub Actions runs on every pull request and on pushes to `main`: install with `npm ci`, then `npm run format:check`, `npm run lint`, `npm run typecheck`, and `npm run test`. Any warning or failure fails the job, and the job is a required check for merging.
-- Before M2 merges there is no `package.json`, and the PRs are documentation only.
+- M1 was documentation only. From M2 on, the repo has a `package.json` and these checks.
 - Locally, a pre-commit hook (Husky and lint-staged, M2) formats and lints staged files. The full set is `npm run format:check && npm run lint && npm run typecheck && npm run test`, and it is run before every push.
 - While fixing a failure, re-run only the failing tests, and run the full set once before pushing.
 

@@ -1,0 +1,13 @@
+node_modules
+.next
+out
+coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment files: only the placeholder is committed
+.env*
+!.env.example
+
+.DS_Store
+npm-debug.log*

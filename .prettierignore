@@ -1,0 +1,13 @@
+# Build output and generated files
+.next
+out
+coverage
+next-env.d.ts
+src/shared/types/database.ts
+package-lock.json
+node_modules
+
+# Authored documentation (hand-formatted tables and diagrams)
+docs
+AGENTS.md
+time-weave-plan.md

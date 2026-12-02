@@ -33,7 +33,7 @@ When documents disagree, the one listed earlier wins: the person's latest instru
 - Where the docs are silent, choose the smallest reasonable option and record it in the PR.
 - When a PR changes a decision, update the docs that state it (milestone file, README, ADR) in the same PR.
 
-**Before M2 merges** there is no `package.json`, lint config, or `src/`. Until then, PRs are docs only, and the commands below don't exist yet.
+The commands named in §4 are the checks every PR must pass.
 
 ## 2. Modules and imports
 
@@ -48,7 +48,7 @@ src/shared  → pure code that runs in both; imported by server and client
 
 `app` may import `client`, `server`, and `shared`. `client` and `server` may import `shared` but never each other. `shared` imports none of the other three.
 
-The lint rules from M2 enforce the table below. If you change it, update `docs/milestones/README.md` and the ESLint config in the same PR.
+The lint rules from M2 enforce the table below, in `eslint-rules/module-boundaries.mjs`. If you change it, update `docs/milestones/README.md` and that file in the same PR.
 
 | Rank | Module | Path | May import from the app |
 |---|---|---|---|
