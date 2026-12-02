@@ -100,4 +100,20 @@ describe('event attachments', () => {
     const repo = createEventRepo(createMockClient().db);
     expect(Object.keys(repo).filter((name) => /delete|remove|replace/i.test(name))).toEqual([]);
   });
+
+  it('listAllAssets reads every revision of every event in a stable order', async () => {
+    const { db, queries } = createMockClient(respond([]));
+    await createEventRepo(db).listAllAssets();
+    expect(queries).toEqual([
+      expectedQuery(
+        'event_assets',
+        ['select'],
+        ['order', 'event_id'],
+        ['order', 'revision'],
+        ['order', 'ordering'],
+        ['order', 'asset_id'],
+        ['range', 0, 999],
+      ),
+    ]);
+  });
 });

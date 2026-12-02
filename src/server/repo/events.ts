@@ -140,6 +140,24 @@ export function createEventRepo(db: Db) {
       );
     },
 
+    /**
+     * The attachments of every revision of every event. The release builder keeps the rows of
+     * the revisions it pins, which is one read instead of one per event.
+     */
+    async listAllAssets(): Promise<EventAssetRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('event_assets')
+            .select()
+            .order('event_id')
+            .order('revision')
+            .order('ordering')
+            .order('asset_id'),
+        at('event_assets', 'listAllAssets'),
+      );
+    },
+
     /** Writes attachments for a revision that was just written. Each asset must be verified. */
     async appendAssets(assets: readonly NewEventAsset[]): Promise<void> {
       if (assets.length === 0) {

@@ -26,6 +26,20 @@ export function createParticipationRepo(db: Db) {
       );
     },
 
+    /** Every participation, for the release builder. Archived ones only on request. */
+    async list(options: { includeArchived?: boolean } = {}): Promise<ParticipationRow[]> {
+      const withArchived = options.includeArchived === true;
+      return listAll(
+        () => {
+          const query = db.from('participations').select();
+          return (withArchived ? query : query.is('archived_at', null))
+            .order('created_at')
+            .order('id');
+        },
+        at('participations', 'list'),
+      );
+    },
+
     async listByEvent(
       eventId: string,
       options: { includeArchived?: boolean } = {},

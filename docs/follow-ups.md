@@ -5,10 +5,6 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## M13
 
 
-## M21
-
-- **FU-25** (from M20) Reject a manifest where a lifespan event's readiness differs from its owner entity's, and any ready item that refers to an archived source or place (undoing a creation archives those without checks). → M21
-
 ## M23
 
 - **FU-18** (from M20) The author edit route builds the service's deps from the session-bound repositories with `now: () => new Date().toISOString()` and maps `WorkspaceEditError` kinds to responses. → M23

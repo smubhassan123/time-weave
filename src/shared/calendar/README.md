@@ -135,3 +135,4 @@ An exclusive upper bound on a bucket boundary shows as the last included bucket.
 - The axis envelope is `((Dmin - 1) x 86,400, (Dmax + 1) x 86,400)`, both ends exclusive, because both points are instants inside their days. The era form is the age form of `N - 1`.
 - `elapsedToYears` ignores the inclusivity of a bound (it only widens the result), and rejects a window wholly before 0 days rather than guess an age.
 - A date at `instant` precision has a `secondOfDay`; Hijri has no instant precision.
+- `NORMALIZER_VERSION` is one version for the whole module, recorded on releases and component results. Bump it with any of the policy versions above; a test lists them so a change cannot pass unnoticed.

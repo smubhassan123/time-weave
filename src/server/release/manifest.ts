@@ -1,0 +1,364 @@
+import 'server-only';
+
+import { inChunks } from '@/server/helpers/in-chunks';
+import type { TableRow } from '@/server/repo';
+import type { FeaturedComparisonVersion } from '@/server/repo/featured-comparisons';
+import { roleTimingPropertySchema, timingRuleSchema } from '@/shared/model';
+import type { RoleTimingProperty, TimingRule } from '@/shared/model';
+
+import { createReferences, readEntries } from './catalog';
+import type {
+  Entry,
+  EntityEntry,
+  EventEntry,
+  Known,
+  PlaceEntry,
+  References,
+  SourceEntry,
+} from './catalog';
+import type { ReleaseRepos } from './deps';
+import { lifespanProblems } from './lifespan';
+import { createDeriveLookup, readText } from './rich-text';
+import type { TextDoc } from './rich-text';
+import type { ItemRef, ValidationProblem } from './types';
+
+export type ParticipationEntry = Entry<
+  TableRow<'participations'>,
+  TableRow<'participation_versions'>
+>;
+export type RuleEntry = Entry<TableRow<'timing_rules'>, TableRow<'timing_rule_versions'>> & {
+  readonly rule: TimingRule;
+};
+export type PathEntry = Entry<TableRow<'reading_paths'>, TableRow<'reading_path_versions'>> & {
+  readonly items: readonly TableRow<'reading_path_items'>[];
+};
+export type ComparisonEntry = Entry<TableRow<'featured_comparisons'>, FeaturedComparisonVersion>;
+
+/**
+ * Plan 7.5 step 2: the current version of every item a release holds, read from the workspace.
+ *
+ * - An entity, reading path, or featured comparison is in when it is ready and not archived.
+ * - An event is in when it is not archived and, if it is a lifespan, its owner is in; any other
+ *   event must be ready. A lifespan follows its owner.
+ * - A participation is in when its entity and its event are both in; otherwise it is left out
+ *   without a word (plan 7.4: excluding a draft excludes its participations).
+ * - A rule has no readiness: it is in when its event A is in. Its event B must then be in too,
+ *   which the checks report.
+ * - Sources and places are in when an item that is in refers to them (a link, an event's place,
+ *   a citation in a text), and are not archived.
+ *
+ * `problems` holds what could not be read at all (a rule or text that does not match its
+ * schema). Whether what items refer to is in the release is checked by `checkManifest`.
+ */
+export interface Manifest {
+  readonly entities: readonly EntityEntry[];
+  readonly events: readonly EventEntry[];
+  readonly participations: readonly ParticipationEntry[];
+  readonly rules: readonly RuleEntry[];
+  readonly sources: readonly SourceEntry[];
+  readonly places: readonly PlaceEntry[];
+  readonly readingPaths: readonly PathEntry[];
+  readonly comparisons: readonly ComparisonEntry[];
+  /** The attachments of the pinned revision of each event. */
+  readonly eventAssets: readonly TableRow<'event_assets'>[];
+  /** The sources cited by the pinned revision of each entity, event, participation, and rule. */
+  readonly sourceLinks: readonly { readonly target: ItemRef; readonly sourceId: string }[];
+  /** Every rich-text field of an item in the release, derived. */
+  readonly texts: readonly TextDoc[];
+  /** The file of every image a text uses: `null` when there is no such asset. */
+  readonly assets: ReadonlyMap<string, TableRow<'assets'> | null>;
+  /** Role key to timing property, for the compiler. */
+  readonly roles: ReadonlyMap<string, RoleTimingProperty>;
+  readonly references: References;
+  readonly problems: readonly ValidationProblem[];
+}
+
+const byId = <T extends { readonly row: { readonly id: string } }>(entries: Iterable<T>): T[] =>
+  [...entries].sort((a, b) => (a.row.id < b.row.id ? -1 : a.row.id > b.row.id ? 1 : 0));
+
+function known<R extends { readonly archived_at: string | null }, V>(
+  entries: ReadonlyMap<string, Entry<R, V>>,
+  name: (version: V) => string,
+  redirectTo: (row: R) => string | null = () => null,
+): Map<string, Known> {
+  return new Map(
+    [...entries].map(([id, { row, version }]) => [
+      id,
+      { archived: row.archived_at !== null, redirectTo: redirectTo(row), name: name(version) },
+    ]),
+  );
+}
+
+/** The stored rule of a version row, or the reasons it does not match the model's schema. */
+function ruleOf(version: TableRow<'timing_rule_versions'>): TimingRule | string {
+  const eventA =
+    version.event_a_endpoint === null
+      ? { eventId: version.event_a_id }
+      : { eventId: version.event_a_id, endpoint: version.event_a_endpoint };
+  const eventB =
+    version.event_b_id === null
+      ? {}
+      : {
+          eventB:
+            version.event_b_endpoint === null
+              ? { eventId: version.event_b_id }
+              : { eventId: version.event_b_id, endpoint: version.event_b_endpoint },
+        };
+  const parsed = timingRuleSchema.safeParse({
+    kind: version.kind,
+    eventA,
+    ...eventB,
+    definition: version.definition,
+    definitionSchemaVersion: version.definition_schema_version,
+    originalText: version.original_text,
+    sourceCalendar: version.source_calendar,
+    sourcePrecision: version.source_precision,
+    yearCountForm: version.year_count_form,
+    normalizationState: version.normalization_state,
+    normalizationPolicyVersion: version.normalization_policy_version,
+  });
+  return parsed.success
+    ? parsed.data
+    : parsed.error.issues
+        .map((issue) => `${issue.path.map(String).join('.')}: ${issue.message}`)
+        .join('; ');
+}
+
+export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
+  const problems: ValidationProblem[] = [];
+
+  // Every record in any state: the releasable ones are chosen from these.
+  const entities = await readEntries(
+    'entities',
+    () => repos.entities.list({ includeArchived: true }),
+    (ids) => repos.entities.getCurrentMany(ids),
+    (version) => version.entity_id,
+  );
+  const events = await readEntries(
+    'events',
+    () => repos.events.list({ includeArchived: true }),
+    (ids) => repos.events.getCurrentMany(ids),
+    (version) => version.event_id,
+  );
+  const paths = await readEntries(
+    'reading_paths',
+    () => repos.readingPaths.list({ includeArchived: true }),
+    (ids) => repos.readingPaths.getCurrentMany(ids),
+    (version) => version.path_id,
+  );
+  const comparisons = await readEntries(
+    'featured_comparisons',
+    () => repos.featuredComparisons.list({ includeArchived: true }),
+    (ids) => repos.featuredComparisons.getCurrentMany(ids),
+    (version) => version.featured_comparison_id,
+  );
+  const sources = await readEntries(
+    'sources',
+    () => repos.sources.list({ includeArchived: true }),
+    (ids) => repos.sources.getCurrentMany(ids),
+    (version) => version.source_id,
+  );
+  const places = await readEntries(
+    'places',
+    () => repos.places.list({ includeArchived: true }),
+    (ids) => repos.places.getCurrentMany(ids),
+    (version) => version.place_id,
+  );
+
+  const liveEntities = new Map(
+    [...entities].filter(([, { row }]) => row.archived_at === null && row.readiness === 'ready'),
+  );
+  const liveEvents = new Map(
+    [...events].filter(([, { row }]) => {
+      if (row.archived_at !== null) {
+        return false;
+      }
+      return row.owner_entity_id === null
+        ? row.readiness === 'ready'
+        : liveEntities.has(row.owner_entity_id);
+    }),
+  );
+  const livePaths = new Map(
+    [...paths].filter(([, { row }]) => row.archived_at === null && row.readiness === 'ready'),
+  );
+  const liveComparisons = new Map(
+    [...comparisons].filter(([, { row }]) => row.archived_at === null && row.readiness === 'ready'),
+  );
+  const liveSources = new Set(
+    [...sources].filter(([, { row }]) => row.archived_at === null).map(([id]) => id),
+  );
+  const livePlaces = new Set(
+    [...places].filter(([, { row }]) => row.archived_at === null).map(([id]) => id),
+  );
+
+  const references = createReferences(
+    {
+      entity: known(
+        entities,
+        (version) => version.display_name,
+        (row) => row.redirect_to_entity_id,
+      ),
+      event: known(
+        events,
+        (version) => version.title,
+        (row) => row.redirect_to_event_id,
+      ),
+      source: known(sources, (version) => version.title),
+      place: known(places, (version) => version.name),
+    },
+    {
+      entity: new Set(liveEntities.keys()),
+      event: new Set(liveEvents.keys()),
+      source: liveSources,
+      place: livePlaces,
+    },
+  );
+
+  problems.push(...lifespanProblems(entities, events, references));
+
+  // Participations join an entity to an event that are both in.
+  const participationRows = (await repos.participations.list()).filter(
+    (row) => liveEntities.has(row.entity_id) && liveEvents.has(row.event_id),
+  );
+  const participationVersions = new Map(
+    (
+      await inChunks(
+        participationRows.map((row) => row.id),
+        (ids) => repos.participations.getCurrentMany(ids),
+      )
+    ).map((version) => [version.participation_id, version]),
+  );
+  const participations = participationRows.flatMap((row) => {
+    const version = participationVersions.get(row.id);
+    return version === undefined ? [] : [{ row, version }];
+  });
+
+  // A rule is in when its event A is. One that does not read as a rule is a problem, not an item.
+  const ruleEntries = await readEntries(
+    'timing_rules',
+    () => repos.timingRules.list(),
+    (ids) => repos.timingRules.getCurrentMany(ids),
+    (version) => version.rule_id,
+  );
+  const rules: RuleEntry[] = [];
+  for (const entry of ruleEntries.values()) {
+    if (!liveEvents.has(entry.version.event_a_id)) {
+      continue;
+    }
+    const rule = ruleOf(entry.version);
+    if (typeof rule === 'string') {
+      problems.push({
+        code: 'invalid_data',
+        item: { type: 'timing_rule', id: entry.row.id },
+        refers: null,
+        message: `Timing rule ${entry.row.id} cannot be read: ${rule}`,
+      });
+    } else {
+      rules.push({ ...entry, rule });
+    }
+  }
+
+  const readingPaths: PathEntry[] = [];
+  for (const entry of livePaths.values()) {
+    const items = await repos.readingPaths.listItems(entry.row.id, entry.version.revision);
+    readingPaths.push({ ...entry, items });
+  }
+
+  const pinned = {
+    event: new Map([...liveEvents].map(([id, { version }]) => [id, version.revision])),
+    entity: new Map([...liveEntities].map(([id, { version }]) => [id, version.revision])),
+    participation: new Map(participations.map(({ row, version }) => [row.id, version.revision])),
+    timing_rule: new Map(rules.map(({ row, version }) => [row.id, version.revision])),
+  };
+  const eventAssets = (await repos.events.listAllAssets()).filter(
+    (asset) => pinned.event.get(asset.event_id) === asset.revision,
+  );
+  const sourceLinks: { target: ItemRef; sourceId: string }[] = [];
+  for (const type of ['entity', 'event', 'participation', 'timing_rule'] as const) {
+    for (const link of await repos.sources.listLinksForTargetType(type)) {
+      if (pinned[type].get(link.target_id) === link.target_revision) {
+        sourceLinks.push({ target: { type, id: link.target_id }, sourceId: link.source_id });
+      }
+    }
+  }
+
+  // Rich text, from every item that is in, read with every entity's names (any state) so that
+  // a mention of a draft entity can be named in the problem rather than failing to read.
+  const lookup = createDeriveLookup(entities);
+  const texts: TextDoc[] = [];
+  const add = (text: TextDoc | null) => {
+    if (text !== null) {
+      texts.push(text);
+    }
+  };
+  for (const { row, version } of liveEntities.values()) {
+    const owner: ItemRef = { type: 'entity', id: row.id };
+    const stored = { doc: version.body, schemaVersion: version.body_schema_version };
+    add(readText('story', owner, 'story', stored, lookup, problems));
+  }
+  for (const { row, version } of liveEvents.values()) {
+    const owner: ItemRef = { type: 'event', id: row.id };
+    const stored = { doc: version.body, schemaVersion: version.body_schema_version };
+    add(readText('story', owner, 'story', stored, lookup, problems));
+  }
+  for (const { row, version } of participations) {
+    const owner: ItemRef = { type: 'participation', id: row.id };
+    const stored = { doc: version.narrative, schemaVersion: version.narrative_schema_version };
+    add(readText('account', owner, 'account', stored, lookup, problems));
+  }
+  for (const { row, items } of readingPaths) {
+    for (const item of items) {
+      const owner: ItemRef = { type: 'reading_path', id: row.id };
+      const stored = { doc: item.narrative, schemaVersion: item.narrative_schema_version };
+      const where = `note of step ${String(item.position + 1)}`;
+      add(readText('pathNote', owner, where, stored, lookup, problems));
+    }
+  }
+
+  // Sources and places that items in the release refer to.
+  const sourceIds = new Set([
+    ...sourceLinks.map((link) => link.sourceId),
+    ...texts.flatMap((text) => text.derived.refs.sources),
+  ]);
+  const placeIds = new Set(
+    [...liveEvents.values()].flatMap(({ version }) =>
+      version.place_id === null ? [] : [version.place_id],
+    ),
+  );
+
+  const assetIds = [...new Set(texts.flatMap((text) => text.images.map((image) => image.assetId)))];
+  const assets = new Map(
+    await Promise.all(assetIds.map(async (id) => [id, await repos.assets.get(id)] as const)),
+  );
+
+  const roles = new Map(
+    (await repos.roles.list({ includeArchived: true })).map((role) => [
+      role.key,
+      roleTimingPropertySchema.parse(role.timing_property),
+    ]),
+  );
+
+  const referenced = <V>(all: ReadonlyMap<string, V>, ids: ReadonlySet<string>) =>
+    [...ids].sort().flatMap((id) => {
+      const entry = all.get(id);
+      return entry === undefined ? [] : [entry];
+    });
+
+  return {
+    entities: byId(liveEntities.values()),
+    events: byId(liveEvents.values()),
+    participations: byId(participations),
+    rules: byId(rules),
+    sources: referenced(sources, new Set([...sourceIds].filter((id) => liveSources.has(id)))),
+    places: referenced(places, new Set([...placeIds].filter((id) => livePlaces.has(id)))),
+    readingPaths: byId(readingPaths),
+    comparisons: byId(liveComparisons.values()),
+    eventAssets,
+    sourceLinks,
+    texts,
+    assets,
+    roles,
+    references,
+    problems,
+  };
+}

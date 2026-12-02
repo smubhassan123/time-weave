@@ -1,0 +1,526 @@
+import 'server-only';
+
+import type { ResolvedEvent, ResultExplanation, TableName, TableRow } from '@/server/repo';
+import type { FeaturedComparisonVersion } from '@/server/repo/featured-comparisons';
+import { starterRoles } from '@/shared/conventions';
+import type {
+  AccountField,
+  EntityVersion,
+  EventVersion,
+  PathNoteField,
+  ParticipationVersion,
+  StoryField,
+  TimingRule,
+} from '@/shared/model';
+
+import {
+  entityVersionRow,
+  eventVersionRow,
+  participationVersionRow,
+  placeVersionRow,
+  readingPathItemRows,
+  readingPathVersionRow,
+  sourceVersionRow,
+  timingRuleVersionRow,
+} from '../../workspace/rows';
+import type { ReleaseDeps } from '../deps';
+
+type Row = Record<string, unknown>;
+
+const TIME = '2026-01-01T00:00:00.000Z';
+
+/** Where a revision of each kind of record keeps the id of the record it belongs to. */
+const OWNER_COLUMN = {
+  entity_versions: 'entity_id',
+  event_versions: 'event_id',
+  participation_versions: 'participation_id',
+  timing_rule_versions: 'rule_id',
+  source_versions: 'source_id',
+  place_versions: 'place_id',
+  reading_path_versions: 'path_id',
+  featured_comparison_versions: 'featured_comparison_id',
+} as const;
+
+type VersionTable = keyof typeof OWNER_COLUMN;
+
+/** A story or account of the body columns the builder reads (it derives the rest itself). */
+const columns = (field: StoryField | AccountField | null) =>
+  field === null
+    ? null
+    : { doc: field.doc, schemaVersion: field.schemaVersion, text: '', search: '', refs: {} };
+
+export interface MemoryRelease {
+  readonly deps: ReleaseDeps;
+  /** Every write the builder made, in order, as a short label. */
+  readonly log: string[];
+  /** The JSON written to Storage, by key. */
+  readonly artifacts: ReadonlyMap<string, unknown>;
+  readonly results: readonly TableRow<'component_results'>[];
+  /** What each result was written with, by result id. */
+  readonly written: ReadonlyMap<
+    string,
+    { events: Omit<ResolvedEvent, 'component_result_id'>[]; explanations: ResultExplanation[] }
+  >;
+  readonly releases: readonly TableRow<'releases'>[];
+  readonly items: readonly TableRow<'release_items'>[];
+  readonly searchDocuments: readonly TableRow<'release_search_documents'>[];
+  readonly links: readonly TableRow<'release_components'>[];
+
+  /** An entity and its lifespan event, with the same readiness and archive state. */
+  entity(
+    id: string,
+    lifespanId: string,
+    options?: {
+      version?: EntityVersion;
+      lifespan?: EventVersion;
+      readiness?: 'ready' | 'draft';
+      archived?: boolean;
+    },
+  ): void;
+  event(
+    id: string,
+    version: EventVersion,
+    options?: { readiness?: 'ready' | 'draft'; archived?: boolean; ownerEntityId?: string },
+  ): void;
+  participation(id: string, version: ParticipationVersion, options?: { archived?: boolean }): void;
+  rule(id: string, rule: TimingRule, options?: { archived?: boolean }): void;
+  place(id: string, name: string, options?: { archived?: boolean }): void;
+  source(id: string, title: string, options?: { archived?: boolean }): void;
+  link(sourceId: string, targetType: string, targetId: string, targetRevision?: number): void;
+  path(
+    id: string,
+    items: { eventId: string; narrative?: PathNoteField | null }[],
+    options?: { title?: string; readiness?: 'ready' | 'draft'; perspectiveEntityId?: string },
+  ): void;
+  comparison(id: string, entityIds: string[], options?: { readiness?: 'ready' | 'draft' }): void;
+  asset(id: string, status?: 'pending' | 'verified' | 'rejected'): void;
+  eventAsset(
+    eventId: string,
+    assetId: string,
+    fields: { caption: string | null; classification: string | null },
+  ): void;
+  /** Writes the next revision of a record: its latest revision with these columns changed. */
+  revise(table: VersionTable, id: string, patch: Row): void;
+  /** Writes the next revision of a rule from a model rule. */
+  reviseRule(id: string, rule: TimingRule): void;
+  /** Changes columns of an identity row, such as `readiness` or `archived_at`. */
+  update(table: TableName, id: string, patch: Row): void;
+  /** Removes a rule or other row outright, as a test of what a build does without it. */
+  remove(table: TableName, id: string): void;
+}
+
+/**
+ * In-memory stand-ins for the repositories the release builder uses, and for Storage. They
+ * answer the way the database does for what the builder asks (current revision, archived rows
+ * hidden unless asked for, an unreachable candidate), and record every write in order. They
+ * check nothing else: the migration's hand checks cover the database's own rules.
+ */
+export function createMemoryRelease(): MemoryRelease {
+  const tables: Record<string, Row[]> = {};
+  const rowsOf = (table: string): Row[] => (tables[table] ??= []);
+  const log: string[] = [];
+  const artifacts = new Map<string, unknown>();
+  const written = new Map<
+    string,
+    { events: Omit<ResolvedEvent, 'component_result_id'>[]; explanations: ResultExplanation[] }
+  >();
+  let nextId = 0;
+  const newId = (prefix: string) => `${prefix}-${String((nextId += 1))}`;
+
+  const typed = <T extends TableName>(_table: T, rows: Row[]) => rows as unknown as TableRow<T>[];
+  const insert = (table: string, row: Row) => {
+    rowsOf(table).push({ created_at: TIME, ...row });
+  };
+
+  const live = <T extends TableName>(table: T, options?: { includeArchived?: boolean }) =>
+    Promise.resolve(
+      typed(
+        table,
+        rowsOf(table)
+          .filter((row) => options?.includeArchived === true || row.archived_at === null)
+          .sort((a, b) => String(a.id).localeCompare(String(b.id))),
+      ),
+    );
+
+  const currentMany = <T extends TableName>(table: T, owner: string) => {
+    return (ids: readonly string[]) => {
+      const best = new Map<string, Row>();
+      for (const row of rowsOf(table)) {
+        const id = String(row[owner]);
+        const held = best.get(id);
+        if (
+          ids.includes(id) &&
+          (held === undefined || Number(row.revision) > Number(held.revision))
+        ) {
+          best.set(id, row);
+        }
+      }
+      return Promise.resolve(typed(table, [...best.values()]));
+    };
+  };
+
+  const identity = (table: string, id: string, extra: Row = {}) => {
+    insert(table, { id, archived_at: null, ...extra });
+  };
+
+  const world: MemoryRelease = {
+    log,
+    artifacts,
+    written,
+    get results() {
+      return typed('component_results', rowsOf('component_results'));
+    },
+    get releases() {
+      return typed('releases', rowsOf('releases'));
+    },
+    get items() {
+      return typed('release_items', rowsOf('release_items'));
+    },
+    get searchDocuments() {
+      return typed('release_search_documents', rowsOf('release_search_documents'));
+    },
+    get links() {
+      return typed('release_components', rowsOf('release_components'));
+    },
+
+    deps: {
+      artifacts: {
+        putJson: (key, value) => {
+          log.push(`artifact:${key}`);
+          artifacts.set(key, value);
+          return Promise.resolve();
+        },
+      },
+      repos: {
+        entities: {
+          list: (options) => live('entities', options),
+          getCurrentMany: currentMany('entity_versions', 'entity_id'),
+        },
+        events: {
+          list: (options) => live('events', options),
+          getCurrentMany: currentMany('event_versions', 'event_id'),
+          listAllAssets: () => Promise.resolve(typed('event_assets', rowsOf('event_assets'))),
+        },
+        participations: {
+          list: (options) => live('participations', options),
+          getCurrentMany: currentMany('participation_versions', 'participation_id'),
+        },
+        timingRules: {
+          list: (options) => live('timing_rules', options),
+          getCurrentMany: currentMany('timing_rule_versions', 'rule_id'),
+        },
+        sources: {
+          list: (options) => live('sources', options),
+          getCurrentMany: currentMany('source_versions', 'source_id'),
+          listLinksForTargetType: (targetType) =>
+            Promise.resolve(
+              typed(
+                'source_links',
+                rowsOf('source_links').filter((row) => row.target_type === targetType),
+              ),
+            ),
+        },
+        places: {
+          list: (options) => live('places', options),
+          getCurrentMany: currentMany('place_versions', 'place_id'),
+        },
+        readingPaths: {
+          list: (options) => live('reading_paths', options),
+          getCurrentMany: currentMany('reading_path_versions', 'path_id'),
+          listItems: (pathId, revision) =>
+            Promise.resolve(
+              typed(
+                'reading_path_items',
+                rowsOf('reading_path_items')
+                  .filter((row) => row.path_id === pathId && row.revision === revision)
+                  .sort((a, b) => Number(a.position) - Number(b.position)),
+              ),
+            ),
+        },
+        featuredComparisons: {
+          list: (options) => live('featured_comparisons', options),
+          getCurrentMany: async (ids) =>
+            // The tests store no view window, so the rows are already what the repository decodes.
+            (await currentMany(
+              'featured_comparison_versions',
+              'featured_comparison_id',
+            )(ids)) as unknown as FeaturedComparisonVersion[],
+        },
+        assets: {
+          get: (id) =>
+            Promise.resolve(
+              typed(
+                'assets',
+                rowsOf('assets').filter((row) => row.id === id),
+              )[0] ?? null,
+            ),
+        },
+        roles: { list: () => Promise.resolve(typed('roles', rowsOf('roles'))) },
+        results: {
+          findByHashes: (hashes, versions) =>
+            Promise.resolve(
+              typed(
+                'component_results',
+                rowsOf('component_results').filter(
+                  (row) =>
+                    hashes.includes(String(row.input_hash)) &&
+                    row.normalizer_version === versions.normalizer_version &&
+                    row.compiler_version === versions.compiler_version &&
+                    row.solver_version === versions.solver_version,
+                ),
+              ),
+            ),
+          write: (result, events, explanations) => {
+            const id = newId('result');
+            log.push(`result:${result.input_hash}`);
+            insert('component_results', { id, ...result });
+            written.set(id, { events: [...events], explanations: [...explanations] });
+            return Promise.resolve(id);
+          },
+        },
+        releases: {
+          insertCandidate: (candidate) => {
+            log.push('release');
+            const id = newId('release');
+            const release = {
+              id,
+              number: null,
+              published_at: null,
+              parent_release_id: null,
+              notes: null,
+              ...candidate,
+            };
+            insert('releases', release);
+            return Promise.resolve(release as unknown as TableRow<'releases'>);
+          },
+          addItems: (releaseId, items) => {
+            log.push('items');
+            for (const item of items) {
+              insert('release_items', { release_id: releaseId, ...item });
+            }
+            return Promise.resolve();
+          },
+          addSearchDocuments: (documents) => {
+            log.push('search');
+            for (const document of documents) {
+              insert('release_search_documents', { ...document });
+            }
+            return Promise.resolve();
+          },
+          linkComponents: (releaseId, resultIds) => {
+            log.push('link');
+            for (const id of resultIds) {
+              if (!rowsOf('component_results').some((row) => row.id === id)) {
+                throw new Error(`component result ${id} does not exist`);
+              }
+              insert('release_components', { release_id: releaseId, component_result_id: id });
+            }
+            return Promise.resolve();
+          },
+        },
+      },
+    },
+
+    entity(id, lifespanId, options = {}) {
+      const version = options.version ?? {
+        entityId: id,
+        displayName: 'Abu Bakr',
+        names: { version: 1 },
+        aliases: [],
+        summary: null,
+        body: null,
+        isOngoing: false,
+        honorificKey: null,
+        imageryPolicy: 'default',
+      };
+      const readiness = options.readiness ?? 'ready';
+      const archived = options.archived === true;
+      identity('entities', id, {
+        slug: id,
+        entity_type: 'person',
+        lifespan_event_id: lifespanId,
+        readiness,
+        archived_at: archived ? TIME : null,
+        redirect_to_entity_id: null,
+      });
+      insert('entity_versions', entityVersionRow(1, version, null, columns(version.body)));
+      const lifespan: EventVersion = options.lifespan ?? {
+        eventId: lifespanId,
+        title: `Life of ${version.displayName}`,
+        titleAr: null,
+        summary: null,
+        body: null,
+        kind: 'duration',
+        displayClass: 'lifespan',
+        placeId: null,
+        look: 'default',
+      };
+      world.event(lifespanId, lifespan, { readiness, archived, ownerEntityId: id });
+    },
+
+    event(id, version, options = {}) {
+      identity('events', id, {
+        slug: id,
+        owner_entity_id: options.ownerEntityId ?? null,
+        readiness: options.readiness ?? 'ready',
+        archived_at: options.archived === true ? TIME : null,
+        redirect_to_event_id: null,
+      });
+      insert('event_versions', eventVersionRow(1, version, columns(version.body)));
+    },
+
+    participation(id, version, options = {}) {
+      identity('participations', id, {
+        entity_id: version.entityId,
+        event_id: version.eventId,
+        role_key: version.roleKey,
+        archived_at: options.archived === true ? TIME : null,
+      });
+      insert(
+        'participation_versions',
+        participationVersionRow(id, 1, version, columns(version.narrative)),
+      );
+    },
+
+    rule(id, rule, options = {}) {
+      identity('timing_rules', id, { archived_at: options.archived === true ? TIME : null });
+      insert('timing_rule_versions', timingRuleVersionRow(id, 1, rule));
+    },
+
+    place(id, name, options = {}) {
+      identity('places', id, { archived_at: options.archived === true ? TIME : null });
+      insert(
+        'place_versions',
+        placeVersionRow(id, 1, {
+          name,
+          originalScriptName: null,
+          approxLat: null,
+          approxLon: null,
+        }),
+      );
+    },
+
+    source(id, title, options = {}) {
+      identity('sources', id, { archived_at: options.archived === true ? TIME : null });
+      insert(
+        'source_versions',
+        sourceVersionRow(id, 1, {
+          kind: 'book',
+          title,
+          author: null,
+          locator: null,
+          url: null,
+          note: null,
+        }),
+      );
+    },
+
+    link(sourceId, targetType, targetId, targetRevision = 1) {
+      insert('source_links', {
+        source_id: sourceId,
+        target_type: targetType,
+        target_id: targetId,
+        target_revision: targetRevision,
+      });
+    },
+
+    path(id, items, options = {}) {
+      identity('reading_paths', id, { slug: id, readiness: options.readiness ?? 'ready' });
+      insert(
+        'reading_path_versions',
+        readingPathVersionRow(id, 1, {
+          title: options.title ?? 'A path',
+          summary: null,
+          perspectiveEntityId: options.perspectiveEntityId ?? null,
+        }),
+      );
+      const steps = items.map((item, position) => ({
+        itemId: newId('step'),
+        position,
+        eventId: item.eventId,
+        endpoint: null,
+        narrative: item.narrative ?? null,
+        perspectiveEntityId: null,
+      }));
+      const rows = readingPathItemRows(
+        id,
+        1,
+        steps,
+        steps.map((step) => columns(step.narrative)),
+      );
+      rows.forEach((row) => {
+        insert('reading_path_items', row);
+      });
+    },
+
+    comparison(id, entityIds, options = {}) {
+      identity('featured_comparisons', id, { slug: id, readiness: options.readiness ?? 'ready' });
+      insert('featured_comparison_versions', {
+        featured_comparison_id: id,
+        revision: 1,
+        title: 'Compared lives',
+        summary: null,
+        entity_ids: entityIds,
+        mode: 'lanes',
+        view_window: null,
+        display_calendars: ['hijri', 'ce'],
+      });
+    },
+
+    asset(id, status = 'verified') {
+      insert('assets', { id, status });
+    },
+
+    eventAsset(eventId, assetId, fields) {
+      const revision = Math.max(
+        ...rowsOf('event_versions')
+          .filter((row) => row.event_id === eventId)
+          .map((row) => Number(row.revision)),
+      );
+      insert('event_assets', {
+        event_id: eventId,
+        revision,
+        asset_id: assetId,
+        ordering: 0,
+        ...fields,
+      });
+    },
+
+    revise(table, id, patch) {
+      const owner = OWNER_COLUMN[table];
+      const latest = rowsOf(table)
+        .filter((row) => row[owner] === id)
+        .sort((a, b) => Number(b.revision) - Number(a.revision))[0];
+      if (latest === undefined) {
+        throw new Error(`no ${table} row for ${id}`);
+      }
+      insert(table, { ...latest, ...patch, revision: Number(latest.revision) + 1 });
+    },
+
+    reviseRule(id, rule) {
+      const revision =
+        Math.max(
+          ...rowsOf('timing_rule_versions')
+            .filter((row) => row.rule_id === id)
+            .map((row) => Number(row.revision)),
+        ) + 1;
+      insert('timing_rule_versions', timingRuleVersionRow(id, revision, rule));
+    },
+
+    update(table, id, patch) {
+      for (const row of rowsOf(table)) {
+        if (row.id === id) {
+          Object.assign(row, patch);
+        }
+      }
+    },
+
+    remove(table, id) {
+      tables[table] = rowsOf(table).filter((row) => row.id !== id);
+    },
+  };
+  for (const role of starterRoles) {
+    insert('roles', { key: role.key, timing_property: role.timingProperty, archived_at: null });
+  }
+  return world;
+}

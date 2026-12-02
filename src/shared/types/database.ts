@@ -709,6 +709,9 @@ isOneToOne: true
                            },
 "tw_numrange_finite":
 { Args: { "r": unknown }; Returns: boolean
+                           },
+"tw_write_component_result":
+{ Args: { "p_result": Json }; Returns: string
                            }
           }
           Enums: {

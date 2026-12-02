@@ -2,6 +2,7 @@ import 'server-only';
 
 import { formatNumrange, parseNonEmptyNumrange, parseNumrange } from '@/server/codec/numrange';
 import type { Numrange, NumrangeBounds } from '@/shared/model';
+import type { Json } from '@/shared/types';
 
 import type { Db, TableInsert, TableRow } from './db';
 import { decode, done, listAll, maybeRow, row } from './outcome';
@@ -43,6 +44,11 @@ export type ResolvedEvent = Omit<
 export type ExplanationRow = TableRow<'bound_explanations'>;
 export type NewExplanation = TableInsert<'bound_explanations'>;
 
+/** What `write` takes for each explanation: the event and bound it explains, and its chain. */
+export type ResultExplanation = Pick<NewExplanation, 'event_id' | 'endpoint' | 'side'> & {
+  readonly chain: Json;
+};
+
 const at = (table: string, operation: string) => ({ table, operation });
 
 function decodeResolved(raw: TableRow<'resolved_events'>, operation: string): ResolvedEvent {
@@ -66,25 +72,34 @@ function decodeResolved(raw: TableRow<'resolved_events'>, operation: string): Re
   );
 }
 
-function encodeResolved(event: ResolvedEvent): TableInsert<'resolved_events'> {
+/** The four window columns as `numrange` text. */
+function encodeWindows(event: Omit<ResolvedEvent, 'component_result_id'>, operation: string) {
   return decode(
     () => ({
-      ...event,
       start_window: formatNumrange(event.start_window),
       end_window: formatNumrange(event.end_window),
       possible_extent: formatNumrange(event.possible_extent),
       definite_core: formatNumrange(event.definite_core),
     }),
-    at('resolved_events', 'insertResolvedEvents'),
+    at('resolved_events', operation),
     `resolved event ${event.event_id} to write`,
   );
 }
 
+function encodeResolved(event: ResolvedEvent): TableInsert<'resolved_events'> {
+  return { ...event, ...encodeWindows(event, 'insertResolvedEvents') };
+}
+
 /**
  * Component results and what they hold. All three tables are write-once: a result, its
- * resolved events and its explanations are never updated. Write order matters, because the
- * database freezes a result's children once a release links it:
- * 1. `insertResult`, 2. `insertResolvedEvents`, 3. `insertExplanations`, then link it with
+ * resolved events and its explanations are never updated.
+ *
+ * `write` is how the release builder (M21) writes a result: the result, its events, and its
+ * explanations in one transaction (`tw_write_component_result`), so a crash never leaves a
+ * result with missing children that a later build would find by its input hash and reuse. The
+ * single-table inserts stay for tests and hand checks. Written one by one, the order matters,
+ * because the database freezes a result's children once a release links it: 1. `insertResult`,
+ * 2. `insertResolvedEvents`, 3. `insertExplanations`, then link it with
  * `ReleaseRepo.linkComponents`. Explanations follow the events they refer to.
  */
 export function createResultRepo(db: Db) {
@@ -108,6 +123,54 @@ export function createResultRepo(db: Db) {
           .eq('solver_version', key.solver_version)
           .maybeSingle(),
         at('component_results', 'findByKey'),
+      );
+    },
+
+    /**
+     * The results among `inputHashes` that were solved with these three versions, so the builder
+     * can reuse them. At most one per hash (the table is unique on the four values).
+     */
+    async findByHashes(
+      inputHashes: readonly string[],
+      versions: Omit<ResultKey, 'input_hash'>,
+    ): Promise<ComponentResultRow[]> {
+      if (inputHashes.length === 0) {
+        return [];
+      }
+      return listAll(
+        () =>
+          db
+            .from('component_results')
+            .select()
+            .in('input_hash', [...inputHashes])
+            .eq('normalizer_version', versions.normalizer_version)
+            .eq('compiler_version', versions.compiler_version)
+            .eq('solver_version', versions.solver_version)
+            .order('input_hash'),
+        at('component_results', 'findByHashes'),
+      );
+    },
+
+    /**
+     * Writes a result with its resolved events and explanations in one transaction and returns
+     * the result's id. Nothing is written when any part is refused (a window that disagrees
+     * with its bound kind, an input hash already stored). The result is not linked to a
+     * release: `ReleaseRepo.linkComponents` does that once it is complete.
+     */
+    async write(
+      result: NewComponentResult,
+      events: readonly Omit<ResolvedEvent, 'component_result_id'>[],
+      explanations: readonly ResultExplanation[],
+    ): Promise<string> {
+      const payload = {
+        result,
+        events: events.map((event) => ({ ...event, ...encodeWindows(event, 'write') })),
+        explanations,
+      };
+      // The payload is plain JSON, which its interface types cannot say (they have no index signature).
+      return row(
+        await db.rpc('tw_write_component_result', { p_result: payload as unknown as Json }),
+        at('component_results', 'write'),
       );
     },
 

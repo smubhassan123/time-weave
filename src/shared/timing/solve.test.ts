@@ -5,7 +5,7 @@ import { compileRules } from './compile';
 import { ORIGIN } from './points';
 import { solveGroupReference, solveReference } from './reference';
 import type { ConsistentGroupResult } from './result';
-import { solve, solveGroup } from './solve';
+import { SOLVER_VERSION, solve, solveGroup } from './solve';
 import type { SolveGroupResult, SolveResult } from './solve';
 import { decided } from './testing/decided';
 import { fixtures } from './testing/fixtures';
@@ -91,6 +91,12 @@ function expectSameAsReference(compiled: CompileOutput, actual: SolveResult): vo
     }
   });
 }
+
+describe('SOLVER_VERSION', () => {
+  it('is recorded as a string', () => {
+    expect(SOLVER_VERSION).toBe('1');
+  });
+});
 
 // Equivalence on the hand fixtures ----------------------------------------------------------------
 

@@ -46,6 +46,9 @@ export interface SolveResult extends CompileResult<SolveGroupResult> {
   readonly potential: ReadonlyMap<string, Weight>;
 }
 
+/** Stored with a solved result (ADR 0002). Bump it when this file's or `potential.ts`'s answers change. */
+export const SOLVER_VERSION = '1';
+
 function nodesOf(edges: readonly Edge[]): Set<string> {
   return new Set(edges.flatMap((edge) => [edge.from, edge.to]));
 }

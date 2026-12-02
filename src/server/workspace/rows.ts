@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { TableInsert } from '@/server/repo';
+import { nameTexts, searchTextOf } from '@/server/rich-text-lookup';
 import type { EntityNamesV1 } from '@/shared/conventions';
 import type {
   EntityVersion,
@@ -14,7 +15,6 @@ import type {
 } from '@/shared/model';
 import type { Json } from '@/shared/types';
 
-import { nameTexts, searchTextOf } from './fields';
 import type { RichTextColumns } from './fields';
 
 /**

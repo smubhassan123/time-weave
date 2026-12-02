@@ -229,4 +229,112 @@ describe('bound explanations', () => {
     const repo = createResultRepo(createMockClient().db);
     expect(Object.keys(repo).filter((name) => /update|delete|remove/i.test(name))).toEqual([]);
   });
+
+  it('findByHashes asks for the hashes at the three versions, and for none sends nothing', async () => {
+    const found = createMockClient(respond([{ id: 'c1', input_hash: 'h1' }]));
+    expect(
+      await createResultRepo(found.db).findByHashes(['h1', 'h2'], {
+        normalizer_version: 'n',
+        compiler_version: 'k',
+        solver_version: 's',
+      }),
+    ).toEqual([{ id: 'c1', input_hash: 'h1' }]);
+    expect(found.queries).toEqual([
+      expectedQuery(
+        'component_results',
+        ['select'],
+        ['in', 'input_hash', ['h1', 'h2']],
+        ['eq', 'normalizer_version', 'n'],
+        ['eq', 'compiler_version', 'k'],
+        ['eq', 'solver_version', 's'],
+        ['order', 'input_hash'],
+        ['range', 0, 999],
+      ),
+    ]);
+    const none = createMockClient();
+    expect(
+      await createResultRepo(none.db).findByHashes([], {
+        normalizer_version: 'n',
+        compiler_version: 'k',
+        solver_version: 's',
+      }),
+    ).toEqual([]);
+    expect(none.queries).toEqual([]);
+  });
+
+  describe('write', () => {
+    const result = {
+      input_hash: 'h1',
+      normalizer_version: 'n',
+      compiler_version: 'k',
+      solver_version: 's',
+      point_count: 2,
+      edge_count: 1,
+      graph_artifact_key: 'graphs/h1/n-k-s.json',
+    };
+    const unlinked: Omit<ResolvedEvent, 'component_result_id'> = {
+      event_id: event.event_id,
+      start_window: event.start_window,
+      end_window: event.end_window,
+      start_bound_kind: event.start_bound_kind,
+      end_bound_kind: event.end_bound_kind,
+      possible_extent: event.possible_extent,
+      definite_core: event.definite_core,
+    };
+    const chain = { steps: [], ruleIds: [] };
+    const explanation = { event_id: 'v1', endpoint: 'start', side: 'lower', chain } as const;
+
+    it('sends the result, its events as numrange text, and its explanations in one call', async () => {
+      const { db, queries, rpcs } = createMockClient(respond('c9'));
+      expect(await createResultRepo(db).write(result, [unlinked], [explanation])).toBe('c9');
+      expect(queries).toEqual([]);
+      expect(rpcs).toEqual([
+        {
+          fn: 'tw_write_component_result',
+          args: {
+            p_result: {
+              result,
+              events: [
+                {
+                  event_id: 'v1',
+                  start_window: stored.start_window,
+                  end_window: stored.end_window,
+                  start_bound_kind: 'bounded',
+                  end_bound_kind: 'exact',
+                  possible_extent: stored.possible_extent,
+                  definite_core: 'empty',
+                },
+              ],
+              explanations: [explanation],
+            },
+          },
+        },
+      ]);
+    });
+
+    it('reports a refused part as the error of the whole write', async () => {
+      const { db } = createMockClient(respondError('23514', 'resolved_events_kinds_match'));
+      await expect(createResultRepo(db).write(result, [unlinked], [])).rejects.toMatchObject({
+        kind: 'invalid',
+        table: 'component_results',
+        operation: 'write',
+      });
+    });
+
+    it('reports a result already stored for the same inputs as a conflict', async () => {
+      const { db } = createMockClient(respondError('23505', 'duplicate key value'));
+      await expect(createResultRepo(db).write(result, [], [])).rejects.toMatchObject({
+        kind: 'conflict',
+      });
+    });
+
+    it('refuses an event whose window cannot be written, before calling the database', async () => {
+      const { db, rpcs } = createMockClient(respond('c9'));
+      const bad = { ...unlinked, start_window: window('1', true, '0', true) };
+      await expect(createResultRepo(db).write(result, [bad], [])).rejects.toMatchObject({
+        kind: 'invalid_data',
+      });
+      expect(rpcs).toEqual([]);
+    });
+  });
 });
