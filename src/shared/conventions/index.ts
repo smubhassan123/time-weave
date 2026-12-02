@@ -13,8 +13,14 @@ export {
   imageryPolicySchema,
 } from './imagery';
 export type { ImageryPolicy } from './imagery';
-export { entityNamesV1Schema } from './names';
-export type { EntityNamesV1 } from './names';
+export {
+  containsArabicScript,
+  entityNamesV1Schema,
+  nameIssues,
+  nameTexts,
+  personNameParts,
+} from './names';
+export type { EntityNamesV1, PersonNamePart } from './names';
 export { customRoleSchema, starterRoles } from './roles';
 export type { StarterRole } from './roles';
 export { CONVENTIONS_VERSION } from './version';

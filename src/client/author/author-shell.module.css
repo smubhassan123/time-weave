@@ -1,0 +1,117 @@
+/* W13/W14's header: the ink bar. In the dark appearance the tokens swap, and so does the bar. */
+
+.header {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  max-width: 1320px;
+  min-height: 60px;
+  margin: 0 auto;
+  padding: 8px clamp(16px, 3vw, 32px);
+}
+
+.brand {
+  font-family: var(--font-serif);
+  font-size: 20px;
+}
+
+.label {
+  color: var(--rule);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-inline-start: auto;
+  font-size: 13.5px;
+}
+
+.nav a {
+  color: var(--ground);
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--ground);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.nav a[aria-current='page'] {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.status {
+  padding: 4px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  font-size: 12.5px;
+}
+
+.statusOk {
+  composes: status;
+  border-color: var(--thread-2);
+}
+
+.statusWarning {
+  composes: status;
+  border-color: var(--rubric);
+}
+
+.publish,
+.signOut {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 18px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.publish {
+  border: none;
+  background: var(--ground);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.publish:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.signOut {
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ground);
+}
+
+.outcome {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+}
+
+.page {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px clamp(16px, 3vw, 32px) 56px;
+}

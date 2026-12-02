@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { entityNamesV1Schema } from './names';
+import { entityNamesV1Schema, nameTexts } from './names';
 
 const ABU_BAKR = {
   version: 1,
@@ -74,5 +74,15 @@ describe('entity names schema', () => {
     const result = entityNamesV1Schema.safeParse({ ...ABU_BAKR, english: 'Muhammad ﷺ' });
     expect(result.error?.issues[0]?.message).toMatch(/never contain an honorific/);
     expect(result.error?.issues[0]?.path).toEqual(['english']);
+  });
+});
+
+describe('nameTexts', () => {
+  it('reads every text form of an entity name once', () => {
+    expect(nameTexts('Abu Bakr', ['Atiq', 'Abu Bakr'], { version: 1, arabic: 'أبو بكر' })).toEqual([
+      'Abu Bakr',
+      'Atiq',
+      'أبو بكر',
+    ]);
   });
 });

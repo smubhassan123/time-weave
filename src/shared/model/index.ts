@@ -48,6 +48,19 @@ export type {
 } from './author-api';
 
 export {
+  authoredRuleSchema,
+  entityEditorDataSchema,
+  entityListItemSchema,
+  similarEntityCandidateSchema,
+} from './author-entities';
+export type {
+  AuthoredRule,
+  EntityEditorData,
+  EntityListItem,
+  SimilarEntityCandidate,
+} from './author-entities';
+
+export {
   displayClassSchema,
   entityNamesSchema,
   entityVersionSchema,
