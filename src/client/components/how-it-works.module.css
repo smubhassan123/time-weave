@@ -1,0 +1,113 @@
+.how {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 36px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.heading {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.icon {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.blue {
+  stroke: var(--thread-1);
+}
+
+.purple {
+  stroke: var(--thread-5);
+}
+
+.gilt {
+  stroke: var(--gilt);
+  stroke-width: 2;
+}
+
+.grey {
+  stroke: var(--muted);
+}
+
+.rubric {
+  stroke: var(--rubric);
+  stroke-width: 2;
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: 22px;
+}
+
+.body {
+  color: var(--faded-ink);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* Narrow screens (M1): three small tiles with the step names, and no heading or sentences. */
+@media (max-width: 719px) {
+  .how {
+    padding: 0;
+    border: none;
+  }
+
+  .heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .step {
+    gap: 6px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--paper);
+  }
+
+  .title {
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .body {
+    display: none;
+  }
+}

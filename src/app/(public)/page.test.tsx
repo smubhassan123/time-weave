@@ -1,0 +1,102 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { Home } from '@/server/public/home';
+
+import HomePage from './page';
+
+const current = vi.hoisted(() => ({ home: vi.fn() }));
+vi.mock('@/server/public/current-home', () => ({ getCurrentHome: current.home }));
+
+const ALI = '00000000-0000-4000-8000-000000000001';
+const UMAYYADS = '00000000-0000-4000-8000-000000000002';
+const WEAVE = '00000000-0000-4000-8000-000000000003';
+const PATH = '00000000-0000-4000-8000-000000000004';
+
+const life = (
+  id: string,
+  name: string,
+  extra: Partial<Home['tabs'][number]['lives'][number]> = {},
+) => ({
+  id,
+  name,
+  arabic: undefined,
+  honorific: undefined,
+  summary: null,
+  events: 3,
+  lifespan: null,
+  ...extra,
+});
+
+const home: Home = {
+  release: 5,
+  tabs: [
+    { type: 'person', lives: [life(ALI, 'ʿAlī', { arabic: 'علي' })] },
+    { type: 'polity', lives: [life(UMAYYADS, 'The Umayyads')] },
+  ],
+  weaves: [
+    {
+      id: WEAVE,
+      title: 'The four caliphs',
+      href: `/r/5/weave?entities=${ALI}&mode=lanes`,
+      count: 4,
+      kind: 'lives',
+    },
+  ],
+  paths: [{ id: PATH, title: 'From Mecca to Medina', href: `/r/5/paths/${PATH}`, events: 11 }],
+  index: { lives: { [ALI]: { name: 'ʿAlī', total: 3 } }, paths: {} },
+};
+
+const render = async () => renderToStaticMarkup(await HomePage());
+
+describe('the home page', () => {
+  beforeEach(() => {
+    current.home.mockReset();
+  });
+
+  it('shows the headline, the sections, and links pinned to the live release', async () => {
+    current.home.mockResolvedValue(home);
+    const html = await render();
+    expect(html).toContain('The early history of Islam,');
+    expect(html).toContain('through the lives that shaped it.');
+    expect(html).toContain('Start with a life');
+    expect(html).toContain('People');
+    expect(html).toContain('Empires');
+    expect(html).toContain(`href="/r/5/lives/${ALI}/read"`);
+    expect(html).toContain('How Time Weave works');
+    expect(html).toContain('Or open a weave');
+    expect(html).toContain('4 lives ›');
+    expect(html).toContain('The author’s tellings');
+    expect(html).toContain('11 events ›');
+    expect(html).toContain(`href="/r/5/paths/${PATH}"`);
+    expect(html).not.toContain('Tribes');
+  });
+
+  it('has no "Continue reading" in the server HTML, whatever the reader has saved', async () => {
+    current.home.mockResolvedValue(home);
+    expect(await render()).not.toContain('Continue reading');
+  });
+
+  it('shows only the headline and how it works before a release is published', async () => {
+    current.home.mockResolvedValue(null);
+    const html = await render();
+    expect(html).toContain('The early history of Islam,');
+    expect(html).toContain('How Time Weave works');
+    for (const hidden of ['Start with a life', 'Or open a weave', 'tellings', 'All lives']) {
+      expect(html).not.toContain(hidden);
+    }
+  });
+
+  it('leaves out a section the release has nothing for', async () => {
+    current.home.mockResolvedValue({ ...home, tabs: [], weaves: [] });
+    const html = await render();
+    expect(html).not.toContain('Start with a life');
+    expect(html).not.toContain('Or open a weave');
+    expect(html).toContain('The author’s tellings');
+  });
+
+  it('has no reader data in the HTML', async () => {
+    current.home.mockResolvedValue(home);
+    expect(await render()).not.toMatch(/tw_reader|cookie/i);
+  });
+});

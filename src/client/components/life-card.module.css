@@ -1,0 +1,153 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.feature {
+  border-color: var(--rule);
+  background: var(--wash-1);
+}
+
+.glyph {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: var(--ground);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.tone1 {
+  background: var(--thread-1);
+}
+.tone2 {
+  background: var(--thread-2);
+}
+.tone3 {
+  background: var(--thread-3);
+}
+.tone4 {
+  background: var(--thread-4);
+}
+.tone5 {
+  background: var(--thread-5);
+}
+.tone6 {
+  background: var(--thread-6);
+}
+.tone7 {
+  background: var(--thread-7);
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.name {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+/* Under the name, as in the design. Once the reader chooses Arabic, the name above shows it. */
+.arabic {
+  align-self: flex-start;
+  color: var(--faded-ink);
+  font-size: 16px;
+}
+
+:global(html[data-names='arabic']) .arabic,
+:global(html[data-names='both']) .arabic {
+  display: none;
+}
+
+.summary {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chevron {
+  display: none;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.main {
+  display: contents;
+}
+
+@media (min-width: 720px) {
+  .feature {
+    grid-column: span 2;
+  }
+}
+
+/* Narrow screens: a list row, as in M1. */
+@media (max-width: 719px) {
+  .card {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 0;
+    border: none;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background: none;
+  }
+
+  .glyph {
+    width: 42px;
+    height: 42px;
+    font-size: 21px;
+  }
+
+  .main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .name {
+    font-size: 18px;
+  }
+
+  .arabic,
+  .summary {
+    display: none;
+  }
+
+  .meta {
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chevron {
+    display: block;
+  }
+}

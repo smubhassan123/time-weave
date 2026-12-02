@@ -36,8 +36,55 @@ export const en = {
     },
   },
   home: {
-    heading: 'Time Weave',
-    placeholder: 'Placeholder page. The reading app is under construction.',
+    eyebrow: 'Islamic history · the first collection',
+    headingLead: 'The early history of Islam,',
+    headingEmphasis: 'through the lives that shaped it.',
+    intro:
+      'Drawn from the classical sources. Every date and role is cited, and where the record is uncertain, the uncertainty is shown rather than hidden.',
+    continueReading: {
+      label: 'Continue reading',
+      position: '{position} of {total}',
+      action: 'Continue',
+    },
+    start: {
+      heading: 'Start with a life',
+      allLives: 'All lives',
+      filter: 'Kinds of lives',
+      tabs: { person: 'People', polity: 'Empires', group: 'Tribes' },
+      events: { one: '{count} event', other: '{count} events' },
+      lifespan: {
+        range: '{start} – {end}',
+        born: 'b. {start}',
+        died: 'd. {end}',
+        since: '{start} –',
+      },
+    },
+    how: {
+      heading: 'How Time Weave works',
+      steps: [
+        {
+          title: 'Read one life',
+          body: 'Follow a person event by event, like the chapters of a book, with the sources beside the story.',
+        },
+        {
+          title: 'Weave in others',
+          body: 'Add the people they met. Their lives run on one calendar and draw together wherever they shared a moment.',
+        },
+        {
+          title: 'Stop at any moment',
+          body: 'Scroll to any year and see who was alive, how old they were, and which era it was.',
+        },
+      ],
+    },
+    weaves: {
+      heading: 'Or open a weave',
+      lives: { one: '{count} life', other: '{count} lives' },
+      polities: { one: '{count} polity', other: '{count} polities' },
+    },
+    paths: {
+      heading: 'The author’s tellings',
+      events: { one: '{count} event', other: '{count} events' },
+    },
   },
   author: {
     signIn: {

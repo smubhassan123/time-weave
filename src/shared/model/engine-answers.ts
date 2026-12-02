@@ -25,6 +25,22 @@ export const crossSectionStatusSchema = z.enum([
 ]);
 export type CrossSectionStatus = z.infer<typeof crossSectionStatusSchema>;
 
+/**
+ * What is entailed about one life at the cursor (plan 9.3), which is what a `possibly` status
+ * rests on. A death side is `null` for an ongoing entity, which has no death point.
+ */
+export const crossSectionKnownSchema = z.strictObject({
+  /** `birth <= E.start`. */
+  bornByStart: z.boolean(),
+  /** `E.end < birth`. */
+  bornAfterEnd: z.boolean(),
+  /** `E.start <= death`. */
+  aliveAtStart: z.boolean().nullable(),
+  /** `death < E.start`. */
+  diedBeforeStart: z.boolean().nullable(),
+});
+export type CrossSectionKnown = z.infer<typeof crossSectionKnownSchema>;
+
 /** Whether an event falls inside a period. */
 export const membershipAnswerSchema = z.enum(['definitely', 'possibly', 'not']);
 export type MembershipAnswer = z.infer<typeof membershipAnswerSchema>;

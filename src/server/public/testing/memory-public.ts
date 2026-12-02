@@ -30,7 +30,13 @@ import {
   textNode,
 } from '@/server/workspace/testing/builders';
 import { boundKindSchema, endpointSchema } from '@/shared/model';
-import type { Endpoint, TimingRule } from '@/shared/model';
+import type {
+  Endpoint,
+  EntityVersion,
+  EventVersion,
+  ParticipationVersion,
+  TimingRule,
+} from '@/shared/model';
 
 import type { PublicDeps } from '../deps';
 import { extentsOverlap, isUnplaced } from '../extent';
@@ -62,6 +68,8 @@ export const UNKNOWN_C = id(16);
 export const UNKNOWN_D = id(17);
 export const BIG = id(20);
 export const SOURCE = id(30);
+export const LIFE_OF_ALI_PATH = id(50);
+export const FEATURED = id(60);
 export const RELEASE_NUMBER = 1;
 
 /** The participations of the big event: one per synthetic entity, 300 in all. */
@@ -220,9 +228,22 @@ function seed(world: MemoryRelease): Participation[] {
   return participations;
 }
 
-export async function createScenario(): Promise<Scenario> {
-  const world = createMemoryRelease();
-  const participations = seed(world);
+/** The records of a release in plain form, as the in-memory content repository answers them. */
+interface ContentWorld {
+  readonly people: readonly {
+    id: string;
+    life: string;
+    slug: string;
+    name: string;
+    ongoing: boolean;
+  }[];
+  /** Every event, lifespans included. */
+  readonly events: readonly Row[];
+  readonly participations: readonly Participation[];
+}
+
+/** Builds and publishes release 1 of `world`, and stands the public repositories over it. */
+async function publishScenario(world: MemoryRelease, content: ContentWorld): Promise<Scenario> {
   const outcome = await buildRelease(world.deps, { parentReleaseId: null, notes: null });
   if (outcome.status !== 'built') {
     throw new Error(`the scenario did not build: ${JSON.stringify(outcome).slice(0, 300)}`);
@@ -247,7 +268,7 @@ export async function createScenario(): Promise<Scenario> {
         ? Promise.resolve(release)
         : Promise.reject(new Error(`release ${String(number)} is not published`)),
     currentRelease: () => Promise.resolve(release),
-    content: memoryContent(participations, narrativeRequests, participantLimits),
+    content: memoryContent(content, narrativeRequests, participantLimits),
     timing: memoryTiming(world),
     artifacts: { getJson: (key) => Promise.resolve(world.artifacts.get(key)) },
   };
@@ -258,6 +279,95 @@ export async function createScenario(): Promise<Scenario> {
     narrativeRequests,
     participantLimits,
   };
+}
+
+const PEOPLE = [
+  { id: ALI, life: ALI_LIFE, slug: 'ali', name: 'Ali', ongoing: false },
+  { id: ABU_BAKR, life: ABU_BAKR_LIFE, slug: 'abu-bakr', name: 'Abu Bakr', ongoing: false },
+  { id: CAROL, life: CAROL_LIFE, slug: 'carol', name: 'Carol', ongoing: false },
+  { id: DAVE, life: DAVE_LIFE, slug: 'dave', name: 'Dave', ongoing: true },
+];
+
+const eventRow = (id: string, title: string, kind: string, displayClass: string): Row => ({
+  id,
+  title,
+  kind,
+  display_class: displayClass,
+});
+
+export async function createScenario(): Promise<Scenario> {
+  const world = createMemoryRelease();
+  const participations = seed(world);
+  return publishScenario(world, {
+    people: PEOPLE,
+    participations,
+    events: [
+      eventRow(HIJRA, 'The Hijra', 'momentary', 'event'),
+      eventRow(BADR, 'The Battle of Badr', 'momentary', 'event'),
+      eventRow(PERIOD, 'The Medinan period', 'duration', 'period'),
+      eventRow(PHASE, 'Ali in Medina', 'duration', 'phase'),
+      ...UNKNOWN_EVENTS.map((unknown) =>
+        eventRow(unknown, `Undated ${unknown.slice(-2)}`, 'momentary', 'event'),
+      ),
+      eventRow(BIG, 'A battle of many', 'momentary', 'event'),
+      ...PEOPLE.map((person) =>
+        eventRow(person.life, `Life of ${person.name}`, 'duration', 'lifespan'),
+      ),
+    ],
+  });
+}
+
+/** What the author saved, as a fixture states it (`ScenarioInput` of the fixtures module). */
+export interface WorldInput {
+  readonly entities: readonly {
+    id: string;
+    lifespanEventId: string;
+    version: EntityVersion;
+  }[];
+  readonly events: readonly { id: string; version: EventVersion }[];
+  readonly participations: readonly ParticipationVersion[];
+  readonly rules: readonly { id: string; rule: TimingRule }[];
+}
+
+/**
+ * A release built from a scenario of the fixtures (the tests import it, this file may not), so
+ * the services read what the real builder wrote for it. The people are the entities, and every
+ * event of the input is listed with the display class it was saved with.
+ */
+export async function createScenarioFrom(input: WorldInput): Promise<Scenario> {
+  const world = createMemoryRelease();
+  const lifespans = new Set(input.entities.map((entity) => entity.lifespanEventId));
+  for (const entity of input.entities) {
+    const lifespan = input.events.find((event) => event.id === entity.lifespanEventId);
+    world.entity(entity.id, entity.lifespanEventId, {
+      version: entity.version,
+      ...(lifespan === undefined ? {} : { lifespan: lifespan.version }),
+    });
+  }
+  for (const event of input.events.filter((candidate) => !lifespans.has(candidate.id))) {
+    world.event(event.id, event.version);
+  }
+  const participations = input.participations.map((version, index): Participation => {
+    const participationId = id(100 + index);
+    world.participation(participationId, version);
+    return { id: participationId, ...version };
+  });
+  for (const { id: ruleId, rule } of input.rules) {
+    world.rule(ruleId, rule);
+  }
+  return publishScenario(world, {
+    people: input.entities.map((entity) => ({
+      id: entity.id,
+      life: entity.lifespanEventId,
+      slug: entity.id,
+      name: entity.version.displayName,
+      ongoing: entity.version.isOngoing,
+    })),
+    participations,
+    events: input.events.map((event) =>
+      eventRow(event.id, event.version.title, event.version.kind, event.version.displayClass),
+    ),
+  });
 }
 
 function memoryTiming(world: MemoryRelease): PublicTimingRepo {
@@ -329,40 +439,15 @@ function memoryTiming(world: MemoryRelease): PublicTimingRepo {
 }
 
 function memoryContent(
-  participations: readonly Participation[],
+  { people, events, participations }: ContentWorld,
   narrativeRequests: string[][],
   participantLimits: number[],
 ): PublicContentRepo {
-  const people = [
-    { id: ALI, life: ALI_LIFE, slug: 'ali', name: 'Ali' },
-    { id: ABU_BAKR, life: ABU_BAKR_LIFE, slug: 'abu-bakr', name: 'Abu Bakr' },
-    { id: CAROL, life: CAROL_LIFE, slug: 'carol', name: 'Carol' },
-    { id: DAVE, life: DAVE_LIFE, slug: 'dave', name: 'Dave' },
-  ];
   const doc = (field: { doc: unknown; schemaVersion: number } | null, refs: Row) => ({
     body: (field?.doc ?? null) as never,
     body_schema_version: field?.schemaVersion ?? null,
     body_refs: (field === null ? null : refs) as never,
   });
-  const events: Row[] = [
-    { id: HIJRA, title: 'The Hijra', kind: 'momentary', display_class: 'event' },
-    { id: BADR, title: 'The Battle of Badr', kind: 'momentary', display_class: 'event' },
-    { id: PERIOD, title: 'The Medinan period', kind: 'duration', display_class: 'period' },
-    { id: PHASE, title: 'Ali in Medina', kind: 'duration', display_class: 'phase' },
-    ...UNKNOWN_EVENTS.map((unknown) => ({
-      id: unknown,
-      title: `Undated ${unknown.slice(-2)}`,
-      kind: 'momentary',
-      display_class: 'event',
-    })),
-    { id: BIG, title: 'A battle of many', kind: 'momentary', display_class: 'event' },
-    ...people.map((person) => ({
-      id: person.life,
-      title: `Life of ${person.name}`,
-      kind: 'duration',
-      display_class: 'lifespan',
-    })),
-  ];
   const released = (row: Participation): ReleasedParticipation => ({
     participation_id: row.id,
     revision: 1,
@@ -386,7 +471,7 @@ function memoryContent(
   });
   const hijraBody = storyOf(textNode('After '), mentionNode(ALI), textNode(' left.'));
 
-  return {
+  const content: PublicContentRepo = {
     entityIdentities: (_release, ids) =>
       Promise.resolve(
         people
@@ -419,7 +504,7 @@ function memoryContent(
                 sources: [],
                 assets: [],
               }),
-              is_ongoing: false,
+              is_ongoing: person.ongoing,
               honorific_key: null,
             },
           })),
@@ -545,21 +630,36 @@ function memoryContent(
           })),
       );
     },
-    pathsOfPerspective: (_release, entityId): Promise<ReleasedPath[]> =>
-      Promise.resolve(
-        entityId === ALI
-          ? [
-              {
-                path_id: id(50),
-                title: 'The life of Ali',
-                perspective_entity_id: ALI,
-                items: [
-                  { item_id: id(51), position: 0, event_id: BADR, endpoint: null },
-                  { item_id: id(52), position: 1, event_id: HIJRA, endpoint: null },
-                ],
-              },
-            ]
-          : [],
+    pathsOfPerspective: (release, entityId) =>
+      content
+        .releasedPaths(release)
+        .then((paths) => paths.filter((path) => path.perspective_entity_id === entityId)),
+    releasedEntities: (release) =>
+      content.entities(
+        release,
+        people.map((person) => person.id),
       ),
+    releasedPaths: (): Promise<ReleasedPath[]> =>
+      Promise.resolve([
+        {
+          path_id: LIFE_OF_ALI_PATH,
+          title: 'The life of Ali',
+          perspective_entity_id: ALI,
+          items: [
+            { item_id: id(51), position: 0, event_id: BADR, endpoint: null },
+            { item_id: id(52), position: 1, event_id: HIJRA, endpoint: null },
+          ],
+        },
+      ]),
+    featuredComparisons: () =>
+      Promise.resolve([
+        {
+          featured_comparison_id: FEATURED,
+          title: 'The first two caliphs',
+          entity_ids: [ABU_BAKR, ALI],
+          mode: 'lanes',
+        },
+      ]),
   };
+  return content;
 }

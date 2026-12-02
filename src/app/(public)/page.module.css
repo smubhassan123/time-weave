@@ -1,0 +1,85 @@
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: 52px;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 760px;
+}
+
+.eyebrow {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.heading {
+  margin: 0;
+  font-size: clamp(40px, 5vw, 60px);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.emphasis {
+  color: var(--faded-ink);
+  font-style: italic;
+}
+
+.intro {
+  margin: 0;
+  color: var(--faded-ink);
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 40px;
+}
+
+/* Narrow screens (M1): the headline, the three steps, where you stopped, then the lives. */
+@media (max-width: 719px) {
+  .home {
+    gap: 16px;
+  }
+
+  .hero {
+    gap: 0;
+  }
+
+  .heading {
+    font-size: 31px;
+    line-height: 1.1;
+  }
+
+  .eyebrow,
+  .intro {
+    display: none;
+  }
+
+  .how {
+    order: 1;
+  }
+
+  .continue {
+    order: 2;
+  }
+
+  .start {
+    order: 3;
+  }
+
+  .lists {
+    order: 4;
+    gap: 24px;
+  }
+}

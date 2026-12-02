@@ -1,5 +1,10 @@
 import { assertNever } from '@/shared/helpers';
-import type { CrossSectionStatus, MembershipAnswer, OrderAnswer } from '@/shared/model';
+import type {
+  CrossSectionKnown,
+  CrossSectionStatus,
+  MembershipAnswer,
+  OrderAnswer,
+} from '@/shared/model';
 
 import { ORIGIN, pointId } from './points';
 import { addRational, negateRational, ZERO } from './rational';
@@ -8,7 +13,7 @@ import { createReach } from './reach';
 import { assertSpan, pointWindow } from './result';
 import type { EndpointWindow } from './result';
 import type { SolveResult } from './solve';
-import type { CompileInput, CompileOutput } from './types';
+import type { CompileInput, CompileOutput, CompileParticipation } from './types';
 import { entailsOrder } from './weight';
 import type { Weight } from './weight';
 
@@ -28,18 +33,6 @@ export type Cursor =
   | { readonly kind: 'instant'; readonly at: Rational }
   /** The half-open `[from, to)` window of a day or a year, as the calendar returns it. */
   | { readonly kind: 'span'; readonly from: Rational; readonly to: Rational };
-
-/** What is entailed about one life at the cursor. A death side is `null` for an ongoing entity. */
-export interface CrossSectionKnown {
-  /** `birth <= E.start`. */
-  readonly bornByStart: boolean;
-  /** `E.end < birth`. */
-  readonly bornAfterEnd: boolean;
-  /** `E.start <= death`. */
-  readonly aliveAtStart: boolean | null;
-  /** `death < E.start`. */
-  readonly diedBeforeStart: boolean | null;
-}
 
 export interface CrossSectionEntry {
   readonly entityId: string;
@@ -92,8 +85,21 @@ function shift(bound: Weight | null, by: Rational): Weight | null {
   return bound === null ? null : { value: addRational(bound.value, by), strict: bound.strict };
 }
 
+/**
+ * What the queries need of the author's records: each event's kind, each life, and who took
+ * part in what (only the role key is read). They never read a rule or a role's timing property.
+ */
+export interface QueryInput {
+  readonly events: CompileInput['events'];
+  readonly entities: CompileInput['entities'];
+  readonly participations: readonly Pick<
+    CompileParticipation,
+    'entityId' | 'eventId' | 'roleKey'
+  >[];
+}
+
 export function createQueries(
-  input: CompileInput,
+  input: QueryInput,
   compiled: CompileOutput,
   result: SolveResult,
 ): Queries {

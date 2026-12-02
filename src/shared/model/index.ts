@@ -112,6 +112,7 @@ export type {
 } from './content';
 
 export {
+  crossSectionKnownSchema,
   crossSectionStatusSchema,
   derivationSchema,
   derivationStepSchema,
@@ -119,6 +120,7 @@ export {
   orderAnswerSchema,
 } from './engine-answers';
 export type {
+  CrossSectionKnown,
   CrossSectionStatus,
   Derivation,
   DerivationStep,
@@ -158,11 +160,18 @@ export {
 export type { Endpoint, EntityType, Readiness } from './primitives';
 
 export {
+  agesSchema,
   comparisonModeSchema,
   comparisonQuerySchema,
   comparisonResponseSchema,
   contentsOrderSchema,
   contentsResponseSchema,
+  crossSectionAgeSchema,
+  crossSectionAtSchema,
+  crossSectionEntrySchema,
+  crossSectionMembershipSchema,
+  crossSectionQuerySchema,
+  crossSectionResponseSchema,
   currentReleaseResponseSchema,
   displayCalendarSchema,
   endpointRefSchema,
@@ -192,6 +201,8 @@ export type {
   ComparisonResponse,
   ContentsOrder,
   ContentsResponse,
+  CrossSectionAt,
+  CrossSectionResponse,
   CurrentReleaseResponse,
   EntityResponse,
   EventResponse,
@@ -249,17 +260,30 @@ export type {
   YearCountForm,
 } from './rules';
 
+export { hrefs } from './hrefs';
+export type { ComparisonState } from './hrefs';
+
 export {
   defaultDisplaySettings,
   displaySettingKeys,
   displaySettingValues,
   displaySettingsSchema,
   parseReaderCookie,
+  PROGRESS_LIMIT,
+  READ_MARKS_LIMIT,
   READER_COOKIE_NAME,
   READER_COOKIE_VERSION,
   readerCookieSchema,
+  readerProgressSchema,
+  readMarkOf,
 } from './reader-cookie';
-export type { DisplaySettingKey, DisplaySettings, ReaderCookie } from './reader-cookie';
+export type {
+  ContinueIndex,
+  DisplaySettingKey,
+  DisplaySettings,
+  ReaderCookie,
+  ReaderProgress,
+} from './reader-cookie';
 
 export {
   nextWorkspaceState,

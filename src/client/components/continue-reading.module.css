@@ -1,0 +1,120 @@
+.link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  padding: 20px 24px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--ground);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--ground);
+}
+
+.text {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  color: var(--rule);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.4em;
+  font-family: var(--font-serif);
+  font-size: 22px;
+}
+
+.name {
+  order: 0;
+}
+
+.position {
+  order: 1;
+  color: var(--rule);
+}
+
+.title {
+  order: 2;
+}
+
+.position::before,
+.title::before {
+  content: '· ';
+}
+
+.position::after {
+  content: ' ·';
+}
+
+.bar {
+  flex: 0 1 260px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--rubric) 0 var(--done),
+    var(--faded-ink) var(--done) 100%
+  );
+}
+
+.action {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Narrow screens (M1): the life and the event, then "x of N" under them, and no button. */
+@media (max-width: 719px) {
+  .link {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: 16px;
+  }
+
+  .text {
+    flex-basis: auto;
+  }
+
+  .label {
+    font-size: 11px;
+  }
+
+  .line {
+    font-size: 19px;
+    line-height: 1.2;
+  }
+
+  .position {
+    order: 3;
+    flex-basis: 100%;
+    font-size: 15px;
+  }
+
+  .position::before,
+  .position::after {
+    content: none;
+  }
+
+  .bar {
+    flex-basis: auto;
+    height: 3px;
+  }
+
+  .action {
+    display: none;
+  }
+}

@@ -7,10 +7,10 @@ import { lookupEntry } from '@/server/rich-text-lookup';
 import { entityNamesV1Schema, honorifics } from '@/shared/conventions';
 import { parseRichTextField, renderRichText } from '@/shared/editor';
 import type { RenderContext, RichTextField } from '@/shared/editor';
+import { hrefs } from '@/shared/model';
 import type { Json } from '@/shared/types';
 
 import type { PublicDeps } from './deps';
-import { hrefs } from './hrefs';
 
 /**
  * Rich text for readers: the one shared renderer (plan 7.10) run on the server at read time. A

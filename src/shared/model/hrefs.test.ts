@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+
+import { hrefs } from './hrefs';
+import { comparisonQuerySchema } from './public-api';
+
+const A = '00000000-0000-4000-8000-00000000000a';
+const B = '00000000-0000-4000-8000-00000000000b';
+
+describe('hrefs', () => {
+  it('pins every page to the release number', () => {
+    expect(hrefs.entity(3, A)).toBe(`/r/3/lives/${A}`);
+    expect(hrefs.event(3, A)).toBe(`/r/3/events/${A}`);
+    expect(hrefs.source(3, A)).toBe(`/r/3/sources/${A}`);
+    expect(hrefs.asset(3, A)).toBe(`/r/3/assets/${A}`);
+  });
+
+  it('opens a life at its start, or at an event', () => {
+    expect(hrefs.lifeReading(7, A)).toBe(`/r/7/lives/${A}/read`);
+    expect(hrefs.lifeReading(7, A, B)).toBe(`/r/7/lives/${A}/read/${B}`);
+  });
+
+  it('opens a path at its start, or at a step', () => {
+    expect(hrefs.path(7, A)).toBe(`/r/7/paths/${A}`);
+    expect(hrefs.path(7, A, B)).toBe(`/r/7/paths/${A}/read/${B}`);
+  });
+
+  it('builds a weave link that the comparison query accepts', () => {
+    const href = hrefs.comparison(7, { entities: [B, A], mode: 'merged' });
+    expect(href).toBe(`/r/7/weave?entities=${B},${A}&mode=merged`);
+    const query = Object.fromEntries(new URL(href, 'https://example.test').searchParams);
+    expect(comparisonQuerySchema.parse(query)).toMatchObject({ entities: [B, A], mode: 'merged' });
+  });
+});

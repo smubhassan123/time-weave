@@ -7,7 +7,7 @@ export type { YearCountForm, YearRange } from './elapsed';
 export { CalendarError } from './errors';
 export { HIJRI_DAY_TOLERANCE, hijriDualLabel } from './hijri';
 export { exactInstantOnDay } from './instant';
-export { aboutYearsLabel, labelWindow } from './labels';
+export { aboutYearsLabel, labelWindow, labelYears } from './labels';
 export { endedOn, labelNormalizedDate, normalizeDate } from './normalize';
 export type { DateFields, DateInput, NormalizedDate } from './normalize';
 export { axisTicks } from './ticks';
