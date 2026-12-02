@@ -1,0 +1,17 @@
+import { accountDocSchema, storyDocSchema } from '@/shared/model';
+
+/**
+ * The document schema of every field for each rich-text schema version, keyed by version. A
+ * retained release may use an old version, so an entry is never removed. A new node or mark
+ * bumps `RICH_TEXT_SCHEMA_VERSION` in the model and adds an entry here beside the old ones.
+ * Only version 1 exists.
+ */
+export const RICH_TEXT_DOC_SCHEMAS = {
+  1: { story: storyDocSchema, account: accountDocSchema, pathNote: accountDocSchema },
+} as const;
+
+export type RegisteredVersion = keyof typeof RICH_TEXT_DOC_SCHEMAS;
+
+export function isRegisteredVersion(version: number): version is RegisteredVersion {
+  return Object.hasOwn(RICH_TEXT_DOC_SCHEMAS, version);
+}

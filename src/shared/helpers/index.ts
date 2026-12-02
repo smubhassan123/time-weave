@@ -7,3 +7,4 @@ export {
   parseDecimal,
 } from './decimal';
 export type { Decimal } from './decimal';
+export { normalizeSearchText } from './normalize-search-text';
