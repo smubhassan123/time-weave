@@ -2,6 +2,10 @@
 
 Open items only, grouped by the milestone that should do them. Format and rules: `.claude/skills/build-feature-milestone/SKILL.md` ("Follow-ups file").
 
+## M16
+
+- **FU-18** (from M13) The expected results in `src/shared/fixtures` use small provisional types (`OrderAnswer`, `ExpectedEntailment`, `Cause`, and so on). Run every fixture through the solver, and when the engine's output types differ, change the fixture types and data together (also see FU-5). A fixture mismatch may be a data error: the numbers were proved by hand and checked once with a throwaway closure. → M16, M18
+
 ## M18
 
 - **FU-5** (from M8, PR #15) The docs define no values for an event timing's `status` and `basis`, or for the relations in `orderSummary`. M8 uses `status` = the five bound kinds, `basis` = `source | inferred`, and any non-blank text for an order relation. Fix the vocabulary where the engine produces it. → M18
