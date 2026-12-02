@@ -2,7 +2,7 @@
 
 **Source spec:** [`timeline-platform-plan.md`](../timeline-platform-plan.md) (the revised plan). Section numbers below (§) refer to it.
 **Rule:** each milestone is one pull request that can be reviewed and merged on its own, leaves `main` deployable, and keeps CI green.
-**Testing policy:** every PR ships **unit tests only** (Vitest for TypeScript, pgTAP via `supabase test db` for SQL objects). No Playwright, no browser automation, and no end-to-end suite until the app is complete. Browser user flows are listed in [Milestone 33](#m33--browser-user-flow-test-catalogue) for manual testing or a later Playwright PR.
+**Testing policy:** every PR ships **unit tests only**, written in Vitest against TypeScript code. There is no database test suite (no pgTAP or integration tests against Postgres): migrations, RLS, and SQL functions are checked by hand on the local Supabase stack against each milestone's acceptance criteria, and logic that can live in TypeScript does. No Playwright, no browser automation, and no end-to-end suite until the app is complete. Browser user flows are listed in [Milestone 33](#m33--browser-user-flow-test-catalogue) for manual testing or a later Playwright PR.
 
 ## Stack assumptions
 
@@ -17,8 +17,9 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 | Timing engine | Pure TypeScript module (`src/lib/timing`), exact arithmetic on `BigInt` rationals | Runs in API routes and the worker; no floating point (§4.1) |
 | Background jobs | Postgres outbox + `operations` table, drained by a protected `/api/jobs/drain` route triggered by Supabase `pg_cron` + `pg_net` (every minute) and opportunistically after each publish | Vercel Hobby crons are daily only; this works on any plan |
 | Validation | Zod schemas shared by API and client | §5.4 "typed API schemas and write-time validation are mandatory" |
-| Unit tests | Vitest + fast-check (property tests); pgTAP for migrations, RLS, SQL functions | Matches the unit-only policy |
-| CI | GitHub Actions: lint, typecheck, Vitest, `supabase db start` + `supabase test db` | Every PR gated |
+| Unit tests | Vitest + fast-check (property tests) | Matches the unit-only policy; SQL objects are verified by hand per milestone |
+| Code quality | ESLint (flat config, `typescript-eslint` strict + type-checked, Next.js, import ordering, boundary rules) + Prettier, enforced in CI and on commit | Consistent, clean code from the first PR |
+| CI | GitHub Actions: format check, lint, typecheck, Vitest | Every PR gated |
 
 ## Overview
 
@@ -26,7 +27,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 |---|---|---|---|
 | **Foundation** | | | |
 | M1 | Architecture and database schema decisions (ADRs) | 0 | — |
-| M2 | Repository scaffold, tooling, and CI | — | M1 |
+| M2 | Repository scaffold, ESLint + Prettier rules, and CI | — | M1 |
 | M3 | Supabase project setup and local dev stack | 2 | M2 |
 | M4 | Vercel project setup and environment wiring | — | M3 |
 | M5 | Migration: spaces, membership, and access (RLS) | 2 | M3 |
@@ -96,24 +97,36 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - [ ] Open questions are listed explicitly with a default chosen for each.
 - [ ] Reviewed and approved by the project owner.
 
-### M2 — Repository scaffold, tooling, and CI
+### M2 — Repository scaffold, ESLint + Prettier rules, and CI
 
 **Goal:** an empty but working Next.js app with the test and lint toolchain.
 
 **Scope**
-- Next.js App Router + TypeScript (`strict`), ESLint, Prettier, path aliases.
+- Next.js App Router + TypeScript (`strict`, plus `noUncheckedIndexedAccess`, `noImplicitOverride`, `exactOptionalPropertyTypes`), path aliases.
+- **Prettier:** committed `.prettierrc` (e.g. single quotes, trailing commas, 100-column width), `.prettierignore` (build output, generated DB types, lockfile), and `prettier-plugin-tailwindcss` if Tailwind is adopted.
+- **ESLint** (flat `eslint.config.mjs`), with `eslint-config-prettier` so formatting is left to Prettier:
+  - `typescript-eslint` `strict-type-checked` and `stylistic-type-checked` presets.
+  - `next/core-web-vitals`, `react-hooks`, `jsx-a11y` (accessibility matters for §10.7).
+  - `import` ordering and no cycles, no unused imports or variables, no default exports outside Next.js route files.
+  - `no-console` (allow `warn`/`error`), `eqeqeq`, `curly`, `no-floating-promises`, `switch-exhaustiveness-check`, `consistent-type-imports`.
+  - `no-restricted-imports` boundaries: `src/lib/timing` imports nothing from Next.js, Supabase, `src/app`, or `src/lib/server`; client components cannot import `src/lib/server`.
+  - `no-restricted-syntax` in `src/lib/timing` banning `parseFloat`, `Number(...)`, and `Math.*` so engine arithmetic stays exact (§4.1).
+  - Zero warnings allowed in CI (`--max-warnings=0`).
+- npm scripts: `format`, `format:check`, `lint`, `lint:fix`, `typecheck`, `test`.
+- Pre-commit hook (Husky + lint-staged) running Prettier and ESLint `--fix` on staged files.
+- `.editorconfig` and a recommended-extensions file for VS Code (ESLint, Prettier, format on save).
 - Directory layout: `src/app` (routes), `src/lib/timing` (engine, no framework imports), `src/lib/domain` (types/schemas), `src/lib/server` (DB and services), `supabase/` (later).
 - Vitest + fast-check configured; coverage reporter.
-- GitHub Actions workflow: install, lint, typecheck, `vitest run`.
+- GitHub Actions workflow: install, `format:check`, `lint`, `typecheck`, `vitest run`.
 - `README.md` with setup commands.
-- A lint rule or boundary check that `src/lib/timing` imports nothing from Next.js, Supabase, or `src/app`.
 
 **Unit tests**
 - A smoke test proving Vitest and fast-check run.
-- A boundary test (or ESLint `no-restricted-imports` config test) that fails if the engine imports framework code.
+- Lint-rule tests (ESLint `RuleTester` or linting small fixture files) proving the boundary and exact-arithmetic rules fire: an engine file importing `next` or using `parseFloat` fails lint.
 
 **Acceptance criteria**
-- [ ] `npm run lint`, `npm run typecheck`, and `npm test` pass locally and in CI.
+- [ ] `npm run format:check`, `npm run lint`, `npm run typecheck`, and `npm test` pass locally and in CI with zero warnings.
+- [ ] A deliberately misformatted or rule-breaking commit is fixed or blocked by the pre-commit hook, and fails CI if pushed with `--no-verify`.
 - [ ] `npm run dev` serves a placeholder page.
 - [ ] CI runs on every pull request.
 
@@ -124,20 +137,18 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 **Scope**
 - Create the Supabase project (one project for now; staging/production split is decided in M32d). Record region and project ref in the README, not keys.
 - `supabase init`; commit `supabase/config.toml`; link the project.
-- Enable extensions needed later: `btree_gist`, `pgcrypto` (UUIDs), `pg_cron`, `pg_net`, `pgtap` (local/test only).
+- Enable extensions needed later: `btree_gist`, `pgcrypto` (UUIDs), `pg_cron`, `pg_net`.
 - First migration: extensions only.
 - Private storage buckets `attachments` and `exports` declared in config/migration (no policies yet beyond deny-all).
-- CI job: `supabase db start`, apply migrations, `supabase test db`.
 - `.env.example` with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `JOBS_SECRET`.
 
 **Unit tests**
-- pgTAP: extensions exist; buckets exist and are not public.
 - Vitest: an env-config module (Zod) that fails fast with a clear message when a required variable is missing or malformed.
 
 **Acceptance criteria**
 - [ ] `supabase start` and `supabase db reset` work from a fresh clone.
 - [ ] `supabase db push` applied the extensions migration to the hosted project.
-- [ ] CI runs pgTAP against a local stack and passes.
+- [ ] Extensions exist and both buckets are private (checked in Supabase Studio or `psql`).
 - [ ] No secret is committed.
 
 ### M4 — Vercel project setup and environment wiring
@@ -168,15 +179,14 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - Helper SQL functions: `is_space_member(space_id, min_role)`.
 - RLS on all three; trigger that makes the creator the `owner`.
 
-**Unit tests (pgTAP)**
-- A non-member cannot select, insert, or update a space or its members.
-- A viewer can read but not modify; an editor cannot change membership; an owner can.
-- Creating a space inserts exactly one `owner` row.
-- A space cannot lose its last owner.
+**Unit tests:** none; this PR is SQL only.
 
-**Acceptance criteria**
+**Acceptance criteria** (checked by hand on the local stack, with the SQL used recorded in the PR description)
 - [ ] Migration applies cleanly on an empty DB and on the hosted project.
-- [ ] All pgTAP tests pass in CI.
+- [ ] A non-member cannot select, insert, or update a space or its members.
+- [ ] A viewer can read but not modify; an editor cannot change membership; an owner can.
+- [ ] Creating a space inserts exactly one `owner` row.
+- [ ] A space cannot lose its last owner.
 
 ### M6 — Migration: events, timelines, views
 
@@ -188,15 +198,15 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - Immutability: triggers reject `UPDATE`/`DELETE` on version tables.
 - RLS via `is_space_member`.
 
-**Unit tests (pgTAP)**
-- Version rows cannot be updated or deleted.
-- Membership uniqueness on `(timeline_id, timeline_revision, event_id)`.
-- A membership cannot reference an event from another space unless the access model allows it (initially: same space only).
-- `timeline_memberships` has no date/time column (catalog assertion).
-- RLS: non-members see no rows.
+**Unit tests:** none; this PR is SQL only.
 
-**Acceptance criteria**
-- [ ] Migration applies cleanly; pgTAP passes.
+**Acceptance criteria** (checked by hand on the local stack)
+- [ ] Migration applies cleanly.
+- [ ] Version rows cannot be updated or deleted.
+- [ ] Membership is unique on `(timeline_id, timeline_revision, event_id)`.
+- [ ] A membership cannot reference an event from another space (initially: same space only).
+- [ ] `timeline_memberships` has no date/time column.
+- [ ] Non-members see no rows in any of these tables.
 - [ ] Archiving is modeled as a new `event_versions` row with `is_archived`, not a delete.
 
 ### M7 — Migration: timing rules, change sets, snapshots, results, outbox
@@ -212,24 +222,22 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - GiST indexes on `possible_extent` and `start_window`; rule lookup by both endpoint events (§6.3).
 - Check: `numeric` columns reject `NaN` and infinities.
 
-**Unit tests (pgTAP)**
-- `numrange(100,100,'[]')` stores and overlaps a viewport containing 100 (§12.1 exact dates).
-- Empty `start_window`, `end_window`, or `possible_extent` is rejected.
-- Bound kind check rejects unknown values.
-- `component_results` uniqueness on `(space, input_hash, versions)`.
-- A `snapshot_components` row cannot reference a component from another space (trigger or FK through composite key).
-- Idempotency key uniqueness on `change_sets`.
+**Unit tests:** none; this PR is SQL only.
 
-**Acceptance criteria**
-- [ ] Every table in ADR 0002 now exists; a pgTAP catalog test asserts the list.
-- [ ] RLS enabled on every table (catalog assertion).
+**Acceptance criteria** (checked by hand on the local stack)
+- [ ] Every table in ADR 0002 now exists.
+- [ ] RLS is enabled on every table (`pg_tables.rowsecurity`).
+- [ ] `numrange(100,100,'[]')` stores and overlaps a viewport containing 100 (§12.1 exact dates).
+- [ ] Empty `start_window`, `end_window`, or `possible_extent` is rejected, as are unknown bound kinds.
+- [ ] `component_results` is unique on `(space, input_hash, versions)`; `change_sets` idempotency keys are unique per space.
+- [ ] A `snapshot_components` row cannot reference a component from another space.
 
 ### M8 — Generated DB types and data-access layer
 
 **Goal:** a typed boundary between Postgres and the domain.
 
 **Scope**
-- `supabase gen types typescript` script and committed types; CI check that they are current.
+- `npm run db:types` script wrapping `supabase gen types typescript`; committed types, regenerated in every PR that changes a migration.
 - Repository modules in `src/lib/server/repo/*` for spaces, events, timelines, rules, snapshots, results.
 - Codecs: `numrange` text ⇄ `Bound` objects, `numeric` ⇄ decimal strings.
 
@@ -239,7 +247,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - Repositories build the expected queries against a mocked Supabase client.
 
 **Acceptance criteria**
-- [ ] CI fails if generated types drift from migrations.
+- [ ] Generated types match the migrations at the time of merge.
 - [ ] No module outside `src/lib/server` imports the Supabase client directly.
 
 ## Contracts (Phase 0)
@@ -430,11 +438,11 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - §7.2 state machine as a pure transition function.
 
 **Unit tests**
-- pgTAP: stale parent is rejected; incomplete manifest is rejected; success advances generation by one and writes one outbox row; failure leaves the pointer unchanged.
-- Vitest: state machine allows only §7.2 transitions; rebase path revalidates instead of republishing stale validation.
+- State machine allows only §7.2 transitions; rebase path revalidates instead of republishing stale validation.
 
 **Acceptance criteria**
-- [ ] Phase 2 exit gate items that are unit-testable pass: no mixed snapshot, stale candidate cannot overwrite, failed edit leaves last valid history intact.
+- [ ] Checked by hand on the local stack: a stale parent is rejected; an incomplete manifest is rejected; success advances the generation by one and writes one outbox row; failure leaves the pointer unchanged.
+- [ ] Phase 2 exit gate: no mixed snapshot, stale candidate cannot overwrite, failed edit leaves last valid history intact.
 
 ### M19 — Operations, outbox worker, and job trigger
 
@@ -555,7 +563,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 
 **Scope:** temp upload to Supabase Storage under an id-based key, checksum/metadata verification, attach through a change set, signed download URLs, storage RLS by space, cleanup of stale temp uploads (§11.1).
 
-**Unit tests:** key generation ignores user filenames; unverified upload cannot be attached; storage policy (pgTAP) denies cross-space access.
+**Unit tests:** key generation ignores user filenames; unverified upload cannot be attached.
 
 **Acceptance criteria**
 - [ ] An attachment cannot be read through another space.
