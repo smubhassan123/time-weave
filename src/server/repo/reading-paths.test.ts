@@ -80,6 +80,34 @@ describe('reading path items', () => {
     ]);
   });
 
+  it('finds the versions and items whose perspective is an entity, in any revision', async () => {
+    const versions = createMockClient(respond([]));
+    await createReadingPathRepo(versions.db).listVersionsWithPerspective('p1');
+    expect(versions.queries).toEqual([
+      expectedQuery(
+        'reading_path_versions',
+        ['select'],
+        ['eq', 'perspective_entity_id', 'p1'],
+        ['order', 'path_id'],
+        ['order', 'revision', { ascending: false }],
+        ['range', 0, 999],
+      ),
+    ]);
+    const items = createMockClient(respond([]));
+    await createReadingPathRepo(items.db).listItemsWithPerspective('p1');
+    expect(items.queries).toEqual([
+      expectedQuery(
+        'reading_path_items',
+        ['select'],
+        ['eq', 'perspective_entity_id', 'p1'],
+        ['order', 'path_id'],
+        ['order', 'revision', { ascending: false }],
+        ['order', 'position'],
+        ['range', 0, 999],
+      ),
+    ]);
+  });
+
   it('appendItems inserts the rows, and nothing for an empty list', async () => {
     const item = { path_id: 'r1', revision: 2, item_id: 'i1', position: 0, event_id: 'v1' };
     const { db, queries } = createMockClient(respond(null));

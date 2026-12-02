@@ -153,6 +153,38 @@ export function createReadingPathRepo(db: Db) {
       );
     },
 
+    /**
+     * Every path version, in any revision, whose perspective is `entityId`, and every path
+     * item with that perspective (for archive checks). The caller keeps only the current
+     * revisions of paths that are not archived.
+     */
+    async listVersionsWithPerspective(entityId: string): Promise<ReadingPathVersionRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('reading_path_versions')
+            .select()
+            .eq('perspective_entity_id', entityId)
+            .order('path_id')
+            .order('revision', { ascending: false }),
+        at('reading_path_versions', 'listVersionsWithPerspective'),
+      );
+    },
+
+    async listItemsWithPerspective(entityId: string): Promise<ReadingPathItemRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('reading_path_items')
+            .select()
+            .eq('perspective_entity_id', entityId)
+            .order('path_id')
+            .order('revision', { ascending: false })
+            .order('position'),
+        at('reading_path_items', 'listItemsWithPerspective'),
+      );
+    },
+
     /** Writes the items of a revision that was just written. Append-only. */
     async appendItems(items: readonly NewReadingPathItem[]): Promise<void> {
       if (items.length === 0) {

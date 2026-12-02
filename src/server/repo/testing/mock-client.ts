@@ -35,10 +35,17 @@ export function respondError(code: string, message = 'boom', details = ''): Mock
   return { data: null, error: new PostgrestError({ message, details, hint: '', code }) };
 }
 
+export interface RecordedRpc {
+  readonly fn: string;
+  readonly args: unknown;
+}
+
 export interface MockClient {
   readonly db: Db;
   /** Every query started with `from`, in order. */
   readonly queries: readonly RecordedQuery[];
+  /** Every function called with `rpc`, in order. They share the responses with the queries. */
+  readonly rpcs: readonly RecordedRpc[];
 }
 
 /**
@@ -47,6 +54,7 @@ export interface MockClient {
  */
 export function createMockClient(...responses: MockResponse[]): MockClient {
   const queries: RecordedQuery[] = [];
+  const rpcs: RecordedRpc[] = [];
   let next = 0;
 
   function builder(calls: RecordedCall[], response: MockResponse): unknown {
@@ -77,10 +85,16 @@ export function createMockClient(...responses: MockResponse[]): MockClient {
       next += 1;
       return builder(calls, response);
     },
+    rpc(fn: string, args: unknown): unknown {
+      rpcs.push({ fn, args });
+      const response = responses[next] ?? respond(null);
+      next += 1;
+      return builder([], response);
+    },
   };
 
-  // The tests only use `from`; the rest of the client's surface is not simulated.
-  return { db: client as unknown as Db, queries };
+  // The tests only use `from` and `rpc`; the rest of the client's surface is not simulated.
+  return { db: client as unknown as Db, queries, rpcs };
 }
 
 /** The query a test expects: the table, then each builder call as `[method, ...args]`. */
