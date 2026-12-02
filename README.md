@@ -84,6 +84,9 @@ npx supabase link --project-ref lwwzlnnbntvktfxqrlcj
 npx supabase db push        # applies new files in supabase/migrations
 ```
 
+The baseline migration is already applied on the hosted project (version `20261202140644`, recorded
+in `supabase_migrations.schema_migrations`), so `db push` only sends newer files.
+
 ### Hosted auth settings
 
 These must match `supabase/config.toml` (Dashboard, Authentication). `npx supabase config push` can
@@ -93,6 +96,8 @@ apply the file, but check the dashboard afterwards.
 - **Allow new users to sign up: off.** Public sign-ups are refused.
 - **Allow anonymous sign-ins: off.**
 - **Multi-factor, TOTP: enrolment and verification on.**
+- **Minimum password length: 12**, and **password requirements: lowercase, uppercase, and digits**
+  (`lower_upper_letters_digits`). The author is the only account that can edit.
 - Site URL `http://localhost:3000` until M4 gives the deployed URL.
 - Storage has one private bucket, `attachments`, created by the first migration. It has no policies.
 
