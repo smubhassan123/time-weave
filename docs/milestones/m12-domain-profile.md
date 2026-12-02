@@ -1,0 +1,18 @@
+# M12 — Islamic history domain profile
+
+[← M11](m11-calendar-envelopes.md) · [All milestones](README.md) · [M13 →](m13-acceptance-fixtures.md)
+
+| Module | Plan phase | Depends on |
+|---|---|---|
+| profile | 0, 3 | M8 |
+
+**Summary:** The Islamic history profile: name parts, roles and their implied rules, honorifics, eras, imagery policy.
+
+**Goal:** the profile as configuration and data (§11); nothing here reaches the engine.
+
+**Scope:** entity types and lifespan endpoint names; the name schema (ism, nasab, kunya, laqab, nisba, Arabic script, transliteration, English form) with a validator; the starter role vocabulary with role properties; honorific keys and display forms; starter eras; the imagery policy; default display calendars (AH/CE) and lunar ages.
+
+**Unit tests:** the name validator accepts the Abu Bakr example and rejects malformed payloads; every role declares a property; a new role without a property is rejected; honorifics never appear inside stored names.
+
+**Acceptance criteria**
+- [ ] The engine has no import from `src/lib/profile` (lint boundary).

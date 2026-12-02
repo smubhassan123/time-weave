@@ -1,0 +1,193 @@
+# Time Weave implementation milestones
+
+**Source plan:** [`time-weave-plan.md`](../../time-weave-plan.md) (§ numbers refer to it). **Designs:** [`docs/design`](../design/README.md) (v2, "Read first, then weave"; W = web board, M = mobile board).
+
+Each milestone is one pull request that can be reviewed and merged on its own, leaves `main` deployable, and keeps CI green. Every milestone has its own file with scope, unit tests, and acceptance criteria.
+
+**Testing policy:** every PR ships **unit tests only** (Vitest). There is no database test suite: migrations, access rules, and SQL functions are checked by hand on the local Supabase stack against each milestone's acceptance criteria. No Playwright until the app is complete; browser flows are listed in [M49](m49-browser-flows.md).
+
+## Architecture
+
+The app is one Next.js deployment on Vercel, backed by Supabase (PostgreSQL, Auth, Storage). Inside it, code is split into modules with one-way dependencies, enforced by ESLint import rules ([M2](m02-repo-scaffold.md)). The pure modules at the bottom have no I/O, so they run unchanged in the author's browser and on the server.
+
+```mermaid
+flowchart TB
+    subgraph UI["Web app (src/app)"]
+        Public["Public reading UI<br/>home, read a life, perspectives,<br/>weave canvas, reading line, search"]
+        Author["Author tools<br/>editors, Tiptap, workspace, import"]
+    end
+    subgraph Routes["Route handlers"]
+        ReadAPI["Public read API<br/>/r/{release}/… anonymous, cached"]
+        AuthorAPI["Author API<br/>/author/… author only"]
+    end
+    subgraph Server["src/lib/server"]
+        Repo["Data access<br/>repositories, codecs"]
+        Workspace["Workspace edits<br/>versions, undo, archive"]
+        Release["Release builder<br/>and atomic publish"]
+        Reads["Read services<br/>weave, perspectives, cross-section"]
+    end
+    subgraph Pure["Pure libraries: browser and server"]
+        Timing["src/lib/timing<br/>timing engine"]
+        RichText["src/lib/richtext<br/>schemas, renderer"]
+        Domain["src/lib/domain<br/>schemas, types, fixtures"]
+        Profile["src/lib/profile<br/>Islamic history profile"]
+        Calendar["src/lib/calendar<br/>Gregorian, Julian, Hijri"]
+        Reader["src/lib/reader<br/>progress cookie"]
+    end
+    DB[("Supabase<br/>Postgres, Auth, Storage")]
+    Public --> ReadAPI
+    Public --> Reader
+    Public --> RichText
+    Author --> AuthorAPI
+    Author --> Timing
+    Author --> RichText
+    ReadAPI --> Reads
+    AuthorAPI --> Workspace
+    AuthorAPI --> Release
+    Release --> Timing
+    Release --> RichText
+    Workspace --> Repo
+    Release --> Repo
+    Reads --> Repo
+    Repo --> DB
+    Timing --> Calendar
+    Timing --> Domain
+    RichText --> Domain
+    Domain --> Profile
+    Domain --> Calendar
+```
+
+| Module | Path | Owns | Must not | Milestones |
+|---|---|---|---|---|
+| Calendar | `src/lib/calendar` | Every date and calendar rule: Gregorian, Julian, Hijri, precision windows, age envelopes, labels | Import anything else in the app; use `Date` or a date library | [M9](m09-calendar-core.md)–[M11](m11-calendar-envelopes.md) |
+| Domain | `src/lib/domain` | Validated shapes for entities, events, participations, rules, bounds, API responses; acceptance fixtures | Do I/O | [M8](m08-domain-schemas.md), [M13](m13-acceptance-fixtures.md) |
+| Profile | `src/lib/profile` | Islamic history configuration: name parts, roles and their implied rules, honorifics, eras, imagery policy | Be imported by the timing engine | [M12](m12-domain-profile.md) |
+| Timing engine | `src/lib/timing` | Consistency, possible-date windows, order, ages, cross-sections, explanations, exact arithmetic | Use floating point; know calendars, roles, or the database | [M14](m14-exact-arithmetic.md)–[M19](m19-explanations-checker.md) |
+| Rich text | `src/lib/richtext` | Per-field schemas, validation, derived search text, the one renderer for previews and public pages | Store names, honorifics, or URLs inside text | [M26](m26-rich-text-foundation.md) |
+| Reader state | `src/lib/reader` | The versioned reader cookie: continue reading, read marks, display settings | Send reader data to the database (MVP 1) | [M35](m35-home-continue-reading.md) |
+| Server | `src/lib/server` | Repositories, workspace edits, release builder, atomic publish, read services | Be imported by client components | [M7](m07-data-access-layer.md), [M20](m20-workspace-edit-service.md)–[M22](m22-atomic-publish.md), [M32](m32-public-read-api.md)–[M33](m33-cross-section-api.md) |
+| Author app | `src/app/author` | Author sign-in, editors, Tiptap, workspace, import, path editor | Be reachable without the author role | [M23](m23-author-api.md)–[M31](m31-path-editor.md) |
+| Public app | `src/app/(public)` | Every reader screen from the designs, anonymous and release-pinned | Trigger solving or read workspace data | [M34](m34-design-system-shell.md)–[M46](m46-attachments-cleanup.md) |
+| Database | `supabase/` | Migrations, access rules, the release pointer, storage buckets | Allow anonymous access to tables | [M3](m03-supabase-setup.md), [M5](m05-migration-authored-content.md), [M6](m06-migration-releases-results.md) |
+| Scripts | `scripts/` | `npm run cleanup`, run by hand by the author only | Be deployed or scheduled | [M46](m46-attachments-cleanup.md), [M48](m48-launch-readiness.md) |
+
+**Two sides, one rule.** The author edits a private workspace; readers only ever see immutable, fully checked releases. Publishing solves everything once and moves a single pointer, so readers never trigger solving and never see half a release (§4.1, §7.5).
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| Stack (§17 open decision) | Next.js (App Router) + TypeScript on Vercel; Supabase for PostgreSQL, Auth, and Storage. Vercel's CDN caches public routes keyed by release (§9.1). |
+| Timing engine | Pure TypeScript library with exact `BigInt` arithmetic and no I/O, so the same build runs in the author's browser and in publishing (§4.2). |
+| Dates and calendars | One standalone module, `src/lib/calendar`, with no dependencies and no imports from the rest of the app. It holds every calendar plug-in (Gregorian, Julian, Hijri), precision buckets, elapsed-year envelopes, and display labels. Lint rules ban date handling anywhere else. No third-party date library (JS `Date`, Luxon, date-fns, Temporal) fits the range, calendars, and uncertainty the plan needs. |
+| Users | One author signs in (with multi-factor sign-in, §13.4). Readers never sign in in MVP 1 and can read everything that is published. |
+| Reader progress | "Continue reading", read marks, and display settings kept in a first-party cookie using the same versioned schema as the MVP 2 reader tables (§12.2). Bookmarks wait for MVP 2, as in the designs. |
+| Background jobs | None. Publishing runs inside the request (§4.1). Maintenance is a local `npm run cleanup` script that only the author runs ([M46](m46-attachments-cleanup.md)). |
+| Exports | Deferred until after M49 ([P1](p1-exports.md)); the share dialog's data download stays hidden until then. |
+| Reader accounts (MVP 2) | Deferred until after M49 ([P2](p2-reader-accounts.md)). |
+| Rich text | Tiptap (§7.9) for event and entity bodies, participation narratives, and path notes, stored as schema-versioned ProseMirror JSON with one shared renderer for browser and server (§7.10). |
+| Shared events | One event plus one participation per entity and role, each with its own headline, narrative, and sources (§2.9). |
+| Code quality | ESLint + Prettier with strict rules, a pre-commit hook, and CI that fails on any warning ([M2](m02-repo-scaffold.md)). |
+
+## Milestones
+
+### Foundation
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M1 | [Architecture and database schema decisions (ADRs)](m01-architecture-decisions.md) | docs | — | Write the decision records: stack, every table, date storage, access rules, testing policy, and defaults for the plan's open decisions. |
+| M2 | [Repository scaffold, ESLint + Prettier rules, and CI](m02-repo-scaffold.md) | tooling | M1 | Next.js and TypeScript app with strict ESLint and Prettier rules, a pre-commit hook, Vitest, and CI. |
+| M3 | [Supabase project and local stack](m03-supabase-setup.md) | database | M2 | Hosted and local Supabase, sign-ups off, multi-factor sign-in for the author, and the attachments bucket. |
+| M4 | [Vercel project, environments, and caching baseline](m04-vercel-setup.md) | platform | M3 | Vercel project with preview links per PR, environment variables, a health check, and release-keyed caching. |
+| M5 | [Migration: authored content and author access](m05-migration-authored-content.md) | database | M3 | Tables for entities, events, participations (with headlines and narratives), sources, paths, rich text, and author-only access. |
+| M6 | [Migration: timing rules, releases, results, and assets](m06-migration-releases-results.md) | database | M5 | Tables for timing rules, releases, the live-release pointer, solved results, operations, and assets. |
+| M7 | [Generated DB types and data-access layer](m07-data-access-layer.md) | server | M6 | Generated database types, repositories, and codecs for ranges and exact decimals. |
+
+### Contracts, calendars, and fixtures (plan phase 0)
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M8 | [Domain types and API schemas](m08-domain-schemas.md) | domain | M2 | Validated shapes for entities, events, participations, every rule type, rich text, and API responses. |
+| M9 | [Calendar module: core, Gregorian, and Julian](m09-calendar-core.md) | calendar | M2 | The reusable calendar module: Gregorian, Julian, BCE, precision windows, and every date label. |
+| M10 | [Calendar module: Hijri plug-in](m10-calendar-hijri.md) | calendar | M9 | Arithmetic Hijri dates with the moon-sighting tolerance and AH/CE dual labels. |
+| M11 | [Calendar module: elapsed-year envelopes and ages](m11-calendar-envelopes.md) | calendar | M9, M10 | Safe bounds for ages and year counts such as "died at 63 lunar years". |
+| M12 | [Islamic history domain profile](m12-domain-profile.md) | profile | M8 | The Islamic history profile: name parts, roles and their implied rules, honorifics, eras, imagery policy. |
+| M13 | [Acceptance fixtures](m13-acceptance-fixtures.md) | domain | M8–M12 | The plan's worked examples and correctness table stored as data for every later test. |
+
+### Timing engine (phase 1)
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M14 | [Exact arithmetic and strict weights](m14-exact-arithmetic.md) | timing | M2 | Fractions that never round, and weights that keep strict "before" exact. |
+| M15 | [Rule compiler and group discovery](m15-rule-compiler.md) | timing | M8, M11, M14 | Turns rules, lifespans, and role-implied rules into constraints and groups connected events. |
+| M16 | [Reference solver](m16-reference-solver.md) | timing | M15 | A simple, trusted solver used as the oracle for everything faster. |
+| M17 | [Production solver with potentials](m17-production-solver.md) | timing | M16 | A fast solver with potentials, quick enough to check edits live. |
+| M18 | [Order, difference bounds, cross-section, and period membership](m18-engine-queries.md) | timing | M17 | Before/after/unknown, age ranges, who was alive at a moment, and period membership. |
+| M19 | [Explanations, rule checker, and duration ranges](m19-explanations-checker.md) | timing | M17 | "Why" chains for bounds and contradictions, an assignment checker, duration ranges, and a browser build. |
+
+### Workspace and publishing (phase 2)
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M20 | [Workspace edit service, revisions, undo, and archiving](m20-workspace-edit-service.md) | server | M7, M8 | Saving edits as versions (even with contradictions), undo, drafts, and archiving with redirects. |
+| M21 | [Release builder: manifest, validation, solve, and reuse](m21-release-builder.md) | server | M19, M20, M26 | Builds a release from ready items, checks references and rich text, and re-solves only what changed. |
+| M22 | [Atomic publish, operations, and limits](m22-atomic-publish.md) | server | M21 | Switches the live release in one step, tracks publish status, and enforces limits. |
+
+### Authoring tools (phase 3)
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M23 | [Author sign-in and author API](m23-author-api.md) | author | M20–M22 | Author sign-in with multi-factor and the author API routes. |
+| M24 | [Author workspace shell and person editor (W14)](m24-author-shell-person-editor.md) | author | M23, M12 | The author workspace shell and the person/polity/group editor (W14). |
+| M25 | [Event editor: what, when, and who (W6t sections 1–3)](m25-event-editor.md) | author | M24, M9–M11 | Event editor: what happened, "is this already here?", dates and rules with "Means: …" lines, participants (W6t). |
+| M26 | [Rich text, part 1: schema, checks, and shared renderer (§7.10)](m26-rich-text-foundation.md) | richtext | M8 | Rich-text schemas per field, search copies, and the shared renderer (three small PRs). |
+| M27 | [Rich text, part 2: the Tiptap editor (W6t, M8t)](m27-tiptap-editor.md) | author | M26, M25 | The Tiptap editor: pickers, honorifics, quotations, paste cleanup, autosave, mobile editor (W6t, M8t). |
+| M28 | [Participants' parts, perspectives, and sub-events (W6t section 3)](m28-participant-parts.md) | author | M27 | Per-participant headlines and narratives, "Preview as", and "Make a sub-event". |
+| M29 | [Workspace screen: checking, readiness, and publishing (W13)](m29-workspace-screen.md) | author | M22, M28 | Live checking, the attention list, draft/ready, publishing, and release history (W13). |
+| M30 | [JSON/CSV import (W13)](m30-import.md) | author | M29 | JSON/CSV import as drafts, with Markdown and [[Name]] mentions. |
+| M31 | [Reading path editor (W15)](m31-path-editor.md) | author | M27 | Reading-path editor with order, notes, and perspective per path and per step (W15). |
+
+### Public read API (phase 4)
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M32 | [Public read API](m32-public-read-api.md) | public API | M22, M26 | Anonymous, release-pinned API for lives, events by perspective, participants, weave data, order, unplaced. |
+| M33 | [Cross-section API](m33-cross-section-api.md) | public API | M18, M32 | Who was alive, ages, roles, offices, and era at any moment. |
+
+### Public reading experience (phases 4–5)
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M34 | [Design system and public shell](m34-design-system-shell.md) | public UI | M4 | Design tokens, fonts, public shell, and display settings (W12, M14). |
+| M35 | [Home and "continue reading" (W1, M1)](m35-home-continue-reading.md) | public UI | M32, M34 | Home page and the reader-progress cookie behind "Continue reading" (W1, M1). |
+| M36 | [Read one life (W2, M2, M3)](m36-read-one-life.md) | public UI | M35 | Reading a life event by event as articles, with contents and rich text (W2, M2, M3). |
+| M37 | [Read an event from someone's side, and everyone in it (W8, M10, W2b, M2b)](m37-event-perspectives.md) | public UI | M36 | Reading an event as any participant, sub-events, the paged cast, and before/after (W8, M10, W2b, M2b). |
+| M38 | [Weave canvas: threads and marks (W3, M5, Main)](m38-weave-canvas-marks.md) | public UI | M32, M34 | The top-to-bottom weave canvas with threads and every uncertainty mark (W3, M5, Main). |
+| M39 | [Weave canvas: moving, zooming, and weaving in (W3, W4b, M5, M5b, M4)](m39-weave-canvas-interaction.md) | public UI | M38 | Scrolling, zooming, previews, filters, and weaving lives in (W3, W4b, M5, M5b, M4). |
+| M40 | [Reading line and life at a moment (W3, M5)](m40-reading-line.md) | public UI | M33, M39 | The red reading line and the life-at-a-moment panel, with jump and step (W3, M5). |
+| M41 | [Event opened from the weave (W4, M6)](m41-weave-event-pane.md) | public UI | M37, M39 | Opening an event from a thread, read as that person (W4, M6). |
+| M42 | [Person page and undated events (W7, M9, W9, M11)](m42-person-page-undated.md) | public UI | M32, M34 | Person pages and undated events as branching order (W7, M9, W9, M11). |
+| M43 | [List view and search (W10, M12, W11, M13)](m43-list-view-search.md) | public UI | M38, M26 | Accessible list view and search across names and story text, with highlighting (W10, M12, W11, M13). |
+| M44 | [Sharing, editions, and old links (W12, M14)](m44-sharing-editions.md) | public UI | M39 | Share links that keep the view, edition pinning, and notices for old links (W12, M14). |
+| M45 | [Reading paths for readers](m45-reader-paths.md) | public UI | M31, M36 | Reading paths for readers, with perspectives and progress. |
+| M46 | [Attachments, imagery policy, and on-demand cleanup script](m46-attachments-cleanup.md) | media | M27, M21 | Images, drawings, video blocks, the imagery policy, and the author-run cleanup script. |
+
+### Scale and launch (phases 6–7)
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M47 | [Density and performance](m47-density-performance.md) | cross-cutting | M41 | Benchmarks, dense weaves, optional "one possible arrangement", and layout stability (four PRs). |
+| M48 | [Launch readiness (MVP 1)](m48-launch-readiness.md) | operations | M47 | Backups and restore check, retention, monitoring, rate limits, and final reviews. |
+
+### Testing
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M49 | [Browser user-flow test catalogue](m49-browser-flows.md) | testing | all | 67 browser user flows grouped by the nine design flows, for manual testing or later Playwright. |
+
+### After M49 (deferred)
+
+| # | Milestone | What it does |
+|---|---|---|
+| P1 | [Exports](p1-exports.md) | JSON and CSV downloads, turning on the share dialog's data download. |
+| P2 | [Reader accounts (MVP 2)](p2-reader-accounts.md) | Reader sign-up, cross-device progress, bookmarks, saved comparisons. |
