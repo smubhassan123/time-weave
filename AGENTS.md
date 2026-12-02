@@ -48,6 +48,7 @@ The lint rules from M2 enforce this table. If you change it, update `docs/milest
 | 2 | Timing engine | `src/lib/timing` | calendar, model (types only), helpers |
 | 2 | Rich text | `src/lib/richtext` | model, helpers |
 | 2 | Reader state | `src/lib/reader` | model, helpers |
+| 3 | Fixtures | `src/lib/fixtures` | model, profile, calendar, helpers. Only `*.test.ts` files may import it. |
 | 3 | Server | `src/lib/server` | ranks 0–2 |
 | 3 | Components | `src/components` | ranks 0–2 |
 | 4 | App | `src/app/(public)`, `src/app/author` | ranks 0–3, but client components never import `src/lib/server` |
@@ -103,7 +104,7 @@ A module imports only what its row lists. Modules at the same rank can't import 
 ## 4. Tests and checks
 
 - Use Vitest (and fast-check for property tests). Name test files `*.test.ts` and keep them next to the code.
-- For test data, use the acceptance fixtures from M13 instead of making up histories.
+- For test data, use the acceptance fixtures in `src/lib/fixtures` (M13) instead of making up histories.
 - Test pure modules without mocks. Mock the Supabase client only in `src/lib/server` tests.
 - Migrations and access rules are checked by hand against the milestone's acceptance criteria on the local Supabase stack. List what you checked in the PR.
 
