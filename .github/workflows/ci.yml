@@ -27,3 +27,11 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test
+      # The build runs without any Supabase variables: the environment is read lazily.
+      - run: npm run build
+      # ADR 0004, check 7. Dummy values make the search meaningful: it fails if either value
+      # (or the text "service_role") appears anywhere under .next/static.
+      - run: npm run check:bundle
+        env:
+          SUPABASE_ANON_KEY: ci-dummy-anon-key-0000000000000000
+          SUPABASE_SERVICE_ROLE_KEY: ci-dummy-service-role-key-1111111111111111
