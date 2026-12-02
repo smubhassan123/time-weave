@@ -26,11 +26,6 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 - **FU-19** (from M20) Featured comparisons are not edited through the workspace edit service yet; add their operations there (same one-transaction function). → M31
 
-## M33
-
-- **FU-33** (from M32) The cross-section response schema is M33's: compose `eventSummarySchema`, `participationSummarySchema` and `endpointRefSchema` from `src/shared/model/public-api.ts`, keep the release as the positive-integer `releaseNumberSchema`, and add the route with `publicRoute` (`cache: 'releaseKeyed'`) and `pinnedRelease`. `createQueries` over the stored graphs (`src/server/public/stored-graph.ts`) is built with an empty compile input, so `membership`, `status`, and ages need the real events, entities, and roles passed to it (read them for the release through `PublicContentRepo`). → M33
-- **FU-27** (from M18, PR #29) Office, residence, and era in the cross-section come from `membership` (`createQueries`) over tenures, residences, and periods; date cursors are `instant` and `span` (a span is half-open, so pass a day or year window as `[from, to)`). → M33
-
 ## M35
 
 - **FU-1** (from M34, PR #16) Reading progress joins the one `tw_reader` cookie (`src/shared/model/reader-cookie.ts`, codec in `src/client/reader/reader-cookie.ts`). Bump `READER_COOKIE_VERSION` only if old settings may be dropped; otherwise add `progress` as an optional field so saved display settings survive. → M35

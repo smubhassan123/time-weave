@@ -7,12 +7,12 @@ import { compareText } from '@/shared/helpers';
 import { decimalStringSchema, endpointSchema, idSchema } from '@/shared/model';
 import { createQueries, groupFromPotential, parseRational } from '@/shared/timing';
 import type {
-  CompileInput,
   CompileOutput,
   Edge,
   Group,
   Point,
   Queries,
+  QueryInput,
   SolveResult,
   Weight,
 } from '@/shared/timing';
@@ -80,22 +80,20 @@ function restore(resultId: string, graph: StoredGraph) {
   return { points, group, solved, potential };
 }
 
-const NO_INPUT: CompileInput = {
-  events: [],
-  entities: [],
-  roles: new Map(),
-  participations: [],
-  rules: [],
-};
+/** No records: enough for order and difference, which ask only of points. */
+const NO_INPUT: QueryInput = { events: [], entities: [], participations: [] };
 
 /**
  * The queries over these component results, which must be ones the release links. The graphs
- * are read from Storage by the keys the release's own `release_components` give.
+ * are read from Storage by the keys the release's own `release_components` give. A cross-section
+ * or a membership also needs the release's events, lives, and participations in `input`, as the
+ * engine asks for them; order and difference need none.
  */
 export async function loadQueries(
   deps: PublicDeps,
   release: PublishedRelease,
   componentResultIds: readonly string[],
+  input: QueryInput = NO_INPUT,
 ): Promise<StoredQueries> {
   const keys = await deps.repos.timing.graphKeys(release, componentResultIds);
   const restored = await Promise.all(
@@ -121,7 +119,7 @@ export async function loadQueries(
   };
   const known = new Set(points.map((point) => point.id));
   return {
-    queries: createQueries(NO_INPUT, compiled, result),
+    queries: createQueries(input, compiled, result),
     hasPoint: (pointId) => known.has(pointId),
   };
 }
