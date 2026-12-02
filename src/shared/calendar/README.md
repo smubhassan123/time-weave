@@ -102,6 +102,7 @@ No path turns unknown or approximate input into hard bounds. A tolerance is the 
 CE display follows the historians' convention: Julian dates before 15 October 1582, Gregorian from then on. `CE_LEGEND` is the legend text. A CE bucket takes its calendar from its first day, so "1582 CE" runs from 1 January (Julian) to 1 January 1583 and "October 1582 CE" from 1 October (Julian) to 1 November. The axis itself stays proleptic Gregorian.
 
 - `ceLabelOfDay(day, precision = 'day')` labels an axis day number in the CE convention. The era is always shown ("1250 CE", "2 BCE").
+- `labelYears(window, 'ce' | 'hijri')` is the short form for a card: "570 CE", "605–615 CE" (every year the window touches, so never narrower), or "11 AH". A window with an open side, or a Hijri label of a day before 1 AH, gives `null`: a missing date stays missing.
 - `labelWindow(window, precision)` words a window at a display precision (`'day' | 'month' | 'year'`):
 
 | Window          | Label                                                                                                             |

@@ -4,7 +4,7 @@ import { dayToAxisValue } from './axis';
 import { getCalendar } from './calendars';
 import { CE_LEGEND, ceLabelOfDay } from './ce-display';
 import { CalendarError } from './errors';
-import { labelWindow } from './labels';
+import { labelWindow, labelYears } from './labels';
 import type { AxisWindow, Bucket, CalendarId, Precision } from './types';
 
 const julian = getCalendar('julian');
@@ -218,5 +218,54 @@ describe('labelWindow: guards', () => {
       'year',
     );
     expect(text).toMatch(/^Sometime between \d+ (CE|BCE) and \d+ (CE|BCE)$/);
+  });
+});
+
+describe('labelYears', () => {
+  const year = (calendar: CalendarId, y: number) =>
+    getCalendar(calendar).toAxis({ precision: 'year', year: y });
+  const span = (from: AxisWindow, to: AxisWindow) =>
+    window(from.lower, from.lowerInclusive, to.upper, to.upperInclusive);
+
+  it('names the year of a window inside one year', () => {
+    expect(labelYears(year('julian', 570), 'ce')).toBe('570 CE');
+    const midYear = getCalendar('hijri').toAxis({ precision: 'month', year: 11, month: 6 });
+    expect(labelYears(midYear, 'hijri')).toBe('11 AH');
+    // The sighting tolerance reaches into the neighbouring years at the ends of a year.
+    expect(labelYears(year('hijri', 11), 'hijri')).toBe('10–12 AH');
+    expect(labelYears(window('0', true, '0', true), 'ce')).toBe('1970 CE');
+  });
+
+  it('names every year a wider window touches, never fewer', () => {
+    expect(labelYears(span(year('julian', 605), year('julian', 615)), 'ce')).toBe('605–615 CE');
+    // An exclusive end at midnight is the day before, so it adds no year.
+    const julianFirst = julianStart(616, 1, 1);
+    expect(labelYears(window(julianStart(605, 1, 1), true, julianFirst, false), 'ce')).toBe(
+      '605–615 CE',
+    );
+    expect(labelYears(window(julianStart(605, 1, 1), true, julianFirst, true), 'ce')).toBe(
+      '605–616 CE',
+    );
+  });
+
+  it('keeps both eras when the window crosses the start of the era', () => {
+    expect(labelYears(span(year('julian', -4), year('julian', 3)), 'ce')).toBe('5 BCE–3 CE');
+  });
+
+  it('has no label for a window with an open side, and never invents the other side', () => {
+    expect(labelYears(window(julianStart(570, 1, 1), true, null, false), 'ce')).toBeNull();
+    expect(labelYears(window(null, false, julianStart(633, 1, 1), false), 'ce')).toBeNull();
+    expect(labelYears(window(null, false, null, false), 'ce')).toBeNull();
+  });
+
+  it('has no Hijri label before 1 AH', () => {
+    expect(labelYears(year('julian', 570), 'hijri')).toBeNull();
+    expect(
+      labelYears(window(julianStart(500, 1, 1), true, julianStart(501, 1, 1), false), 'hijri'),
+    ).toBeNull();
+  });
+
+  it('rejects an invalid window', () => {
+    expect(() => labelYears(window('5', true, '1', true), 'ce')).toThrow(CalendarError);
   });
 });
