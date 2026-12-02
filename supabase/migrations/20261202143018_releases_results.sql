@@ -309,6 +309,20 @@ begin
 end;
 $$;
 
+-- A release is born a candidate: number and published_at are null on insert, so the only way
+-- to publish is the update that advance_site_state (M22) performs.
+create function public.tw_guard_release_insert() returns trigger
+language plpgsql set search_path = ''
+as $$
+begin
+  if new.number is not null or new.published_at is not null then
+    raise exception 'public.releases: a release is inserted as a candidate (number and published_at null)'
+      using errcode = 'restrict_violation';
+  end if;
+  return new;
+end;
+$$;
+
 -- release_items, release_components and release_search_documents belong to a candidate until
 -- it is published. Once published they cannot be inserted, changed or deleted, except by the
 -- cascade that prunes the whole release (the parent row is already gone when it runs).
@@ -327,6 +341,34 @@ begin
   end if;
   if exists (select 1 from public.releases r where r.id = any (v_ids) and r.published_at is not null) then
     raise exception '% on public.% is not allowed: the release is published', tg_op, tg_table_name
+      using errcode = 'restrict_violation';
+  end if;
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$$;
+
+-- Once a component result is linked to any release (release_components), its resolved events
+-- and explanations can be neither inserted nor deleted, so what a release shows never shifts.
+-- The builder (M21) writes a result's rows first and links it afterwards. Deleting the whole
+-- result (only possible while no release uses it) cascades here after the parent row is gone,
+-- which this check allows. Security definer, so it sees every link whatever the caller's RLS.
+create function public.tw_guard_result_children() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_result_id uuid;
+begin
+  if tg_op = 'INSERT' then
+    v_result_id := new.component_result_id;
+  else
+    v_result_id := old.component_result_id;
+  end if;
+  if exists (select 1 from public.component_results c where c.id = v_result_id)
+     and exists (select 1 from public.release_components rc where rc.component_result_id = v_result_id) then
+    raise exception '% on public.% is not allowed: component result % is used by a release', tg_op, tg_table_name, v_result_id
       using errcode = 'restrict_violation';
   end if;
   if tg_op = 'DELETE' then
@@ -399,6 +441,8 @@ end;
 $$;
 
 revoke all on function public.tw_guard_release() from public, anon, authenticated, service_role;
+revoke all on function public.tw_guard_release_insert() from public, anon, authenticated, service_role;
+revoke all on function public.tw_guard_result_children() from public, anon, authenticated, service_role;
 revoke all on function public.tw_guard_release_child() from public, anon, authenticated, service_role;
 revoke all on function public.tw_guard_operation() from public, anon, authenticated, service_role;
 revoke all on function public.tw_guard_asset() from public, anon, authenticated, service_role;
@@ -444,6 +488,9 @@ create trigger assets_no_truncate
 create trigger releases_guard
   before update on public.releases
   for each row execute function public.tw_guard_release();
+create trigger releases_guard_insert
+  before insert on public.releases
+  for each row execute function public.tw_guard_release_insert();
 create trigger releases_no_truncate
   before truncate on public.releases
   for each statement execute function public.tw_reject_modification();
@@ -476,9 +523,10 @@ create trigger site_state_immutable_columns
   before update on public.site_state
   for each row execute function public.tw_reject_column_change('singleton');
 
--- Results are immutable once written (update rejected). Deletion stays possible, so a result
--- no release uses can be removed (the foreign key from release_components protects the rest)
--- and the children of a deleted result go with it.
+-- Results are immutable once written (update rejected). Deletion of a whole result stays
+-- possible while no release uses it (the foreign key from release_components protects the
+-- rest) and its children go with it; once a release uses it, its rows are also frozen against
+-- insert and delete (tw_guard_result_children).
 do $$
 declare
   t text;
@@ -495,6 +543,13 @@ begin
   end loop;
 end;
 $$;
+
+create trigger resolved_events_guard_children
+  before insert or delete on public.resolved_events
+  for each row execute function public.tw_guard_result_children();
+create trigger bound_explanations_guard_children
+  before insert or delete on public.bound_explanations
+  for each row execute function public.tw_guard_result_children();
 
 create trigger operations_guard
   before update on public.operations

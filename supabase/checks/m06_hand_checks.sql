@@ -102,9 +102,10 @@ insert into resolved_events (component_result_id, event_id, start_window, end_wi
   union all
   select cr1, e2, numrange(NULL,NULL,'()'), numrange(200,NULL,'()'), 'unbounded', 'lower_only',
          numrange(NULL,NULL,'()'), numrange(150,160,'[)') from ids;
-insert into release_components (release_id, component_result_id) select rel1, cr1 from ids;
 insert into bound_explanations (component_result_id, event_id, endpoint, side, chain)
   select cr1, e1, 'start', 'lower', '{"rules":[]}' from ids;
+-- A result's rows are written before it is linked to a release (they are frozen afterwards).
+insert into release_components (release_id, component_result_id) select rel1, cr1 from ids;
 insert into operations (id, kind, status, notes) select op1, 'publish', 'running', 'fixture' from ids;
 
 -- Fires the deferred first-revision and lifespan checks now instead of at commit.
@@ -391,11 +392,11 @@ select pg_temp.chk('postgres: resolved_events truncate cascade refused', pg_temp
 select pg_temp.chk('bound_explanations: neither chain nor artifact_key rejected',
   pg_temp.run_as('postgres', null, format(
     $q$insert into bound_explanations (component_result_id, event_id, endpoint, side) values (%L, %L, 'end', 'upper')$q$,
-    (select cr1 from ids), (select e1 from ids))), 'ERR:23514');
+    (select cr2 from ids), (select e1 from ids))), 'ERR:23514');
 select pg_temp.chk('bound_explanations: both chain and artifact_key rejected',
   pg_temp.run_as('postgres', null, format(
     $q$insert into bound_explanations (component_result_id, event_id, endpoint, side, chain, artifact_key)
-       values (%L, %L, 'end', 'upper', '{}', 'explanations/x')$q$, (select cr1 from ids), (select e1 from ids))), 'ERR:23514');
+       values (%L, %L, 'end', 'upper', '{}', 'explanations/x')$q$, (select cr2 from ids), (select e1 from ids))), 'ERR:23514');
 select pg_temp.chk('bound_explanations: unknown resolved event rejected (foreign key)',
   pg_temp.run_as('postgres', null, format(
     $q$insert into bound_explanations (component_result_id, event_id, endpoint, side, chain)
@@ -413,9 +414,19 @@ select pg_temp.chk('component_results: negative counts rejected',
     $q$insert into component_results (input_hash, normalizer_version, compiler_version, solver_version, point_count, edge_count, graph_artifact_key)
        values ('ih8','n1','k1','s1',-1,0,'graphs/ih8')$q$), 'ERR:23514');
 
--- Releases: candidate to published, immutability once published ------------------------------
-select pg_temp.chk('release: number without published_at rejected',
-  pg_temp.run_as('postgres', null, $q$insert into releases (number, input_hash, conventions_version, normalizer_version, compiler_version, solver_version) values (7,'h','c','n','k','s')$q$), 'ERR:23514');
+-- Releases: candidate to published, immutability once published ----
+select pg_temp.chk(format('release: born published refused (%s)', r),
+  pg_temp.run_as(r, case r when 'authenticated' then current_setting('app.author_claims') end,
+    $q$insert into releases (number, published_at, input_hash, conventions_version, normalizer_version, compiler_version, solver_version)
+       values (999, now(), 'h','c','n','k','s')$q$), 'ERR:23001')
+  from unnest(array['postgres','service_role','authenticated']) r;
+select pg_temp.chk(format('release: number alone on insert refused (%s)', r),
+  pg_temp.run_as(r, case r when 'authenticated' then current_setting('app.author_claims') end,
+    $q$insert into releases (number, input_hash, conventions_version, normalizer_version, compiler_version, solver_version)
+       values (998, 'h','c','n','k','s')$q$), 'ERR:23001')
+  from unnest(array['postgres','service_role','authenticated']) r;--------------------------
+select pg_temp.chk('release: number without published_at rejected on insert (insert guard fires before the check)',
+  pg_temp.run_as('postgres', null, $q$insert into releases (number, input_hash, conventions_version, normalizer_version, compiler_version, solver_version) values (7,'h','c','n','k','s')$q$), 'ERR:23001');
 select pg_temp.chk('release: candidate input_hash cannot change',
   pg_temp.run_as('postgres', null, format($q$update releases set input_hash = 'zzz' where id = %L$q$, (select rel1 from ids))), 'ERR:23001');
 select pg_temp.chk('release: number set without published_at rejected',
@@ -480,8 +491,9 @@ select pg_temp.chk('site_state: the live release cannot be deleted (on delete re
 select pg_temp.chk('release: a second published child of the same parent is rejected (releases_one_published_child)',
   pg_temp.run_as('postgres', null, format($q$update releases set number = 3, published_at = now() where id = %L$q$, (select rel3 from ids))), 'ERR:23505');
 select pg_temp.chk('release: duplicate number rejected',
-  pg_temp.run_as('postgres', null, $q$insert into releases (number, published_at, input_hash, conventions_version, normalizer_version, compiler_version, solver_version)
-     values (1, now(), 'h','c','n','k','s')$q$), 'ERR:23505');
+  pg_temp.run_as('postgres', null, $q$insert into releases (id, input_hash, conventions_version, normalizer_version, compiler_version, solver_version)
+       values ('00000000-0000-4000-8000-0000000000b4', 'h','c','n','k','s');
+     update releases set number = 1, published_at = now() where id = '00000000-0000-4000-8000-0000000000b4'$q$), 'ERR:23505');
 
 -- Operations ---------------------------------------------------------------------------------
 select pg_temp.chk('operation: running with finished_at rejected',
@@ -548,11 +560,48 @@ select pg_temp.chk('membership query: finds missing (e1 pinned, no component hol
     $q$select string_agg(problem, ',' order by problem) from pg_temp.membership_violations where release_id = %L$q$, (select rel3 from ids))),
   'OK:missing');
 
+-- Results linked to a release are frozen against insert and delete of their rows (cr1 is used
+-- by published release rel1 and by candidate rel3 at this point, cr2 only by rel3 until the
+-- release_components rows were removed above: relink it to test the candidate case).
+select pg_temp.chk(format('result used by a published release: resolved_events insert refused (%s)', r),
+  pg_temp.run_as(r, null, format($q$insert into resolved_events (component_result_id, event_id, start_window, end_window,
+       start_bound_kind, end_bound_kind, possible_extent, definite_core)
+     values (%L, %L, '[1,2)', '[1,2)', 'bounded', 'bounded', '[1,2)', 'empty')$q$, (select cr1 from ids), (select e2 from ids))), 'ERR:23001')
+  from unnest(array['postgres','service_role']) r;
+select pg_temp.chk('result used by a release: resolved_events delete refused',
+  pg_temp.run_as('postgres', null, format('delete from resolved_events where component_result_id = %L', (select cr1 from ids))), 'ERR:23001');
+select pg_temp.chk('result used by a release: bound_explanations insert refused',
+  pg_temp.run_as('service_role', null, format($q$insert into bound_explanations (component_result_id, event_id, endpoint, side, chain)
+     values (%L, %L, 'end', 'upper', '{}')$q$, (select cr1 from ids), (select e1 from ids))), 'ERR:23001');
+select pg_temp.chk('result used by a release: bound_explanations delete refused',
+  pg_temp.run_as('postgres', null, format('delete from bound_explanations where component_result_id = %L', (select cr1 from ids))), 'ERR:23001');
+select pg_temp.chk('author aal2: cannot insert or delete rows of a used result either',
+  pg_temp.run_as('authenticated', current_setting('app.author_claims'), format('delete from resolved_events where component_result_id = %L', (select cr1 from ids))), 'ERR:23001');
+insert into release_components (release_id, component_result_id) select rel3, cr2 from ids;
+select pg_temp.chk('result used only by a candidate release: resolved_events delete refused',
+  pg_temp.run_as('postgres', null, format('delete from resolved_events where component_result_id = %L', (select cr2 from ids))), 'ERR:23001');
+delete from release_components where release_id = (select rel3 from ids);
+select pg_temp.chk('unlinked result: resolved_events can be inserted (builder writes rows before linking)',
+  pg_temp.run_as('postgres', null, format($q$insert into resolved_events (component_result_id, event_id, start_window, end_window,
+       start_bound_kind, end_bound_kind, possible_extent, definite_core)
+     values (%L, %L, '[1,2)', '[1,2)', 'bounded', 'bounded', '[1,2)', 'empty')$q$, (select cr2 from ids), (select e2 from ids))), 'OK');
+select pg_temp.chk('unlinked result: bound_explanations can be inserted and deleted',
+  pg_temp.run_as('postgres', null, format($q$insert into bound_explanations (component_result_id, event_id, endpoint, side, chain)
+     values (%1$L, %2$L, 'end', 'upper', '{}');
+     delete from bound_explanations where component_result_id = %1$L$q$, (select cr2 from ids), (select e2 from ids))), 'OK');
+select pg_temp.chk('unlinked result: a resolved_events row can be deleted',
+  pg_temp.run_as('postgres', null, format('delete from resolved_events where component_result_id = %L and event_id = %L', (select cr2 from ids), (select e2 from ids))), 'OK:1');
+select pg_temp.chk('whole used result cannot be deleted: foreign key from release_components wins (23503) over the cascade guard',
+  pg_temp.run_as('postgres', null, format('delete from component_results where id = %L', (select cr1 from ids))), 'ERR:23503');
+
 -- Pruning: deleting a release cascades its children; results go only when unused -------------
 select pg_temp.chk('prune: a component result used by a release cannot be deleted',
   pg_temp.run_as('postgres', null, format('delete from component_results where id = %L', (select cr1 from ids))), 'ERR:23503');
 insert into operations (id, kind, status, finished_at, parent_release_id, release_id)
   select gen_random_uuid(), 'publish', 'succeeded', now(), rel1, rel1 from ids;
+-- KNOWN ADR 0002 CONFLICT, for M48 to handle: pruning must delete (or rewrite) the succeeded
+-- operations rows that point at a release before it deletes the release. The schema stays as
+-- the ADR says.
 -- KNOWN ADR 0002 CONFLICT: `operations.release_id ... on delete set null` together with
 -- `check (status <> 'succeeded' or release_id is not null)` means a release that a succeeded
 -- operation points at cannot be pruned until that operation row is deleted first. The row
