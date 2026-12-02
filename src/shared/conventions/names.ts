@@ -7,13 +7,27 @@ import { containsHonorific } from './honorifics';
 /** Any character of the Arabic script (letters, marks, and presentation forms). */
 const ARABIC_SCRIPT = /\p{Script=Arabic}/u;
 
+/** True when the text has a character of the Arabic script, so it is set in Arabic type. */
+export function containsArabicScript(text: string): boolean {
+  return ARABIC_SCRIPT.test(text);
+}
+
+/**
+ * The messages of the two name checks. They are for developers and logs; the editor words them
+ * for the author (`strings.author.entity.nameErrors`) by matching on these.
+ */
+export const nameIssues = {
+  honorific: 'Names never contain an honorific; choose an honorific key instead',
+  notArabic: 'Expected the name in Arabic script',
+} as const;
+
 /** Any text a name can hold: not blank, and no honorific in any display form. */
 const nameText = nonBlankSchema.refine((text) => !containsHonorific(text), {
-  error: 'Names never contain an honorific; choose an honorific key instead',
+  error: nameIssues.honorific,
 });
 
-const arabicName = nameText.refine((text) => ARABIC_SCRIPT.test(text), {
-  error: 'Expected the name in Arabic script',
+const arabicName = nameText.refine(containsArabicScript, {
+  error: nameIssues.notArabic,
 });
 
 /**
@@ -40,3 +54,19 @@ export const entityNamesV1Schema = z.strictObject({
   english: nameText,
 });
 export type EntityNamesV1 = z.infer<typeof entityNamesV1Schema>;
+
+/** The name parts only a person has, in the order the editor shows them (plan 11.2). */
+export const personNameParts = ['ism', 'nasab', 'kunya', 'laqab', 'nisba'] as const;
+export type PersonNamePart = (typeof personNameParts)[number];
+
+/** Every text form of an entity's name: its display name, aliases, and the names payload. */
+export function nameTexts(
+  displayName: string,
+  aliases: readonly string[],
+  names: Partial<EntityNamesV1> | null,
+): string[] {
+  const forms = Object.entries(names ?? {}).flatMap(([key, value]) =>
+    key !== 'version' && typeof value === 'string' ? [value] : [],
+  );
+  return [...new Set([displayName, ...aliases, ...forms])];
+}

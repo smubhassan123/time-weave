@@ -48,6 +48,19 @@ export type {
 } from './author-api';
 
 export {
+  authoredRuleSchema,
+  entityEditorDataSchema,
+  entityListItemSchema,
+  similarEntityCandidateSchema,
+} from './author-entities';
+export type {
+  AuthoredRule,
+  EntityEditorData,
+  EntityListItem,
+  SimilarEntityCandidate,
+} from './author-entities';
+
+export {
   displayClassSchema,
   entityNamesSchema,
   entityVersionSchema,
@@ -78,6 +91,7 @@ export type {
 } from './content';
 
 export {
+  crossSectionKnownSchema,
   crossSectionStatusSchema,
   derivationSchema,
   derivationStepSchema,
@@ -85,6 +99,7 @@ export {
   orderAnswerSchema,
 } from './engine-answers';
 export type {
+  CrossSectionKnown,
   CrossSectionStatus,
   Derivation,
   DerivationStep,
@@ -124,11 +139,18 @@ export {
 export type { Endpoint, EntityType, Readiness } from './primitives';
 
 export {
+  agesSchema,
   comparisonModeSchema,
   comparisonQuerySchema,
   comparisonResponseSchema,
   contentsOrderSchema,
   contentsResponseSchema,
+  crossSectionAgeSchema,
+  crossSectionAtSchema,
+  crossSectionEntrySchema,
+  crossSectionMembershipSchema,
+  crossSectionQuerySchema,
+  crossSectionResponseSchema,
   currentReleaseResponseSchema,
   displayCalendarSchema,
   endpointRefSchema,
@@ -158,6 +180,8 @@ export type {
   ComparisonResponse,
   ContentsOrder,
   ContentsResponse,
+  CrossSectionAt,
+  CrossSectionResponse,
   CurrentReleaseResponse,
   EntityResponse,
   EventResponse,

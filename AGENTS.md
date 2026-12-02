@@ -63,7 +63,7 @@ The lint rules from M2 enforce the table below, in `eslint-rules/module-boundari
 | 2 | Editor | `src/shared/editor` | model, helpers, strings |
 | 3 | Fixtures | `src/shared/fixtures` | model, conventions, calendar, helpers. Only `*.test.ts` files may import it. |
 | 3 | Server | `src/server` (incl. `src/server/helpers`) | `src/shared` |
-| 3 | Client | `src/client/components`, `src/client/reader`, `src/client/helpers` | `src/shared` |
+| 3 | Client | `src/client/components`, `src/client/reader`, `src/client/api`, `src/client/author`, `src/client/helpers` | `src/shared` |
 | 4 | App | `src/app/(public)`, `src/app/author`, `src/instrumentation.ts` | everything above, but a `'use client'` file never imports `src/server` |
 | — | Scripts | `scripts/` | `src/shared`, `src/server`. App code never imports scripts. |
 | — | Database | `supabase/` | SQL only |
@@ -89,7 +89,7 @@ The names are easy to mix up, so check here before deciding where code goes:
 - **Fixtures** (`src/shared/fixtures`): the plan's worked examples (§3) and §14.1 correctness rows stored as data, each with its expected result. They're for tests only.
 - **Helpers**: small generic utilities with no history knowledge at all. There are three places for them (see below).
 - **Server** (`src/server`): repositories, workspace edits, the release builder and publishing, and read services. Mappers, meaning code that converts data from one shape to another (database rows to model objects, `numrange` text to bounds), live here too.
-- **Client** (`src/client`): client components (Tiptap editor UI, weave canvas, display settings) and reader state (the progress cookie).
+- **Client** (`src/client`): client components (Tiptap editor UI, weave canvas, display settings), reader state (the progress cookie), the one browser API utility and hook (`src/client/api`: `apiFetch`, `useApiAction`), and the author workspace's client code (`src/client/author`: shell, forms, and their pure mappings).
 
 ### Helpers are leaf files
 

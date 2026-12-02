@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { fillTemplate } from '@/shared/helpers';
+import { plural } from '@/shared/helpers';
 import { strings } from '@/shared/strings';
 
 import { ArabicText } from './arabic-text';
@@ -45,8 +45,7 @@ export function LifeCard({
   lifespan,
   feature = false,
 }: LifeCardProps) {
-  const words = strings.home.start.events;
-  const eventsLabel = fillTemplate(events === 1 ? words.one : words.other, { count: events });
+  const eventsLabel = plural(events, strings.home.start.events);
   const glyph = Array.from(arabic ?? name)[0] ?? '';
   return (
     <Link href={href} className={[styles.card, feature ? styles.feature : ''].join(' ')}>

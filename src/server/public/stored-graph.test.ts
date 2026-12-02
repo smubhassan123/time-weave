@@ -7,6 +7,7 @@ import {
   BADR,
   DAVE_LIFE,
   HIJRA,
+  PERIOD,
   UNKNOWN_B,
   UNKNOWN_C,
   createScenario,
@@ -45,6 +46,26 @@ describe('queries over the stored graphs', () => {
     expect(hasPoint(start(DAVE_LIFE))).toBe(true);
     expect(hasPoint(pointId(DAVE_LIFE, 'end'))).toBe(false);
     expect(hasPoint(pointId(BADR, 'end'))).toBe(true);
+  });
+
+  it('answer a membership (the Hijra is before the period) once given the release’s events', async () => {
+    const resolved = await scenario.deps.repos.timing.resolved(scenario.release, [HIJRA, PERIOD]);
+    const componentIds = [...new Set(resolved.map((event) => event.componentResultId))];
+    const input = {
+      events: [
+        { id: HIJRA, kind: 'momentary' as const },
+        { id: PERIOD, kind: 'duration' as const },
+      ],
+      entities: [],
+      participations: [],
+    };
+    const { queries } = await loadQueries(scenario.deps, scenario.release, componentIds, input);
+    expect(queries.membership({ kind: 'event', eventId: HIJRA }, PERIOD)).toBe('not');
+    // Without them the engine knows no event, and refuses.
+    const bare = await loadQueries(scenario.deps, scenario.release, componentIds);
+    expect(() => bare.queries.membership({ kind: 'event', eventId: HIJRA }, PERIOD)).toThrow(
+      RangeError,
+    );
   });
 
   it('read only the graphs of the components asked for', async () => {

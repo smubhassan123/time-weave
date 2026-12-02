@@ -4,7 +4,7 @@ import { LifeCard } from '@/client/components/life-card';
 import { LifeTabs } from '@/client/components/life-tabs';
 import { LinkList } from '@/client/components/link-list';
 import { getCurrentHome } from '@/server/public/current-home';
-import { fillTemplate } from '@/shared/helpers';
+import { plural } from '@/shared/helpers';
 import { hrefs } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -13,9 +13,6 @@ import styles from './page.module.css';
 // The live release changes when the author publishes, and nothing here may need a database
 // when the app is built.
 export const dynamic = 'force-dynamic';
-
-const countLabel = (count: number, words: { one: string; other: string }) =>
-  fillTemplate(count === 1 ? words.one : words.other, { count });
 
 /**
  * The home page (W1, M1). Everything on it comes from the live release and is the same for every
@@ -72,7 +69,7 @@ export default async function HomePage() {
                 id: weave.id,
                 href: weave.href,
                 title: weave.title,
-                meta: countLabel(weave.count, text.weaves[weave.kind]),
+                meta: plural(weave.count, text.weaves[weave.kind]),
               }))}
             />
           )}
@@ -83,7 +80,7 @@ export default async function HomePage() {
                 id: path.id,
                 href: path.href,
                 title: path.title,
-                meta: countLabel(path.events, text.paths.events),
+                meta: plural(path.events, text.paths.events),
               }))}
             />
           )}

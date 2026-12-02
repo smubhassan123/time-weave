@@ -6,6 +6,7 @@ import 'server-only';
  * `src/shared/model/author-api.ts` describes.
  */
 export { checkAuthorWorkspace } from './check';
+export { listAuthorEntities, listAuthorEntityCandidates, loadAuthorEntityEditor } from './entities';
 export { saveAuthorEdit } from './edit';
 export { getPublishOperation } from './operations';
 export { publishAsAuthor } from './publish';

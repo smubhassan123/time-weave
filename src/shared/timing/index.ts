@@ -34,7 +34,7 @@ export type { Occupancy, OccupancyQueries } from './occupancy';
 export { buildGraph, pathEdges, shortestPaths } from './paths';
 export type { Direction, Graph, ShortestPaths } from './paths';
 export { createQueries } from './queries';
-export type { CrossSectionEntry, CrossSectionKnown, Cursor, Queries } from './queries';
+export type { CrossSectionEntry, Cursor, Queries, QueryInput } from './queries';
 export { solveGroupReference, solveReference } from './reference';
 export type { ReferenceResult } from './reference';
 export { toNumrange, toNumrangeBounds } from './result';
