@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { Db } from './db';
 import { RepoError } from './errors';
+import { decode } from './outcome';
 
 /** The one private Storage bucket (ADR 0002, "Storage categories"; ADR 0004). */
 const BUCKET = 'attachments';
@@ -30,6 +31,21 @@ export function createArtifactRepo(db: Db) {
           { cause: error },
         );
       }
+    },
+
+    /**
+     * Reads a JSON object back (the public read API reads a result's stored graph with it). A
+     * missing object is a `database` error, since a release links only results whose graph was
+     * written first.
+     */
+    async getJson(key: string): Promise<unknown> {
+      const context = { table: `storage.${BUCKET}`, operation: 'getJson' };
+      const { data, error } = await db.storage.from(BUCKET).download(key);
+      if (error !== null) {
+        throw new RepoError('database', context, `${key}: ${error.message}`, { cause: error });
+      }
+      const text = await data.text();
+      return decode(() => JSON.parse(text) as unknown, context, key);
     },
   };
 }
