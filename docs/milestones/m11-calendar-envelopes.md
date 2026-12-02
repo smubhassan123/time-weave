@@ -1,6 +1,6 @@
 # M11 — Calendar module: elapsed-year envelopes and ages
 
-[← M10](m10-calendar-hijri.md) · [All milestones](README.md) · [M12 →](m12-domain-profile.md)
+[← M10](m10-calendar-hijri.md) · [All milestones](README.md) · [M12 →](m12-conventions.md)
 
 | Module | Plan phase | Depends on |
 |---|---|---|

@@ -44,11 +44,11 @@ The lint rules from M2 enforce this table. If you change it, update `docs/milest
 | 0 | Helpers | `src/lib/helpers` | nothing |
 | 0 | Calendar | `src/lib/calendar` | nothing |
 | 1 | Model | `src/lib/model` | calendar, helpers |
-| 2 | Profile | `src/lib/profile` | model, calendar, helpers |
+| 2 | Conventions | `src/lib/conventions` | model, calendar, helpers |
 | 2 | Timing engine | `src/lib/timing` | calendar, model (types only), helpers |
 | 2 | Rich text | `src/lib/richtext` | model, helpers |
 | 2 | Reader state | `src/lib/reader` | model, helpers |
-| 3 | Fixtures | `src/lib/fixtures` | model, profile, calendar, helpers. Only `*.test.ts` files may import it. |
+| 3 | Fixtures | `src/lib/fixtures` | model, conventions, calendar, helpers. Only `*.test.ts` files may import it. |
 | 3 | Server | `src/lib/server` | ranks 0–2 |
 | 3 | Components | `src/components` | ranks 0–2 |
 | 4 | App | `src/app/(public)`, `src/app/author` | ranks 0–3, but client components never import `src/lib/server` |
@@ -56,6 +56,16 @@ The lint rules from M2 enforce this table. If you change it, update `docs/milest
 | — | Database | `supabase/` | SQL only |
 
 A module imports only what its row lists. Modules at the same rank can't import each other unless the table allows it.
+
+### What each module is for
+
+The names are easy to mix up, so check here before deciding where code goes:
+
+- **Model** (`src/lib/model`): the generic shapes of the app (entities, events, participations, timing rules, sources, reading paths, API responses) as Zod schemas and types. It knows nothing specific to Islamic history.
+- **Conventions** (`src/lib/conventions`): Islamic history configuration and reference data, written as code from plan §11. This covers the name schema and its validator, the starter roles and each one's timing property, honorific keys and display forms, entity-type start and end names, default display calendars, and the imagery policy. It is mostly lookup tables plus a few validators. It doesn't transform data, and it doesn't hold the author's records. The author's choices (which honorific a person gets, the eras themselves) are stored in the database. Where custom roles are stored is for the M1 database ADR to settle. Every release records a `conventions_version`, so bump it whenever this module's behaviour changes. In the plan, "domain" means a field of history, which is why the plan calls this "domain conventions".
+- **Fixtures** (`src/lib/fixtures`): the plan's worked examples (§3) and §14.1 correctness rows stored as data, each with its expected result. They're for tests only.
+- **Helpers** (`src/lib/helpers`): generic utilities with no history knowledge at all (see below).
+- **Mappers**, meaning code that converts data from one shape to another (database rows to model objects, numeric ranges to bounds), live in `src/lib/server`, not in conventions or helpers.
 
 - **No cycles at any level,** between modules or between files inside one module. If two files need each other, move the shared part into a third, lower file.
 - **Use the public entry point.** From another module, import `@/lib/<module>` (its `index.ts`), never a file inside it. Within a module, use relative imports, and internal files never import their own module's `index.ts`.
@@ -70,7 +80,7 @@ A module imports only what its row lists. Modules at the same rank can't import 
 - If a function knows about entities, events, roles, releases, or dates, it isn't a helper. It belongs in the module that owns that concept. Date logic always goes in `src/lib/calendar`.
 - A module's private leaf files follow the same rule, for example `src/lib/timing/internal/`.
 
-## 3. Stack conventions
+## 3. Stack practices
 
 **TypeScript**
 - Keep `strict`, `noUncheckedIndexedAccess`, and `exactOptionalPropertyTypes` on. Don't use `any` (use `unknown` and narrow it) or the non-null `!`.
