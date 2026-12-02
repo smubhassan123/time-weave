@@ -18,13 +18,13 @@
   - `next/core-web-vitals`, `react-hooks`, `jsx-a11y` (§10.9);
   - import ordering, no cycles, no unused code, no default exports outside Next.js route files;
   - `eqeqeq`, `curly`, `no-console` (warn/error allowed), `no-floating-promises`, `switch-exhaustiveness-check`, `consistent-type-imports`;
-  - import boundaries: `src/lib/calendar` imports nothing else in the app; `src/lib/timing` imports only `src/lib/calendar` types and nothing from Next.js, Supabase, or `src/app`; `src/lib/richtext` imports only `src/lib/domain`; client components cannot import `src/lib/server`;
+  - import boundaries: `src/lib/calendar` imports nothing else in the app; `src/lib/timing` imports only `src/lib/calendar` types and nothing from Next.js, Supabase, or `src/app`; `src/lib/richtext` imports only `src/lib/model`; client components cannot import `src/lib/server`;
   - exact arithmetic in `src/lib/timing`: `parseFloat`, `Number(...)`, and `Math.*` banned;
   - dates in one place: `Date`, `Intl.DateTimeFormat`, and date libraries banned outside `src/lib/calendar`, except audit timestamps in `src/lib/server`;
   - `--max-warnings=0`.
 - Scripts: `format`, `format:check`, `lint`, `lint:fix`, `typecheck`, `test`.
 - Husky + lint-staged pre-commit hook; `.editorconfig`; VS Code recommended extensions.
-- Layout: the modules in the [architecture](README.md#architecture): `src/lib/calendar`, `src/lib/domain`, `src/lib/profile`, `src/lib/timing`, `src/lib/richtext`, `src/lib/reader`, `src/lib/server`, `src/app/(public)`, `src/app/author`, `src/components`, `scripts/`, `supabase/`.
+- Layout: the modules in the [architecture](README.md#architecture): `src/lib/calendar`, `src/lib/model`, `src/lib/profile`, `src/lib/timing`, `src/lib/richtext`, `src/lib/reader`, `src/lib/server`, `src/app/(public)`, `src/app/author`, `src/components`, `scripts/`, `supabase/`.
 - Vitest + fast-check with coverage; GitHub Actions running format check, lint, typecheck, and tests.
 
 **Unit tests**

@@ -43,11 +43,11 @@ The lint rules from M2 enforce this table. If you change it, update `docs/milest
 |---|---|---|---|
 | 0 | Helpers | `src/lib/helpers` | nothing |
 | 0 | Calendar | `src/lib/calendar` | nothing |
-| 1 | Domain | `src/lib/domain` | calendar, helpers |
-| 2 | Profile | `src/lib/profile` | domain, calendar, helpers |
-| 2 | Timing engine | `src/lib/timing` | calendar, domain (types only), helpers |
-| 2 | Rich text | `src/lib/richtext` | domain, helpers |
-| 2 | Reader state | `src/lib/reader` | domain, helpers |
+| 1 | Model | `src/lib/model` | calendar, helpers |
+| 2 | Profile | `src/lib/profile` | model, calendar, helpers |
+| 2 | Timing engine | `src/lib/timing` | calendar, model (types only), helpers |
+| 2 | Rich text | `src/lib/richtext` | model, helpers |
+| 2 | Reader state | `src/lib/reader` | model, helpers |
 | 3 | Server | `src/lib/server` | ranks 0–2 |
 | 3 | Components | `src/components` | ranks 0–2 |
 | 4 | App | `src/app/(public)`, `src/app/author` | ranks 0–3, but client components never import `src/lib/server` |
@@ -75,7 +75,7 @@ A module imports only what its row lists. Modules at the same rank can't import 
 - Keep `strict`, `noUncheckedIndexedAccess`, and `exactOptionalPropertyTypes` on. Don't use `any` (use `unknown` and narrow it) or the non-null `!`.
 - Use `import type` for types, and close every `switch` over a union with an `assertNever` default.
 - Prefer plain functions and data to classes. Name files in kebab-case. Use the `@/` path alias for `src/`.
-- Parse every boundary (request input, database rows, cookies, imports, Tiptap JSON) with the Zod schemas in `src/lib/domain` before you trust its type.
+- Parse every boundary (request input, database rows, cookies, imports, Tiptap JSON) with the Zod schemas in `src/lib/model` before you trust its type.
 
 **Next.js (App Router)**
 - Use Server Components by default. Put `'use client'` on the smallest leaf that needs state, effects, or browser APIs.

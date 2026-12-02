@@ -29,7 +29,7 @@ flowchart TB
     subgraph Pure["Pure libraries: browser and server"]
         Timing["src/lib/timing<br/>timing engine"]
         RichText["src/lib/richtext<br/>schemas, renderer"]
-        Domain["src/lib/domain<br/>schemas, types, fixtures"]
+        Model["src/lib/model<br/>schemas, types, fixtures"]
         Profile["src/lib/profile<br/>Islamic history profile"]
         Calendar["src/lib/calendar<br/>Gregorian, Julian, Hijri"]
         Reader["src/lib/reader<br/>progress cookie"]
@@ -51,16 +51,16 @@ flowchart TB
     Reads --> Repo
     Repo --> DB
     Timing --> Calendar
-    Timing --> Domain
-    RichText --> Domain
-    Domain --> Profile
-    Domain --> Calendar
+    Timing --> Model
+    RichText --> Model
+    Model --> Profile
+    Model --> Calendar
 ```
 
 | Module | Path | Owns | Must not | Milestones |
 |---|---|---|---|---|
 | Calendar | `src/lib/calendar` | Every date and calendar rule: Gregorian, Julian, Hijri, precision windows, age envelopes, labels | Import anything else in the app; use `Date` or a date library | [M9](m09-calendar-core.md)–[M11](m11-calendar-envelopes.md) |
-| Domain | `src/lib/domain` | Validated shapes for entities, events, participations, rules, bounds, API responses; acceptance fixtures | Do I/O | [M8](m08-domain-schemas.md), [M13](m13-acceptance-fixtures.md) |
+| Model | `src/lib/model` | Validated shapes for entities, events, participations, rules, bounds, API responses; acceptance fixtures | Do I/O | [M8](m08-domain-schemas.md), [M13](m13-acceptance-fixtures.md) |
 | Profile | `src/lib/profile` | Islamic history configuration: name parts, roles and their implied rules, honorifics, eras, imagery policy | Be imported by the timing engine | [M12](m12-domain-profile.md) |
 | Timing engine | `src/lib/timing` | Consistency, possible-date windows, order, ages, cross-sections, explanations, exact arithmetic | Use floating point; know calendars, roles, or the database | [M14](m14-exact-arithmetic.md)–[M19](m19-explanations-checker.md) |
 | Rich text | `src/lib/richtext` | Per-field schemas, validation, derived search text, the one renderer for previews and public pages | Store names, honorifics, or URLs inside text | [M26](m26-rich-text-foundation.md) |
@@ -107,12 +107,12 @@ flowchart TB
 
 | # | Milestone | Module | Depends on | What it does |
 |---|---|---|---|---|
-| M8 | [Domain types and API schemas](m08-domain-schemas.md) | domain | M2 | Validated shapes for entities, events, participations, every rule type, rich text, and API responses. |
+| M8 | [Model types and API schemas](m08-domain-schemas.md) | model | M2 | Validated shapes for entities, events, participations, every rule type, rich text, and API responses. |
 | M9 | [Calendar module: core, Gregorian, and Julian](m09-calendar-core.md) | calendar | M2 | The reusable calendar module: Gregorian, Julian, BCE, precision windows, and every date label. |
 | M10 | [Calendar module: Hijri plug-in](m10-calendar-hijri.md) | calendar | M9 | Arithmetic Hijri dates with the moon-sighting tolerance and AH/CE dual labels. |
 | M11 | [Calendar module: elapsed-year envelopes and ages](m11-calendar-envelopes.md) | calendar | M9, M10 | Safe bounds for ages and year counts such as "died at 63 lunar years". |
 | M12 | [Islamic history domain profile](m12-domain-profile.md) | profile | M8 | The Islamic history profile: name parts, roles and their implied rules, honorifics, eras, imagery policy. |
-| M13 | [Acceptance fixtures](m13-acceptance-fixtures.md) | domain | M8–M12 | The plan's worked examples and correctness table stored as data for every later test. |
+| M13 | [Acceptance fixtures](m13-acceptance-fixtures.md) | model | M8–M12 | The plan's worked examples and correctness table stored as data for every later test. |
 
 ### Timing engine (phase 1)
 

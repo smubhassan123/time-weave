@@ -4,7 +4,7 @@
 
 | Module | Plan phase | Depends on |
 |---|---|---|
-| domain | 0 | M8–M12 |
+| model | 0 | M8–M12 |
 
 **Summary:** The plan's worked examples and correctness table stored as data for every later test.
 
