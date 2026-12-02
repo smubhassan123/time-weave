@@ -1,9 +1,18 @@
 name: CI
 
+# Runs only when code or config changes. Docs, Markdown and agent skills skip it.
 on:
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - '.claude/**'
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - '.claude/**'
 
 permissions:
   contents: read
