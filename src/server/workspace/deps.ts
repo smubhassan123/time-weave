@@ -1,0 +1,41 @@
+import 'server-only';
+
+import type { Repositories } from '@/server/repo';
+
+/** The repository methods the service uses, so a test can supply a smaller in-memory set. */
+type Methods<Name extends keyof Repositories, Method extends keyof Repositories[Name]> = Pick<
+  Repositories[Name],
+  Method
+>;
+
+type Versioned = 'get' | 'getCurrent' | 'getVersion';
+
+/**
+ * Deliberately has no releases, results, site state, or operations repository: an edit cannot
+ * reach them (acceptance: the service never touches releases).
+ */
+export interface WorkspaceRepos {
+  readonly entities: Methods<'entities', Versioned | 'getBySlug'>;
+  readonly events: Methods<'events', Versioned | 'getBySlug' | 'listAssets'>;
+  readonly participations: Methods<'participations', Versioned | 'listByEntity' | 'listByEvent'>;
+  readonly timingRules: Methods<'timingRules', Versioned | 'listVersionsReferencingEvent'>;
+  readonly sources: Methods<'sources', Versioned | 'listLinksForTarget'>;
+  readonly places: Methods<'places', Versioned>;
+  readonly readingPaths: Methods<
+    'readingPaths',
+    | Versioned
+    | 'getBySlug'
+    | 'listItems'
+    | 'listItemsReferencingEvent'
+    | 'listItemsWithPerspective'
+    | 'listVersionsWithPerspective'
+  >;
+  readonly roles: Methods<'roles', 'get'>;
+  readonly workspaceEdits: Methods<'workspaceEdits', 'get' | 'findUndoOf' | 'apply'>;
+}
+
+export interface WorkspaceDeps {
+  readonly repos: WorkspaceRepos;
+  /** The current time as an ISO string, for `archived_at` and the edit's `created_at`. */
+  readonly now: () => string;
+}
