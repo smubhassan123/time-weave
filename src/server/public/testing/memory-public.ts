@@ -62,6 +62,8 @@ export const UNKNOWN_C = id(16);
 export const UNKNOWN_D = id(17);
 export const BIG = id(20);
 export const SOURCE = id(30);
+export const LIFE_OF_ALI_PATH = id(50);
+export const FEATURED = id(60);
 export const RELEASE_NUMBER = 1;
 
 /** The participations of the big event: one per synthetic entity, 300 in all. */
@@ -386,7 +388,7 @@ function memoryContent(
   });
   const hijraBody = storyOf(textNode('After '), mentionNode(ALI), textNode(' left.'));
 
-  return {
+  const content: PublicContentRepo = {
     entityIdentities: (_release, ids) =>
       Promise.resolve(
         people
@@ -545,21 +547,36 @@ function memoryContent(
           })),
       );
     },
-    pathsOfPerspective: (_release, entityId): Promise<ReleasedPath[]> =>
-      Promise.resolve(
-        entityId === ALI
-          ? [
-              {
-                path_id: id(50),
-                title: 'The life of Ali',
-                perspective_entity_id: ALI,
-                items: [
-                  { item_id: id(51), position: 0, event_id: BADR, endpoint: null },
-                  { item_id: id(52), position: 1, event_id: HIJRA, endpoint: null },
-                ],
-              },
-            ]
-          : [],
+    pathsOfPerspective: (release, entityId) =>
+      content
+        .releasedPaths(release)
+        .then((paths) => paths.filter((path) => path.perspective_entity_id === entityId)),
+    releasedEntities: (release) =>
+      content.entities(
+        release,
+        people.map((person) => person.id),
       ),
+    releasedPaths: (): Promise<ReleasedPath[]> =>
+      Promise.resolve([
+        {
+          path_id: LIFE_OF_ALI_PATH,
+          title: 'The life of Ali',
+          perspective_entity_id: ALI,
+          items: [
+            { item_id: id(51), position: 0, event_id: BADR, endpoint: null },
+            { item_id: id(52), position: 1, event_id: HIJRA, endpoint: null },
+          ],
+        },
+      ]),
+    featuredComparisons: () =>
+      Promise.resolve([
+        {
+          featured_comparison_id: FEATURED,
+          title: 'The first two caliphs',
+          entity_ids: [ABU_BAKR, ALI],
+          mode: 'lanes',
+        },
+      ]),
   };
+  return content;
 }
