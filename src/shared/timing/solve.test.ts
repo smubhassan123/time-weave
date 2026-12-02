@@ -5,7 +5,7 @@ import { compileRules } from './compile';
 import { ORIGIN } from './points';
 import { solveGroupReference, solveReference } from './reference';
 import type { ConsistentGroupResult } from './result';
-import { SOLVER_VERSION, solve, solveGroup } from './solve';
+import { SOLVER_VERSION, groupFromPotential, solve, solveGroup } from './solve';
 import type { SolveGroupResult, SolveResult } from './solve';
 import { decided } from './testing/decided';
 import { fixtures } from './testing/fixtures';
@@ -119,6 +119,23 @@ describe('equivalence with the reference solver on the hand fixtures', () => {
       },
     ]);
   });
+});
+
+describe('restoring a group from its stored potential', () => {
+  for (const [name, fixture] of Object.entries(fixtures)) {
+    it(`answers as the solve did, without solving again: ${name}`, () => {
+      const compiled = compile(fixture);
+      for (const solved of solve(compiled).groups) {
+        if (solved.status !== 'consistent') {
+          continue;
+        }
+        const group = groupOf(compiled, solved.groupId);
+        const restored = groupFromPotential(group, [...solved.windows.keys()], solved.potential);
+        expect(restored.windows).toEqual(solved.windows);
+        expectBoundsEqual(restored, solved);
+      }
+    });
+  }
 });
 
 // Random graphs ---------------------------------------------------------------------------------

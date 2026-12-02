@@ -58,38 +58,16 @@ function isInconsistent(edges: readonly Edge[]): boolean {
 }
 
 /**
- * Solves one group. `points` is every point of the compile; only this group's events are used.
- * `warm` is a potential from before an edit: a point it lacks starts at zero, and it need not be
- * feasible any more, so the repair only touches the edges the edit made too tight.
+ * The answers of a consistent group from its feasible potential (`ORIGIN` pinned to zero): the
+ * windows and the memoized single-source runs. `solveGroup` finds the potential, and a reader
+ * that stored it with the group's graph (M21) restores the same answers here, without solving.
+ * `pointIds` are the points of the group, not counting `ORIGIN`.
  */
-export function solveGroup(
+export function groupFromPotential(
   group: Group,
-  points: readonly Point[],
-  warm?: ReadonlyMap<string, Weight>,
-): SolveGroupResult {
-  const pointIds = groupPointIds(group, points);
-  // Every point takes part, even one with no edge, and the origin is part of every group.
-  const ids = [ORIGIN, ...pointIds];
-  const found = findPotential(ids, group.edges, warm);
-  if (found.status === 'negative_cycle') {
-    return {
-      groupId: group.id,
-      status: 'inconsistent',
-      conflictRuleIds: findConflict(
-        group.edges,
-        found.cycle.map((edge) => edge.ruleId),
-        isInconsistent,
-      ),
-    };
-  }
-
-  // Shifting every potential by the same amount keeps it feasible: pin the origin to zero.
-  const origin = negateWeight(found.potential.get(ORIGIN) ?? ZERO_WEIGHT);
-  const potential = new Map<string, Weight>();
-  for (const id of ids) {
-    potential.set(id, addWeight(found.potential.get(id) ?? ZERO_WEIGHT, origin));
-  }
-
+  pointIds: readonly string[],
+  potential: ReadonlyMap<string, Weight>,
+): ConsistentSolveGroup {
   const graph = buildGraph(group.edges);
   const up = shortestPaths(graph, potential, ORIGIN, 'forward');
   const down = shortestPaths(graph, potential, ORIGIN, 'backward');
@@ -130,6 +108,42 @@ export function solveGroup(
     distances,
     run,
   };
+}
+
+/**
+ * Solves one group. `points` is every point of the compile; only this group's events are used.
+ * `warm` is a potential from before an edit: a point it lacks starts at zero, and it need not be
+ * feasible any more, so the repair only touches the edges the edit made too tight.
+ */
+export function solveGroup(
+  group: Group,
+  points: readonly Point[],
+  warm?: ReadonlyMap<string, Weight>,
+): SolveGroupResult {
+  const pointIds = groupPointIds(group, points);
+  // Every point takes part, even one with no edge, and the origin is part of every group.
+  const ids = [ORIGIN, ...pointIds];
+  const found = findPotential(ids, group.edges, warm);
+  if (found.status === 'negative_cycle') {
+    return {
+      groupId: group.id,
+      status: 'inconsistent',
+      conflictRuleIds: findConflict(
+        group.edges,
+        found.cycle.map((edge) => edge.ruleId),
+        isInconsistent,
+      ),
+    };
+  }
+
+  // Shifting every potential by the same amount keeps it feasible: pin the origin to zero.
+  const origin = negateWeight(found.potential.get(ORIGIN) ?? ZERO_WEIGHT);
+  const potential = new Map<string, Weight>();
+  for (const id of ids) {
+    potential.set(id, addWeight(found.potential.get(id) ?? ZERO_WEIGHT, origin));
+  }
+
+  return groupFromPotential(group, pointIds, potential);
 }
 
 /**

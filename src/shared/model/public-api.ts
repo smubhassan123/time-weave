@@ -1,19 +1,75 @@
 import { z } from 'zod';
 
-import { boundKindSchema, numrangeBoundsSchema } from './bounds';
-import { displayClassSchema, eventKindSchema } from './content';
-import { orderAnswerSchema } from './engine-answers';
-import { entityTypeSchema, idSchema, nonBlankSchema, roleKeySchema } from './primitives';
+import {
+  boundKindSchema,
+  compareDecimalStrings,
+  decimalStringSchema,
+  numrangeBoundsSchema,
+} from './bounds';
+import {
+  displayClassSchema,
+  entityNamesSchema,
+  eventKindSchema,
+  sourceKindSchema,
+} from './content';
+import { derivationSchema, orderAnswerSchema } from './engine-answers';
+import {
+  endpointSchema,
+  entityTypeSchema,
+  idSchema,
+  nonBlankSchema,
+  roleKeySchema,
+  slugSchema,
+} from './primitives';
 
 /**
  * Public read responses (plan 9.5), built from reusable parts. Every object is strict, so a
  * field the plan rules out is rejected: there is no `displayDate` in timing (plan 9.5), and a
  * comparison carries participation headlines, never narratives.
  *
- * Only the comparison and current-release responses are defined here. The other routes (event
- * detail, participants page, entity, cross-section, order, paths, unplaced, search) compose
- * these parts in M32 and M33.
+ * The routes of M32 are defined here: the current release, an entity, a life's contents, an event
+ * (with a perspective), a page of participants, the comparison, order, and unplaced groups. The
+ * cross-section, paths, and search compose the same parts in M33 and later.
+ *
+ * A release is named by its number, a positive integer (ADR 0004: `getPublishedRelease(number)`),
+ * in URLs (`/r/42/...`) and in every response (`"release": 42`).
  */
+
+/** The public name of a published release. */
+export const releaseNumberSchema = z.int().min(1);
+
+/** The `{release}` path segment: digits without a leading zero. */
+export const releaseParamSchema = z
+  .string()
+  .regex(/^[1-9][0-9]*$/)
+  .transform(Number)
+  .pipe(releaseNumberSchema);
+
+/** The most lives one comparison selects (the request and its lanes grow with the list). */
+export const MAX_SELECTED_ENTITIES = 20;
+
+/** `entities=` is one comma-separated value of life ids; a repeated id counts once. */
+export const entityListSchema = z
+  .string()
+  .transform((text) => [...new Set(text.split(','))])
+  .pipe(z.array(idSchema).min(1).max(MAX_SELECTED_ENTITIES));
+
+export const comparisonModeSchema = z.enum(['lanes', 'merged']);
+
+/** The query of `GET /r/{release}/comparison`: a viewport `[from, to)` in axis seconds. */
+export const comparisonQuerySchema = z
+  .object({
+    entities: entityListSchema,
+    from: decimalStringSchema.optional(),
+    to: decimalStringSchema.optional(),
+    mode: comparisonModeSchema.default('lanes'),
+    cursor: nonBlankSchema.optional(),
+  })
+  .refine(
+    ({ from, to }) =>
+      from === undefined || to === undefined || (compareDecimalStrings(from, to) ?? 0) < 0,
+    { error: 'The window must start before it ends', path: ['to'] },
+  );
 
 /** The display calendars a reader can choose (plan 5.2): Hijri (AH) and CE. */
 export const displayCalendarSchema = z.enum(['hijri', 'ce']);
@@ -48,23 +104,64 @@ export const participationSummarySchema = z.strictObject({
 });
 export type ParticipationSummary = z.infer<typeof participationSummarySchema>;
 
-const comparisonEventSchema = z.strictObject({
+/** An event as a list shows it: no body, no participants. */
+export const eventSummarySchema = z.strictObject({
   id: idSchema,
   title: nonBlankSchema,
   kind: eventKindSchema,
   displayClass: displayClassSchema,
   timing: eventTimingSchema,
 });
+export type EventSummary = z.infer<typeof eventSummarySchema>;
+
+/** One end of an event, written `{eventId}.start` or `{eventId}.end` (plan 9.5). */
+export const endpointRefSchema = z.string().regex(/^[0-9a-f-]{36}\.(start|end)$/i, {
+  error: 'Expected an event id and an endpoint, such as <id>.start',
+});
+
+export const sourceSchema = z.strictObject({
+  id: idSchema,
+  kind: sourceKindSchema,
+  title: nonBlankSchema,
+  author: z.string().nullable(),
+  locator: z.string().nullable(),
+  url: z.string().nullable(),
+  note: z.string().nullable(),
+});
+export type Source = z.infer<typeof sourceSchema>;
+
+export const placeSchema = z.strictObject({
+  id: idSchema,
+  name: nonBlankSchema,
+  originalScriptName: z.string().nullable(),
+  approxLat: z.number().nullable(),
+  approxLon: z.number().nullable(),
+});
+
+/** Why a bound is what it is: the stored derivation, or `null` when it is stored as an artifact. */
+export const explanationSchema = z.strictObject({
+  id: idSchema,
+  endpoint: endpointSchema,
+  side: z.enum(['lower', 'upper']),
+  derivation: derivationSchema.nullable(),
+});
+
+/** A participation with its part: the narrative as published HTML, and its own sources. */
+export const participationDetailSchema = participationSummarySchema.extend({
+  narrativeHtml: z.string().nullable(),
+  sources: z.array(sourceSchema),
+});
+export type ParticipationDetail = z.infer<typeof participationDetailSchema>;
 
 export const comparisonResponseSchema = z.strictObject({
-  release: idSchema,
+  release: releaseNumberSchema,
   axis: z.strictObject({
     unit: z.literal('second'),
     policyVersion: nonBlankSchema,
     displayCalendars: z.array(displayCalendarSchema).min(1),
   }),
   lanes: z.array(laneSchema),
-  events: z.array(comparisonEventSchema),
+  events: z.array(eventSummarySchema),
   participations: z.array(participationSummarySchema),
   periods: z.array(z.strictObject({ id: idSchema, eventId: idSchema })),
   orderSummary: z.record(nonBlankSchema, orderAnswerSchema),
@@ -72,5 +169,127 @@ export const comparisonResponseSchema = z.strictObject({
 });
 export type ComparisonResponse = z.infer<typeof comparisonResponseSchema>;
 
-export const currentReleaseResponseSchema = z.strictObject({ release: idSchema });
+export const currentReleaseResponseSchema = z.strictObject({ release: releaseNumberSchema });
 export type CurrentReleaseResponse = z.infer<typeof currentReleaseResponseSchema>;
+
+/** `GET /r/{release}/entities/{id}`: the summary, lifespan, phases, tenures, and participations. */
+export const entityResponseSchema = z.strictObject({
+  release: releaseNumberSchema,
+  entity: z.strictObject({
+    id: idSchema,
+    slug: slugSchema,
+    type: entityTypeSchema,
+    displayName: nonBlankSchema,
+    names: entityNamesSchema,
+    aliases: z.array(z.string()),
+    summary: z.string().nullable(),
+    bodyHtml: z.string().nullable(),
+    isOngoing: z.boolean(),
+    honorificKey: z.string().nullable(),
+  }),
+  lifespan: eventSummarySchema,
+  phases: z.array(eventSummarySchema),
+  tenures: z.array(eventSummarySchema),
+  participations: z.array(participationSummarySchema),
+  sources: z.array(sourceSchema),
+});
+export type EntityResponse = z.infer<typeof entityResponseSchema>;
+
+export const contentsOrderSchema = z.enum(['time', 'telling']);
+export type ContentsOrder = z.infer<typeof contentsOrderSchema>;
+
+/**
+ * `GET /r/{release}/entities/{id}/contents`: a life's chapters (its phases and tenures, in time
+ * order) and its events. `chapterId` is set only when the engine entails that the event lies
+ * inside the chapter. In time order the events that have no calendar bounds at all are listed
+ * apart in `unplaced`; in the author's telling every step is an item, in the path's order.
+ */
+export const contentsItemSchema = eventSummarySchema.extend({
+  chapterId: idSchema.nullable(),
+  participations: z.array(participationSummarySchema),
+});
+export const contentsResponseSchema = z.strictObject({
+  release: releaseNumberSchema,
+  entityId: idSchema,
+  order: contentsOrderSchema,
+  /** The reading path of the telling; `null` in time order. */
+  pathId: idSchema.nullable(),
+  chapters: z.array(eventSummarySchema),
+  items: z.array(contentsItemSchema),
+  unplaced: z.array(contentsItemSchema),
+});
+export type ContentsResponse = z.infer<typeof contentsResponseSchema>;
+
+export const participantsPageSchema = z.strictObject({
+  items: z.array(participationSummarySchema),
+  /** Every participation of the event, not counting the perspective entity's. */
+  total: z.int().min(0),
+  nextCursor: nonBlankSchema.nullable(),
+});
+
+/**
+ * `GET /r/{release}/events/{id}?perspective=`: the perspective entity's participations with
+ * their narratives first, then the event's shared content, then the first page of the others.
+ * `perspective` is `null` for the neutral view (no perspective, or an entity that does not
+ * take part in the event).
+ */
+export const eventResponseSchema = z.strictObject({
+  release: releaseNumberSchema,
+  perspective: z
+    .strictObject({
+      entityId: idSchema,
+      participations: z.array(participationDetailSchema),
+    })
+    .nullable(),
+  event: z.strictObject({
+    id: idSchema,
+    slug: slugSchema,
+    title: nonBlankSchema,
+    titleAr: z.string().nullable(),
+    kind: eventKindSchema,
+    displayClass: displayClassSchema,
+    summary: z.string().nullable(),
+    bodyHtml: z.string().nullable(),
+    place: placeSchema.nullable(),
+    timing: eventTimingSchema,
+    explanations: z.array(explanationSchema),
+    sources: z.array(sourceSchema),
+  }),
+  participants: participantsPageSchema,
+});
+export type EventResponse = z.infer<typeof eventResponseSchema>;
+
+/** `GET /r/{release}/events/{id}/participants?cursor=`: a further page. */
+export const participantsResponseSchema = z.strictObject({
+  release: releaseNumberSchema,
+  eventId: idSchema,
+  participants: participantsPageSchema,
+});
+export type ParticipantsResponse = z.infer<typeof participantsResponseSchema>;
+
+/** `GET /r/{release}/order?a=&b=`: what is known about the order of two endpoints. */
+export const orderResponseSchema = z.strictObject({
+  release: releaseNumberSchema,
+  a: endpointRefSchema,
+  b: endpointRefSchema,
+  answer: orderAnswerSchema,
+});
+export type OrderResponse = z.infer<typeof orderResponseSchema>;
+
+/**
+ * `GET /r/{release}/unplaced?entities=`: events with no calendar bounds, in groups that are
+ * partial orders (plan 10.6). `order` lists the order the engine entails between the starts of
+ * two events of the group, reduced to the edges no other edge implies (a path through an event
+ * that is not in the selection counts). Two groups are not aligned with each other.
+ */
+export const unplacedResponseSchema = z.strictObject({
+  release: releaseNumberSchema,
+  groups: z.array(
+    z.strictObject({
+      id: idSchema,
+      events: z.array(eventSummarySchema),
+      order: z.array(z.strictObject({ before: idSchema, after: idSchema })),
+    }),
+  ),
+});
+export type UnplacedResponse = z.infer<typeof unplacedResponseSchema>;

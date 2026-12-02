@@ -1,0 +1,565 @@
+import 'server-only';
+
+import { z } from 'zod';
+
+import { deriveSigningKey } from '@/server/helpers/cursor';
+import { buildRelease } from '@/server/release/build';
+import { createMemoryRelease } from '@/server/release/testing/memory-release';
+import type { MemoryRelease } from '@/server/release/testing/memory-release';
+import { instant, occurrenceDateAt } from '@/server/release/testing/rules';
+import type {
+  Narrative,
+  ParticipantPosition,
+  PublicContentRepo,
+  ReleasedParticipation,
+  ReleasedPath,
+} from '@/server/repo/public-content';
+import type { PublicRepos } from '@/server/repo/public-reads';
+import { getPublishedRelease } from '@/server/repo/public-release';
+import type { PublishedRelease } from '@/server/repo/public-release';
+import type { PublicTimingRepo } from '@/server/repo/public-timing';
+import { createMockClient, respond } from '@/server/repo/testing/mock-client';
+import {
+  accountOf,
+  beforeRule,
+  entityVersion,
+  eventVersion,
+  id,
+  mentionNode,
+  storyOf,
+  textNode,
+} from '@/server/workspace/testing/builders';
+import { boundKindSchema, endpointSchema } from '@/shared/model';
+import type { Endpoint, TimingRule } from '@/shared/model';
+
+import type { PublicDeps } from '../deps';
+import { extentsOverlap, isUnplaced } from '../extent';
+
+/**
+ * A small release built by the real release builder, and in-memory stand-ins for the public
+ * repositories over it. The timing side is what the builder wrote (resolved windows,
+ * explanations, graph artifacts), so the services read real stored graphs. The content side is
+ * a plain description of the same records. Neither runs SQL: the repositories' own tests check
+ * the queries.
+ */
+
+export const ALI = id(1);
+export const ALI_LIFE = id(2);
+export const ABU_BAKR = id(3);
+export const ABU_BAKR_LIFE = id(4);
+export const CAROL = id(5);
+export const CAROL_LIFE = id(6);
+/** A person who is still living: the end of the life is not a point of the graph. */
+export const DAVE = id(7);
+export const DAVE_LIFE = id(8);
+export const HIJRA = id(10);
+export const BADR = id(11);
+export const PERIOD = id(12);
+export const PHASE = id(13);
+export const UNKNOWN_A = id(14);
+export const UNKNOWN_B = id(15);
+export const UNKNOWN_C = id(16);
+export const UNKNOWN_D = id(17);
+export const BIG = id(20);
+export const SOURCE = id(30);
+export const RELEASE_NUMBER = 1;
+
+/** The participations of the big event: one per synthetic entity, 300 in all. */
+export const BIG_PARTICIPANTS = 300;
+export const bigParticipant = (index: number) => id(1000 + index);
+export const bigParticipation = (index: number) => id(2000 + index);
+
+/** Dated by nothing; A is before B and C, and B before D (so A before D follows). */
+const UNKNOWN_EVENTS = [UNKNOWN_A, UNKNOWN_B, UNKNOWN_C, UNKNOWN_D];
+
+const endpointRule = (
+  a: { eventId: string; endpoint: Endpoint },
+  b: { eventId: string; endpoint: Endpoint },
+  strict: boolean,
+): TimingRule => ({
+  kind: 'endpoint_order',
+  eventA: a,
+  eventB: b,
+  definition: { strict },
+  definitionSchemaVersion: 1,
+  originalText: null,
+  normalizationState: 'not_required',
+  normalizationPolicyVersion: null,
+  sourceCalendar: null,
+  sourcePrecision: null,
+  yearCountForm: null,
+});
+
+type Row = Record<string, unknown>;
+
+interface Participation {
+  readonly id: string;
+  readonly entityId: string;
+  readonly eventId: string;
+  readonly roleKey: string;
+  readonly roleLabel: string | null;
+  readonly headline: string | null;
+  readonly editorialOrder: number;
+  readonly narrative: ReturnType<typeof accountOf> | null;
+}
+
+export interface Scenario {
+  readonly deps: PublicDeps;
+  readonly release: PublishedRelease;
+  readonly world: MemoryRelease;
+  /** The participation ids each `narratives` call asked for. */
+  readonly narrativeRequests: string[][];
+  /** The largest page each `participants` call asked for. */
+  readonly participantLimits: number[];
+}
+
+const ALI_NARRATIVE = accountOf(textNode('Ali held the line at Badr.'));
+
+/** Stands for what the author saved: people, events, parts, and the rules between them. */
+function seed(world: MemoryRelease): Participation[] {
+  world.entity(ALI, ALI_LIFE, { version: entityVersion(ALI, 'Ali') });
+  world.entity(ABU_BAKR, ABU_BAKR_LIFE, { version: entityVersion(ABU_BAKR, 'Abu Bakr') });
+  world.entity(CAROL, CAROL_LIFE, { version: entityVersion(CAROL, 'Carol') });
+  world.entity(DAVE, DAVE_LIFE, { version: { ...entityVersion(DAVE, 'Dave'), isOngoing: true } });
+  world.event(HIJRA, eventVersion(HIJRA, 'The Hijra'));
+  world.event(BADR, eventVersion(BADR, 'The Battle of Badr'));
+  world.event(PERIOD, eventVersion(PERIOD, 'The Medinan period', 'period'));
+  world.event(PHASE, eventVersion(PHASE, 'Ali in Medina', 'phase'));
+  for (const unknown of UNKNOWN_EVENTS) {
+    world.event(unknown, eventVersion(unknown, `Undated ${unknown.slice(-2)}`));
+  }
+  world.event(BIG, eventVersion(BIG, 'A battle of many'));
+
+  const rules: [string, TimingRule][] = [
+    [id(40), occurrenceDateAt(HIJRA, instant('100'))],
+    [id(41), beforeRule(HIJRA, BADR)],
+    [id(42), beforeRule(HIJRA, PERIOD)],
+    [
+      id(43),
+      endpointRule(
+        { eventId: PHASE, endpoint: 'start' },
+        { eventId: BADR, endpoint: 'start' },
+        false,
+      ),
+    ],
+    [
+      id(44),
+      endpointRule({ eventId: BADR, endpoint: 'end' }, { eventId: PHASE, endpoint: 'end' }, false),
+    ],
+    [id(45), occurrenceDateAt(BIG, instant('500'))],
+    [id(46), beforeRule(UNKNOWN_A, UNKNOWN_B)],
+    [id(47), beforeRule(UNKNOWN_A, UNKNOWN_C)],
+    [id(48), beforeRule(UNKNOWN_B, UNKNOWN_D)],
+  ];
+  rules.forEach(([ruleId, rule]) => {
+    world.rule(ruleId, rule);
+  });
+
+  const part = (
+    n: number,
+    entityId: string,
+    eventId: string,
+    roleKey: string,
+    extra: Partial<Participation> = {},
+  ): Participation => ({
+    id: id(100 + n),
+    entityId,
+    eventId,
+    roleKey,
+    roleLabel: null,
+    headline: null,
+    editorialOrder: 0,
+    narrative: null,
+    ...extra,
+  });
+  const participations = [
+    part(1, ALI, HIJRA, 'stayed-behind', {
+      roleLabel: 'Stayed behind in Mecca',
+      headline: 'Slept in the Prophet’s bed',
+      narrative: accountOf(textNode('Ali stayed.')),
+    }),
+    part(2, ABU_BAKR, HIJRA, 'companion', { headline: 'Accompanied the Prophet' }),
+    part(3, ALI, BADR, 'combatant', {
+      headline: 'Held the line',
+      editorialOrder: 2,
+      narrative: ALI_NARRATIVE,
+    }),
+    part(4, ALI, BADR, 'witness', { headline: 'Saw it', editorialOrder: 1 }),
+    part(5, ABU_BAKR, BADR, 'companion', { headline: 'Stood beside him', editorialOrder: 1 }),
+    part(6, ALI, PHASE, 'subject'),
+    part(7, CAROL, UNKNOWN_A, 'participant'),
+    part(8, CAROL, UNKNOWN_B, 'participant'),
+    part(9, CAROL, UNKNOWN_C, 'participant'),
+    part(11, CAROL, UNKNOWN_D, 'participant'),
+    part(10, ALI, BIG, 'combatant', { headline: 'Fought', editorialOrder: 150 }),
+    ...Array.from({ length: BIG_PARTICIPANTS }, (_, index) =>
+      part(0, bigParticipant(index), BIG, 'combatant', {
+        id: bigParticipation(index),
+        headline: `Fighter ${String(index)}`,
+        editorialOrder: index,
+        narrative: accountOf(textNode(`Long account of fighter ${String(index)}`)),
+      }),
+    ),
+  ];
+  // Only the real people take part in the engine's world; the 300 only fill a participant list.
+  const fillers = new Set(
+    Array.from({ length: BIG_PARTICIPANTS }, (_, index) => bigParticipation(index)),
+  );
+  for (const participation of participations.filter((candidate) => !fillers.has(candidate.id))) {
+    world.participation(participation.id, {
+      entityId: participation.entityId,
+      eventId: participation.eventId,
+      roleKey: participation.roleKey,
+      roleLabel: participation.roleLabel,
+      headline: participation.headline,
+      narrative: participation.narrative,
+      editorialOrder: participation.editorialOrder,
+      impliedRulesEnabled: true,
+    });
+  }
+  return participations;
+}
+
+export async function createScenario(): Promise<Scenario> {
+  const world = createMemoryRelease();
+  const participations = seed(world);
+  const outcome = await buildRelease(world.deps, { parentReleaseId: null, notes: null });
+  if (outcome.status !== 'built') {
+    throw new Error(`the scenario did not build: ${JSON.stringify(outcome).slice(0, 300)}`);
+  }
+  const release = await getPublishedRelease(
+    createMockClient(
+      respond({
+        id: outcome.releaseId,
+        number: RELEASE_NUMBER,
+        normalizer_version: '1',
+        published_at: '2026-12-02T00:00:00Z',
+      }),
+    ).db,
+    RELEASE_NUMBER,
+  );
+
+  const narrativeRequests: string[][] = [];
+  const participantLimits: number[] = [];
+  const repos: PublicRepos = {
+    release: (number) =>
+      number === RELEASE_NUMBER
+        ? Promise.resolve(release)
+        : Promise.reject(new Error(`release ${String(number)} is not published`)),
+    currentRelease: () => Promise.resolve(release),
+    content: memoryContent(participations, narrativeRequests, participantLimits),
+    timing: memoryTiming(world),
+    artifacts: { getJson: (key) => Promise.resolve(world.artifacts.get(key)) },
+  };
+  return {
+    deps: { repos, cursorKey: deriveSigningKey('test-secret', 'tw-cursor-v1') },
+    release,
+    world,
+    narrativeRequests,
+    participantLimits,
+  };
+}
+
+function memoryTiming(world: MemoryRelease): PublicTimingRepo {
+  const resolvedAll = [...world.written].flatMap(([resultId, written]) =>
+    written.events.map((event) => ({
+      componentResultId: resultId,
+      eventId: event.event_id,
+      start: event.start_window,
+      end: event.end_window,
+      startKind: boundKindSchema.parse(event.start_bound_kind),
+      endKind: boundKindSchema.parse(event.end_bound_kind),
+      possibleExtent: event.possible_extent,
+    })),
+  );
+  // Every explanation has one id, whichever events a read asks for.
+  const explanationsAll = [...world.written]
+    .flatMap(([resultId, written]) =>
+      written.explanations.map((explanation) => ({ resultId, explanation })),
+    )
+    .map(({ resultId, explanation }, index) => ({
+      id: id(700 + index),
+      componentResultId: resultId,
+      eventId: explanation.event_id,
+      endpoint: endpointSchema.parse(explanation.endpoint),
+      side: z.enum(['lower', 'upper']).parse(explanation.side),
+      chain: explanation.chain,
+    }));
+  return {
+    resolved: (_release, eventIds, placement) =>
+      Promise.resolve(
+        resolvedAll.filter((event) => {
+          if (!eventIds.includes(event.eventId)) {
+            return false;
+          }
+          if (placement === undefined) {
+            return true;
+          }
+          if (placement === 'unplaced') {
+            return isUnplaced(event);
+          }
+          const window = {
+            lower: placement.from,
+            lowerInclusive: true,
+            upper: placement.to,
+            upperInclusive: false,
+          };
+          return !isUnplaced(event) && extentsOverlap(event.possibleExtent, window);
+        }),
+      ),
+    explanations: (_release, events) =>
+      Promise.resolve(
+        explanationsAll.filter((explanation) =>
+          events.some(
+            (event) =>
+              event.eventId === explanation.eventId &&
+              event.componentResultId === explanation.componentResultId,
+          ),
+        ),
+      ),
+    graphKeys: (_release, resultIds) =>
+      Promise.resolve(
+        new Map(
+          world.results
+            .filter((result) => resultIds.includes(result.id))
+            .map((result) => [result.id, result.graph_artifact_key]),
+        ),
+      ),
+  };
+}
+
+function memoryContent(
+  participations: readonly Participation[],
+  narrativeRequests: string[][],
+  participantLimits: number[],
+): PublicContentRepo {
+  const people = [
+    { id: ALI, life: ALI_LIFE, slug: 'ali', name: 'Ali' },
+    { id: ABU_BAKR, life: ABU_BAKR_LIFE, slug: 'abu-bakr', name: 'Abu Bakr' },
+    { id: CAROL, life: CAROL_LIFE, slug: 'carol', name: 'Carol' },
+    { id: DAVE, life: DAVE_LIFE, slug: 'dave', name: 'Dave' },
+  ];
+  const doc = (field: { doc: unknown; schemaVersion: number } | null, refs: Row) => ({
+    body: (field?.doc ?? null) as never,
+    body_schema_version: field?.schemaVersion ?? null,
+    body_refs: (field === null ? null : refs) as never,
+  });
+  const events: Row[] = [
+    { id: HIJRA, title: 'The Hijra', kind: 'momentary', display_class: 'event' },
+    { id: BADR, title: 'The Battle of Badr', kind: 'momentary', display_class: 'event' },
+    { id: PERIOD, title: 'The Medinan period', kind: 'duration', display_class: 'period' },
+    { id: PHASE, title: 'Ali in Medina', kind: 'duration', display_class: 'phase' },
+    ...UNKNOWN_EVENTS.map((unknown) => ({
+      id: unknown,
+      title: `Undated ${unknown.slice(-2)}`,
+      kind: 'momentary',
+      display_class: 'event',
+    })),
+    { id: BIG, title: 'A battle of many', kind: 'momentary', display_class: 'event' },
+    ...people.map((person) => ({
+      id: person.life,
+      title: `Life of ${person.name}`,
+      kind: 'duration',
+      display_class: 'lifespan',
+    })),
+  ];
+  const released = (row: Participation): ReleasedParticipation => ({
+    participation_id: row.id,
+    revision: 1,
+    entity_id: row.entityId,
+    event_id: row.eventId,
+    role_key: row.roleKey,
+    role_label: row.roleLabel,
+    headline: row.headline,
+    editorial_order: row.editorialOrder,
+  });
+  const byOrder = (a: Participation, b: Participation) =>
+    a.editorialOrder - b.editorialOrder ||
+    a.entityId.localeCompare(b.entityId) ||
+    a.id.localeCompare(b.id);
+  const summaryOf = (event: Row) => ({
+    event_id: event.id as string,
+    revision: 1,
+    title: event.title as string,
+    kind: event.kind as string,
+    display_class: event.display_class as string,
+  });
+  const hijraBody = storyOf(textNode('After '), mentionNode(ALI), textNode(' left.'));
+
+  return {
+    entityIdentities: (_release, ids) =>
+      Promise.resolve(
+        people
+          .filter((person) => ids.includes(person.id))
+          .map((person) => ({
+            id: person.id,
+            slug: person.slug,
+            entity_type: 'person',
+            lifespan_event_id: person.life,
+          })),
+      ),
+    entities: (_release, ids) =>
+      Promise.resolve(
+        people
+          .filter((person) => ids.includes(person.id))
+          .map((person) => ({
+            id: person.id,
+            slug: person.slug,
+            entity_type: 'person',
+            lifespan_event_id: person.life,
+            version: {
+              revision: 1,
+              display_name: person.name,
+              names: { version: 1, english: person.name },
+              aliases: [],
+              summary: null,
+              ...doc(person.id === ALI ? storyOf(textNode('A cousin of the Prophet.')) : null, {
+                entities: [],
+                events: [],
+                sources: [],
+                assets: [],
+              }),
+              is_ongoing: false,
+              honorific_key: null,
+            },
+          })),
+      ),
+    eventSummaries: (_release, ids) =>
+      Promise.resolve(events.filter((event) => ids.includes(event.id as string)).map(summaryOf)),
+    eventDetail: (_release, eventId) => {
+      const event = events.find((candidate) => candidate.id === eventId);
+      return Promise.resolve(
+        event === undefined
+          ? null
+          : {
+              ...summaryOf(event),
+              slug: eventId,
+              title_ar: null,
+              summary: 'The migration to Medina.',
+              place_id: null,
+              ...doc(eventId === HIJRA ? hijraBody : null, {
+                entities: [ALI],
+                events: [],
+                sources: [],
+                assets: [],
+              }),
+            },
+      );
+    },
+    eventIdsOfClass: (_release, displayClass) =>
+      Promise.resolve(
+        events
+          .filter((event) => event.display_class === displayClass)
+          .map((event) => event.id as string),
+      ),
+    places: () => Promise.resolve([]),
+    sources: (_release, ids) =>
+      Promise.resolve(
+        ids.includes(SOURCE)
+          ? [
+              {
+                source_id: SOURCE,
+                kind: 'book',
+                title: 'Sira',
+                author: null,
+                locator: null,
+                url: null,
+                note: null,
+              },
+            ]
+          : [],
+      ),
+    sourcesOf: (_release, targets) =>
+      Promise.resolve(
+        new Map(
+          targets
+            .filter((target) => target.type === 'event')
+            .map((target) => [
+              `${target.type}:${target.id}`,
+              [
+                {
+                  source_id: SOURCE,
+                  kind: 'book',
+                  title: 'Sira',
+                  author: null,
+                  locator: null,
+                  url: null,
+                  note: null,
+                },
+              ],
+            ]),
+        ),
+      ),
+    roleLabels: () =>
+      Promise.resolve(
+        new Map([
+          ['combatant', 'Combatant'],
+          ['companion', 'Companion'],
+          ['witness', 'Witness'],
+          ['subject', 'Subject'],
+          ['participant', 'Participant'],
+        ]),
+      ),
+    participations: (_release, entityIds, eventId) =>
+      Promise.resolve(
+        participations
+          .filter(
+            (row) =>
+              entityIds.includes(row.entityId) &&
+              (eventId === undefined || row.eventId === eventId),
+          )
+          .sort(byOrder)
+          .map(released),
+      ),
+    participants: (_release, eventId, options) => {
+      participantLimits.push(options.limit);
+      const all = participations
+        .filter((row) => row.eventId === eventId && row.entityId !== options.exclude)
+        .sort(byOrder);
+      const after: ParticipantPosition | undefined = options.after;
+      const rest =
+        after === undefined
+          ? all
+          : all.filter(
+              (row) =>
+                row.editorialOrder > after.editorialOrder ||
+                (row.editorialOrder === after.editorialOrder &&
+                  (row.entityId > after.entityId ||
+                    (row.entityId === after.entityId && row.id > after.participationId))),
+            );
+      return Promise.resolve({
+        items: rest.slice(0, options.limit).map(released),
+        total: all.length,
+      });
+    },
+    narratives: (_release, ids): Promise<Narrative[]> => {
+      narrativeRequests.push([...ids]);
+      return Promise.resolve(
+        participations
+          .filter((row) => ids.includes(row.id) && row.narrative !== null)
+          .map((row) => ({
+            participation_id: row.id,
+            narrative: (row.narrative?.doc ?? null) as never,
+            narrative_schema_version: row.narrative?.schemaVersion ?? null,
+            narrative_refs: { entities: [], events: [], sources: [], assets: [] } as never,
+          })),
+      );
+    },
+    pathsOfPerspective: (_release, entityId): Promise<ReleasedPath[]> =>
+      Promise.resolve(
+        entityId === ALI
+          ? [
+              {
+                path_id: id(50),
+                title: 'The life of Ali',
+                perspective_entity_id: ALI,
+                items: [
+                  { item_id: id(51), position: 0, event_id: BADR, endpoint: null },
+                  { item_id: id(52), position: 1, event_id: HIJRA, endpoint: null },
+                ],
+              },
+            ]
+          : [],
+      ),
+  };
+}

@@ -1,0 +1,256 @@
+import { describe, expect, it } from 'vitest';
+
+import { createPublicContentRepo } from './public-content';
+import type { PublishedRelease } from './public-release';
+import { createMockClient, expectedQuery, respond } from './testing/mock-client';
+
+const release = { id: 'r-1', number: 1, normalizerVersion: '1' } as PublishedRelease;
+const [A, B, EVENT, PART] = [1, 2, 3, 4].map(
+  (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+) as [string, string, string, string];
+
+const pinFilters = (type: string, ids: string[]) => [
+  ['eq', 'release_id', 'r-1'],
+  ['eq', 'item_type', type],
+  ['in', 'item_id', ids],
+];
+
+describe('public content reads', () => {
+  it('read an entity through its pin, with named columns and no readiness or archive column', async () => {
+    const { db, queries } = createMockClient(
+      respond([{ item_id: A, revision: 2 }]),
+      respond([{ id: A, slug: 'ali', entity_type: 'person', lifespan_event_id: EVENT }]),
+      respond([{ entity_id: A, revision: 2, display_name: 'Ali' }]),
+    );
+    const found = await createPublicContentRepo(db).entities(release, [A]);
+    expect(found).toEqual([
+      {
+        id: A,
+        slug: 'ali',
+        entity_type: 'person',
+        lifespan_event_id: EVENT,
+        version: { entity_id: A, revision: 2, display_name: 'Ali' },
+      },
+    ]);
+    expect(queries[0]).toEqual(
+      expectedQuery(
+        'release_items',
+        ['select', 'item_id, revision'],
+        ...(pinFilters('entity', [A]) as [string, ...unknown[]][]),
+        ['limit', 1],
+      ),
+    );
+    expect(queries[1]).toEqual(
+      expectedQuery(
+        'entities',
+        ['select', 'id, slug, entity_type, lifespan_event_id'],
+        ['in', 'id', [A]],
+        ['limit', 1],
+      ),
+    );
+    expect(queries[2]?.table).toBe('entity_versions');
+    expect(queries[2]?.calls.find((call) => call.method === 'or')?.args).toEqual([
+      `and(entity_id.eq.${A},revision.eq.2)`,
+    ]);
+  });
+
+  it('read nothing of an item the release does not pin', async () => {
+    const { db, queries } = createMockClient(respond([]));
+    expect(await createPublicContentRepo(db).entities(release, [A])).toEqual([]);
+    expect(await createPublicContentRepo(db).eventSummaries(release, [A])).toEqual([]);
+    expect(await createPublicContentRepo(db).eventDetail(release, A)).toBeNull();
+    expect(queries.every((query) => query.table === 'release_items')).toBe(true);
+  });
+
+  it('read an event body only for the one event asked for', async () => {
+    const { db, queries } = createMockClient(
+      respond([{ item_id: EVENT, revision: 4 }]),
+      respond([{ event_id: EVENT, revision: 4, title: 'Hijra' }]),
+      respond([{ id: EVENT, slug: 'hijra' }]),
+    );
+    expect(await createPublicContentRepo(db).eventDetail(release, EVENT)).toMatchObject({
+      slug: 'hijra',
+      title: 'Hijra',
+    });
+    expect(queries[1]).toEqual(
+      expectedQuery(
+        'event_versions',
+        [
+          'select',
+          'event_id, revision, title, title_ar, summary, body, body_schema_version, body_refs, kind, display_class, place_id',
+        ],
+        ['eq', 'event_id', EVENT],
+        ['eq', 'revision', 4],
+        ['limit', 1],
+      ),
+    );
+    expect(queries[2]).toEqual(
+      expectedQuery('events', ['select', 'id, slug'], ['eq', 'id', EVENT], ['limit', 1]),
+    );
+  });
+
+  it('list the participations of entities through the release function, in a total order', async () => {
+    const { db, rpcs, queries } = createMockClient(respond([]));
+    await createPublicContentRepo(db).participations(release, [A, B], EVENT);
+    expect(rpcs).toEqual([
+      {
+        fn: 'tw_released_participations',
+        args: { p_release_id: 'r-1', p_entity_ids: [A, B], p_event_id: EVENT },
+      },
+    ]);
+    expect(queries).toEqual([]);
+    const empty = createMockClient();
+    expect(await createPublicContentRepo(empty.db).participations(release, [])).toEqual([]);
+    expect(empty.rpcs).toEqual([]);
+  });
+
+  it('page participants by the keyset the cursor holds, for one release and event', async () => {
+    const row = {
+      participation_id: PART,
+      revision: 1,
+      entity_id: A,
+      event_id: EVENT,
+      role_key: 'combatant',
+      role_label: null,
+      headline: 'Fought',
+      editorial_order: 2,
+      total: 301,
+    };
+    const { db, rpcs } = createMockClient(respond([row]));
+    const page = await createPublicContentRepo(db).participants(release, EVENT, {
+      limit: 51,
+      exclude: B,
+      after: { editorialOrder: 1, entityId: B, participationId: PART },
+    });
+    expect(rpcs).toEqual([
+      {
+        fn: 'tw_released_participants',
+        args: {
+          p_release_id: 'r-1',
+          p_event_id: EVENT,
+          p_limit: 51,
+          p_exclude_entity_id: B,
+          p_after_order: 1,
+          p_after_entity_id: B,
+          p_after_participation_id: PART,
+        },
+      },
+    ]);
+    expect(page.total).toBe(301);
+    expect(page.items).toHaveLength(1);
+    expect(Object.keys(page.items[0] ?? {})).not.toContain('total');
+    expect(Object.keys(page.items[0] ?? {})).not.toContain('narrative');
+  });
+
+  it('leave the cursor arguments out of the first page', async () => {
+    const { db, rpcs } = createMockClient(respond([]));
+    const page = await createPublicContentRepo(db).participants(release, EVENT, { limit: 51 });
+    expect(rpcs[0]?.args).toEqual({ p_release_id: 'r-1', p_event_id: EVENT, p_limit: 51 });
+    expect(page).toEqual({ items: [], total: 0 });
+  });
+
+  it('read a narrative only at the revision the release pins', async () => {
+    const { db, queries } = createMockClient(
+      respond([{ item_id: PART, revision: 3 }]),
+      respond([{ participation_id: PART, narrative: null }]),
+    );
+    await createPublicContentRepo(db).narratives(release, [PART]);
+    expect(queries[0]?.table).toBe('release_items');
+    expect(queries[1]?.calls.find((call) => call.method === 'select')?.args).toEqual([
+      'participation_id, revision, narrative, narrative_schema_version, narrative_refs',
+    ]);
+    expect(queries[1]?.calls.find((call) => call.method === 'or')?.args).toEqual([
+      `and(participation_id.eq.${PART},revision.eq.3)`,
+    ]);
+  });
+
+  it('read the sources of a target at its pinned revision, and only released sources', async () => {
+    const { db, queries } = createMockClient(
+      respond([{ source_id: A, target_type: 'event', target_id: EVENT }]),
+      respond([{ item_id: A, revision: 1 }]),
+      respond([{ source_id: A, kind: 'book', title: 'Sira' }]),
+    );
+    const found = await createPublicContentRepo(db).sourcesOf(release, [
+      { type: 'event', id: EVENT, revision: 4 },
+    ]);
+    expect(found.get(`event:${EVENT}`)).toEqual([{ source_id: A, kind: 'book', title: 'Sira' }]);
+    expect(queries[0]?.calls.find((call) => call.method === 'or')?.args).toEqual([
+      `and(target_type.eq.event,target_id.eq.${EVENT},target_revision.eq.4)`,
+    ]);
+    expect(queries[1]?.table).toBe('release_items');
+  });
+
+  it('list the period events through the release function', async () => {
+    const { db, rpcs } = createMockClient(respond([{ event_id: A, revision: 1 }]));
+    expect(await createPublicContentRepo(db).eventIdsOfClass(release, 'period')).toEqual([A]);
+    expect(rpcs).toEqual([
+      { fn: 'tw_released_events', args: { p_release_id: 'r-1', p_display_class: 'period' } },
+    ]);
+  });
+
+  it('find the reading paths of a perspective through the release pins of paths', async () => {
+    const { db, queries } = createMockClient(
+      respond([{ item_id: PART, revision: 2 }]),
+      respond([
+        {
+          path_id: PART,
+          revision: 2,
+          title: 'The life of Ali',
+          perspective_entity_id: A,
+          summary: null,
+        },
+      ]),
+      respond([{ item_id: B, position: 0, event_id: EVENT, endpoint: null }]),
+    );
+    const paths = await createPublicContentRepo(db).pathsOfPerspective(release, A);
+    expect(paths).toEqual([
+      {
+        path_id: PART,
+        title: 'The life of Ali',
+        perspective_entity_id: A,
+        items: [{ item_id: B, position: 0, event_id: EVENT, endpoint: null }],
+      },
+    ]);
+    expect(queries[0]?.calls).toContainEqual({ method: 'eq', args: ['release_id', 'r-1'] });
+    expect(queries[1]?.calls).toContainEqual({ method: 'eq', args: ['perspective_entity_id', A] });
+    expect(queries[2]?.calls).toContainEqual({ method: 'eq', args: ['revision', 2] });
+  });
+});
+
+describe('every public content query', () => {
+  it('names its columns, and starts from the release pins or a release function', async () => {
+    const { db, queries, rpcs } = createMockClient(
+      respond([{ item_id: A, revision: 1 }]),
+      respond([{ id: A, slug: 's', entity_type: 'person', lifespan_event_id: EVENT }]),
+    );
+    const repo = createPublicContentRepo(db);
+    await repo.entities(release, [A]);
+    await repo.eventSummaries(release, [A]);
+    await repo.places(release, [A]);
+    await repo.sources(release, [A]);
+    await repo.roleLabels(['combatant']);
+    await repo.participations(release, [A]);
+    await repo.pathsOfPerspective(release, A);
+
+    const forbidden = /\*|readiness|archived_at|redirect_to|workspace|working_cop/;
+    for (const query of queries) {
+      const select = query.calls.find((call) => call.method === 'select');
+      expect(select?.args[0], query.table).toEqual(expect.any(String));
+      expect(String(select?.args[0]), query.table).not.toMatch(forbidden);
+    }
+    const allowed = new Set([
+      'release_items',
+      'entities',
+      'entity_versions',
+      'event_versions',
+      'place_versions',
+      'source_versions',
+      'roles',
+      'reading_path_versions',
+    ]);
+    expect(queries.every((query) => allowed.has(query.table))).toBe(true);
+    expect(rpcs.every((rpc) => (rpc.args as { p_release_id: string }).p_release_id === 'r-1')).toBe(
+      true,
+    );
+  });
+});

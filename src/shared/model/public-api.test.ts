@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   comparisonResponseSchema,
   currentReleaseResponseSchema,
+  endpointRefSchema,
+  eventResponseSchema,
   eventTimingSchema,
 } from './public-api';
 import { uuid } from './testing/ids';
@@ -21,7 +23,7 @@ const timing = {
 
 /** The comparison example of plan 9.5, with uuids for the illustrative ids. */
 const comparison = {
-  release: uuid(42),
+  release: 42,
   axis: { unit: 'second', policyVersion: 'civil-axis-v1', displayCalendars: ['hijri', 'ce'] },
   lanes: [
     { entityId: ALI, type: 'person', lifespanEventId: uuid(11) },
@@ -152,12 +154,66 @@ describe('comparison response', () => {
   });
 });
 
-describe('current release response', () => {
-  it('holds the release id only', () => {
-    expect(currentReleaseResponseSchema.safeParse({ release: uuid(42) }).success).toBe(true);
-    expect(currentReleaseResponseSchema.safeParse({ release: uuid(42), extra: 1 }).success).toBe(
-      false,
-    );
+describe('release number', () => {
+  it('is a positive integer in the current release and in a comparison', () => {
+    expect(currentReleaseResponseSchema.safeParse({ release: 42 }).success).toBe(true);
+    expect(currentReleaseResponseSchema.safeParse({ release: 42, extra: 1 }).success).toBe(false);
     expect(currentReleaseResponseSchema.safeParse({}).success).toBe(false);
+    for (const release of [0, -1, 1.5, '42', uuid(42)]) {
+      expect(currentReleaseResponseSchema.safeParse({ release }).success).toBe(false);
+      expect(comparisonResponseSchema.safeParse({ ...comparison, release }).success).toBe(false);
+    }
+  });
+});
+
+describe('event response', () => {
+  const participant = {
+    entityId: ALI,
+    eventId: HIJRA,
+    role: 'stayed-behind',
+    roleLabel: 'Stayed behind in Mecca',
+    headline: null,
+  };
+  const event = {
+    release: 42,
+    perspective: {
+      entityId: ALI,
+      participations: [{ ...participant, narrativeHtml: '<p>He stayed.</p>', sources: [] }],
+    },
+    event: {
+      id: HIJRA,
+      slug: 'hijra',
+      title: 'Hijra',
+      titleAr: null,
+      kind: 'duration',
+      displayClass: 'event',
+      summary: null,
+      bodyHtml: null,
+      place: null,
+      timing,
+      explanations: [],
+      sources: [],
+    },
+    participants: { items: [participant], total: 1, nextCursor: null },
+  };
+
+  it('carries the perspective narrative as HTML and the others as summaries', () => {
+    expect(eventResponseSchema.parse(event)).toEqual(event);
+    expect(eventResponseSchema.safeParse({ ...event, perspective: null }).success).toBe(true);
+  });
+
+  it('rejects a narrative on a listed participant and a displayDate in the timing', () => {
+    const narrated = { ...event.participants, items: [{ ...participant, narrativeHtml: '<p/>' }] };
+    expect(eventResponseSchema.safeParse({ ...event, participants: narrated }).success).toBe(false);
+    const dated = { ...event.event, timing: { ...timing, displayDate: '1 AH' } };
+    expect(eventResponseSchema.safeParse({ ...event, event: dated }).success).toBe(false);
+  });
+});
+
+describe('endpoint references', () => {
+  it('name an event and one of its endpoints', () => {
+    expect(endpointRefSchema.safeParse(`${HIJRA}.start`).success).toBe(true);
+    expect(endpointRefSchema.safeParse(`${HIJRA}.middle`).success).toBe(false);
+    expect(endpointRefSchema.safeParse(HIJRA).success).toBe(false);
   });
 });
