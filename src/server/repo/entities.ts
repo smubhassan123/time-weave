@@ -1,0 +1,131 @@
+import 'server-only';
+
+import { latestBy } from '@/server/helpers/latest-by';
+
+import type { Db, TableInsert, TableRow, TableUpdate } from './db';
+import { maybeRow, row, listAll } from './outcome';
+
+export type EntityRow = TableRow<'entities'>;
+export type EntityVersionRow = TableRow<'entity_versions'>;
+export type NewEntityVersion = TableInsert<'entity_versions'>;
+
+/**
+ * The columns of an entity that may change. `entity_type`, `lifespan_event_id` and
+ * `created_at` are immutable (a trigger refuses them), so they are not in the type.
+ */
+export type EntityPatch = Pick<
+  TableUpdate<'entities'>,
+  'slug' | 'readiness' | 'archived_at' | 'redirect_to_entity_id'
+>;
+
+const at = (table: string, operation: string) => ({ table, operation });
+
+/**
+ * Entities and their versions. "Current" is the highest revision (ADR 0002). Version rows are
+ * append-only, so there is no update or delete for them. A new entity needs its identity row,
+ * its lifespan event and both revision 1 rows in one transaction, which a single request cannot
+ * do; M20 does that.
+ */
+export function createEntityRepo(db: Db) {
+  return {
+    async get(id: string): Promise<EntityRow | null> {
+      return maybeRow(
+        await db.from('entities').select().eq('id', id).maybeSingle(),
+        at('entities', 'get'),
+      );
+    },
+
+    async getBySlug(slug: string): Promise<EntityRow | null> {
+      return maybeRow(
+        await db.from('entities').select().eq('slug', slug).maybeSingle(),
+        at('entities', 'getBySlug'),
+      );
+    },
+
+    async list(options: { includeArchived?: boolean } = {}): Promise<EntityRow[]> {
+      const withArchived = options.includeArchived === true;
+      return listAll(
+        () => {
+          const query = db.from('entities').select();
+          return (withArchived ? query : query.is('archived_at', null))
+            .order('created_at')
+            .order('id');
+        },
+        at('entities', 'list'),
+      );
+    },
+
+    /** Changes the mutable identity columns: slug, readiness, archive state, and redirect. */
+    async updateIdentity(id: string, patch: EntityPatch): Promise<EntityRow> {
+      return row(
+        await db.from('entities').update(patch).eq('id', id).select().maybeSingle(),
+        at('entities', 'updateIdentity'),
+      );
+    },
+
+    async getCurrent(id: string): Promise<EntityVersionRow | null> {
+      return maybeRow(
+        await db
+          .from('entity_versions')
+          .select()
+          .eq('entity_id', id)
+          .order('revision', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        at('entity_versions', 'getCurrent'),
+      );
+    },
+
+    async getCurrentMany(ids: readonly string[]): Promise<EntityVersionRow[]> {
+      if (ids.length === 0) {
+        return [];
+      }
+      const found = await listAll(
+        () =>
+          db
+            .from('entity_versions')
+            .select()
+            .in('entity_id', [...ids])
+            .order('entity_id')
+            .order('revision', { ascending: false }),
+        at('entity_versions', 'getCurrentMany'),
+      );
+      return latestBy(found, (version) => version.entity_id);
+    },
+
+    async getVersion(id: string, revision: number): Promise<EntityVersionRow | null> {
+      return maybeRow(
+        await db
+          .from('entity_versions')
+          .select()
+          .eq('entity_id', id)
+          .eq('revision', revision)
+          .maybeSingle(),
+        at('entity_versions', 'getVersion'),
+      );
+    },
+
+    /** Every revision, newest first. */
+    async listVersions(id: string): Promise<EntityVersionRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('entity_versions')
+            .select()
+            .eq('entity_id', id)
+            .order('revision', { ascending: false }),
+        at('entity_versions', 'listVersions'),
+      );
+    },
+
+    /** Writes the next revision of an existing entity. A revision written twice is a `conflict`. */
+    async appendVersion(version: NewEntityVersion): Promise<EntityVersionRow> {
+      return row(
+        await db.from('entity_versions').insert(version).select().single(),
+        at('entity_versions', 'appendVersion'),
+      );
+    },
+  };
+}
+
+export type EntityRepo = ReturnType<typeof createEntityRepo>;

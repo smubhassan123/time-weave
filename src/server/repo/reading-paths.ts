@@ -1,0 +1,169 @@
+import 'server-only';
+
+import { latestBy } from '@/server/helpers/latest-by';
+
+import type { Db, TableInsert, TableRow, TableUpdate } from './db';
+import { done, listAll, maybeRow, row } from './outcome';
+
+export type ReadingPathRow = TableRow<'reading_paths'>;
+export type ReadingPathVersionRow = TableRow<'reading_path_versions'>;
+export type NewReadingPathVersion = TableInsert<'reading_path_versions'>;
+export type ReadingPathItemRow = TableRow<'reading_path_items'>;
+export type NewReadingPathItem = TableInsert<'reading_path_items'>;
+
+export type ReadingPathPatch = Pick<
+  TableUpdate<'reading_paths'>,
+  'slug' | 'readiness' | 'archived_at'
+>;
+
+const at = (table: string, operation: string) => ({ table, operation });
+
+/**
+ * Reading paths, their versions, and the items copied forward with each version. "Current" is
+ * the highest revision (ADR 0002). Versions and items are append-only, so there is no update or
+ * delete for them: reordering writes a new revision with all its items. A new path needs its
+ * identity row and revision 1 in one transaction, which a single request cannot do; M20 does
+ * that.
+ */
+export function createReadingPathRepo(db: Db) {
+  return {
+    async get(id: string): Promise<ReadingPathRow | null> {
+      return maybeRow(
+        await db.from('reading_paths').select().eq('id', id).maybeSingle(),
+        at('reading_paths', 'get'),
+      );
+    },
+
+    async getBySlug(slug: string): Promise<ReadingPathRow | null> {
+      return maybeRow(
+        await db.from('reading_paths').select().eq('slug', slug).maybeSingle(),
+        at('reading_paths', 'getBySlug'),
+      );
+    },
+
+    async list(options: { includeArchived?: boolean } = {}): Promise<ReadingPathRow[]> {
+      const withArchived = options.includeArchived === true;
+      return listAll(
+        () => {
+          const query = db.from('reading_paths').select();
+          return (withArchived ? query : query.is('archived_at', null))
+            .order('created_at')
+            .order('id');
+        },
+        at('reading_paths', 'list'),
+      );
+    },
+
+    async updateIdentity(id: string, patch: ReadingPathPatch): Promise<ReadingPathRow> {
+      return row(
+        await db.from('reading_paths').update(patch).eq('id', id).select().maybeSingle(),
+        at('reading_paths', 'updateIdentity'),
+      );
+    },
+
+    async getCurrent(id: string): Promise<ReadingPathVersionRow | null> {
+      return maybeRow(
+        await db
+          .from('reading_path_versions')
+          .select()
+          .eq('path_id', id)
+          .order('revision', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        at('reading_path_versions', 'getCurrent'),
+      );
+    },
+
+    async getCurrentMany(ids: readonly string[]): Promise<ReadingPathVersionRow[]> {
+      if (ids.length === 0) {
+        return [];
+      }
+      const found = await listAll(
+        () =>
+          db
+            .from('reading_path_versions')
+            .select()
+            .in('path_id', [...ids])
+            .order('path_id')
+            .order('revision', { ascending: false }),
+        at('reading_path_versions', 'getCurrentMany'),
+      );
+      return latestBy(found, (version) => version.path_id);
+    },
+
+    async getVersion(id: string, revision: number): Promise<ReadingPathVersionRow | null> {
+      return maybeRow(
+        await db
+          .from('reading_path_versions')
+          .select()
+          .eq('path_id', id)
+          .eq('revision', revision)
+          .maybeSingle(),
+        at('reading_path_versions', 'getVersion'),
+      );
+    },
+
+    /** Every revision, newest first. */
+    async listVersions(id: string): Promise<ReadingPathVersionRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('reading_path_versions')
+            .select()
+            .eq('path_id', id)
+            .order('revision', { ascending: false }),
+        at('reading_path_versions', 'listVersions'),
+      );
+    },
+
+    /** Writes the next revision of a path. Write its items next, in the same revision. */
+    async appendVersion(version: NewReadingPathVersion): Promise<ReadingPathVersionRow> {
+      return row(
+        await db.from('reading_path_versions').insert(version).select().single(),
+        at('reading_path_versions', 'appendVersion'),
+      );
+    },
+
+    /** The items of one revision, in reading order. */
+    async listItems(pathId: string, revision: number): Promise<ReadingPathItemRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('reading_path_items')
+            .select()
+            .eq('path_id', pathId)
+            .eq('revision', revision)
+            .order('position'),
+        at('reading_path_items', 'listItems'),
+      );
+    },
+
+    /** Every path item, in any revision, that points at an event (for archive checks). */
+    async listItemsReferencingEvent(eventId: string): Promise<ReadingPathItemRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('reading_path_items')
+            .select()
+            .eq('event_id', eventId)
+            .order('path_id')
+            .order('revision', { ascending: false })
+            .order('position'),
+        at('reading_path_items', 'listItemsReferencingEvent'),
+      );
+    },
+
+    /** Writes the items of a revision that was just written. Append-only. */
+    async appendItems(items: readonly NewReadingPathItem[]): Promise<void> {
+      if (items.length === 0) {
+        return;
+      }
+      done(
+        await db.from('reading_path_items').insert([...items]),
+        at('reading_path_items', 'appendItems'),
+      );
+    },
+  };
+}
+
+export type ReadingPathRepo = ReturnType<typeof createReadingPathRepo>;

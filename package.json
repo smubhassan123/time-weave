@@ -20,7 +20,7 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
-    "db:types": "supabase gen types typescript --schema public > src/shared/types/database.ts",
+    "db:types": "supabase gen types typescript --schema public > src/shared/types/database.ts.tmp && mv src/shared/types/database.ts.tmp src/shared/types/database.ts",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -31,6 +31,7 @@
     "*.{json,css,md,yml,yaml}": "prettier --write"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",

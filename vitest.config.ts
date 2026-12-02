@@ -22,7 +22,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}', 'eslint-rules/**/*.mjs'],
-      exclude: ['**/*.test.{ts,tsx}', 'src/shared/types/database.ts'],
+      exclude: ['**/*.test.{ts,tsx}', 'src/**/testing/**', 'src/shared/types/database.ts'],
       reporter: ['text', 'lcov'],
     },
   },

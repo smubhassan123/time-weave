@@ -68,6 +68,7 @@ The lint rules from M2 enforce the table below, in `eslint-rules/module-boundari
 
 A module imports only what its row lists. Modules at the same rank can't import each other unless the table allows it.
 
+- **Test support lives in `testing/` folders** (for example `src/server/repo/testing/`). Only `*.test.ts` files and other files in a `testing/` folder may import from one, and coverage ignores them.
 - **No cycles at any level,** between modules or between files inside one module. If two files need each other, move the shared part into a third, lower file.
 - **Use the public entry point.** From another module, import `@/shared/<module>` (its `index.ts`), never a file inside it. Within a module, use relative imports, and internal files never import their own module's `index.ts`.
 - **`src/shared` is pure.** It has no I/O and doesn't touch `next/*`, Supabase, `fetch`, `process.env`, `window`, or `document`. The same code runs in the browser and on the server.
