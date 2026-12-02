@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createMockClient, expectedQuery, respond, respondError } from './testing/mock-client';
 import { createWorkspaceEditRepo } from './workspace-edits';
+import type { WorkspaceEditPlan } from './workspace-edits';
 
 describe('workspace edit repository', () => {
   it('append inserts the edit and returns the stored row', async () => {
@@ -58,6 +59,53 @@ describe('workspace edit repository', () => {
 
   it('is append-only: no update or delete', () => {
     const repo = createWorkspaceEditRepo(createMockClient().db);
-    expect(Object.keys(repo).sort()).toEqual(['append', 'findUndoOf', 'get', 'listRecent']);
+    expect(Object.keys(repo).sort()).toEqual([
+      'append',
+      'apply',
+      'findUndoOf',
+      'get',
+      'listRecent',
+    ]);
+  });
+
+  describe('apply', () => {
+    const plan: WorkspaceEditPlan = {
+      edit: {
+        created_at: '2026-06-01T00:00:00.000Z',
+        summary: 'Add Abu Bakr',
+        changed_records: [{ type: 'entity', id: 'a1', revision: 1, change: 'created' }],
+        readiness_changes: [],
+        undoes_edit_id: null,
+      },
+      steps: [
+        { op: 'insert', table: 'sources', row: { id: 's1' } },
+        { op: 'update', table: 'sources', id: 's1', set: { archived_at: null } },
+        { op: 'delete_working_copies', target_type: 'entity', target_id: 'a1' },
+      ],
+    };
+
+    it('writes the whole plan with one call to the transaction function and returns the edit id', async () => {
+      const { db, queries, rpcs } = createMockClient(respond('w9'));
+      expect(await createWorkspaceEditRepo(db).apply(plan)).toBe('w9');
+      expect(rpcs).toEqual([{ fn: 'tw_apply_workspace_edit', args: { p_edit: plan } }]);
+      expect(queries).toEqual([]);
+    });
+
+    it('reports a failed step as the error of the whole edit', async () => {
+      const { db } = createMockClient(respondError('23505', 'duplicate key value'));
+      await expect(createWorkspaceEditRepo(db).apply(plan)).rejects.toMatchObject({
+        kind: 'conflict',
+        table: 'workspace_edits',
+        operation: 'apply',
+        code: '23505',
+      });
+    });
+
+    it('reports a refused deferred check as invalid', async () => {
+      const { db } = createMockClient(respondError('23514', 'has no revision 1'));
+      await expect(createWorkspaceEditRepo(db).apply(plan)).rejects.toMatchObject({
+        kind: 'invalid',
+      });
+    });
   });
 });

@@ -1,4 +1,5 @@
 export { assertNever } from './assert-never';
+export { compareText } from './compare-text';
 export {
   canonicalizeDecimal,
   compareDecimal,

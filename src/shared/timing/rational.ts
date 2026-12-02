@@ -60,6 +60,11 @@ export function addRational(a: Rational, b: Rational): Rational {
   return normalize(a.num * b.den + b.num * a.den, a.den * b.den);
 }
 
+/** Multiplies by a whole number, for example to turn minutes into seconds. */
+export function scaleRational(a: Rational, factor: bigint): Rational {
+  return normalize(a.num * factor, a.den);
+}
+
 export function negateRational(a: Rational): Rational {
   return { num: -a.num, den: a.den };
 }

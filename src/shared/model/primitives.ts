@@ -20,3 +20,10 @@ export type Endpoint = z.infer<typeof endpointSchema>;
 
 export const entityTypeSchema = z.enum(['person', 'polity', 'group']);
 export type EntityType = z.infer<typeof entityTypeSchema>;
+
+/** A readable URL part (the database's slug check). Routes resolve by id, so a slug may change. */
+export const slugSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+
+/** `ready` items may enter a release; `draft` items may not (plan 7.4). */
+export const readinessSchema = z.enum(['ready', 'draft']);
+export type Readiness = z.infer<typeof readinessSchema>;

@@ -1,0 +1,211 @@
+import 'server-only';
+
+import type { TableName, TableRow, WorkspaceEditPlan } from '@/server/repo';
+
+import type { WorkspaceDeps, WorkspaceRepos } from '../deps';
+
+/**
+ * In-memory stand-ins for the repositories the workspace service reads through, with a
+ * `workspaceEdits.apply` that carries out a plan the way `tw_apply_workspace_edit` does: insert
+ * rows (with the column defaults the database has), update identity rows, delete working copies,
+ * and add the revision-log row. It checks nothing else: the service must get it right, and the
+ * migration's hand checks cover the database's own rules.
+ */
+
+type Row = Record<string, unknown>;
+
+const DEFAULTS: Readonly<Record<string, Row>> = {
+  entities: { readiness: 'draft', archived_at: null, redirect_to_entity_id: null },
+  events: {
+    readiness: 'draft',
+    archived_at: null,
+    redirect_to_event_id: null,
+    owner_entity_id: null,
+  },
+  reading_paths: { readiness: 'draft', archived_at: null },
+  participations: { archived_at: null },
+  timing_rules: { archived_at: null },
+  sources: { archived_at: null },
+  places: { archived_at: null },
+};
+
+/** A role that exists and is archived, to check that it cannot be given to a new participation. */
+export const ARCHIVED_ROLE = 'retired-role';
+
+const ROLES = ['participant', 'leader', 'born', 'died', ARCHIVED_ROLE];
+
+export function createMemoryWorkspace() {
+  const tables: Record<string, Row[]> = {};
+  const rowsOf = (table: string): Row[] => (tables[table] ??= []);
+  const applied: WorkspaceEditPlan[] = [];
+  let clock = 0;
+  let nextId = 0;
+
+  for (const key of ROLES) {
+    rowsOf('roles').push({
+      key,
+      label: key,
+      timing_property: 'none',
+      is_builtin: false,
+      archived_at: key === ARCHIVED_ROLE ? '2026-01-01T00:00:00.000Z' : null,
+    });
+  }
+
+  const typed = <T extends TableName>(_table: T, rows: Row[]) => rows as TableRow<T>[];
+  const one = <T extends TableName>(_table: T, rows: Row[]) =>
+    (rows[0] ?? null) as TableRow<T> | null;
+  const where = (table: string, test: (row: Row) => boolean) => rowsOf(table).filter(test);
+
+  /** get, getCurrent and getVersion over an identity table and its version table. */
+  function versioned<I extends TableName, V extends TableName>(
+    identity: I,
+    versions: V,
+    key: string,
+  ) {
+    const history = (id: string) =>
+      where(versions, (row) => row[key] === id).sort(
+        (a, b) => Number(b.revision) - Number(a.revision),
+      );
+    return {
+      get: (id: string) =>
+        Promise.resolve(
+          one(
+            identity,
+            where(identity, (row) => row.id === id),
+          ),
+        ),
+      getCurrent: (id: string) => Promise.resolve(one(versions, history(id).slice(0, 1))),
+      getVersion: (id: string, revision: number) =>
+        Promise.resolve(
+          one(
+            versions,
+            history(id).filter((row) => row.revision === revision),
+          ),
+        ),
+    };
+  }
+
+  const bySlug = <T extends TableName>(table: T) => {
+    return (slug: string) =>
+      Promise.resolve(
+        one(
+          table,
+          where(table, (row) => row.slug === slug),
+        ),
+      );
+  };
+
+  /** Rows of a table that match, as a resolved list: what a repository's list method returns. */
+  const list = <T extends TableName>(table: T, test: (row: Row) => boolean) =>
+    Promise.resolve(typed(table, where(table, test)));
+
+  const repos: WorkspaceRepos = {
+    entities: {
+      ...versioned('entities', 'entity_versions', 'entity_id'),
+      getBySlug: bySlug('entities'),
+    },
+    events: {
+      ...versioned('events', 'event_versions', 'event_id'),
+      getBySlug: bySlug('events'),
+      listAssets: (eventId, revision) =>
+        list('event_assets', (row) => row.event_id === eventId && row.revision === revision),
+    },
+    participations: {
+      ...versioned('participations', 'participation_versions', 'participation_id'),
+      listByEntity: (entityId, options) =>
+        list('participations', (row) => row.entity_id === entityId).then((rows) =>
+          rows.filter((row) => options?.includeArchived === true || row.archived_at === null),
+        ),
+      listByEvent: (eventId, options) =>
+        list('participations', (row) => row.event_id === eventId).then((rows) =>
+          rows.filter((row) => options?.includeArchived === true || row.archived_at === null),
+        ),
+    },
+    timingRules: {
+      ...versioned('timing_rules', 'timing_rule_versions', 'rule_id'),
+      listVersionsReferencingEvent: (eventId) =>
+        list(
+          'timing_rule_versions',
+          (row) => row.event_a_id === eventId || row.event_b_id === eventId,
+        ),
+    },
+    sources: {
+      ...versioned('sources', 'source_versions', 'source_id'),
+      listLinksForTarget: (targetType, targetId, revision) =>
+        list(
+          'source_links',
+          (row) =>
+            row.target_type === targetType &&
+            row.target_id === targetId &&
+            row.target_revision === revision,
+        ),
+    },
+    places: versioned('places', 'place_versions', 'place_id'),
+    readingPaths: {
+      ...versioned('reading_paths', 'reading_path_versions', 'path_id'),
+      getBySlug: bySlug('reading_paths'),
+      listItems: (pathId, revision) =>
+        list('reading_path_items', (row) => row.path_id === pathId && row.revision === revision),
+      listItemsReferencingEvent: (eventId) =>
+        list('reading_path_items', (row) => row.event_id === eventId),
+      listItemsWithPerspective: (entityId) =>
+        list('reading_path_items', (row) => row.perspective_entity_id === entityId),
+      listVersionsWithPerspective: (entityId) =>
+        list('reading_path_versions', (row) => row.perspective_entity_id === entityId),
+    },
+    roles: {
+      get: (key) => list('roles', (row) => row.key === key).then((rows) => rows[0] ?? null),
+    },
+    workspaceEdits: {
+      get: (id) => list('workspace_edits', (row) => row.id === id).then((rows) => rows[0] ?? null),
+      findUndoOf: (editId) =>
+        list('workspace_edits', (row) => row.undoes_edit_id === editId).then(
+          (rows) => rows[0] ?? null,
+        ),
+      apply: (plan) => {
+        applied.push(plan);
+        nextId += 1;
+        const editId = `00000000-0000-4000-8000-${String(900000 + nextId).padStart(12, '0')}`;
+        rowsOf('workspace_edits').push({ id: editId, ...plan.edit });
+        for (const step of plan.steps) {
+          if (step.op === 'insert') {
+            rowsOf(step.table).push({ ...DEFAULTS[step.table], ...step.row });
+          } else if (step.op === 'update') {
+            const target = rowsOf(step.table).find((row) => row.id === step.id);
+            if (target === undefined) {
+              return Promise.reject(new Error(`no ${step.table} row ${step.id}`));
+            }
+            Object.assign(target, step.set);
+          } else {
+            tables.rich_text_working_copies = rowsOf('rich_text_working_copies').filter(
+              (row) => row.target_type !== step.target_type || row.target_id !== step.target_id,
+            );
+          }
+        }
+        return Promise.resolve(editId);
+      },
+    },
+  };
+
+  const deps: WorkspaceDeps = {
+    repos,
+    now: () => {
+      clock += 1;
+      return `2026-06-01T00:00:${String(clock).padStart(2, '0')}.000Z`;
+    },
+  };
+
+  return {
+    deps,
+    /** Every plan the service applied, oldest first. */
+    applied,
+    /** The rows of a table, as stored. */
+    rows: (table: TableName): Row[] => [...rowsOf(table)],
+    /** Puts a row straight into a table, the way an earlier edit or an import would have. */
+    seed: (table: TableName, row: Row): void => {
+      rowsOf(table).push({ ...DEFAULTS[table], ...row });
+    },
+  };
+}
+
+export type MemoryWorkspace = ReturnType<typeof createMemoryWorkspace>;
