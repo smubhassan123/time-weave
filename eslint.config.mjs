@@ -24,6 +24,7 @@ const DATE_GLOBALS = [
   { name: 'Date', message: DATE_MESSAGE },
   { name: 'Temporal', message: DATE_MESSAGE },
 ];
+const GLOBAL_OBJECTS = '/^(globalThis|window|self)$/';
 const INTL_SYNTAX = [
   {
     selector: "MemberExpression[object.name='Intl'][property.name='DateTimeFormat']",
@@ -33,9 +34,28 @@ const INTL_SYNTAX = [
     selector: "MemberExpression[object.name='Intl'][property.value='DateTimeFormat']",
     message: DATE_MESSAGE,
   },
+  {
+    selector: `MemberExpression[object.object.name=${GLOBAL_OBJECTS}][object.property.name='Intl'][property.name='DateTimeFormat']`,
+    message: DATE_MESSAGE,
+  },
 ];
+
+/** `globalThis.Math`, `window.Math`, and `self.Math` (also with a string key) for each name. */
+function globalObjectSyntax(names, message) {
+  return names.flatMap((name) => [
+    {
+      selector: `MemberExpression[object.name=${GLOBAL_OBJECTS}][property.name='${name}']`,
+      message,
+    },
+    {
+      selector: `MemberExpression[object.name=${GLOBAL_OBJECTS}][property.value='${name}']`,
+      message,
+    },
+  ]);
+}
+
 const PURITY_MESSAGE = 'src/shared is pure: no I/O, environment, or browser globals.';
-const PURITY_GLOBALS = [
+const PURITY_NAMES = [
   'window',
   'document',
   'navigator',
@@ -43,7 +63,8 @@ const PURITY_GLOBALS = [
   'sessionStorage',
   'fetch',
   'process',
-].map((name) => ({ name, message: PURITY_MESSAGE }));
+];
+const PURITY_GLOBALS = PURITY_NAMES.map((name) => ({ name, message: PURITY_MESSAGE }));
 const ARITHMETIC_MESSAGE =
   'src/shared/timing uses exact BigInt or rational arithmetic, never floating point.';
 const ARITHMETIC_GLOBALS = ['parseFloat', 'Number', 'Math'].map((name) => ({
@@ -64,7 +85,13 @@ function restrictions(files, { dates, purity = false, arithmetic = false }) {
     ...(purity ? PURITY_GLOBALS : []),
     ...(arithmetic ? ARITHMETIC_GLOBALS : []),
   ];
-  const syntax = dates === 'allowed' ? [] : INTL_SYNTAX;
+  const syntax = [
+    ...(dates === 'allowed' ? [] : INTL_SYNTAX),
+    ...globalObjectSyntax(
+      globals.map(({ name }) => name).filter((name) => !PURITY_NAMES.includes(name)),
+      'Do not reach a banned global through globalThis, window, or self.',
+    ),
+  ];
   // A severity-only entry would inherit the previous block's options, so use 'off' when empty.
   const asRule = (entries) => (entries.length === 0 ? 'off' : ['error', ...entries]);
   return {
