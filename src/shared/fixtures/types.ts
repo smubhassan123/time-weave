@@ -22,8 +22,8 @@ import type {
  *
  * The order, status, and membership words are the model's (`OrderAnswer`, `CrossSectionStatus`,
  * `MembershipAnswer`), the engine's own vocabulary. The arrangement, occupancy, and cause shapes
- * are still PROVISIONAL: M19 owns those queries and may reshape them, and then the data with
- * them. Every expected value is exact, never a midpoint.
+ * were settled by M19, which answers them (explanations, the rule checker, occupancy). Every
+ * expected value is exact, never a midpoint.
  */
 
 /** One of the two points of an event (plan 5.7). A momentary event's two points are equal. */

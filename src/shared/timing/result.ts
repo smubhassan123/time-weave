@@ -1,8 +1,9 @@
 import { compareText } from '@/shared/helpers';
-import type { NumrangeBounds } from '@/shared/model';
+import type { Numrange, NumrangeBounds } from '@/shared/model';
 
 import type { Window } from './arcs';
-import { formatRational, negateRational } from './rational';
+import { compareRational, formatRational, negateRational } from './rational';
+import type { Rational } from './rational';
 import type { CompileOutput, Edge, Group, Point } from './types';
 import type { Weight } from './weight';
 
@@ -105,6 +106,18 @@ export function toNumrangeBounds(window: EndpointWindow): NumrangeBounds {
     upper: window.upper === null ? null : formatRational(window.upper),
     upperInclusive: window.upperInclusive,
   };
+}
+
+/** The window, or the empty range when there is none (the definite core, plan 10.4). */
+export function toNumrange(window: EndpointWindow | null): Numrange {
+  return window === null ? { empty: true } : toNumrangeBounds(window);
+}
+
+/** A half-open `[from, to)` window of the axis, like a day or a year, must not be empty. */
+export function assertSpan(from: Rational, to: Rational): void {
+  if (compareRational(from, to) >= 0) {
+    throw new RangeError('A span must end after it starts');
+  }
 }
 
 /** The ids of pending date rules that target an event of the group. */

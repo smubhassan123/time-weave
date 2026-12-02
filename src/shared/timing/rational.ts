@@ -65,6 +65,14 @@ export function scaleRational(a: Rational, factor: bigint): Rational {
   return normalize(a.num * factor, a.den);
 }
 
+/** Divides by a whole number other than zero. */
+export function divideRational(a: Rational, divisor: bigint): Rational {
+  if (divisor === 0n) {
+    throw new RangeError('Cannot divide a rational by zero');
+  }
+  return normalize(a.num, a.den * divisor);
+}
+
 export function negateRational(a: Rational): Rational {
   return { num: -a.num, den: a.den };
 }
@@ -99,4 +107,9 @@ export function formatRational(value: Rational): string {
   }
   const scale = twos > fives ? twos : fives;
   return formatDecimal({ unscaled: (value.num * TEN ** BigInt(scale)) / value.den, scale });
+}
+
+/** The value as numerator and denominator strings, which never round (plan 8.7). */
+export function rationalFraction(value: Rational): { numerator: string; denominator: string } {
+  return { numerator: value.num.toString(), denominator: value.den.toString() };
 }

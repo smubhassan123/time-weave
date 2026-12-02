@@ -420,6 +420,10 @@ const occupancy = fixtureIds(14);
  * D starts somewhere in the first 30 days of 1970 and ends somewhere from day 10 to day 39. The
  * latest possible start (day 30) is after the earliest possible end (day 10), so no instant is
  * in every feasible duration: the definite core is empty (plan 10.4).
+ *
+ * E starts in days 0 to 9 and ends in days 20 to 29, so every feasible E is occupied from day 10
+ * (the latest start) up to, but not including, day 20 (the earliest end, which an end can be):
+ * the definite core is `[day 10, day 20)`.
  */
 export const queryOccupancy: Fixture = {
   id: 'query-occupancy',
@@ -427,10 +431,12 @@ export const queryOccupancy: Fixture = {
     'An uncertain duration with an empty definite core keeps the possible and definite filters apart',
   plan: '9.4, 10.4',
   input: scenario(
-    [durationEvent(occupancy(1), 'D')],
+    [durationEvent(occupancy(1), 'D'), durationEvent(occupancy(2), 'E')],
     [
       datedRule(occupancy(11), start(occupancy(1)), betweenDays1970(0, 29)),
       datedRule(occupancy(12), end(occupancy(1)), betweenDays1970(10, 39)),
+      datedRule(occupancy(13), start(occupancy(2)), betweenDays1970(0, 9)),
+      datedRule(occupancy(14), end(occupancy(2)), betweenDays1970(20, 29)),
     ],
   ),
   expected: {
@@ -438,6 +444,8 @@ export const queryOccupancy: Fixture = {
     windows: [
       windowOf(start(occupancy(1)), range(days(0), days(30))),
       windowOf(end(occupancy(1)), range(days(10), days(40))),
+      windowOf(start(occupancy(2)), range(days(0), days(10))),
+      windowOf(end(occupancy(2)), range(days(20), days(30))),
     ],
     occupancy: [
       {
@@ -451,6 +459,18 @@ export const queryOccupancy: Fixture = {
           // Some feasible durations overlap days 12 to 18 and some do not.
           { window: range(days(12), days(18)), possiblyActive: true, definitelyOverlaps: false },
           { window: range(days(50), days(60)), possiblyActive: false, definitelyOverlaps: false },
+        ],
+      },
+      {
+        eventId: occupancy(2),
+        possibleExtent: range(days(0), days(30)),
+        definiteCore: range(days(10), days(20)),
+        queries: [
+          { window: range(days(12), days(18)), possiblyActive: true, definitelyOverlaps: true },
+          // Some feasible E start after day 5, so some are not yet running in days 0 to 5.
+          { window: range(days(0), days(5)), possiblyActive: true, definitelyOverlaps: false },
+          // No E ends after day 30, and an end is excluded: days 30 to 35 are never occupied.
+          { window: range(days(30), days(35)), possiblyActive: false, definitelyOverlaps: false },
         ],
       },
     ],

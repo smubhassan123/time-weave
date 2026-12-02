@@ -2,13 +2,14 @@ import { assertNever } from '@/shared/helpers';
 import type { CrossSectionStatus, MembershipAnswer, OrderAnswer } from '@/shared/model';
 
 import { ORIGIN, pointId } from './points';
-import { addRational, compareRational, negateRational, ZERO } from './rational';
+import { addRational, negateRational, ZERO } from './rational';
 import type { Rational } from './rational';
-import { pointWindow } from './result';
+import { createReach } from './reach';
+import { assertSpan, pointWindow } from './result';
 import type { EndpointWindow } from './result';
-import type { ConsistentSolveGroup, SolveGroupResult, SolveResult } from './solve';
+import type { SolveResult } from './solve';
 import type { CompileInput, CompileOutput } from './types';
-import { addWeight, compareWeight, ZERO_WEIGHT } from './weight';
+import { entailsOrder } from './weight';
 import type { Weight } from './weight';
 
 /**
@@ -87,15 +88,6 @@ interface Span {
   readonly eventId: string | null;
 }
 
-/** `bound` is a bound on `x - y`: `x <= y` is entailed when it is at most 0, `x < y` below 0. */
-function entailed(bound: Weight | null, strict: boolean): boolean {
-  if (bound === null) {
-    return false;
-  }
-  const side = compareWeight(bound, ZERO_WEIGHT);
-  return strict ? side < 0 : side <= 0;
-}
-
 function shift(bound: Weight | null, by: Rational): Weight | null {
   return bound === null ? null : { value: addRational(bound.value, by), strict: bound.strict };
 }
@@ -107,53 +99,8 @@ export function createQueries(
 ): Queries {
   const kinds = new Map(input.events.map((event) => [event.id, event.kind]));
   const entities = new Map(input.entities.map((entity) => [entity.id, entity]));
-  const solvedGroups = new Map(result.groups.map((group) => [group.groupId, group]));
-  const groupOfEvent = new Map<string, SolveGroupResult | undefined>(
-    compiled.groups.flatMap((group) =>
-      group.eventIds.map((eventId) => [eventId, solvedGroups.get(group.id)] as const),
-    ),
-  );
-  const groupOfPoint = new Map(
-    compiled.points.map((point) => [point.id, groupOfEvent.get(point.eventId)]),
-  );
-
-  /** The consistent group of a point; `undefined` for `ORIGIN`, which every group shares. */
-  function groupOf(id: string): ConsistentSolveGroup | undefined {
-    if (id === ORIGIN) {
-      return undefined;
-    }
-    const group = groupOfPoint.get(id);
-    if (group === undefined) {
-      throw new RangeError(`${id} is not a point`);
-    }
-    if (group.status === 'inconsistent') {
-      throw new RangeError(`${id} is in the inconsistent group ${group.groupId}`);
-    }
-    return group;
-  }
-
-  /** `d(ORIGIN, id)` going `forward`, `d(id, ORIGIN)` going `backward`. */
-  function viaOrigin(id: string, direction: 'forward' | 'backward'): Weight | null {
-    return id === ORIGIN
-      ? ZERO_WEIGHT
-      : (groupOf(id)?.distances(ORIGIN, direction).get(id) ?? null);
-  }
-
-  /**
-   * The tightest bound from `source` to `point` (`forward`: `point - source`) or from `point` to
-   * `source` (`backward`). In one group it is that group's run. Two groups share only `ORIGIN`,
-   * so the bound is the two halves through it, and `null` when either is unbounded.
-   */
-  function reach(source: string, point: string, direction: 'forward' | 'backward'): Weight | null {
-    const home = groupOf(source);
-    if (home !== undefined && home === groupOf(point)) {
-      return home.distances(source, direction).get(point) ?? null;
-    }
-    const [first, second] = direction === 'forward' ? [source, point] : [point, source];
-    const toOrigin = viaOrigin(first, 'backward');
-    const fromOrigin = viaOrigin(second, 'forward');
-    return toOrigin === null || fromOrigin === null ? null : addWeight(toOrigin, fromOrigin);
-  }
+  const pointIds = new Set(compiled.points.map((point) => point.id));
+  const reach = createReach(compiled, result).weight;
 
   const sideOf = (source: string, offset: Rational): Side => ({
     pointMinusSide: (point) => shift(reach(source, point, 'forward'), negateRational(offset)),
@@ -161,7 +108,8 @@ export function createQueries(
   });
 
   const bound = (from: string, to: string): Weight | null => reach(from, to, 'forward');
-  const entails = (a: string, b: string, strict: boolean): boolean => entailed(bound(b, a), strict);
+  const entails = (a: string, b: string, strict: boolean): boolean =>
+    entailsOrder(bound(b, a), strict);
 
   function spanOf(cursor: Cursor): Span {
     switch (cursor.kind) {
@@ -174,7 +122,7 @@ export function createQueries(
         return {
           start: sideOf(pointId(cursor.eventId, 'start'), ZERO),
           // An ongoing lifespan has no end point: it never ends.
-          end: groupOfPoint.has(end) ? sideOf(end, ZERO) : null,
+          end: pointIds.has(end) ? sideOf(end, ZERO) : null,
           endExclusive: false,
           duration: kind === 'duration',
           eventId: cursor.eventId,
@@ -185,9 +133,7 @@ export function createQueries(
         return { start: at, end: at, endExclusive: false, duration: false, eventId: null };
       }
       case 'span':
-        if (compareRational(cursor.from, cursor.to) >= 0) {
-          throw new RangeError('A span must end after it starts');
-        }
+        assertSpan(cursor.from, cursor.to);
         return {
           start: sideOf(ORIGIN, cursor.from),
           end: sideOf(ORIGIN, cursor.to),
@@ -202,10 +148,10 @@ export function createQueries(
 
   /** `point <= side`, or `point < side` when strict. */
   const pointLeq = (point: string, side: Side, strict: boolean): boolean =>
-    entailed(side.pointMinusSide(point), strict);
+    entailsOrder(side.pointMinusSide(point), strict);
   /** `side <= point`, or `side < point` when strict. */
   const sideLeq = (side: Side, point: string, strict: boolean): boolean =>
-    entailed(side.sideMinusPoint(point), strict);
+    entailsOrder(side.sideMinusPoint(point), strict);
 
   function crossSectionOf(cursor: Span, entityId: string): CrossSectionEntry {
     const entity = entities.get(entityId);
@@ -262,7 +208,7 @@ export function createQueries(
     const periodStart = pointId(periodEventId, 'start');
     const periodEnd = pointId(periodEventId, 'end');
     // An ongoing period has no end point: it never ends.
-    const periodEnds = groupOfPoint.has(periodEnd);
+    const periodEnds = pointIds.has(periodEnd);
 
     const inside =
       pointLeq(periodStart, start, false) &&

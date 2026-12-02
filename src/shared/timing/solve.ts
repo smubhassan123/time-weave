@@ -1,5 +1,5 @@
 import { buildGraph, shortestPaths } from './paths';
-import type { Direction } from './paths';
+import type { Direction, ShortestPaths } from './paths';
 import { ORIGIN } from './points';
 import { findPotential } from './potential';
 import { findConflict, groupPointIds, pointWindow, solveCompile } from './result';
@@ -35,6 +35,8 @@ export interface ConsistentSolveGroup extends ConsistentGroupResult {
    * point of the group or `ORIGIN`. The queries of M18 read every entity from these runs.
    */
   readonly distances: (source: string, direction: Direction) => ReadonlyMap<string, Weight>;
+  /** The same memoized run with its tree of edges, for the explanations of M19. */
+  readonly run: (source: string, direction: Direction) => ShortestPaths;
 }
 
 export type SolveGroupResult = ConsistentSolveGroup | InconsistentGroupResult;
@@ -88,11 +90,11 @@ export function solveGroup(
   const graph = buildGraph(group.edges);
   const up = shortestPaths(graph, potential, ORIGIN, 'forward');
   const down = shortestPaths(graph, potential, ORIGIN, 'backward');
-  const runs: Record<Direction, Map<string, ReadonlyMap<string, Weight>>> = {
+  const runs: Record<Direction, Map<string, ShortestPaths>> = {
     forward: new Map([[ORIGIN, up]]),
     backward: new Map([[ORIGIN, down]]),
   };
-  const distances = (source: string, direction: Direction): ReadonlyMap<string, Weight> => {
+  const run = (source: string, direction: Direction): ShortestPaths => {
     if (!potential.has(source)) {
       throw new RangeError(`${source} is not a point of group ${group.id}`);
     }
@@ -104,11 +106,16 @@ export function solveGroup(
     runs[direction].set(source, reached);
     return reached;
   };
+  const distances = (source: string, direction: Direction): ReadonlyMap<string, Weight> =>
+    run(source, direction).distances;
   return {
     groupId: group.id,
     status: 'consistent',
     windows: new Map(
-      pointIds.map((id) => [id, pointWindow(up.get(id) ?? null, down.get(id) ?? null)]),
+      pointIds.map((id) => [
+        id,
+        pointWindow(up.distances.get(id) ?? null, down.distances.get(id) ?? null),
+      ]),
     ),
     bound: (from, to) => {
       if (!potential.has(to)) {
@@ -118,6 +125,7 @@ export function solveGroup(
     },
     potential,
     distances,
+    run,
   };
 }
 

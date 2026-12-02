@@ -8,7 +8,7 @@ All dates are **illustrative** (plan 3). The expected values are exact windows, 
 
 | File                                          | Holds                                                                               |
 | --------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `types.ts`                                    | The fixture shapes. Arrangement, occupancy, and cause shapes are **provisional**.   |
+| `types.ts`                                    | The fixture shapes.                                                                 |
 | `all-fixtures.ts`, `index.ts`                 | `fixtures` (every scenario), `workedExamples`, and the exports below.               |
 | `hijra.ts`, `badr.ts`, `phases.ts`, `uhud.ts` | The four worked examples of plan 3.                                                 |
 | `order-fixtures.ts`, `role-fixtures.ts`       | The abstract and role/age rows of 14.1, with small numbers.                         |
@@ -31,7 +31,7 @@ All dates are **illustrative** (plan 3). The expected values are exact windows, 
 
 ## Expected-result types
 
-The order, status, and membership words are the model's (`OrderAnswer`, `CrossSectionStatus`, `MembershipAnswer`, in `engine-answers.ts`). The arrangement, occupancy, and cause shapes are **provisional**: M19 owns those queries and may reshape them, and then the data with them.
+The order, status, and membership words are the model's (`OrderAnswer`, `CrossSectionStatus`, `MembershipAnswer`, in `engine-answers.ts`). The arrangement, occupancy, and cause shapes were settled by M19, which answers them.
 
 ## Engine-level rows
 
@@ -43,7 +43,7 @@ The docs do not say which rows of 14.1 are engine-level. **A row is engine-level
 
 - Every record validates against its M8 schema and the conventions (names, honorific and imagery keys, roles).
 - Every date window was derived by hand, without the calendar module (Julian day numbers and the tabular Hijri rules), and a test checks it against `normalizeDate`. Windows derived from rules (Hijra start, Uḥud ages, and so on) were proved by hand and checked against an independent strict-aware closure while writing them, and now against the reference solver.
-- `src/shared/timing/fixtures.test.ts` runs every fixture, and its edited scenario, through the M15 compiler and both solvers: no compile issues, consistency, every expected window and bound kind, absent points, the group partition, and the conflicts of contradictions (one reported conflict holds every named rule and participation). It then asks the M18 queries on the production solve (cold, and warm after the edit): every order answer, every entailment (agreeing with the order answer), every difference bound, every cross-section entry (status, age, roles, `ageSolarYears` through the calendar's `elapsedToYears`, and that the status differs from `naiveStatus`), and every period membership. Arrangements, occupancy, and explanation causes are asserted when M19 builds those queries (FU-26).
+- `src/shared/timing/fixtures.test.ts` runs every fixture, and its edited scenario, through the M15 compiler and both solvers: no compile issues, consistency, every expected window and bound kind, absent points, the group partition, and the conflicts of contradictions (one reported conflict holds every named rule and participation). It then asks the M18 queries on the production solve (cold, and warm after the edit): every order answer, every entailment (agreeing with the order answer), every difference bound, every cross-section entry (status, age, roles, `ageSolarYears` through the calendar's `elapsedToYears`, and that the status differs from `naiveStatus`), and every period membership. Then through M19: every `because` cause (the entailment's explanation names those author rules, participations, and built-ins), every conflict (an actual cycle of exactly the reported rules, which are inconsistent alone), the arrangement (the fixture's witness passes the rule checker, its midpoint fails it, and the engine's own witness passes it), and occupancy (extent, core, and the possible and definite window queries).
 - Ids are unique, and a person has one record in every fixture that uses them.
 - Every rule kind, source precision, calendar, and normalization state is used by at least one fixture and has a stated meaning (the Phase 0 exit gate), and every unsupported input keeps its original text and fabricates no bound.
 

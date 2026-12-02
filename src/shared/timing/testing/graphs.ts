@@ -94,6 +94,14 @@ export const edgeSpecs: fc.Arbitrary<EdgeSpec[]> = fc.oneof(
   fc.array(anyEdge, { maxLength: 10 }),
 );
 
+/**
+ * The graphs a compile can make: `edgeSpecs` without an edge from the origin to itself, which
+ * no rule produces and which belongs to no group, so no solver sees it.
+ */
+export const compileEdgeSpecs: fc.Arbitrary<EdgeSpec[]> = edgeSpecs.map((specs) =>
+  specs.filter((spec) => spec.from !== ORIGIN || spec.to !== ORIGIN),
+);
+
 export const ruleIdOf = (spec: EdgeSpec): string => `r${String(spec.rule)}`;
 
 export const toEdges = (specs: readonly EdgeSpec[]): Edge[] =>

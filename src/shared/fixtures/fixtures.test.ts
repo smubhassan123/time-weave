@@ -322,6 +322,15 @@ function checkOccupancy(
   if (startWindow.upper !== null && endWindow.lower !== null) {
     const crosses = BigInt(startWindow.upper) > BigInt(endWindow.lower);
     expect('empty' in occupancy.definiteCore).toBe(crosses);
+    if (!crosses && !('empty' in occupancy.definiteCore)) {
+      // From the latest start (included) to the earliest end, included only when no end attains it.
+      expect(occupancy.definiteCore).toEqual({
+        lower: startWindow.upper,
+        lowerInclusive: true,
+        upper: endWindow.lower,
+        upperInclusive: !endWindow.lowerInclusive,
+      });
+    }
   }
   for (const query of occupancy.queries) {
     const extent = occupancy.possibleExtent;
