@@ -1,0 +1,222 @@
+import { describe, expect, it } from 'vitest';
+
+import { dayToAxisValue } from './axis';
+import { getCalendar } from './calendars';
+import { CE_LEGEND, ceLabelOfDay } from './ce-display';
+import { CalendarError } from './errors';
+import { labelWindow } from './labels';
+import type { AxisWindow, Bucket, CalendarId, Precision } from './types';
+
+const julian = getCalendar('julian');
+const gregorian = getCalendar('gregorian');
+
+const julianDay = (year: number, month: number, day: number): Bucket => ({
+  precision: 'day',
+  year,
+  month,
+  day,
+});
+
+/** Midnight at the start of a Julian day. */
+function julianStart(year: number, month: number, day: number): string {
+  return julian.toAxis(julianDay(year, month, day)).lower ?? '0';
+}
+
+function window(
+  lower: string | null,
+  lowerInclusive: boolean,
+  upper: string | null,
+  upperInclusive: boolean,
+): AxisWindow {
+  return { lower, lowerInclusive, upper, upperInclusive };
+}
+
+function label(id: CalendarId, bucket: Bucket, precision: Precision): string {
+  return labelWindow(getCalendar(id).toAxis(bucket), precision);
+}
+
+describe('CE convention', () => {
+  it('has a legend that says where the calendars change', () => {
+    expect(CE_LEGEND).toBe(
+      'CE dates are Julian before 15 October 1582 and Gregorian from then on.',
+    );
+  });
+
+  it('labels an axis day in Julian before the switch and Gregorian from then on', () => {
+    const lastJulian = gregorian.toAxis({ precision: 'day', year: 1582, month: 10, day: 15 }).lower;
+    expect(Number(lastJulian) / 86_400).toBe(-141_427);
+    expect(ceLabelOfDay(-141_428)).toBe('4 October 1582 CE');
+    expect(ceLabelOfDay(-141_427)).toBe('15 October 1582 CE');
+    expect(ceLabelOfDay(-141_427, 'month')).toBe('October 1582 CE');
+    expect(ceLabelOfDay(-141_427, 'year')).toBe('1582 CE');
+  });
+
+  it('shows a proleptic Gregorian date before the switch as the Julian date it falls on', () => {
+    // Gregorian 5 March 1250 is Julian 26 February 1250: the gap is 7 days from 1 March 1100 to 1300.
+    expect(
+      ceLabelOfDay(
+        Number(gregorian.toAxis({ precision: 'day', year: 1250, month: 3, day: 5 }).lower) / 86_400,
+      ),
+    ).toBe('26 February 1250 CE');
+    // And the Gregorian date is itself after the switch.
+    expect(ceLabelOfDay(0)).toBe('1 January 1970 CE');
+  });
+
+  it('counts BCE years from 1 BCE with the era always shown', () => {
+    expect(ceLabelOfDay(-719_530)).toBe('1 January 1 BCE');
+    expect(ceLabelOfDay(-719_530, 'year')).toBe('1 BCE');
+    expect(label('julian', { precision: 'year', year: -1 }, 'year')).toBe('In 2 BCE');
+    expect(label('julian', { precision: 'year', year: 1 }, 'year')).toBe('In 1 CE');
+  });
+});
+
+describe('labelWindow: one bucket and exact instants', () => {
+  it('says "In ..." for a window equal to one bucket, at its own precision', () => {
+    expect(label('julian', julianDay(1250, 3, 5), 'day')).toBe('In 5 March 1250 CE');
+    expect(label('julian', { precision: 'month', year: 1250, month: 3 }, 'month')).toBe(
+      'In March 1250 CE',
+    );
+    expect(label('julian', { precision: 'year', year: 1250 }, 'year')).toBe('In 1250 CE');
+  });
+
+  it('keeps a coarser display precision coarse and never invents a finer one', () => {
+    expect(label('julian', julianDay(1250, 3, 5), 'month')).toBe('In March 1250 CE');
+    expect(label('julian', julianDay(1250, 3, 5), 'year')).toBe('In 1250 CE');
+    expect(label('julian', { precision: 'year', year: 1250 }, 'month')).toBe(
+      'Sometime between January 1250 CE and December 1250 CE',
+    );
+    expect(label('julian', { precision: 'year', year: 1250 }, 'day')).toBe(
+      'Sometime between 1 January 1250 CE and 31 December 1250 CE',
+    );
+  });
+
+  it('shows an exact instant as the date at the display precision', () => {
+    const t = julianStart(1250, 3, 5);
+    const instant = window(t, true, t, true);
+    expect(labelWindow(instant, 'day')).toBe('5 March 1250 CE');
+    expect(labelWindow(instant, 'month')).toBe('March 1250 CE');
+    expect(labelWindow(instant, 'year')).toBe('1250 CE');
+  });
+});
+
+describe('labelWindow: bounded windows', () => {
+  const march1 = julianStart(1250, 3, 1);
+  const march6 = julianStart(1250, 3, 6);
+
+  it('shows an exclusive upper bound on a boundary as the last included bucket', () => {
+    expect(labelWindow(window(march1, true, march6, false), 'day')).toBe(
+      'Sometime between 1 March 1250 CE and 5 March 1250 CE',
+    );
+  });
+
+  it('shows an inclusive upper bound on a boundary as that bucket', () => {
+    expect(labelWindow(window(march1, true, march6, true), 'day')).toBe(
+      'Sometime between 1 March 1250 CE and 6 March 1250 CE',
+    );
+  });
+
+  it('shows an exclusive lower bound on a boundary as the bucket it starts', () => {
+    expect(labelWindow(window(march1, false, march6, false), 'day')).toBe(
+      'Sometime between 1 March 1250 CE and 5 March 1250 CE',
+    );
+  });
+
+  it('rounds outward to the display precision', () => {
+    const march20 = julianStart(1250, 3, 20);
+    const april5 = julianStart(1250, 4, 5);
+    expect(labelWindow(window(march20, true, april5, false), 'month')).toBe(
+      'Sometime between March 1250 CE and April 1250 CE',
+    );
+    expect(labelWindow(window(march20, true, april5, false), 'year')).toBe('In 1250 CE');
+    expect(labelWindow(window(march1, true, march6, false), 'month')).toBe('In March 1250 CE');
+  });
+
+  it('rounds a mid-day bound outward, never claiming a narrower window', () => {
+    const noon = (day: string): string => String(Number(day) + 43_200);
+    expect(labelWindow(window(noon(march1), true, noon(march6), true), 'day')).toBe(
+      'Sometime between 1 March 1250 CE and 6 March 1250 CE',
+    );
+    expect(labelWindow(window(noon(march1), false, noon(march6), false), 'day')).toBe(
+      'Sometime between 1 March 1250 CE and 6 March 1250 CE',
+    );
+  });
+
+  it('reads fractional bounds exactly', () => {
+    expect(labelWindow(window('0.5', true, '172800.5', false), 'day')).toBe(
+      'Sometime between 1 January 1970 CE and 3 January 1970 CE',
+    );
+    expect(labelWindow(window('-0.5', true, '0', true), 'day')).toBe(
+      'Sometime between 31 December 1969 CE and 1 January 1970 CE',
+    );
+  });
+
+  it('keeps 1582 one year and October 1582 one month across the switch', () => {
+    const julianOctober = julian.toAxis({ precision: 'month', year: 1582, month: 10 });
+    const lowerOctober = julianOctober.lower;
+    const nov1 = gregorian.toAxis({ precision: 'month', year: 1582, month: 11 }).lower;
+    expect(labelWindow(window(lowerOctober, true, nov1, false), 'month')).toBe(
+      'In October 1582 CE',
+    );
+    expect(labelWindow(window(lowerOctober, true, nov1, false), 'day')).toBe(
+      'Sometime between 1 October 1582 CE and 31 October 1582 CE',
+    );
+    const jan1583 = gregorian.toAxis({ precision: 'year', year: 1583 }).lower;
+    const jan1582 = julian.toAxis({ precision: 'year', year: 1582 }).lower;
+    expect(labelWindow(window(jan1582, true, jan1583, false), 'year')).toBe('In 1582 CE');
+  });
+});
+
+describe('labelWindow: open windows', () => {
+  const march6 = julianStart(1250, 3, 6);
+
+  it('says "After" for an exclusive lower bound on a boundary, the end of the bucket before', () => {
+    expect(labelWindow(window(march6, false, null, false), 'day')).toBe('After 5 March 1250 CE');
+    expect(labelWindow(window(march6, false, null, false), 'month')).toBe(
+      'On or after March 1250 CE',
+    );
+  });
+
+  it('says "On or after" for an inclusive lower bound', () => {
+    expect(labelWindow(window(march6, true, null, false), 'day')).toBe(
+      'On or after 6 March 1250 CE',
+    );
+  });
+
+  it('says "Before" for an exclusive upper bound on a boundary', () => {
+    expect(labelWindow(window(null, false, march6, false), 'day')).toBe('Before 6 March 1250 CE');
+  });
+
+  it('says "On or before" for an inclusive upper bound, or a bound inside a bucket', () => {
+    expect(labelWindow(window(null, false, march6, true), 'day')).toBe(
+      'On or before 6 March 1250 CE',
+    );
+    expect(labelWindow(window(null, false, String(Number(march6) + 3600), false), 'day')).toBe(
+      'On or before 6 March 1250 CE',
+    );
+  });
+
+  it('says a year-precision "After" and "Before" in years', () => {
+    const jan1251 = julian.toAxis({ precision: 'year', year: 1251 }).lower;
+    expect(labelWindow(window(jan1251, false, null, false), 'year')).toBe('After 1250 CE');
+    expect(labelWindow(window(null, false, jan1251, false), 'year')).toBe('Before 1251 CE');
+  });
+
+  it('says "Date unknown" for no bounds at all', () => {
+    expect(labelWindow(window(null, false, null, false), 'day')).toBe('Date unknown');
+  });
+});
+
+describe('labelWindow: guards', () => {
+  it('refuses an invalid window instead of guessing', () => {
+    expect(() => labelWindow(window(null, true, '5', true), 'day')).toThrow(CalendarError);
+    expect(() => labelWindow(window('6', true, '5', true), 'day')).toThrow(CalendarError);
+  });
+
+  it('never shows a midpoint: a wide window names only its two ends', () => {
+    const text = labelWindow(
+      window(dayToAxisValue(-300_000), true, dayToAxisValue(-200_000), false),
+      'year',
+    );
+    expect(text).toMatch(/^Sometime between \d+ (CE|BCE) and \d+ (CE|BCE)$/);
+  });
+});
