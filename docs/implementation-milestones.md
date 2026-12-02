@@ -2,7 +2,7 @@
 
 **Source spec:** [`timeline-platform-plan.md`](../timeline-platform-plan.md) (the revised plan). Section numbers below (§) refer to it.
 **Rule:** each milestone is one pull request that can be reviewed and merged on its own, leaves `main` deployable, and keeps CI green.
-**Testing policy:** every PR ships **unit tests only**, written in Vitest against TypeScript code. There is no database test suite (no pgTAP or integration tests against Postgres): migrations, RLS, and SQL functions are checked by hand on the local Supabase stack against each milestone's acceptance criteria, and logic that can live in TypeScript does. No Playwright, no browser automation, and no end-to-end suite until the app is complete. Browser user flows are listed in [Milestone 33](#m33--browser-user-flow-test-catalogue) for manual testing or a later Playwright PR.
+**Testing policy:** every PR ships **unit tests only**, written in Vitest against TypeScript code. There is no database test suite (no pgTAP or integration tests against Postgres): migrations, RLS, and SQL functions are checked by hand on the local Supabase stack against each milestone's acceptance criteria, and logic that can live in TypeScript does. No Playwright, no browser automation, and no end-to-end suite until the app is complete. Browser user flows are listed in [Milestone 32](#m32--browser-user-flow-test-catalogue) for manual testing or a later Playwright PR.
 
 ## Stack assumptions
 
@@ -10,12 +10,12 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 
 | Concern | Choice | Why |
 |---|---|---|
-| App + API | Next.js (App Router) + TypeScript, deployed on Vercel | One deployable for UI and API routes (§3 "one deployable service plus a worker") |
+| App + API | Next.js (App Router) + TypeScript, deployed on Vercel | One deployable for UI and API routes (§3); no separate worker for now |
 | System of record | Supabase PostgreSQL (`numeric`, `numrange`, GiST indexes) | §6 relies on Postgres range types |
 | Auth | Supabase Auth + Row Level Security | §11.3 access boundaries per history space |
-| Object storage | Supabase Storage (private buckets, signed URLs) | §11.1 attachments and exports |
-| Timing engine | Pure TypeScript module (`src/lib/timing`), exact arithmetic on `BigInt` rationals | Runs in API routes and the worker; no floating point (§4.1) |
-| Background jobs | Postgres outbox + `operations` table, drained by a protected `/api/jobs/drain` route triggered by Supabase `pg_cron` + `pg_net` (every minute) and opportunistically after each publish | Vercel Hobby crons are daily only; this works on any plan |
+| Object storage | Supabase Storage (private buckets, signed URLs) | §11.1 attachments |
+| Timing engine | Pure TypeScript module (`src/lib/timing`), exact arithmetic on `BigInt` rationals | Runs in API routes; no floating point (§4.1) |
+| Background jobs | None for now. Edits are validated and published inside the request and recorded in an `operations` table; an edit over the configured size limit is rejected with a limit message. Maintenance runs on demand through a local `npm run cleanup` script (M30). The outbox and a job worker arrive with exports, after M32 | Nothing before exports needs work outside a request, and no scheduled jobs means nothing to run or monitor |
 | Validation | Zod schemas shared by API and client | §5.4 "typed API schemas and write-time validation are mandatory" |
 | Unit tests | Vitest + fast-check (property tests) | Matches the unit-only policy; SQL objects are verified by hand per milestone |
 | Code quality | ESLint (flat config, `typescript-eslint` strict + type-checked, Next.js, import ordering, boundary rules) + Prettier, enforced in CI and on commit | Consistent, clean code from the first PR |
@@ -32,7 +32,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 | M4 | Vercel project setup and environment wiring | — | M3 |
 | M5 | Migration: spaces, membership, and access (RLS) | 2 | M3 |
 | M6 | Migration: events, timelines, views | 2 | M5 |
-| M7 | Migration: timing rules, change sets, snapshots, results, outbox | 2 | M6 |
+| M7 | Migration: timing rules, change sets, snapshots, results | 2 | M6 |
 | M8 | Generated DB types and data-access layer | 2 | M7 |
 | **Contracts (Phase 0)** | | | |
 | M9 | Domain types and API schemas | 0 | M2 |
@@ -47,7 +47,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 | **Publication (Phase 2)** | | | |
 | M17 | Change-set service and component reuse | 2 | M8, M15, M16 |
 | M18 | Atomic publish function and rebase | 2 | M17 |
-| M19 | Operations, outbox worker, and job trigger | 2 | M18, M4 |
+| M19 | Operations and size limits | 2 | M18 |
 | **API (Phase 3)** | | | |
 | M20 | Auth flow and history spaces API | 3 | M5, M4 |
 | M21 | Change-set, operation, and event-timing endpoints | 3 | M19, M20 |
@@ -61,11 +61,12 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 | M28 | Merged mode, selection panel, explanations, accessible table | 4 | M27, M15 |
 | M29 | Unplaced order groups | 4 | M27 |
 | **Phase 5–7** | | | |
-| M30 | Attachments | 5 | M21 |
-| M31 | Exports (JSON/CSV) | 5 | M19, M23 |
-| M32 | Scale, density, and hardening (split into M32a–M32d) | 6–7 | M29 |
+| M30 | Attachments and on-demand cleanup script | 5 | M21 |
+| M31 | Scale, density, and hardening (split into M31a–M31d) | 6–7 | M29 |
 | **Testing** | | | |
-| M33 | Browser user-flow test catalogue | — | all |
+| M32 | Browser user-flow test catalogue | — | all |
+| **After M32** | | | |
+| P1 | Exports (JSON/CSV), outbox, and job worker | 5 | M32 |
 
 ---
 
@@ -76,12 +77,11 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 **Goal:** settle the decisions everything else depends on, in writing, before any migration exists. Documentation-only PR.
 
 **Scope**
-- `docs/adr/0001-stack.md`: the stack table above, including the job-trigger choice and its Vercel plan constraint.
+- `docs/adr/0001-stack.md`: the stack table above, including the decision to run no background jobs or scheduled tasks before P1, and the on-demand cleanup script.
 - `docs/adr/0002-database-schema.md`: the complete table list with columns, types, keys, foreign keys, check constraints, and indexes, covering every artifact in §5.1, §5.4, §6.1, and §11.1, plus tables the spec implies but does not name:
   - `history_spaces`, `space_members (space_id, user_id, role)` with roles `owner | editor | viewer`.
   - `space_heads (space_id, published_snapshot_id, generation)` as the single publication pointer that §7.3 step 8 locks.
   - `operations (id, space_id, kind, status, idempotency_key, error, result)` for §7.2 states and §9.2 `GET /operations/{id}`.
-  - `outbox (id, space_id, snapshot_id, kind, payload, processed_at, attempts)`.
   - `timing_rules (id, history_space_id)` as stable rule identity next to `timing_rule_versions`.
   - `snapshot_timeline_versions` or equivalent so a snapshot can pin membership revisions (§9.1).
 - `docs/adr/0003-coordinates-and-ranges.md`: seconds from a declared epoch as `numeric`, decimal strings at the API boundary, `numrange` with explicit inclusivity, `null` only for unbounded, rejection of non-finite values (§4.1, §4.5, §6.2).
@@ -135,12 +135,12 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 **Goal:** a hosted Supabase project and a reproducible local one, with migrations tracked in the repo.
 
 **Scope**
-- Create the Supabase project (one project for now; staging/production split is decided in M32d). Record region and project ref in the README, not keys.
+- Create the Supabase project (one project for now; staging/production split is decided in M31d). Record region and project ref in the README, not keys.
 - `supabase init`; commit `supabase/config.toml`; link the project.
-- Enable extensions needed later: `btree_gist`, `pgcrypto` (UUIDs), `pg_cron`, `pg_net`.
+- Enable extensions needed later: `btree_gist`, `pgcrypto` (UUIDs).
 - First migration: extensions only.
-- Private storage buckets `attachments` and `exports` declared in config/migration (no policies yet beyond deny-all).
-- `.env.example` with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `JOBS_SECRET`.
+- Private storage bucket `attachments` declared in config/migration (no policies yet beyond deny-all).
+- `.env.example` with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
 
 **Unit tests**
 - Vitest: an env-config module (Zod) that fails fast with a clear message when a required variable is missing or malformed.
@@ -148,7 +148,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 **Acceptance criteria**
 - [ ] `supabase start` and `supabase db reset` work from a fresh clone.
 - [ ] `supabase db push` applied the extensions migration to the hosted project.
-- [ ] Extensions exist and both buckets are private (checked in Supabase Studio or `psql`).
+- [ ] Extensions exist and the bucket is private (checked in Supabase Studio or `psql`).
 - [ ] No secret is committed.
 
 ### M4 — Vercel project setup and environment wiring
@@ -209,7 +209,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - [ ] Non-members see no rows in any of these tables.
 - [ ] Archiving is modeled as a new `event_versions` row with `is_archived`, not a delete.
 
-### M7 — Migration: timing rules, change sets, snapshots, results, outbox
+### M7 — Migration: timing rules, change sets, snapshots, results
 
 **Goal:** the publication and derived-result tables (§5.3, §5.4, §6.1).
 
@@ -218,7 +218,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - `change_sets` (idempotency key unique per space, expected parent snapshot, status).
 - `graph_snapshots`, `snapshot_events`, `snapshot_rules`, `snapshot_timeline_versions`, `snapshot_components`.
 - `component_results`, `resolved_events` exactly as §6.1, `bound_explanations`.
-- `operations`, `outbox`.
+- `operations`.
 - GiST indexes on `possible_extent` and `start_window`; rule lookup by both endpoint events (§6.3).
 - Check: `numeric` columns reject `NaN` and infinities.
 
@@ -433,7 +433,7 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 **Goal:** step 8–9 of §7.3; readers only ever see a complete snapshot.
 
 **Scope**
-- SQL function `publish_snapshot(space_id, expected_parent_id, candidate_id)` that locks `space_heads`, checks the parent, validates manifest completeness (one component per active event, no foreign-space component), advances the pointer, and inserts the outbox row in one transaction.
+- SQL function `publish_snapshot(space_id, expected_parent_id, candidate_id)` that locks `space_heads`, checks the parent, validates manifest completeness (one component per active event, no foreign-space component), and advances the pointer in one transaction.
 - Service handles `RebaseRequired` by rebuilding on the new parent and revalidating.
 - §7.2 state machine as a pure transition function.
 
@@ -441,27 +441,26 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 - State machine allows only §7.2 transitions; rebase path revalidates instead of republishing stale validation.
 
 **Acceptance criteria**
-- [ ] Checked by hand on the local stack: a stale parent is rejected; an incomplete manifest is rejected; success advances the generation by one and writes one outbox row; failure leaves the pointer unchanged.
+- [ ] Checked by hand on the local stack: a stale parent is rejected; an incomplete manifest is rejected; success advances the generation by one; failure leaves the pointer unchanged.
 - [ ] Phase 2 exit gate: no mixed snapshot, stale candidate cannot overwrite, failed edit leaves last valid history intact.
 
-### M19 — Operations, outbox worker, and job trigger
+### M19 — Operations and size limits
 
-**Goal:** background processing and status reporting (§7.3 step 10, §11.4).
+**Goal:** record the status of every edit and bound the work one request can do (§7.2, §11.4). No background processing.
 
 **Scope**
-- `operations` status updates; large edits run as operations while the previous snapshot stays visible.
-- `/api/jobs/drain` protected by `JOBS_SECRET`; claims outbox rows with `FOR UPDATE SKIP LOCKED`, idempotent handlers, attempt counting.
-- `pg_cron` + `pg_net` schedule calling the drain route every minute.
-- Size limits: if a group exceeds the configured point/edge limit, the operation becomes `failed` with a limit reason, never guessed bounds (§1.2 rule 12).
+- Each change set creates an `operations` row that moves through the §7.2 states inside the same request: validated, solved, and published (or invalid/failed) before the response returns.
+- Configurable limits on points, edges, and rules per affected group. An edit over the limit becomes `failed` with a limit reason, never guessed bounds (§1.2 rule 12), and the previous snapshot stays published.
+- Asynchronous operations for large edits are deferred; the `operations` table keeps the same shape so they can be added later without an API change.
 
 **Unit tests**
-- Drain handler rejects missing/wrong secret.
-- Duplicate processing of the same outbox row is a no-op.
-- A thrown handler increments attempts and leaves the row for retry.
-- Limit breach produces `failed` with a resource reason, distinct from `invalid`.
+- A successful edit leaves its operation `published` with the new snapshot id.
+- A contradictory edit leaves it `invalid` with the conflict rule ids.
+- A limit breach produces `failed` with a resource reason, distinct from `invalid`, and does not call the publish function.
+- An unexpected solver error produces `failed`, not `invalid`.
 
 **Acceptance criteria**
-- [ ] On the preview deployment, a published change produces a processed outbox row within two minutes.
+- [ ] On the preview deployment, a small edit publishes within one request and its operation shows `published`.
 
 ## API (Phase 3)
 
@@ -559,39 +558,43 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 
 ## Phase 5–7
 
-### M30 — Attachments
+### M30 — Attachments and on-demand cleanup script
 
-**Scope:** temp upload to Supabase Storage under an id-based key, checksum/metadata verification, attach through a change set, signed download URLs, storage RLS by space, cleanup of stale temp uploads (§11.1).
+**Scope**
+- Temp upload to Supabase Storage under an id-based key, checksum/metadata verification, attach through a change set, signed download URLs, storage RLS by space (§11.1).
+- `npm run cleanup`: a local script, not a cron job or public route. Only the project author runs it, from their own machine with the service-role key in a local `.env`; it is not deployed. It removes:
+  - temp uploads older than a retention period (default 24 hours) that were never attached;
+  - candidate snapshots, component results, and change sets that never published and are older than the retention period, but never anything referenced by a published snapshot or a saved view.
+- Dry run by default, printing what it would delete; `--apply` actually deletes; `--older-than` overrides the retention period. Logs a summary of counts and bytes.
+- Selection logic lives in pure functions so it can be unit tested; the script only wires them to Supabase.
 
-**Unit tests:** key generation ignores user filenames; unverified upload cannot be attached.
+**Unit tests**
+- Key generation ignores user filenames; an unverified upload cannot be attached.
+- Cleanup selection never picks an attached upload, a published or pinned snapshot, or a component result still referenced by one.
+- Cleanup selection picks only items older than the retention period.
+- Dry run performs no deletes; `--apply` deletes exactly the selected set.
+- The script refuses to run without a service-role key and when `NODE_ENV=production` is set in a deployed environment.
 
 **Acceptance criteria**
 - [ ] An attachment cannot be read through another space.
+- [ ] Running the script on the local stack removes a seeded abandoned upload and draft, and leaves published history untouched.
+- [ ] Turning cleanup into a scheduled job is listed as later work, not built.
 
-### M31 — Exports (JSON/CSV)
-
-**Scope:** `POST /exports` creating an operation; worker writes snapshot-pinned JSON and CSV to the `exports` bucket with expiry; columns per §11.2; illustrative fields separately named.
-
-**Unit tests:** CSV has explicit bound/inclusivity columns and empty cells for unknowns, never guessed scalars; JSON round-trips through M9 schemas; export pins the requested snapshot even if a newer one is published.
-
-**Acceptance criteria**
-- [ ] An export and the view it came from describe the same history.
-
-### M32 — Scale, density, and hardening
+### M31 — Scale, density, and hardening
 
 Split into four PRs when reached; each keeps the unit-only rule.
 
-- **M32a Optimized solver:** faster calendar-bound path; unit tests assert equivalence with the reference solver on randomized and fixture graphs (§8.3).
-- **M32b Dense views:** aggregation buckets labeled "events that could fall in this period", lane virtualization, scroll/selection preservation by event id (§10.6). Unit tests on bucketing (non-additive totals) and anchor preservation.
-- **M32c One possible arrangement (optional):** witness-based layout mode labeled illustrative; unit tests that every arrangement passes the rule checker; omit if not ready (§8.5).
-- **M32d Production readiness:** staging vs production Supabase/Vercel split, resource limits, monitoring/metrics from §11.4, artifact GC, backup/restore runbook. Unit tests on limit enforcement and GC retention rules.
+- **M31a Optimized solver:** faster calendar-bound path; unit tests assert equivalence with the reference solver on randomized and fixture graphs (§8.3).
+- **M31b Dense views:** aggregation buckets labeled "events that could fall in this period", lane virtualization, scroll/selection preservation by event id (§10.6). Unit tests on bucketing (non-additive totals) and anchor preservation.
+- **M31c One possible arrangement (optional):** witness-based layout mode labeled illustrative; unit tests that every arrangement passes the rule checker; omit if not ready (§8.5).
+- **M31d Production readiness:** staging vs production Supabase/Vercel split, resource limits, monitoring/metrics from §11.4, extending the on-demand cleanup script to cover everything §11.4 retention needs (still run by hand), backup/restore runbook. Unit tests on limit enforcement and retention rules.
 
 **Acceptance criteria**
 - [ ] Measured targets agreed on representative fixtures (§11.4); failed solver results never appear as valid history.
 
 ---
 
-## M33 — Browser user-flow test catalogue
+## M32 — Browser user-flow test catalogue
 
 **Goal:** the list of flows that must work in a real browser once the app is complete. Use it for a manual test pass, and later as the spec for a Playwright suite. This milestone **does not** add Playwright or any browser-testing dependency.
 
@@ -628,7 +631,7 @@ Split into four PRs when reached; each keeps the unit-only rule.
 24. Create a floating cycle (A before B before A) with no dates; it is rejected with the cycle explained.
 25. Gap contradiction (A at day 0, B at day 10, gap at least 20 days) is rejected.
 26. Two unknown instants in the same day with "A before B" are accepted.
-27. A large edit shows a pending operation; the previous timeline stays visible until it publishes.
+27. An edit that exceeds the size limit is rejected with a clear limit message; the previous timeline stays as it was.
 28. Two users make individually valid but jointly contradictory edits at the same time; only one publishes and the other is told to revise.
 
 ### Timelines and comparison
@@ -653,18 +656,38 @@ Split into four PRs when reached; each keeps the unit-only rule.
 45. Use the app at phone width and with large text; labels do not overlap critical controls.
 46. Light and dark appearance both keep every timing state distinguishable.
 
-### Attachments and exports
+### Attachments
 47. Upload an image to an event; it displays and downloads through an expiring link.
 48. A user from another space cannot open that attachment URL.
-49. Export a view as JSON and CSV; files include bounds, inclusivity flags, snapshot ids, and empty cells for unknown dates.
-50. Edit an event while an export runs; the export reflects the snapshot that was requested.
 
-### Scale (after M32)
-51. A dense view shows aggregate buckets labeled "events that could fall in this period".
-52. Selection and scroll position survive a timing edit.
-53. "One possible arrangement" mode, if shipped, is clearly labeled illustrative.
+### Scale (after M31)
+49. A dense view shows aggregate buckets labeled "events that could fall in this period".
+50. Selection and scroll position survive a timing edit.
+51. "One possible arrangement" mode, if shipped, is clearly labeled illustrative.
 
 **Acceptance criteria**
 - [ ] Every flow has expected results written next to it before testing starts.
 - [ ] A complete manual pass is recorded against a production-like deployment.
 - [ ] Any Playwright suite added later maps one-to-one to these flow numbers.
+
+---
+
+## After M32 (deferred)
+
+### P1 — Exports (JSON/CSV), outbox, and job worker
+
+Deferred until the app is built and M32 has passed. Exports are the first feature that needs work outside a request, so the outbox and a job worker come with them.
+
+**Scope**
+- `outbox` table written in the same transaction as `publish_snapshot` (§7.3 steps 8 and 10); `exports` table and private `exports` bucket.
+- `POST /exports` creating an operation; a worker writes snapshot-pinned JSON and CSV with an expiry; columns per §11.2; illustrative fields separately named.
+- How the worker is triggered (scheduled or on demand) is decided in this milestone; expired exports join the cleanup script until then.
+
+**Unit tests:** CSV has explicit bound/inclusivity columns and empty cells for unknowns, never guessed scalars; JSON round-trips through M9 schemas; an export pins the requested snapshot even if a newer one is published; processing the same outbox row twice is a no-op.
+
+**Acceptance criteria**
+- [ ] An export and the view it came from describe the same history.
+
+**Browser flows to add to the catalogue**
+- Export a view as JSON and CSV; files include bounds, inclusivity flags, snapshot ids, and empty cells for unknown dates.
+- Edit an event while an export runs; the export reflects the snapshot that was requested.
