@@ -1,8 +1,8 @@
 import 'server-only';
 
 import { formatNumrange, isEmptyNumrange, parseNonEmptyNumrange } from '@/server/codec/numrange';
-import type { NumrangeBounds } from '@/server/codec/numrange';
 import { latestBy } from '@/server/helpers/latest-by';
+import type { NumrangeBounds } from '@/shared/model';
 
 import type { Db, TableInsert, TableRow, TableUpdate } from './db';
 import { decode, maybeRow, row, listAll } from './outcome';
