@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { formatNumrange, parseNonEmptyNumrange, parseNumrange } from '@/server/codec/numrange';
-import type { Numrange, NumrangeBounds } from '@/server/codec/numrange';
+import type { Numrange, NumrangeBounds } from '@/shared/model';
 
 import type { Db, TableInsert, TableRow } from './db';
 import { decode, done, listAll, maybeRow, row } from './outcome';

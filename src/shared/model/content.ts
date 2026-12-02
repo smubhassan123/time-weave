@@ -1,0 +1,156 @@
+import { z } from 'zod';
+
+import {
+  endpointSchema,
+  idSchema,
+  identifierSchema,
+  nonBlankSchema,
+  roleKeySchema,
+} from './primitives';
+import { accountFieldSchema, pathNoteFieldSchema, storyFieldSchema } from './rich-text';
+
+/**
+ * The authored records (plan 6.4, ADR 0002): one schema for the content of each version row.
+ * A version shape holds what the author writes and the ids it points at. It leaves out its own
+ * identity, revision, and timestamps (the repositories assign them) and the derived search
+ * copies of rich text (M26). A rich-text field is `null` or a document with its schema version.
+ * A column that can be null is `nullable`, as the database returns it.
+ */
+
+export const eventKindSchema = z.enum(['momentary', 'duration']);
+export type EventKind = z.infer<typeof eventKindSchema>;
+
+export const displayClassSchema = z.enum([
+  'event',
+  'period',
+  'phase',
+  'tenure',
+  'residence',
+  'lifespan',
+]);
+export type DisplayClass = z.infer<typeof displayClassSchema>;
+
+/** Which implied rule a role carries (plan 2.4). */
+export const roleTimingPropertySchema = z.enum([
+  'exists_during',
+  'ends_in_event',
+  'begins_in_event',
+  'after_end',
+  'none',
+]);
+export type RoleTimingProperty = z.infer<typeof roleTimingPropertySchema>;
+
+export const sourceKindSchema = z.enum(['book', 'article', 'video', 'web', 'other']);
+export type SourceKind = z.infer<typeof sourceKindSchema>;
+
+/**
+ * The name payload. Its detailed shape is the conventions' name schema (M12), which the model
+ * does not import, so only the `version` key is checked here.
+ */
+export const entityNamesSchema = z.looseObject({ version: z.int().min(1) });
+
+export const entityVersionSchema = z.strictObject({
+  entityId: idSchema,
+  displayName: nonBlankSchema,
+  names: entityNamesSchema,
+  aliases: z.array(nonBlankSchema),
+  summary: z.string().nullable(),
+  body: storyFieldSchema.nullable(),
+  isOngoing: z.boolean(),
+  honorificKey: identifierSchema.nullable(),
+  imageryPolicy: identifierSchema,
+});
+export type EntityVersion = z.infer<typeof entityVersionSchema>;
+
+export const eventVersionSchema = z
+  .strictObject({
+    eventId: idSchema,
+    title: nonBlankSchema,
+    titleAr: z.string().nullable(),
+    summary: z.string().nullable(),
+    body: storyFieldSchema.nullable(),
+    kind: eventKindSchema,
+    displayClass: displayClassSchema,
+    placeId: idSchema.nullable(),
+    look: identifierSchema,
+  })
+  .refine((event) => event.kind === 'duration' || event.displayClass === 'event', {
+    error: 'A momentary event has display class "event"',
+    path: ['displayClass'],
+  });
+export type EventVersion = z.infer<typeof eventVersionSchema>;
+
+/** At most 200 characters (the database counts characters, not UTF-16 units). */
+const headlineSchema = z.string().refine((text) => Array.from(text).length <= 200, {
+  error: 'A headline is at most 200 characters',
+});
+
+export const participationVersionSchema = z.strictObject({
+  entityId: idSchema,
+  eventId: idSchema,
+  roleKey: roleKeySchema,
+  roleLabel: z.string().nullable(),
+  headline: headlineSchema.nullable(),
+  narrative: accountFieldSchema.nullable(),
+  editorialOrder: z.int(),
+  impliedRulesEnabled: z.boolean(),
+});
+export type ParticipationVersion = z.infer<typeof participationVersionSchema>;
+
+export const roleSchema = z.strictObject({
+  key: roleKeySchema,
+  label: nonBlankSchema,
+  labelAr: z.string().nullable(),
+  timingProperty: roleTimingPropertySchema,
+  isBuiltin: z.boolean(),
+});
+export type Role = z.infer<typeof roleSchema>;
+
+export const sourceVersionSchema = z.strictObject({
+  kind: sourceKindSchema,
+  title: nonBlankSchema,
+  author: z.string().nullable(),
+  locator: z.string().nullable(),
+  url: z
+    .string()
+    .regex(/^https?:\/\//)
+    .nullable(),
+  note: z.string().nullable(),
+});
+export type SourceVersion = z.infer<typeof sourceVersionSchema>;
+
+/** Approximate coordinates are for display only, so they are plain numbers. Both or neither. */
+export const placeVersionSchema = z
+  .strictObject({
+    name: nonBlankSchema,
+    originalScriptName: z.string().nullable(),
+    approxLat: z.number().min(-90).max(90).nullable(),
+    approxLon: z.number().min(-180).max(180).nullable(),
+  })
+  .refine((place) => (place.approxLat === null) === (place.approxLon === null), {
+    error: 'Give both approximate coordinates or neither',
+    path: ['approxLon'],
+  });
+export type PlaceVersion = z.infer<typeof placeVersionSchema>;
+
+export const readingPathVersionSchema = z.strictObject({
+  title: nonBlankSchema,
+  summary: z.string().nullable(),
+  perspectiveEntityId: idSchema.nullable(),
+});
+export type ReadingPathVersion = z.infer<typeof readingPathVersionSchema>;
+
+/**
+ * One step of a reading path. Items have no identity row, so `itemId` (stable across revisions
+ * and reordering) is part of the shape. A null `endpoint` is the whole event. An item's
+ * perspective overrides the path's.
+ */
+export const readingPathItemSchema = z.strictObject({
+  itemId: idSchema,
+  position: z.int().min(0),
+  eventId: idSchema,
+  endpoint: endpointSchema.nullable(),
+  narrative: pathNoteFieldSchema.nullable(),
+  perspectiveEntityId: idSchema.nullable(),
+});
+export type ReadingPathItem = z.infer<typeof readingPathItemSchema>;
