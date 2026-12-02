@@ -2,6 +2,14 @@
 
 Open items only, grouped by the milestone that should do them. Format and rules: `.claude/skills/build-feature-milestone/SKILL.md` ("Follow-ups file").
 
+## M16
+
+- **FU-22** (from M15) Solve per `CompileOutput.groups` (each group carries its edges, origin edges included; the origin is `ORIGIN`). Rules in `pendingRuleIds` add no bound and are labeled "normalization pending", never treated as an empty window. A compile with `issues` must not produce publishable windows. → M16
+
+## M19
+
+- **FU-23** (from M15) Explanations read `CompileOutput.rules`: author rules by rule-version id, built-ins as `builtin:momentary|positive|implied|envelope:<id>`; an envelope names its author rule (`authorRuleId`) for the "based on 63 lunar years" wording. → M19
+
 ## M18
 
 - **FU-5** (from M8, PR #15) The docs define no values for an event timing's `status` and `basis`, or for the relations in `orderSummary`. M8 uses `status` = the five bound kinds, `basis` = `source | inferred`, and any non-blank text for an order relation. Fix the vocabulary where the engine produces it. → M18
