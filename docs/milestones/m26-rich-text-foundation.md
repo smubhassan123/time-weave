@@ -4,7 +4,7 @@
 
 | Module | Plan phase | Depends on |
 |---|---|---|
-| richtext | 2–3 | M8 |
+| editor | 2–3 | M8 |
 
 **Summary:** Rich-text schemas per field, search copies, and the shared renderer (three small PRs).
 

@@ -15,4 +15,4 @@
 **Unit tests:** the name validator accepts the Abu Bakr example and rejects malformed payloads; every role declares a property; a new role without a property is rejected; honorifics never appear inside stored names.
 
 **Acceptance criteria**
-- [ ] The engine has no import from `src/lib/conventions` (lint boundary).
+- [ ] The engine has no import from `src/shared/conventions` (lint boundary).
