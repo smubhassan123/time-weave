@@ -1,0 +1,122 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { CACHE_CONTROL } from '@/server/helpers/cache-headers';
+import {
+  ALI,
+  BADR,
+  BIG,
+  CAROL,
+  HIJRA,
+  createScenario,
+} from '@/server/public/testing/memory-public';
+import type { PublicRepos } from '@/server/repo/public-reads';
+
+import { GET as comparison } from './r/[release]/comparison/route';
+import { GET as contents } from './r/[release]/entities/[id]/contents/route';
+import { GET as entity } from './r/[release]/entities/[id]/route';
+import { GET as participants } from './r/[release]/events/[id]/participants/route';
+import { GET as event } from './r/[release]/events/[id]/route';
+import { GET as order } from './r/[release]/order/route';
+import { GET as unplaced } from './r/[release]/unplaced/route';
+import { GET as current } from './releases/current/route';
+
+const held = vi.hoisted(() => ({ repos: undefined as undefined | PublicRepos }));
+
+vi.mock('@/server/env', () => ({ serverEnv: () => ({ supabaseServiceRoleKey: 'a-test-key' }) }));
+vi.mock('@/server/repo/public-reads', () => ({
+  publicRepos: () => {
+    const repos = held.repos;
+    if (repos === undefined) {
+      throw new Error('the scenario is not ready');
+    }
+    return repos;
+  },
+}));
+vi.mock('next/cache', () => ({
+  unstable_cache: (fn: () => Promise<unknown>) => fn,
+  revalidateTag: vi.fn(),
+}));
+
+beforeAll(async () => {
+  const { AppError } = await import('@/server/http');
+  const scenario = await createScenario();
+  held.repos = {
+    ...scenario.deps.repos,
+    release: (number) =>
+      number === 1
+        ? scenario.deps.repos.release(1)
+        : Promise.reject(new AppError('not_found', 'That release does not exist.')),
+  };
+});
+
+type Handler = typeof entity;
+const call = (
+  handler: Handler,
+  params: Record<string, string>,
+  query: Record<string, string> = {},
+) =>
+  handler(new Request(`https://example.test/x?${new URLSearchParams(query).toString()}`), {
+    params: Promise.resolve(params),
+  });
+
+const releaseKeyed = CACHE_CONTROL.releaseKeyed;
+
+describe('the public read routes', () => {
+  it('answer anonymously, from the pinned release, with a cache that never revalidates', async () => {
+    const cases: [string, Promise<Response>][] = [
+      ['entity', call(entity, { release: '1', id: ALI })],
+      ['contents', call(contents, { release: '1', id: ALI }, { order: 'time' })],
+      ['event', call(event, { release: '1', id: BADR }, { perspective: ALI })],
+      ['participants', call(participants, { release: '1', id: BIG })],
+      ['comparison', call(comparison, { release: '1' }, { entities: ALI })],
+      ['order', call(order, { release: '1' }, { a: `${HIJRA}.start`, b: `${BADR}.start` })],
+      ['unplaced', call(unplaced, { release: '1' }, { entities: CAROL })],
+    ];
+    for (const [name, pending] of cases) {
+      const response = await pending;
+      expect(response.status, name).toBe(200);
+      expect(response.headers.get('cache-control'), name).toBe(releaseKeyed);
+      expect(response.headers.get('set-cookie'), name).toBeNull();
+      expect(await response.json(), name).toMatchObject({ release: 1 });
+    }
+  });
+
+  it('answer /releases/current with the revalidating policy', async () => {
+    const response = await current(new Request('https://example.test/x'), {
+      params: Promise.resolve({}),
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe(CACHE_CONTROL.currentRelease);
+    expect(await response.json()).toEqual({ release: 1 });
+  });
+
+  it('refuse a release that is not a positive integer with 400, and never store the error', async () => {
+    for (const release of ['0', '-1', '1.5', 'latest', '01x']) {
+      const response = await call(entity, { release, id: ALI });
+      expect(response.status, release).toBe(400);
+      expect(response.headers.get('cache-control'), release).toBe(CACHE_CONTROL.noStore);
+    }
+  });
+
+  it('refuse bad queries with 400', async () => {
+    expect((await call(order, { release: '1' }, { a: 'nope', b: 'nope' })).status).toBe(400);
+    expect((await call(contents, { release: '1', id: ALI }, { order: 'random' })).status).toBe(400);
+    expect((await call(comparison, { release: '1' }, {})).status).toBe(400);
+    expect((await call(event, { release: '1', id: 'not-an-id' })).status).toBe(400);
+  });
+
+  it('answer an unknown release or a life it does not pin with 404, not stored', async () => {
+    const unknownRelease = await call(entity, { release: '999', id: ALI });
+    expect(unknownRelease.status).toBe(404);
+    expect(unknownRelease.headers.get('cache-control')).toBe(CACHE_CONTROL.noStore);
+    const unknownLife = await call(entity, { release: '1', id: HIJRA });
+    expect(unknownLife.status).toBe(404);
+    expect(unknownLife.headers.get('cache-control')).toBe(CACHE_CONTROL.noStore);
+  });
+
+  it('answer a cursor that is not valid with 400', async () => {
+    const response = await call(participants, { release: '1', id: BIG }, { cursor: 'junk' });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { code: 'bad_request' } });
+  });
+});
