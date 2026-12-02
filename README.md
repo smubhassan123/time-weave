@@ -25,22 +25,26 @@ Run all four checks before every push (CI runs the same ones, with zero warnings
 npm run format:check && npm run lint && npm run typecheck && npm run test
 ```
 
-| Command                 | What it does                                          |
-| ----------------------- | ----------------------------------------------------- |
-| `npm run format`        | Format everything with Prettier                       |
-| `npm run format:check`  | Check formatting without changing files               |
-| `npm run lint`          | ESLint with `--max-warnings=0`                        |
-| `npm run lint:fix`      | ESLint with autofix                                   |
-| `npm run typecheck`     | TypeScript in strict mode, no emit                    |
-| `npm run test`          | Vitest unit tests (including the lint fixture tests)  |
-| `npm run test:coverage` | Vitest with a V8 coverage report                      |
-| `npm run db:start`      | Start the local Supabase stack (needs Docker)         |
-| `npm run db:stop`       | Stop the local Supabase stack                         |
-| `npm run db:reset`      | Rebuild the local database from `supabase/migrations` |
-| `npm run db:types`      | Regenerate `src/shared/types/database.ts`             |
+| Command                 | What it does                                               |
+| ----------------------- | ---------------------------------------------------------- |
+| `npm run format`        | Format everything with Prettier                            |
+| `npm run format:check`  | Check formatting without changing files                    |
+| `npm run lint`          | ESLint with `--max-warnings=0`                             |
+| `npm run lint:fix`      | ESLint with autofix                                        |
+| `npm run typecheck`     | TypeScript in strict mode, no emit                         |
+| `npm run test`          | Vitest unit tests (including the lint fixture tests)       |
+| `npm run test:coverage` | Vitest with a V8 coverage report                           |
+| `npm run check:bundle`  | After a build, fail if a Supabase key is in `.next/static` |
+| `npm run db:start`      | Start the local Supabase stack (needs Docker)              |
+| `npm run db:stop`       | Stop the local Supabase stack                              |
+| `npm run db:reset`      | Rebuild the local database from `supabase/migrations`      |
+| `npm run db:types`      | Regenerate `src/shared/types/database.ts`                  |
 
 The import boundaries and the date and arithmetic bans are lint rules: see `eslint.config.mjs`
 and `eslint-rules/`. A pre-commit hook (Husky and lint-staged) formats and lints staged files.
+
+Deployment (Vercel), environment variables, `GET /api/health`, and running against the local
+Supabase stack are in [`docs/deployment.md`](docs/deployment.md).
 
 ## Database (Supabase)
 
@@ -130,7 +134,7 @@ apply the file, but check the dashboard afterwards.
   edit ([ADR 0006](docs/adr/0006-password-only-authoring.md)); nothing requires a TOTP code.
 - **Minimum password length: 12**, and **password requirements: lowercase, uppercase, and digits**
   (`lower_upper_letters_digits`). The author is the only account that can edit.
-- Site URL `http://localhost:3000` until M4 gives the deployed URL.
+- Site URL `http://localhost:3000` until the Vercel deployment URL is known ([`docs/deployment.md`](docs/deployment.md)).
 - Storage has one private bucket, `attachments`, created by the first migration. It has no policies.
 
 ### One-time author setup
