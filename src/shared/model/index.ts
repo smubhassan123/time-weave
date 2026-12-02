@@ -137,22 +137,52 @@ export {
 export type { Endpoint, EntityType, Readiness } from './primitives';
 
 export {
+  comparisonModeSchema,
+  comparisonQuerySchema,
   comparisonResponseSchema,
+  contentsOrderSchema,
+  contentsResponseSchema,
   currentReleaseResponseSchema,
   displayCalendarSchema,
+  endpointRefSchema,
+  entityListSchema,
+  entityResponseSchema,
+  eventResponseSchema,
+  eventSummarySchema,
   eventTimingSchema,
+  explanationSchema,
   laneSchema,
+  orderResponseSchema,
+  participantsPageSchema,
+  participantsResponseSchema,
+  participationDetailSchema,
   participationSummarySchema,
+  placeSchema,
+  MAX_SELECTED_ENTITIES,
+  releaseNumberSchema,
+  releaseParamSchema,
+  sourceSchema,
   timingBasisSchema,
+  unplacedResponseSchema,
 } from './public-api';
 export { apiErrorBodySchema, apiErrorCodeSchema, apiErrorDetailSchema } from './api-error';
 export type { ApiErrorBody, ApiErrorCode, ApiErrorDetail } from './api-error';
 export type {
   ComparisonResponse,
+  ContentsOrder,
+  ContentsResponse,
   CurrentReleaseResponse,
+  EntityResponse,
+  EventResponse,
+  EventSummary,
   EventTiming,
   Lane,
+  OrderResponse,
+  ParticipantsResponse,
+  ParticipationDetail,
   ParticipationSummary,
+  Source,
+  UnplacedResponse,
 } from './public-api';
 
 export {

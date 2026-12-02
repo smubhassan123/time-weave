@@ -12,11 +12,18 @@ vi.mock('@/server/supabase/service-role-client', () => ({
 }));
 
 /** A client with only the part of Storage the repository uses, recording each upload. */
-function storageClient(error: { message: string } | null) {
+function storageClient(error: { message: string } | null, stored = '{}') {
   const uploads: { bucket: string; key: string; body: unknown; options: unknown }[] = [];
+  const downloads: { bucket: string; key: string }[] = [];
   const db = {
     storage: {
       from: (bucket: string) => ({
+        download(key: string) {
+          downloads.push({ bucket, key });
+          return Promise.resolve(
+            error === null ? { data: new Blob([stored]), error } : { data: null, error },
+          );
+        },
         upload(key: string, body: unknown, options: unknown) {
           uploads.push({ bucket, key, body, options });
           return Promise.resolve({ data: null, error });
@@ -24,7 +31,7 @@ function storageClient(error: { message: string } | null) {
       }),
     },
   } as unknown as Db;
-  return { db, uploads };
+  return { db, uploads, downloads };
 }
 
 describe('artifact repository', () => {
@@ -48,6 +55,27 @@ describe('artifact repository', () => {
       table: 'storage.attachments',
       operation: 'putJson',
       message: expect.stringContaining('graphs/x.json') as string,
+    });
+  });
+
+  it('getJson reads the object back from the private attachments bucket', async () => {
+    const { db, downloads } = storageClient(null, '{"points":["a"]}');
+    expect(await createArtifactRepo(db).getJson('graphs/h1/n-k-s.json')).toEqual({
+      points: ['a'],
+    });
+    expect(downloads).toEqual([{ bucket: 'attachments', key: 'graphs/h1/n-k-s.json' }]);
+  });
+
+  it('getJson reports a missing object and text that is not JSON', async () => {
+    const missing = storageClient({ message: 'Object not found' });
+    await expect(createArtifactRepo(missing.db).getJson('graphs/x.json')).rejects.toMatchObject({
+      kind: 'database',
+      operation: 'getJson',
+      message: expect.stringContaining('graphs/x.json') as string,
+    });
+    const broken = storageClient(null, 'not json');
+    await expect(createArtifactRepo(broken.db).getJson('graphs/y.json')).rejects.toMatchObject({
+      kind: 'invalid_data',
     });
   });
 

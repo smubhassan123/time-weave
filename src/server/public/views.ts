@@ -1,0 +1,148 @@
+import 'server-only';
+
+import type {
+  EventSummary as EventSummaryRow,
+  ReleasedParticipation,
+  SourceRecord,
+} from '@/server/repo/public-content';
+import type { PublishedRelease } from '@/server/repo/public-release';
+import type { PublicExplanation, PublicResolvedEvent } from '@/server/repo/public-timing';
+import {
+  boundKind,
+  derivationSchema,
+  displayClassSchema,
+  eventKindSchema,
+  sourceKindSchema,
+} from '@/shared/model';
+import type { EventSummary, EventTiming, ParticipationSummary, Source } from '@/shared/model';
+
+import type { PublicDeps } from './deps';
+
+/**
+ * The response parts the routes share: an event's timing, an event as a list shows it, a
+ * participation as a mark shows it, and a source.
+ */
+
+const sideOrder = ['start.lower', 'start.upper', 'end.lower', 'end.upper'];
+
+/** An event's explanations in a fixed order: start before end, lower before upper. */
+export function inOrder(explanations: readonly PublicExplanation[]): PublicExplanation[] {
+  const rank = (explanation: PublicExplanation) =>
+    sideOrder.indexOf(`${explanation.endpoint}.${explanation.side}`);
+  return [...explanations].sort((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * A bound comes straight from the author's own rule when its derivation is one step by a rule
+ * that is not built in (`builtin:…`). The timing has the `source` basis only when every bound
+ * of the event does; otherwise it was inferred by the engine through other events or built-in
+ * rules, and an event with no bound at all was not dated by anyone.
+ */
+function isFromSource(explanation: PublicExplanation): boolean {
+  const derivation = derivationSchema.safeParse(explanation.chain);
+  const [only] = derivation.success ? derivation.data.steps : [];
+  return (
+    derivation.success &&
+    derivation.data.steps.length === 1 &&
+    only !== undefined &&
+    !only.ruleId.startsWith('builtin:')
+  );
+}
+
+/**
+ * The timing of one event (plan 9.5): its windows as stored, a `status` that is the bound kind
+ * of its possible extent, the `basis`, and the first explanation as `explanationId`. There is
+ * no display date.
+ */
+export function timingOf(
+  event: PublicResolvedEvent,
+  explanations: readonly PublicExplanation[],
+): EventTiming {
+  const ordered = inOrder(explanations);
+  return {
+    start: event.start,
+    end: event.end,
+    status: boundKind(event.possibleExtent),
+    basis: ordered.length > 0 && ordered.every(isFromSource) ? 'source' : 'inferred',
+    explanationId: ordered[0]?.id ?? null,
+  };
+}
+
+/** The resolved events with their explanations, by event id. */
+export async function loadTimings(
+  deps: PublicDeps,
+  release: PublishedRelease,
+  resolved: readonly PublicResolvedEvent[],
+): Promise<Map<string, EventTiming>> {
+  const explanations = await deps.repos.timing.explanations(release, resolved);
+  return new Map(
+    resolved.map((event) => [
+      event.eventId,
+      timingOf(
+        event,
+        explanations.filter((explanation) => explanation.eventId === event.eventId),
+      ),
+    ]),
+  );
+}
+
+/** An event as a list shows it, from its row and timing. */
+export function summaryOf(row: EventSummaryRow, timing: EventTiming): EventSummary {
+  return {
+    id: row.event_id,
+    title: row.title,
+    kind: eventKindSchema.parse(row.kind),
+    displayClass: displayClassSchema.parse(row.display_class),
+    timing,
+  };
+}
+
+/** The rows as a list shows them, in the order of `resolved`. A row the release does not pin is left out. */
+export async function summariesOf(
+  deps: PublicDeps,
+  release: PublishedRelease,
+  resolved: readonly PublicResolvedEvent[],
+  rows?: readonly EventSummaryRow[],
+): Promise<EventSummary[]> {
+  const [found, timings] = await Promise.all([
+    rows ??
+      deps.repos.content.eventSummaries(
+        release,
+        resolved.map((event) => event.eventId),
+      ),
+    loadTimings(deps, release, resolved),
+  ]);
+  const byId = new Map(found.map((row) => [row.event_id, row]));
+  return resolved.flatMap((event) => {
+    const row = byId.get(event.eventId);
+    const timing = timings.get(event.eventId);
+    return row === undefined || timing === undefined ? [] : [summaryOf(row, timing)];
+  });
+}
+
+/** Participations as marks show them: the role's label (the participation's own, else the role's) and the headline. */
+export async function summariesOfParticipations(
+  deps: PublicDeps,
+  rows: readonly ReleasedParticipation[],
+): Promise<ParticipationSummary[]> {
+  const labels = await deps.repos.content.roleLabels(rows.map((row) => row.role_key));
+  return rows.map((row) => ({
+    entityId: row.entity_id,
+    eventId: row.event_id,
+    role: row.role_key,
+    roleLabel: row.role_label ?? labels.get(row.role_key) ?? row.role_key,
+    headline: row.headline,
+  }));
+}
+
+export function sourceOf(source: SourceRecord): Source {
+  return {
+    id: source.source_id,
+    kind: sourceKindSchema.parse(source.kind),
+    title: source.title,
+    author: source.author,
+    locator: source.locator,
+    url: source.url,
+    note: source.note,
+  };
+}

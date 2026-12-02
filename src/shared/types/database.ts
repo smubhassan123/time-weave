@@ -713,6 +713,15 @@ isOneToOne: true
 "tw_numrange_finite":
 { Args: { "r": unknown }; Returns: boolean
                            },
+"tw_released_events":
+{ Args: { "p_display_class": string; "p_release_id": string }; Returns: { "event_id": string; "revision": number }[]
+                           },
+"tw_released_participants":
+{ Args: { "p_after_entity_id"?: string; "p_after_order"?: number; "p_after_participation_id"?: string; "p_event_id": string; "p_exclude_entity_id"?: string; "p_limit": number; "p_release_id": string }; Returns: { "editorial_order": number; "entity_id": string; "event_id": string; "headline": string | null; "participation_id": string; "revision": number; "role_key": string; "role_label": string | null; "total": number }[]
+                           },
+"tw_released_participations":
+{ Args: { "p_entity_ids": string[]; "p_event_id"?: string; "p_release_id": string }; Returns: { "editorial_order": number; "entity_id": string; "event_id": string; "headline": string | null; "participation_id": string; "revision": number; "role_key": string; "role_label": string | null }[]
+                           },
 "tw_write_component_result":
 { Args: { "p_result": Json }; Returns: string
                            }

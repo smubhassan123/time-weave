@@ -26,15 +26,9 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 - **FU-19** (from M20) Featured comparisons are not edited through the workspace edit service yet; add their operations there (same one-transaction function). → M31
 
-## M32
-
-- **FU-8** (from M8, PR #15) Per-route public response schemas (event detail, participants page, entity, cross-section, order, paths, unplaced, search) compose the M8 parts (`eventTimingSchema`, `participationSummarySchema`, `laneSchema`). → M32/M33
-- **FU-6** (from M8, PR #15) Responses carry the release as a uuid (`idSchema`); the plan 9.5 example shows `release-42`. Settle the public release identifier (uuid, number, or both) when the routes are built. → M32
-
-- **FU-29** (from M22, PR #32) Tag the `/releases/current` read with `CURRENT_RELEASE_CACHE_TAG` (`src/server/release/purge.ts`) so a publish purges it. → M32
-
 ## M33
 
+- **FU-33** (from M32) The cross-section response schema is M33's: compose `eventSummarySchema`, `participationSummarySchema` and `endpointRefSchema` from `src/shared/model/public-api.ts`, keep the release as the positive-integer `releaseNumberSchema`, and add the route with `publicRoute` (`cache: 'releaseKeyed'`) and `pinnedRelease`. `createQueries` over the stored graphs (`src/server/public/stored-graph.ts`) is built with an empty compile input, so `membership`, `status`, and ages need the real events, entities, and roles passed to it (read them for the release through `PublicContentRepo`). → M33
 - **FU-27** (from M18, PR #29) Office, residence, and era in the cross-section come from `membership` (`createQueries`) over tenures, residences, and periods; date cursors are `instant` and `span` (a span is half-open, so pass a day or year window as `[from, to)`). → M33
 
 ## M35
@@ -45,8 +39,17 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 - **FU-2** (from M34, PR #16) The reading screen's "Aa" button (W2) and the weave's view options (M5) reuse `DisplaySettingsButton`; don't build a second panel. → M36, M38
 
+## M43
+
+- **FU-34** (from M32) The search response schema (lives, events, places, and paths, each with a next step) is not in `src/shared/model/public-api.ts` yet; add it there and the route with `publicRoute` and `pinnedRelease` (`src/server/public/deps.ts`). → M43
+
+## M45
+
+- **FU-35** (from M32) The reading-path response schema and route (`/api/r/{release}/paths/{id}`) are not built; `PublicContentRepo.pathsOfPerspective` already reads a life's own path for `contents?order=telling`. Add the path schema to `src/shared/model/public-api.ts` beside the others. → M45
+
 ## M46
 
+- **FU-36** (from M32) Rich text links an asset to `/r/{release}/assets/{id}` (`src/server/public/hrefs.ts`) and no route serves it yet; add the asset route, release-keyed. → M46
 - **FU-20** (from M20) Attaching and detaching event assets goes through the workspace edit service; until then a new event revision only copies the previous revision's assets forward. → M46
 
 ## Any

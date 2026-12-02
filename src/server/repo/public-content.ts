@@ -1,0 +1,448 @@
+import 'server-only';
+
+import { inChunks } from '@/server/helpers/in-chunks';
+
+import type { Db, TableRow } from './db';
+import { listAll, rows } from './outcome';
+import { allPinsOf, orPinned, pairsOf, pinsOf } from './public-pins';
+import type { Pins } from './public-pins';
+import type { PublishedRelease } from './public-release';
+
+/**
+ * What the public API reads of authored content, pinned to one published release (ADR 0004).
+ *
+ * - Every read starts from the release's pins (`release_items`), and everything after it is
+ *   addressed by those (id, revision) pairs. A list or a page over version rows goes through a
+ *   read-only function that joins `release_items` (`tw_released_*`, migration M32).
+ * - Columns are named. From an identity row only `id`, `slug`, `entity_type`,
+ *   `lifespan_event_id` and `owner_entity_id` are read (never `readiness` or `archived_at`),
+ *   and from a participation version no narrative unless a perspective asks for it.
+ * - Nothing here writes.
+ */
+
+const ENTITY_IDENTITY = 'id, slug, entity_type, lifespan_event_id';
+const ENTITY_VERSION =
+  'entity_id, revision, display_name, names, aliases, summary, body, body_schema_version, body_refs, is_ongoing, honorific_key';
+const EVENT_IDENTITY = 'id, slug';
+const EVENT_SUMMARY = 'event_id, revision, title, kind, display_class';
+const EVENT_DETAIL =
+  'event_id, revision, title, title_ar, summary, body, body_schema_version, body_refs, kind, display_class, place_id';
+const PLACE = 'place_id, revision, name, original_script_name, approx_lat, approx_lon';
+const SOURCE = 'source_id, revision, kind, title, author, locator, url, note';
+const NARRATIVE = 'participation_id, revision, narrative, narrative_schema_version, narrative_refs';
+const PATH_VERSION = 'path_id, revision, title, summary, perspective_entity_id';
+const PATH_ITEM = 'path_id, revision, item_id, position, event_id, endpoint';
+
+type Row<
+  T extends
+    | 'entities'
+    | 'entity_versions'
+    | 'event_versions'
+    | 'place_versions'
+    | 'source_versions'
+    | 'participation_versions'
+    | 'reading_path_items',
+> = TableRow<T>;
+
+export type EntityIdentity = Pick<
+  Row<'entities'>,
+  'id' | 'slug' | 'entity_type' | 'lifespan_event_id'
+>;
+export type EntityRecord = EntityIdentity & {
+  readonly version: Pick<
+    Row<'entity_versions'>,
+    | 'revision'
+    | 'display_name'
+    | 'names'
+    | 'aliases'
+    | 'summary'
+    | 'body'
+    | 'body_schema_version'
+    | 'body_refs'
+    | 'is_ongoing'
+    | 'honorific_key'
+  >;
+};
+
+export type EventSummary = Pick<
+  Row<'event_versions'>,
+  'event_id' | 'revision' | 'title' | 'kind' | 'display_class'
+>;
+export type EventDetail = Pick<
+  Row<'event_versions'>,
+  | 'event_id'
+  | 'revision'
+  | 'title'
+  | 'title_ar'
+  | 'summary'
+  | 'body'
+  | 'body_schema_version'
+  | 'body_refs'
+  | 'kind'
+  | 'display_class'
+  | 'place_id'
+> & { readonly slug: string };
+
+export type PlaceRecord = Pick<
+  Row<'place_versions'>,
+  'place_id' | 'name' | 'original_script_name' | 'approx_lat' | 'approx_lon'
+>;
+export type SourceRecord = Pick<
+  Row<'source_versions'>,
+  'source_id' | 'kind' | 'title' | 'author' | 'locator' | 'url' | 'note'
+>;
+
+/** A participation of the release, without its narrative. */
+export interface ReleasedParticipation {
+  readonly participation_id: string;
+  readonly revision: number;
+  readonly entity_id: string;
+  readonly event_id: string;
+  readonly role_key: string;
+  readonly role_label: string | null;
+  readonly headline: string | null;
+  readonly editorial_order: number;
+}
+
+export type Narrative = Pick<
+  Row<'participation_versions'>,
+  'participation_id' | 'narrative' | 'narrative_schema_version' | 'narrative_refs'
+>;
+
+/** What a source link points at. */
+export interface LinkTarget {
+  readonly type: 'entity' | 'event' | 'participation';
+  readonly id: string;
+  readonly revision: number;
+}
+
+export interface ReleasedPath {
+  readonly path_id: string;
+  readonly title: string;
+  readonly perspective_entity_id: string | null;
+  readonly items: readonly Pick<
+    Row<'reading_path_items'>,
+    'item_id' | 'position' | 'event_id' | 'endpoint'
+  >[];
+}
+
+export interface ParticipantsPage {
+  readonly items: readonly ReleasedParticipation[];
+  /** Every participation of the event except the excluded entity's, whatever the page. */
+  readonly total: number;
+}
+
+/** Where the next page of participants starts: just after this one. */
+export interface ParticipantPosition {
+  readonly editorialOrder: number;
+  readonly entityId: string;
+  readonly participationId: string;
+}
+
+const at = (table: string, operation: string) => ({ table, operation });
+
+export function createPublicContentRepo(db: Db) {
+  const identitiesOf = (pins: Pins) =>
+    inChunks(pairsOf(pins), async (chunk) =>
+      rows(
+        await db
+          .from('entities')
+          .select(ENTITY_IDENTITY)
+          .in(
+            'id',
+            chunk.map(([id]) => id),
+          )
+          .limit(chunk.length),
+        at('entities', 'entityIdentities'),
+      ),
+    );
+
+  const sources = async (
+    release: PublishedRelease,
+    ids: readonly string[],
+  ): Promise<SourceRecord[]> => {
+    const pins = await pinsOf(db, release, 'source', ids);
+    return inChunks(pairsOf(pins), async (chunk) =>
+      rows(
+        await db
+          .from('source_versions')
+          .select(SOURCE)
+          .or(orPinned('source_id', chunk))
+          .limit(chunk.length),
+        at('source_versions', 'sources'),
+      ),
+    );
+  };
+
+  return {
+    /** The identity rows of the pinned entities among `ids`. */
+    async entityIdentities(release: PublishedRelease, ids: readonly string[]) {
+      return identitiesOf(await pinsOf(db, release, 'entity', ids));
+    },
+
+    /** The pinned entities among `ids`, each with its pinned version. */
+    async entities(release: PublishedRelease, ids: readonly string[]): Promise<EntityRecord[]> {
+      const pins = await pinsOf(db, release, 'entity', ids);
+      const identities = await identitiesOf(pins);
+      const versions = await inChunks(pairsOf(pins), async (chunk) =>
+        rows(
+          await db
+            .from('entity_versions')
+            .select(ENTITY_VERSION)
+            .or(orPinned('entity_id', chunk))
+            .limit(chunk.length),
+          at('entity_versions', 'entities'),
+        ),
+      );
+      const byId = new Map(versions.map((version) => [version.entity_id, version]));
+      return identities.flatMap((identity) => {
+        const version = byId.get(identity.id);
+        return version === undefined ? [] : [{ ...identity, version }];
+      });
+    },
+
+    /** The pinned events among `ids`, as a list shows them (no body). */
+    async eventSummaries(
+      release: PublishedRelease,
+      ids: readonly string[],
+    ): Promise<EventSummary[]> {
+      const pins = await pinsOf(db, release, 'event', ids);
+      return inChunks(pairsOf(pins), async (chunk) =>
+        rows(
+          await db
+            .from('event_versions')
+            .select(EVENT_SUMMARY)
+            .or(orPinned('event_id', chunk))
+            .limit(chunk.length),
+          at('event_versions', 'eventSummaries'),
+        ),
+      );
+    },
+
+    /** One pinned event with its body, or `null` when the release does not pin it. */
+    async eventDetail(release: PublishedRelease, id: string): Promise<EventDetail | null> {
+      const pins = await pinsOf(db, release, 'event', [id]);
+      const revision = pins.get(id);
+      if (revision === undefined) {
+        return null;
+      }
+      const [version] = rows(
+        await db
+          .from('event_versions')
+          .select(EVENT_DETAIL)
+          .eq('event_id', id)
+          .eq('revision', revision)
+          .limit(1),
+        at('event_versions', 'eventDetail'),
+      );
+      const [identity] = rows(
+        await db.from('events').select(EVENT_IDENTITY).eq('id', id).limit(1),
+        at('events', 'eventDetail'),
+      );
+      return version === undefined || identity === undefined
+        ? null
+        : { ...version, slug: identity.slug };
+    },
+
+    /** The ids of the release's events of one display class (the period bands). */
+    async eventIdsOfClass(release: PublishedRelease, displayClass: string): Promise<string[]> {
+      const found = await listAll(
+        () =>
+          db
+            .rpc('tw_released_events', { p_release_id: release.id, p_display_class: displayClass })
+            .order('event_id'),
+        at('release_items', 'eventIdsOfClass'),
+      );
+      return found.map((event) => event.event_id);
+    },
+
+    async places(release: PublishedRelease, ids: readonly string[]): Promise<PlaceRecord[]> {
+      const pins = await pinsOf(db, release, 'place', ids);
+      return inChunks(pairsOf(pins), async (chunk) =>
+        rows(
+          await db
+            .from('place_versions')
+            .select(PLACE)
+            .or(orPinned('place_id', chunk))
+            .limit(chunk.length),
+          at('place_versions', 'places'),
+        ),
+      );
+    },
+
+    sources,
+
+    /** The sources linked to each target (at the target's pinned revision), by `type:id`. */
+    async sourcesOf(
+      release: PublishedRelease,
+      targets: readonly LinkTarget[],
+    ): Promise<Map<string, SourceRecord[]>> {
+      const links = await inChunks([...targets], async (chunk) =>
+        rows(
+          await db
+            .from('source_links')
+            .select('source_id, target_type, target_id')
+            .or(
+              chunk
+                .map(
+                  (target) =>
+                    `and(target_type.eq.${target.type},target_id.eq.${target.id},target_revision.eq.${String(target.revision)})`,
+                )
+                .join(','),
+            )
+            .limit(1000),
+          at('source_links', 'sourcesOf'),
+        ),
+      );
+      const released = new Map(
+        (
+          await sources(
+            release,
+            links.map((link) => link.source_id),
+          )
+        ).map((source) => [source.source_id, source]),
+      );
+      const bySource = new Map<string, SourceRecord[]>();
+      for (const link of links) {
+        const source = released.get(link.source_id);
+        if (source !== undefined) {
+          const key = `${link.target_type}:${link.target_id}`;
+          bySource.set(key, [...(bySource.get(key) ?? []), source]);
+        }
+      }
+      return bySource;
+    },
+
+    /** The labels of roles (built-in and the author's own) by key. */
+    async roleLabels(keys: readonly string[]): Promise<Map<string, string>> {
+      const found = await inChunks([...new Set(keys)], async (chunk) =>
+        rows(
+          await db.from('roles').select('key, label').in('key', chunk).limit(chunk.length),
+          at('roles', 'roleLabels'),
+        ),
+      );
+      return new Map(found.map((role) => [role.key, role.label]));
+    },
+
+    /** Every participation of these entities in the release (all of one event when given). */
+    async participations(
+      release: PublishedRelease,
+      entityIds: readonly string[],
+      eventId?: string,
+    ): Promise<ReleasedParticipation[]> {
+      if (entityIds.length === 0) {
+        return [];
+      }
+      return listAll(
+        () =>
+          db
+            .rpc('tw_released_participations', {
+              p_release_id: release.id,
+              p_entity_ids: [...entityIds],
+              ...(eventId === undefined ? {} : { p_event_id: eventId }),
+            })
+            .order('participation_id'),
+        at('participation_versions', 'participations'),
+      );
+    },
+
+    /**
+     * A page of an event's participations in (editorial order, entity id, participation id)
+     * order, after `after` when given, with the total. `exclude` leaves one entity's out (the
+     * perspective's, which is shown first).
+     */
+    async participants(
+      release: PublishedRelease,
+      eventId: string,
+      options: { exclude?: string; after?: ParticipantPosition; limit: number },
+    ): Promise<ParticipantsPage> {
+      const { exclude, after, limit } = options;
+      const found = rows(
+        await db.rpc('tw_released_participants', {
+          p_release_id: release.id,
+          p_event_id: eventId,
+          p_limit: limit,
+          ...(exclude === undefined ? {} : { p_exclude_entity_id: exclude }),
+          ...(after === undefined
+            ? {}
+            : {
+                p_after_order: after.editorialOrder,
+                p_after_entity_id: after.entityId,
+                p_after_participation_id: after.participationId,
+              }),
+        }),
+        at('participation_versions', 'participants'),
+      );
+      const [first] = found;
+      return {
+        items: found.map((found) => ({
+          participation_id: found.participation_id,
+          revision: found.revision,
+          entity_id: found.entity_id,
+          event_id: found.event_id,
+          role_key: found.role_key,
+          role_label: found.role_label,
+          headline: found.headline,
+          editorial_order: found.editorial_order,
+        })),
+        total: first === undefined ? 0 : first.total,
+      };
+    },
+
+    /** The narratives of these participations at the revisions the release pins. */
+    async narratives(
+      release: PublishedRelease,
+      participationIds: readonly string[],
+    ): Promise<Narrative[]> {
+      const pins = await pinsOf(db, release, 'participation', participationIds);
+      return inChunks(pairsOf(pins), async (chunk) =>
+        rows(
+          await db
+            .from('participation_versions')
+            .select(NARRATIVE)
+            .or(orPinned('participation_id', chunk))
+            .limit(chunk.length),
+          at('participation_versions', 'narratives'),
+        ),
+      );
+    },
+
+    /** The release's reading paths whose perspective is this entity, by path id. */
+    async pathsOfPerspective(release: PublishedRelease, entityId: string): Promise<ReleasedPath[]> {
+      const pins = await allPinsOf(db, release, 'reading_path');
+      const versions = await inChunks(pairsOf(pins), async (chunk) =>
+        rows(
+          await db
+            .from('reading_path_versions')
+            .select(PATH_VERSION)
+            .or(orPinned('path_id', chunk))
+            .eq('perspective_entity_id', entityId)
+            .limit(chunk.length),
+          at('reading_path_versions', 'pathsOfPerspective'),
+        ),
+      );
+      const paths: ReleasedPath[] = [];
+      for (const version of versions.sort((a, b) => (a.path_id < b.path_id ? -1 : 1))) {
+        const items = await listAll(
+          () =>
+            db
+              .from('reading_path_items')
+              .select(PATH_ITEM)
+              .eq('path_id', version.path_id)
+              .eq('revision', version.revision)
+              .order('position'),
+          at('reading_path_items', 'pathsOfPerspective'),
+        );
+        paths.push({
+          path_id: version.path_id,
+          title: version.title,
+          perspective_entity_id: version.perspective_entity_id,
+          items,
+        });
+      }
+      return paths;
+    },
+  };
+}
+
+export type PublicContentRepo = ReturnType<typeof createPublicContentRepo>;
