@@ -24,7 +24,7 @@
       "prettier --write",
       "eslint --fix --max-warnings=0 --no-warn-ignored"
     ],
-    "*.{json,css,yml,yaml}": "prettier --write"
+    "*.{json,css,md,yml,yaml}": "prettier --write"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -46,7 +46,6 @@
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react-hooks": "7.1.1",
     "fast-check": "4.11.0",
-    "globals": "17.15.0",
     "husky": "9.1.7",
     "lint-staged": "17.6.3",
     "prettier": "3.10.1",
