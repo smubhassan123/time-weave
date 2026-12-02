@@ -9,5 +9,9 @@ next-env.d.ts
 .env*
 !.env.example
 
+# Supabase CLI state
+supabase/.temp
+supabase/.branches
+
 .DS_Store
 npm-debug.log*
