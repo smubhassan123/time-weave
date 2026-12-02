@@ -1,0 +1,80 @@
+.tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 32px;
+}
+
+.side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+.filter {
+  display: flex;
+  gap: 6px;
+}
+
+.chip {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 17px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.all {
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 16px;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+@media (max-width: 719px) {
+  .heading {
+    font-size: 22px;
+  }
+
+  .head {
+    /* The chips sit under the heading, and "All lives" beside it, as in M1. */
+    gap: 6px;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+}

@@ -1,0 +1,126 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import { ContinueReading } from './continue-reading';
+import { HowItWorks } from './how-it-works';
+import { LifeCard } from './life-card';
+import { LifeTabs } from './life-tabs';
+import { LinkList } from './link-list';
+
+const ALI = '00000000-0000-4000-8000-000000000001';
+const ISOLATE = /<bdi lang="ar" dir="rtl"[^>]*>([^<]*)<\/bdi>/g;
+const isolated = (html: string) => [...html.matchAll(ISOLATE)].map((match) => match[1] ?? '');
+
+const card = {
+  href: `/r/3/lives/${ALI}/read`,
+  id: ALI,
+  name: 'ʿAlī',
+  arabic: 'علي',
+  honorific: undefined,
+  summary: 'Raised in the Prophet’s house; the fourth caliph.',
+  events: 38,
+  lifespan: { ah: '23 BH – 40 AH', ce: '600 – 661 CE' },
+} as const;
+
+describe('LifeCard', () => {
+  const html = renderToStaticMarkup(<LifeCard {...card} />);
+
+  it('links to the life, and shows its name, years and number of events', () => {
+    expect(html).toContain(`href="/r/3/lives/${ALI}/read"`);
+    expect(html).toContain('ʿAlī');
+    expect(html).toContain('38 events');
+    expect(html).toContain('<span class="date-ah">23 BH – 40 AH</span>');
+    expect(html).toContain('Raised in the Prophet’s house; the fourth caliph.');
+  });
+
+  it('isolates every Arabic string, and starts the glyph with the first Arabic letter', () => {
+    // The glyph, the name the display setting chooses, and the line under the name.
+    expect(isolated(html)).toEqual(['ع', 'علي', 'علي']);
+  });
+
+  it('says "1 event" for one, and leaves out the years it does not have', () => {
+    const one = renderToStaticMarkup(<LifeCard {...card} events={1} lifespan={null} />);
+    expect(one).toContain('1 event<');
+    expect(one).not.toContain('date-ah');
+  });
+
+  it('shows the honorific forms after the name when the life has one', () => {
+    const forms = { ligature: 'ﷺ', english: 'peace be upon him', abbreviation: '(pbuh)' };
+    expect(renderToStaticMarkup(<LifeCard {...card} honorific={forms} />)).toContain(
+      'honorific-english',
+    );
+  });
+
+  it('shows a name with no Arabic form as its first letter, without an Arabic line', () => {
+    const plain = renderToStaticMarkup(<LifeCard {...card} name="Umayyads" arabic={undefined} />);
+    expect(isolated(plain)).toEqual([]);
+    expect(plain).toContain('>U<');
+  });
+});
+
+describe('LifeTabs', () => {
+  const tabs = [
+    { id: 'person', label: 'People', panel: <p>Ali</p> },
+    { id: 'polity', label: 'Empires', panel: <p>Umayyads</p> },
+  ];
+  const html = renderToStaticMarkup(<LifeTabs tabs={tabs} />);
+
+  it('renders every panel on the server, with only the first one showing', () => {
+    expect(html).toContain('<p>Ali</p>');
+    expect(html).toContain('<p>Umayyads</p>');
+    expect(html.match(/ hidden=""/g)).toHaveLength(1);
+    expect(html.indexOf('hidden=""')).toBeGreaterThan(html.indexOf('<p>Ali</p>'));
+  });
+
+  it('has real buttons, one pressed, and a link to all lives', () => {
+    expect(html.match(/<button type="button"[^>]* aria-pressed="true"/g)).toHaveLength(1);
+    expect(html.match(/<button /g)).toHaveLength(2);
+    expect(html).toContain('href="/lives"');
+    expect(html).toContain('Start with a life');
+  });
+
+  it('has no buttons when there is only one kind of life', () => {
+    const single = renderToStaticMarkup(<LifeTabs tabs={tabs.slice(0, 1)} />);
+    expect(single).not.toContain('<button');
+    expect(single).toContain('<p>Ali</p>');
+  });
+});
+
+describe('LinkList', () => {
+  it('lists the links with their notes', () => {
+    const html = renderToStaticMarkup(
+      <LinkList
+        heading="Or open a weave"
+        items={[
+          {
+            id: 'a',
+            href: '/r/3/weave?entities=x&mode=lanes',
+            title: 'The four caliphs',
+            meta: '4 lives',
+          },
+        ]}
+      />,
+    );
+    expect(html).toContain('Or open a weave');
+    expect(html).toContain('href="/r/3/weave?entities=x&amp;mode=lanes"');
+    expect(html).toContain('The four caliphs');
+    expect(html).toContain('4 lives ›');
+  });
+});
+
+describe('HowItWorks', () => {
+  it('names the three steps', () => {
+    const html = renderToStaticMarkup(<HowItWorks />);
+    for (const step of ['Read one life', 'Weave in others', 'Stop at any moment']) {
+      expect(html).toContain(step);
+    }
+    expect(html.match(/<li /g)).toHaveLength(3);
+  });
+});
+
+describe('ContinueReading', () => {
+  it('has nothing in the server HTML, which is the same for every reader', () => {
+    const index = { lives: { [ALI]: { name: 'ʿAlī', total: 38 } }, paths: {} };
+    expect(renderToStaticMarkup(<ContinueReading index={index} release={3} />)).toBe('');
+  });
+});
