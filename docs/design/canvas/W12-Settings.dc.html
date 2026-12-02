@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Display settings and share, web</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;family=Amiri:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#FAF7F2}
+a{color:#2A2420}a:hover{color:#C2462B}
+</style>
+</helmet>
+<div style="position: relative; min-height: 100vh; background: #E9E2D4; color: #2A2420; font-family: Inter, system-ui, sans-serif; padding: 32px clamp(16px, 3vw, 40px); box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; border-radius: 12px; background: #FFFDF9; border: 1px solid #CDBFA8">
+      <span style="width: 22px; height: 22px; border-radius: 11px; background: #ECE4D4; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">i</span>
+      <span style="flex: 1 1 400px; font-size: 13.5px; line-height: 1.45">This link was made for an earlier edition of the data. You're seeing the latest edition, so some dates may have been refined since it was shared.</span>
+      <button type="button" style="height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid #CDBFA8; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">Got it</button>
+    </div>
+    <div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; border-radius: 12px; background: #FFFDF9; border: 1px solid #CDBFA8">
+      <span style="width: 22px; height: 22px; border-radius: 11px; background: #ECE4D4; display: flex; align-items: center; justify-content: center; font-size: 12px">→</span>
+      <span style="flex: 1 1 400px; font-size: 13.5px; line-height: 1.45">“Siege of Medina” was merged into <b style="font-weight: 600">Battle of the Trench</b>, so we've brought you here. Old links keep working.</span>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+    <section role="dialog" aria-labelledby="w12-set" style="flex: 1 1 380px; max-width: 460px; padding: 22px; border-radius: 18px; background: #FFFDF9; box-shadow: 0 18px 44px rgba(42,36,32,0.16); display: flex; flex-direction: column; gap: 18px">
+      <h2 id="w12-set" style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 26px">Display settings</h2>
+      <sc-for list="{{settings}}" as="s" hint-placeholder-count="5">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 13.5px; font-weight: 600">{{s.label}}</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px" role="radiogroup" aria-label="{{s.label}}">
+            <sc-for list="{{s.opts}}" as="o" hint-placeholder-count="3">
+              <button type="button" role="radio" aria-checked="{{o.on}}" style="min-height: 36px; padding: 0 12px; border-radius: 18px; font-family: Inter, system-ui, sans-serif; font-size: 13px; cursor: pointer; {{o.css}}">{{o.label}}</button>
+            </sc-for>
+          </div>
+          <span style="font-size: 12px; color: #5C5249; line-height: 1.45">{{s.note}}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <section role="dialog" aria-labelledby="w12-share" style="flex: 1 1 420px; max-width: 520px; padding: 22px; border-radius: 18px; background: #FFFDF9; box-shadow: 0 18px 44px rgba(42,36,32,0.16); display: flex; flex-direction: column; gap: 16px">
+      <h2 id="w12-share" style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 26px">Share this view</h2>
+      <div style="display: flex; gap: 8px">
+        <label style="flex: 1; min-width: 0"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Link</span><input readonly value="[site]/weave/prophet,khadijah,ali,abu-bakr?at=uhud&amp;as=ali" style="width: 100%; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #CDBFA8; background: #FAF7F2; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: #2A2420"></label>
+        <button type="button" style="height: 44px; padding: 0 18px; border-radius: 22px; border: none; background: #2A2420; color: #FAF7F2; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 500; cursor: pointer">Copy link</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 12px; background: #F3EBDC">
+        <span style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; color: #73685D">Whoever opens it sees</span>
+        <span style="font-size: 13.5px; line-height: 1.6">Khadījah, the Prophet ﷺ, ʿAlī and Abu Bakr<br>The reading line at Shawwāl 3 AH<br>Battle of Uḥud open, read as ʿAlī<br>About 20 years in view, with your calendar and age choices</span>
+      </div>
+      <label style="display: flex; gap: 12px; align-items: flex-start; cursor: pointer">
+        <input type="checkbox" style="width: 18px; height: 18px; margin: 2px 0 0; accent-color: #2A2420">
+        <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px">Keep this exact edition of the data</span><span style="font-size: 12.5px; color: #5C5249; line-height: 1.45">Useful for citing. If that edition is retired, the link opens the latest one with a note.</span></span>
+      </label>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid #E4DACA">
+        <span style="font-size: 13px; color: #5C5249; flex: 1 1 200px">Download the data behind this view</span>
+        <button type="button" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #CDBFA8; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">CSV</button>
+        <button type="button" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #CDBFA8; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">JSON</button>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const on = 'border: 1px solid #2A2420; background: #2A2420; color: #FAF7F2;';
+    const off = 'border: 1px solid #CDBFA8; background: transparent; color: #2A2420;';
+    const mk = (label, opts, pick, note) => ({ label, note, opts: opts.map((o, i) => ({ label: o, on: i === pick, css: i === pick ? on : off })) });
+    return {
+      settings: [
+        mk('Dates', ['AH, then CE', 'CE, then AH', 'AH only', 'CE only'], 0, 'CE dates before 1582 follow the Julian calendar, as historians write them.'),
+        mk('Ages', ['Lunar years', 'Solar years'], 0, 'Most early sources count ages in lunar years.'),
+        mk('After the Prophet’s name', ['ﷺ', 'peace be upon him', '(pbuh)'], 0, 'Honorifics for others follow the same choice.'),
+        mk('Names', ['ʿAlī', 'علي', 'Both'], 0, 'Transliteration, Arabic script, or both side by side.'),
+        mk('Appearance', ['Light', 'Dark', 'Match my device'], 2, 'Text size follows your browser’s zoom.')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

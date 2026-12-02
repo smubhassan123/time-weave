@@ -1,0 +1,518 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-28T10:00:00Z"
+  },
+  "title": "Time Weave Screens",
+  "launch": {
+    "view": "canvas",
+    "page": "v2"
+  },
+  "pages": [
+    {
+      "id": "v2",
+      "name": "v2 · Read first, then weave"
+    },
+    {
+      "id": "v1",
+      "name": "v1 · Lanes (superseded)"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1420,
+      "title": "Design language",
+      "page": "v2"
+    },
+    "Flows.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 2060,
+      "h": 1200,
+      "title": "User flows",
+      "page": "v2"
+    },
+    "Flows-More.dc.html": {
+      "x": 3660,
+      "y": 0,
+      "w": 2060,
+      "h": 1200,
+      "title": "User flows, continued",
+      "page": "v2"
+    },
+    "W1-Home.dc.html": {
+      "x": 0,
+      "y": 1660,
+      "w": 1440,
+      "h": 1740,
+      "title": "W1 · Home: start with a life",
+      "expand": "fill",
+      "page": "v2"
+    },
+    "W2-ReadLife.dc.html": {
+      "x": 1520,
+      "y": 1660,
+      "w": 1440,
+      "h": 2200,
+      "title": "W2 · Reading one life",
+      "expand": "fill",
+      "page": "v2"
+    },
+    "W3-Canvas.dc.html": {
+      "x": 3040,
+      "y": 1660,
+      "w": 1440,
+      "h": 900,
+      "title": "W3 · Weave canvas: scroll, hover",
+      "expand": "fill",
+      "is_interactive": true,
+      "page": "v2"
+    },
+    "W4-CanvasEvent.dc.html": {
+      "x": 4560,
+      "y": 1660,
+      "w": 1440,
+      "h": 900,
+      "title": "W4 · Weave canvas: event read as ʿAlī",
+      "expand": "fill",
+      "is_interactive": true,
+      "page": "v2"
+    },
+    "W6-NewEvent.dc.html": {
+      "x": 6080,
+      "y": 1660,
+      "w": 1440,
+      "h": 1700,
+      "title": "W6 · Add an event (author)",
+      "expand": "fill",
+      "page": "v2"
+    },
+    "W2b-People.dc.html": {
+      "x": 7600,
+      "y": 1660,
+      "w": 1440,
+      "h": 900,
+      "title": "W2b · Everyone in this event",
+      "expand": "fill",
+      "page": "v2"
+    },
+    "W4b-CanvasZoomed.dc.html": {
+      "x": 9120,
+      "y": 1660,
+      "w": 1440,
+      "h": 900,
+      "title": "W4b · Weave canvas zoomed into a crowded stretch",
+      "expand": "fill",
+      "is_interactive": true,
+      "page": "v2"
+    },
+    "M1-Home.dc.html": {
+      "x": 0,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M1 · Home",
+      "page": "v2"
+    },
+    "M2-Read.dc.html": {
+      "x": 470,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M2 · Reading one life",
+      "page": "v2"
+    },
+    "M3-Contents.dc.html": {
+      "x": 940,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M3 · Contents of a life",
+      "page": "v2"
+    },
+    "M4-Compare.dc.html": {
+      "x": 1410,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M4 · Compare with…",
+      "page": "v2"
+    },
+    "M5-Canvas.dc.html": {
+      "x": 1880,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M5 · Weave canvas",
+      "is_interactive": true,
+      "page": "v2"
+    },
+    "M6-CanvasEvent.dc.html": {
+      "x": 2350,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M6 · Event opened from the weave",
+      "page": "v2"
+    },
+    "M8-NewEvent.dc.html": {
+      "x": 2820,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M8 · Add an event (author)",
+      "page": "v2"
+    },
+    "M2b-People.dc.html": {
+      "x": 3290,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M2b · Everyone in this event",
+      "page": "v2"
+    },
+    "M5b-CanvasZoomed.dc.html": {
+      "x": 3760,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M5b · Weave canvas zoomed in",
+      "is_interactive": true,
+      "page": "v2"
+    },
+    "M9-Person.dc.html": {
+      "x": 4230,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M9 · A person's page",
+      "page": "v2"
+    },
+    "M10-Perspective.dc.html": {
+      "x": 4700,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M10 · Event read as ʿAlī",
+      "page": "v2"
+    },
+    "M11-Undated.dc.html": {
+      "x": 5170,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M11 · Undated events",
+      "page": "v2"
+    },
+    "M12-List.dc.html": {
+      "x": 5640,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M12 · List view",
+      "page": "v2"
+    },
+    "M13-Search.dc.html": {
+      "x": 6110,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M13 · Search",
+      "page": "v2"
+    },
+    "M14-Settings.dc.html": {
+      "x": 6580,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M14 · Display settings and share",
+      "page": "v2"
+    },
+    "W7-Person.dc.html": {
+      "x": 0,
+      "y": 5460,
+      "w": 1440,
+      "h": 1500,
+      "title": "W7 · A person's page",
+      "expand": "fill",
+      "page": "v2"
+    },
+    "W8-Perspective.dc.html": {
+      "x": 1520,
+      "y": 5460,
+      "w": 1440,
+      "h": 2000,
+      "title": "W8 · Badr read as ʿAlī",
+      "expand": "fill",
+      "page": "v2"
+    },
+    "W9-Undated.dc.html": {
+      "x": 3040,
+      "y": 5460,
+      "w": 1440,
+      "h": 900,
+      "title": "W9 · Undated events",
+      "expand": "fill",
+      "page": "v2"
+    },
+    "W10-List.dc.html": {
+      "x": 4560,
+      "y": 5460,
+      "w": 1440,
+      "h": 900,
+      "title": "W10 · List view of a weave",
+      "expand": "fill",
+      "page": "v2"
+    },
+    "W11-Search.dc.html": {
+      "x": 6080,
+      "y": 5460,
+      "w": 1440,
+      "h": 900,
+      "title": "W11 · Search",
+      "expand": "fill",
+      "page": "v2"
+    },
+    "W12-Settings.dc.html": {
+      "x": 7600,
+      "y": 5460,
+      "w": 1440,
+      "h": 900,
+      "title": "W12 · Display settings, share and link notices",
+      "expand": "fill",
+      "page": "v2"
+    },
+    "W13-Workspace.dc.html": {
+      "x": 0,
+      "y": 7820,
+      "w": 1440,
+      "h": 1100,
+      "title": "W13 · Author workspace and publishing",
+      "expand": "fill",
+      "page": "v2"
+    },
+    "W14-EntityEditor.dc.html": {
+      "x": 1520,
+      "y": 7820,
+      "w": 1440,
+      "h": 1400,
+      "title": "W14 · Person editor (author)",
+      "expand": "fill",
+      "page": "v2"
+    },
+    "W15-PathEditor.dc.html": {
+      "x": 3040,
+      "y": 7820,
+      "w": 1440,
+      "h": 1100,
+      "title": "W15 · Reading path editor (author)",
+      "expand": "fill",
+      "page": "v2"
+    },
+    "W2-Weave.dc.html": {
+      "x": 1520,
+      "y": 1700,
+      "w": 1440,
+      "h": 900,
+      "title": "v1 W2 · The weave (lanes, decades)",
+      "expand": "fill",
+      "is_interactive": true,
+      "page": "v1"
+    },
+    "W3-Moment.dc.html": {
+      "x": 3040,
+      "y": 1700,
+      "w": 1440,
+      "h": 900,
+      "title": "v1 W3 · Life at a moment (years)",
+      "expand": "fill",
+      "page": "v1"
+    },
+    "W4-Woven.dc.html": {
+      "x": 4560,
+      "y": 1700,
+      "w": 1440,
+      "h": 900,
+      "title": "v1 W4 · Woven: shared moments only",
+      "expand": "fill",
+      "page": "v1"
+    },
+    "W5-Event.dc.html": {
+      "x": 6080,
+      "y": 1700,
+      "w": 1440,
+      "h": 2000,
+      "title": "v1 W5 · Event page",
+      "expand": "fill",
+      "page": "v1"
+    },
+    "M2-AddLives.dc.html": {
+      "x": 470,
+      "y": 4060,
+      "w": 390,
+      "h": 844,
+      "title": "v1 M2 · Choose lives",
+      "page": "v1"
+    },
+    "M3-Weave.dc.html": {
+      "x": 940,
+      "y": 4060,
+      "w": 390,
+      "h": 844,
+      "title": "v1 M3 · The weave (vertical)",
+      "page": "v1"
+    },
+    "M4-Peek.dc.html": {
+      "x": 1410,
+      "y": 4060,
+      "w": 390,
+      "h": 844,
+      "title": "v1 M4 · Shared moment peek",
+      "page": "v1"
+    },
+    "M5-Moment.dc.html": {
+      "x": 1880,
+      "y": 4060,
+      "w": 390,
+      "h": 844,
+      "title": "v1 M5 · Life at a moment",
+      "page": "v1"
+    },
+    "M6-Event.dc.html": {
+      "x": 2350,
+      "y": 4060,
+      "w": 390,
+      "h": 844,
+      "title": "v1 M6 · Event page",
+      "page": "v1"
+    },
+    "M7-Path.dc.html": {
+      "x": 2820,
+      "y": 4060,
+      "w": 390,
+      "h": 844,
+      "title": "v1 M7 · Reading path",
+      "page": "v1"
+    },
+    "W6t-NewEvent-Tiptap.dc.html": {
+      "x": 4560,
+      "y": 7820,
+      "w": 1440,
+      "h": 2240,
+      "title": "W6t · Add an event with the Tiptap editor (to build; W6 kept as reference)",
+      "expand": "fill",
+      "page": "v2"
+    },
+    "M8t-Story-Tiptap.dc.html": {
+      "x": 7050,
+      "y": 4220,
+      "w": 390,
+      "h": 844,
+      "title": "M8t · Story editor, Tiptap (to build; M8 kept as reference)",
+      "page": "v2"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Flows.dc.html",
+    "Flows-More.dc.html",
+    "W1-Home.dc.html",
+    "W2-ReadLife.dc.html",
+    "W3-Canvas.dc.html",
+    "W4-CanvasEvent.dc.html",
+    "W6-NewEvent.dc.html",
+    "W2b-People.dc.html",
+    "W4b-CanvasZoomed.dc.html",
+    "M1-Home.dc.html",
+    "M2-Read.dc.html",
+    "M3-Contents.dc.html",
+    "M4-Compare.dc.html",
+    "M5-Canvas.dc.html",
+    "M6-CanvasEvent.dc.html",
+    "M8-NewEvent.dc.html",
+    "M2b-People.dc.html",
+    "M5b-CanvasZoomed.dc.html",
+    "M9-Person.dc.html",
+    "M10-Perspective.dc.html",
+    "M11-Undated.dc.html",
+    "M12-List.dc.html",
+    "M13-Search.dc.html",
+    "M14-Settings.dc.html",
+    "M8t-Story-Tiptap.dc.html",
+    "W7-Person.dc.html",
+    "W8-Perspective.dc.html",
+    "W9-Undated.dc.html",
+    "W10-List.dc.html",
+    "W11-Search.dc.html",
+    "W12-Settings.dc.html",
+    "W13-Workspace.dc.html",
+    "W14-EntityEditor.dc.html",
+    "W15-PathEditor.dc.html",
+    "W6t-NewEvent-Tiptap.dc.html",
+    "W2-Weave.dc.html",
+    "W3-Moment.dc.html",
+    "W4-Woven.dc.html",
+    "W5-Event.dc.html",
+    "M2-AddLives.dc.html",
+    "M3-Weave.dc.html",
+    "M4-Peek.dc.html",
+    "M5-Moment.dc.html",
+    "M6-Event.dc.html",
+    "M7-Path.dc.html"
+  ],
+  "notes": {
+    "t-lang": {
+      "x": 0,
+      "y": -280,
+      "text": "Time Weave · language and flows",
+      "kind": "title1",
+      "maxW": 5720,
+      "page": "v2"
+    },
+    "t-web": {
+      "x": 0,
+      "y": 1436,
+      "text": "Web · read one life, then weave several",
+      "kind": "title1",
+      "maxW": 10560,
+      "page": "v2"
+    },
+    "t-mob": {
+      "x": 0,
+      "y": 3940,
+      "text": "Mobile · the same model, thumb first",
+      "kind": "title1",
+      "maxW": 7440,
+      "page": "v2"
+    },
+    "t-web2": {
+      "x": 0,
+      "y": 5180,
+      "text": "Web · completing the reader",
+      "kind": "title1",
+      "maxW": 9040,
+      "page": "v2"
+    },
+    "t-auth": {
+      "x": 0,
+      "y": 7540,
+      "text": "Author tools · web",
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "v2"
+    },
+    "t-v1": {
+      "x": 0,
+      "y": 1420,
+      "text": "v1 · lanes, kept for comparison",
+      "kind": "title1",
+      "maxW": 7520,
+      "page": "v1"
+    }
+  },
+  "designSystems": []
+}

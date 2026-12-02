@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weave canvas, web</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;family=Amiri:wght@400;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="height: 100vh; min-height: 860px; display: flex; flex-direction: column; background: #FAF7F2; color: #2A2420; font-family: Inter, system-ui, sans-serif; overflow: hidden">
+
+  <header style="flex: none; min-height: 60px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 20px; border-bottom: 1px solid #DDD3C3; background: #FAF7F2">
+    <a href="W1-Home.dc.html" aria-label="Time Weave home" style="display: flex; align-items: center; color: #2A2420; text-decoration: none">
+      <svg width="24" height="18" viewBox="0 0 26 20" aria-hidden="true"><path d="M1 5 H25 M1 15 H25" style="stroke: #2A2420; stroke-width: 1.6; fill: none"></path><path d="M13 5 V15" style="stroke: #B08A3E; stroke-width: 1.6"></path><circle cx="13" cy="5" r="3" style="fill: #34548F"></circle><circle cx="13" cy="15" r="3" style="fill: #6B4C7E"></circle></svg>
+    </a>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 480px; min-width: 0" role="list" aria-label="Lives in this view">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="4">
+        <span role="listitem" style="height: 36px; padding: 0 4px 0 12px; border-radius: 18px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; align-items: center; gap: 8px; font-size: 13.5px">
+          <span style="width: 10px; height: 10px; border-radius: 50%; {{c.dot}}"></span>
+          <a href="W2-ReadLife.dc.html" style="color: #2A2420; text-decoration: none">{{c.name}}</a>
+          <button type="button" aria-label="Remove {{c.name}}" style="width: 28px; height: 28px; border-radius: 14px; border: none; background: transparent; color: #5C5249; font-size: 15px; cursor: pointer">×</button>
+        </span>
+      </sc-for>
+      <button type="button" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px dashed #B5A890; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13.5px; color: #2A2420; cursor: pointer">+ Add a life</button>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+      <label style="position: relative; display: flex; align-items: center">
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Jump to a year or event</span>
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="position: absolute; left: 12px"><circle cx="7" cy="7" r="5" style="stroke: #5C5249; stroke-width: 1.5; fill: none"></circle><path d="M11 11 L15 15" style="stroke: #5C5249; stroke-width: 1.5"></path></svg>
+        <input type="search" placeholder="Jump to 5 AH, Badr…" style="width: 190px; height: 38px; box-sizing: border-box; padding: 0 12px 0 32px; border-radius: 19px; border: 1px solid #DDD3C3; background: #FFFDF9; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420">
+      </label>
+      <div style="display: flex; padding: 3px; border-radius: 20px; background: #ECE4D4" role="group" aria-label="Layout">
+        <button type="button" aria-pressed="true" style="height: 32px; padding: 0 14px; border-radius: 16px; border: none; background: #FFFDF9; box-shadow: 0 1px 2px rgba(42,36,32,0.12); font-family: Inter, system-ui, sans-serif; font-size: 13px; font-weight: 500; color: #2A2420; cursor: pointer">Weave</button>
+        <button type="button" style="height: 32px; padding: 0 14px; border-radius: 16px; border: none; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #5C5249; cursor: pointer">List</button>
+      </div>
+      <button type="button" style="height: 38px; padding: 0 16px; border-radius: 19px; border: none; background: #2A2420; color: #FAF7F2; font-family: Inter, system-ui, sans-serif; font-size: 13px; font-weight: 500; cursor: pointer">Share</button>
+    </div>
+  </header>
+
+  <div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap">
+    <div style="position: relative; flex: 999 1 560px; min-width: 0; height: calc(100vh - 61px); min-height: 640px; overflow: hidden">
+      <div ref="{{setEl}}" onScroll="{{onScroll}}" tabindex="0" aria-label="Weave of lives. Scroll to move through time." style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow-y: auto; overflow-x: hidden; outline: none">
+        <div style="position: relative; height: {{H}}px">
+          <sc-for list="{{washes}}" as="w" hint-placeholder-count="4">
+            <div style="position: absolute; left: 64px; right: 0; {{w.css}}"></div>
+            <div style="position: absolute; left: 76px; font-size: 9.5px; letter-spacing: 0.16em; font-weight: 600; color: #73685D; white-space: nowrap; {{w.lcss}}">{{w.name}}</div>
+          </sc-for>
+          <div style="position: absolute; left: 0; top: 0; bottom: 0; width: 64px; border-right: 1px solid #DDD3C3; background: #F1EBDF"></div>
+          <sc-for list="{{ticks}}" as="t" hint-placeholder-count="20">
+            <div style="position: absolute; left: 0; width: 64px; height: 0; {{t.css}}">
+              <div style="position: absolute; right: 0; top: 0; height: 1px; {{t.line}}"></div>
+              <div style="position: absolute; right: 10px; top: -8px; font-size: 11px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; {{t.lab}}">{{t.t}}</div>
+            </div>
+          </sc-for>
+
+          <svg aria-hidden="true" viewBox="{{vb}}" preserveAspectRatio="none" style="position: absolute; left: 0; top: 0; width: 100%; height: {{H}}px; overflow: visible; pointer-events: none">
+            <path d="{{P.kh.s}}" style="fill: none; stroke: #2F7466; stroke-width: 2; vector-effect: non-scaling-stroke; opacity: {{P.kh.o}}"></path>
+            <path d="{{P.kh.a}}" style="fill: none; stroke: #2F7466; stroke-width: 2; stroke-dasharray: 4 5; vector-effect: non-scaling-stroke; opacity: {{P.kh.o}}"></path>
+            <path d="{{P.kh.z}}" style="fill: none; stroke: #2F7466; stroke-width: 2; stroke-dasharray: 4 5; vector-effect: non-scaling-stroke; opacity: {{P.kh.o}}"></path>
+            <path d="{{P.pr.s}}" style="fill: none; stroke: #34548F; stroke-width: 2; vector-effect: non-scaling-stroke; opacity: {{P.pr.o}}"></path>
+            <path d="{{P.pr.a}}" style="fill: none; stroke: #34548F; stroke-width: 2; stroke-dasharray: 4 5; vector-effect: non-scaling-stroke; opacity: {{P.pr.o}}"></path>
+            <path d="{{P.pr.z}}" style="fill: none; stroke: #34548F; stroke-width: 2; stroke-dasharray: 4 5; vector-effect: non-scaling-stroke; opacity: {{P.pr.o}}"></path>
+            <path d="{{P.al.s}}" style="fill: none; stroke: #6B4C7E; stroke-width: 2; vector-effect: non-scaling-stroke; opacity: {{P.al.o}}"></path>
+            <path d="{{P.al.a}}" style="fill: none; stroke: #6B4C7E; stroke-width: 2; stroke-dasharray: 4 5; vector-effect: non-scaling-stroke; opacity: {{P.al.o}}"></path>
+            <path d="{{P.al.z}}" style="fill: none; stroke: #6B4C7E; stroke-width: 2; stroke-dasharray: 4 5; vector-effect: non-scaling-stroke; opacity: {{P.al.o}}"></path>
+            <path d="{{P.ab.s}}" style="fill: none; stroke: #946A1E; stroke-width: 2; vector-effect: non-scaling-stroke; opacity: {{P.ab.o}}"></path>
+            <path d="{{P.ab.a}}" style="fill: none; stroke: #946A1E; stroke-width: 2; stroke-dasharray: 4 5; vector-effect: non-scaling-stroke; opacity: {{P.ab.o}}"></path>
+            <path d="{{P.ab.z}}" style="fill: none; stroke: #946A1E; stroke-width: 2; stroke-dasharray: 4 5; vector-effect: non-scaling-stroke; opacity: {{P.ab.o}}"></path>
+            <path d="{{S.s0.d}}" style="fill: none; stroke: #34548F; stroke-width: 7; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: {{S.s0.o}}"></path>
+            <path d="{{S.s1.d}}" style="fill: none; stroke: #2F7466; stroke-width: 7; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: {{S.s1.o}}"></path>
+            <path d="{{S.s2.d}}" style="fill: none; stroke: #6B4C7E; stroke-width: 7; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: {{S.s2.o}}"></path>
+            <path d="{{S.s3.d}}" style="fill: none; stroke: #946A1E; stroke-width: 7; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: {{S.s3.o}}"></path>
+            <path d="{{S.s4.d}}" style="fill: none; stroke: #6B4C7E; stroke-width: 7; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: {{S.s4.o}}"></path>
+          </svg>
+
+          <sc-for list="{{stitches}}" as="s" hint-placeholder-count="14">
+            <div style="position: absolute; height: 2px; background: #B08A3E; pointer-events: none; {{s.css}}"></div>
+          </sc-for>
+          <sc-for list="{{rings}}" as="r" hint-placeholder-count="4">
+            <div style="position: absolute; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 2px solid #C2462B; background: #FAF7F2; pointer-events: none; {{r.css}}"></div>
+          </sc-for>
+          <sc-for list="{{dots}}" as="d" hint-placeholder-count="40">
+            <button type="button" aria-label="{{d.aria}}" onClick="{{d.pick}}" onMouseEnter="{{d.enter}}" onMouseLeave="{{d.leave}}" onFocus="{{d.enter}}" onBlur="{{d.leave}}" style="position: absolute; padding: 0; margin: 0; border: none; box-sizing: border-box; cursor: pointer; transition: box-shadow 140ms ease, transform 140ms ease; {{d.css}}"></button>
+          </sc-for>
+          <sc-for list="{{labels}}" as="b" hint-placeholder-count="24">
+            <button type="button" onClick="{{b.pick}}" style="position: absolute; min-height: 22px; padding: 1px 6px; margin: 0; border: none; border-radius: 6px; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; white-space: nowrap; cursor: pointer; font-family: Inter, system-ui, sans-serif; text-align: left; transition: color 140ms ease; {{b.css}}"><span style="display: flex; align-items: baseline; gap: 8px"><span style="font-family: Newsreader, Georgia, serif; font-size: 15.5px">{{b.text}}</span><span style="font-size: 11.5px; color: #73685D; font-weight: 400">{{b.sub}}</span></span><sc-if value="{{b.hasRoles}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11.5px; color: #5C5249; font-weight: 400">{{b.roles}}</span></sc-if></button>
+          </sc-for>
+
+          <div style="position: absolute; left: 34%; width: 44%; box-sizing: border-box; padding: 14px 16px; border-radius: 12px; border: 1px dashed #B5A890; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; {{quiet}}">
+            <span style="flex: 1 1 220px; font-size: 13px; line-height: 1.45; color: #5C5249">Quiet years for these four lives. ʿUmar and ʿUthmān led the community then.</span>
+            <button type="button" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #CDBFA8; background: #FFFDF9; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">+ Add them</button>
+          </div>
+
+          <sc-if value="{{hasTip}}" hint-placeholder-val="{{ true }}">
+            <div role="tooltip" style="position: absolute; z-index: 6; width: 300px; box-sizing: border-box; padding: 14px 16px; border-radius: 12px; background: #FFFDF9; border: 1px solid #CDBFA8; box-shadow: 0 12px 30px rgba(42,36,32,0.16); display: flex; flex-direction: column; gap: 8px; pointer-events: none; {{tip.css}}">
+              <div style="display: flex; flex-direction: column; gap: 2px">
+                <span style="font-family: Newsreader, Georgia, serif; font-size: 19px; line-height: 1.2">{{tip.title}}</span>
+                <span style="font-size: 12px; color: #5C5249">{{tip.date}}</span>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <sc-for list="{{tip.rows}}" as="r" hint-placeholder-count="3">
+                  <span style="display: flex; align-items: center; gap: 7px; font-size: 12.5px"><span style="width: 8px; height: 8px; border-radius: 50%; flex: none; {{r.dot}}"></span><b style="font-weight: 600">{{r.name}}</b><span style="color: #5C5249">{{r.role}}</span></span>
+                </sc-for>
+              </div>
+              <span style="font-size: 12.5px; line-height: 1.45; color: #3D3530">{{tip.summary}}</span>
+              <span style="font-size: 11.5px; color: #8A6A28; font-weight: 600">Click to read</span>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+
+      <div aria-hidden="true" style="position: absolute; left: 64px; right: 0; height: 0; border-top: 1.5px solid #C2462B; pointer-events: none; top: {{LINE}}px"></div>
+      <div style="position: absolute; left: 4px; width: 56px; box-sizing: border-box; padding: 4px 0; border-radius: 8px; background: #C2462B; color: #FFFFFF; display: flex; flex-direction: column; align-items: center; pointer-events: none; transform: translateY(-50%); top: {{LINE}}px" aria-live="polite">
+        <span style="font-size: 12px; font-weight: 600; white-space: nowrap">{{pill.a}}</span>
+        <span style="font-size: 10.5px; opacity: 0.9; white-space: nowrap">{{pill.b}}</span>
+      </div>
+
+      <sc-if value="{{hasCrowd}}" hint-placeholder-val="{{ true }}">
+        <div style="position: absolute; right: 16px; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 22px; background: #FFFDF9; border: 1px solid #CDBFA8; box-shadow: 0 6px 18px rgba(42,36,32,0.12); top: {{crowd.top}}px">
+          <span style="font-size: 12.5px; color: #2A2420; white-space: nowrap">{{crowd.text}}</span>
+          <button type="button" onClick="{{crowd.go}}" style="height: 32px; padding: 0 14px; border-radius: 16px; border: none; background: #2A2420; color: #FAF7F2; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap">Spread them out</button>
+        </div>
+      </sc-if>
+
+      <div style="position: absolute; left: 80px; bottom: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+        <div style="height: 44px; padding: 0 4px; border-radius: 22px; background: #FFFDF9; border: 1px solid #DDD3C3; box-shadow: 0 6px 18px rgba(42,36,32,0.10); display: flex; align-items: center; gap: 2px" role="group" aria-label="Zoom">
+          <button type="button" aria-label="Zoom out" onClick="{{zoomOut}}" style="width: 36px; height: 36px; border-radius: 18px; border: none; background: transparent; font-size: 18px; color: #2A2420; cursor: pointer">−</button>
+          <input type="range" min="0" max="100" step="1" value="{{zoomPos}}" onChange="{{onSlide}}" aria-label="Zoom level" style="width: 120px; accent-color: #2A2420; cursor: pointer">
+          <button type="button" aria-label="Zoom in" onClick="{{zoomIn}}" style="width: 36px; height: 36px; border-radius: 18px; border: none; background: transparent; font-size: 18px; color: #2A2420; cursor: pointer">+</button>
+          <span style="padding: 0 10px 0 4px; font-size: 12.5px; color: #5C5249; white-space: nowrap; font-variant-numeric: tabular-nums">{{zoomName}}</span>
+        </div>
+        <button type="button" onClick="{{toggleShared}}" aria-pressed="{{sharedOnly}}" style="height: 44px; padding: 0 14px 0 10px; border-radius: 22px; border: 1px solid #DDD3C3; background: #FFFDF9; box-shadow: 0 6px 18px rgba(42,36,32,0.10); display: flex; align-items: center; gap: 10px; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">
+          <span style="position: relative; width: 32px; height: 18px; border-radius: 9px; flex: none; {{sw.track}}"><span style="position: absolute; top: 2px; width: 14px; height: 14px; border-radius: 7px; background: #FFFDF9; {{sw.knob}}"></span></span>Shared moments only
+        </button>
+      </div>
+    </div>
+
+    <aside style="flex: 1 1 360px; max-width: 420px; height: calc(100vh - 61px); min-height: 640px; box-sizing: border-box; border-left: 1px solid #DDD3C3; background: #FFFDF9; overflow-y: auto">
+      <sc-if value="{{noSel}}" hint-placeholder-val="{{ true }}">
+        <div style="padding: 24px 24px 32px; display: flex; flex-direction: column; gap: 18px">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: #B0391F">At the reading line</span>
+            <span style="font-family: Newsreader, Georgia, serif; font-size: 30px; line-height: 1.1">{{now.ah}}</span>
+            <span style="font-size: 13px; color: #5C5249">{{now.ce}} · {{now.era}}</span>
+          </div>
+          <div style="display: flex; flex-direction: column; border-top: 1px solid #E4DACA">
+            <sc-for list="{{now.people}}" as="p" hint-placeholder-count="4">
+              <div style="display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid #E4DACA">
+                <span style="width: 4px; border-radius: 2px; flex: none; {{p.bar}}"></span>
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                  <span style="font-family: Newsreader, Georgia, serif; font-size: 17px">{{p.name}}</span>
+                  <span style="font-size: 13px; color: #2A2420">{{p.status}}</span>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: #73685D">{{now.listTitle}}</span>
+            <sc-for list="{{now.near}}" as="n" hint-placeholder-count="3">
+              <button type="button" onClick="{{n.pick}}" style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: 10px; border: 1px solid #DDD3C3; background: #FAF7F2; text-align: left; cursor: pointer; font-family: Inter, system-ui, sans-serif; color: #2A2420">
+                <span style="font-size: 13px; color: #73685D; width: 14px">{{n.arrow}}</span>
+                <span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-family: Newsreader, Georgia, serif; font-size: 16px">{{n.title}}</span><span style="font-size: 12px; color: #5C5249">{{n.date}}</span></span>
+              </button>
+            </sc-for>
+          </div>
+          <p style="margin: 0; font-size: 12.5px; line-height: 1.5; color: #5C5249">Scroll to move through time; whatever crosses the red line lights up. Hover a dot for a preview, or click it to read here.</p>
+        </div>
+      </sc-if>
+      <sc-if value="{{hasSel}}" hint-placeholder-val="{{ false }}">
+        <article style="display: flex; flex-direction: column">
+          <div style="position: relative; height: 172px; box-sizing: border-box; padding: 18px 20px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; color: #FAF7F2; {{pane.plate}}">
+            <button type="button" aria-label="Close" onClick="{{clear}}" style="position: absolute; right: 12px; top: 12px; width: 36px; height: 36px; border-radius: 18px; border: none; background: rgba(245,240,230,0.18); color: #FAF7F2; font-size: 16px; cursor: pointer">×</button>
+            <span style="font-family: Amiri, 'Geeza Pro', serif; font-size: 24px; color: #E7C98A; direction: rtl; unicode-bidi: isolate; align-self: flex-start">{{pane.ar}}</span>
+            <span style="font-family: Newsreader, Georgia, serif; font-size: 30px; line-height: 1.05">{{pane.title}}</span>
+            <span style="font-size: 12.5px; opacity: 0.9">{{pane.date}}</span>
+          </div>
+          <div style="padding: 14px 22px 28px; display: flex; flex-direction: column; gap: 16px">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px" role="group" aria-label="Read this event as">
+              <span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: #73685D; margin-right: 4px">Reading as</span>
+              <sc-for list="{{pane.views}}" as="v" hint-placeholder-count="4">
+                <button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}" style="height: 30px; padding: 0 11px; border-radius: 15px; display: flex; align-items: center; gap: 6px; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; cursor: pointer; {{v.css}}"><span style="width: 8px; height: 8px; border-radius: 50%; {{v.dot}}"></span>{{v.label}}</button>
+              </sc-for>
+            </div>
+            <sc-if value="{{pane.hasLead}}" hint-placeholder-val="{{ true }}">
+              <div style="padding: 14px 16px; border-radius: 12px; background: #F3EBDC; display: flex; flex-direction: column; gap: 6px">
+                <span style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: #5C4A2A"><span style="width: 10px; height: 10px; border-radius: 50%; {{pane.lead.dot}}"></span>{{pane.lead.name}} · {{pane.lead.role}}</span>
+                <span style="font-family: Newsreader, Georgia, serif; font-size: 20px; line-height: 1.25">{{pane.lead.headline}}</span>
+                <span style="font-family: Newsreader, Georgia, serif; font-size: 16px; line-height: 1.55; color: #3D3530">{{pane.lead.narrative}}</span>
+              </div>
+            </sc-if>
+            <span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: #73685D; margin-bottom: -8px">The event</span>
+            <sc-for list="{{pane.story}}" as="p" hint-placeholder-count="2">
+              <p style="margin: 0; font-family: Newsreader, Georgia, serif; font-size: 17px; line-height: 1.6">{{p.text}}</p>
+            </sc-for>
+            <sc-if value="{{pane.hasMedia}}" hint-placeholder-val="{{ true }}">
+              <div style="height: 120px; border-radius: 10px; background: repeating-linear-gradient(135deg, #E6DCC8 0 10px, #EDE5D6 10px 20px); display: flex; align-items: center; justify-content: center; font-size: 12.5px; color: #5C5249">{{pane.media}}</div>
+            </sc-if>
+            <div style="display: flex; flex-direction: column; border-top: 1px solid #E4DACA">
+              <span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: #73685D; padding: 12px 0 4px">{{pane.othersTitle}}</span>
+              <sc-for list="{{pane.rows}}" as="r" hint-placeholder-count="3">
+                <div style="display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid #E4DACA">
+                  <span style="width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex: none; {{r.dot}}"></span>
+                  <span style="font-size: 13.5px; line-height: 1.45"><b style="font-weight: 600">{{r.name}}</b> <span style="color: #5C5249">· {{r.role}}</span><br><span style="color: #3D3530; font-family: Newsreader, Georgia, serif; font-size: 15px">{{r.part}}</span></span>
+                </div>
+              </sc-for>
+            </div>
+            <a href="W2-ReadLife.dc.html" style="height: 44px; border-radius: 22px; background: #2A2420; color: #FAF7F2; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; text-decoration: none">Read the full story</a>
+            <div style="display: flex; gap: 8px">
+              <button type="button" onClick="{{prevSel}}" style="flex: 1; height: 40px; border-radius: 20px; border: 1px solid #CDBFA8; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">‹ Earlier</button>
+              <button type="button" onClick="{{nextSel}}" style="flex: 1; height: 40px; border-radius: 20px; border: 1px solid #CDBFA8; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">Later ›</button>
+            </div>
+          </div>
+        </article>
+      </sc-if>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"initialYear":{"editor":"float","default":624.9,"min":590,"max":664,"step":0.1},"initialSel":{"editor":"text","default":""},"initialHover":{"editor":"text","default":"hij"},"initialPx":{"editor":"float","default":40,"min":6,"max":400,"step":1},"initialPersp":{"editor":"text","default":""},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  conf() {
+    if (this._conf) return this._conf;
+    const L = [
+      { id: 'kh', name: 'Khadījah', c: '#2F7466', home: 16, b: [554, 556], d: [619, 620] },
+      { id: 'pr', name: 'The Prophet ﷺ', c: '#34548F', home: 36, b: [570, 571], d: [632.43, 632.46] },
+      { id: 'al', name: 'ʿAlī', c: '#6B4C7E', home: 56, b: [599, 601], d: [661.05, 661.1] },
+      { id: 'ab', name: 'Abu Bakr', c: '#946A1E', home: 76, b: [572.5, 574], d: [634.6, 634.65] }
+    ];
+    const E = [
+      { id: 'mkh', t: [594, 596], title: 'Khadījah marries Muḥammad', sub: 'c. 595', date: 'c. 595 CE · sometime between 594 and 596', p: { kh: 'Wife', pr: 'Husband' }, summary: 'She had employed him to trade for her, and proposed the marriage herself.' },
+      { id: 'alb', kind: 'life', t: [599, 601], title: 'Birth of ʿAlī', sub: 'c. 600', date: 'Sometime between 599 and 601 CE', p: { al: 'Born in Mecca' }, summary: 'Born to Abū Ṭālib and Fāṭimah bint Asad.' },
+      { id: 'alh', t: [605, 607], title: 'ʿAlī joins the household', sub: 'c. 606', date: 'c. 605–607 CE, in a year of famine', p: { pr: 'Took him in', al: 'Raised in his house' }, summary: 'To ease Abū Ṭālib’s burden, Muḥammad took the young ʿAlī into his own home.' },
+      { id: 'rev', t: [609.9, 610.9], title: 'The first revelation', sub: 'Ramaḍān, c. 610', date: 'Ramaḍān, c. 610 CE · 13 years before the Hijra', p: { pr: 'Received the revelation', kh: 'Wrapped and reassured him' }, ar: 'بدء الوحي', theme: 'night', summary: 'In the cave of Ḥirāʾ, the first verses came. He returned shaking, and Khadījah covered him.', story: ['He had taken to spending nights alone in the cave of Ḥirāʾ above Mecca. There the first verses came to him, beginning with the command to read.', 'He came home trembling and asked to be covered. Khadījah wrapped him in a cloak, reassured him, and took him to her cousin Waraqah.'] },
+      { id: 'bel', t: [610.9, 612.4], title: 'The first believers', sub: 'c. 610–612', date: 'In the first years after the revelation', p: { kh: 'First to believe', pr: 'Called them', al: 'First of the young', ab: 'First of the free men' }, summary: 'The message was shared quietly at first, within the household and among close friends.' },
+      { id: 'fea', t: [613, 614], title: 'The warning to the clan', sub: 'c. 613', date: 'About 3 years after the revelation', p: { pr: 'Called his clan to a meal', al: 'The only one to answer' }, summary: 'He gathered Banū Hāshim and asked who would stand with him. Only the young ʿAlī rose.' },
+      { id: 'boy', kind: 'span', t: [616.6, 619.3], title: 'The boycott of Banū Hāshim', sub: 'c. 616–619', date: 'About three years, ending c. 619 CE', p: { pr: 'Confined to the valley', kh: 'Shared the hardship', al: 'Shared the hardship' }, summary: 'Quraysh refused to trade or marry with the clan until it gave him up. They held out in a valley outside Mecca.' },
+      { id: 'khd', kind: 'life', t: [619, 620], title: 'Death of Khadījah', sub: 'the Year of Sorrow', date: 'Sometime between 619 and 620 CE', p: { kh: 'Died in Mecca' }, summary: 'She died soon after the boycott ended, in the year later called the Year of Sorrow.' },
+      { id: 'isr', t: [619.5, 621.6], title: 'The Night Journey', sub: 'c. 620', date: 'Sometime between 619 and 621 CE', p: { pr: 'Journeyed by night' }, summary: 'Carried by night to Jerusalem and raised through the heavens.' },
+      { id: 'hij', t: [622.69, 622.73], title: 'The Hijra', sub: 'Rabīʿ I, 1 AH', date: 'Rabīʿ al-Awwal 1 AH · September 622 CE', p: { pr: 'Led the journey', al: 'Stayed behind in Mecca', ab: 'Companion on the journey' }, part: { pr: 'Left by night; three nights in the cave of Thawr.', al: 'Slept in his bed and returned the trusts.', ab: 'Prepared the camels and shared the cave.' }, ar: 'الهجرة', theme: 'night', summary: 'The emigration from Mecca to Medina, and the start of the Hijri calendar.', story: ['They left by night and turned south, away from Medina, to the cave on Mount Thawr, where they hid for three nights while the search passed by.', 'Then, with a hired guide, they kept to the coast and reached Qubāʾ in Rabīʿ al-Awwal.'], media: '[Route sketch drawn by the author]' },
+      { id: 'mos', t: [622.9, 623.4], title: 'Building the mosque in Medina', sub: '1 AH', date: 'Within months of the Hijra, 1 AH', p: { pr: 'Carried bricks with the others' }, summary: 'A simple courtyard of mud brick and palm trunks, with his rooms along one side.' },
+      { id: 'maf', t: [624.3, 624.48], title: 'ʿAlī marries Fāṭimah', sub: '2 AH, after Badr', date: 'Sometime in 2 AH, after Badr', p: { al: 'Groom', pr: 'Gave his daughter in marriage' }, summary: 'A modest wedding; ʿAlī sold his armour for the dowry.' },
+      { id: 'hus', t: [625.95, 626.1], title: 'Birth of al-Ḥusayn', sub: 'Shaʿbān 4 AH', date: 'Shaʿbān 4 AH · early 626 CE', p: { al: 'Father' }, summary: 'His second son with Fāṭimah.' },
+      { id: 'let', t: [628.5, 629.0], title: 'Letters to the rulers', sub: '7 AH', date: 'In 7 AH, after Ḥudaybiyyah', p: { pr: 'Wrote to kings and emperors' }, summary: 'Envoys carried letters to Heraclius, the Persian king, the Negus and others.' },
+      { id: 'hj9', t: [631.12, 631.2], title: 'Pilgrimage of 9 AH', sub: 'Dhū al-Ḥijjah 9 AH', date: 'Dhū al-Ḥijjah 9 AH · March 631 CE', p: { al: 'Read out the proclamation', ab: 'Led the pilgrimage' }, summary: 'The Prophet ﷺ stayed in Medina; Abu Bakr led the pilgrims and ʿAlī was sent after him.' },
+      { id: 'yem', t: [631.55, 631.95], title: 'ʿAlī sent to Yemen', sub: '10 AH', date: 'Sometime in 10 AH', p: { al: 'Judge and envoy' }, summary: 'He was in Yemen until he joined the Farewell Pilgrimage.' },
+      { id: 'bad', t: [624.19, 624.21], title: 'Battle of Badr', sub: '17 Ramaḍān 2 AH', date: '17 Ramaḍān 2 AH · March 624 CE', p: { pr: 'Commander', al: 'Combatant', ab: 'Combatant' }, ar: 'غزوة بدر', theme: 'earth', summary: 'About 313 Muslims met a much larger army of Quraysh at the wells of Badr.' },
+      { id: 'uhu', t: [625.22, 625.24], title: 'Battle of Uḥud', sub: 'Shawwāl 3 AH', date: 'Shawwāl 3 AH · March 625 CE', p: { pr: 'Commander, wounded', al: 'Carried the banner', ab: 'Stood beside him' }, part: { pr: 'Wounded in the face when the line broke.', al: 'Took up the banner after its bearers fell.', ab: 'Among the few who stayed close to him.' }, narr: { al: 'When the standard-bearers of the Muslims fell one after another, ʿAlī took the banner. In the confusion after the cavalry charge he stayed near the Prophet ﷺ, and afterwards brought water in his shield to wash the wound.', pr: 'He was struck in the face and a tooth was broken; for a while the rumour spread that he had been killed.', ab: 'He was among the small group that gathered round the Prophet ﷺ on the slope when the line broke.' }, ar: 'غزوة أحد', theme: 'earth', summary: 'A battle below the mountain of Uḥud that turned when the archers left their post.', story: ['Quraysh returned a year after Badr to avenge their dead. The Muslims took position with the mountain of Uḥud at their backs and archers on a low hill.', 'When the archers left their post too early, the cavalry of Quraysh rode round behind them, and the day turned.'], media: '[Photograph: the archers’ hill below Uḥud]' },
+      { id: 'tre', t: [627.15, 627.25], title: 'Battle of the Trench', sub: 'Shawwāl 5 AH', date: 'Shawwāl 5 AH · early 627 CE', p: { pr: 'Dug alongside them', al: 'Met ʿAmr in single combat', ab: 'Defender' }, ar: 'غزوة الخندق', theme: 'earth', summary: 'Medina was defended by a trench dug across its open northern side.' },
+      { id: 'hud', t: [628.2, 628.23], title: 'Treaty of Ḥudaybiyyah', sub: 'Dhū al-Qaʿdah 6 AH', date: 'Dhū al-Qaʿdah 6 AH · March 628 CE', p: { pr: 'Negotiator', al: 'Wrote the treaty', ab: 'Witness' }, summary: 'A ten-year truce with Quraysh, agreed outside Mecca.' },
+      { id: 'con', t: [630.0, 630.04], title: 'Conquest of Mecca', sub: 'Ramaḍān 8 AH', date: 'Ramaḍān 8 AH · January 630 CE', p: { pr: 'Led the army', al: 'Carried the standard', ab: 'Rode beside him' }, summary: 'Mecca was entered with almost no fighting, and a general amnesty was declared.' },
+      { id: 'tab', t: [630.78, 630.88], title: 'Expedition of Tabūk', sub: 'Rajab 9 AH', date: 'Rajab 9 AH · October 630 CE', p: { pr: 'Led it', al: 'Left in charge of Medina', ab: 'Gave all he had' }, summary: 'A long march north in the heat, toward the Byzantine frontier.' },
+      { id: 'far', t: [632.16, 632.19], title: 'The Farewell Pilgrimage', sub: 'Dhū al-Ḥijjah 10 AH', date: 'Dhū al-Ḥijjah 10 AH · March 632 CE', p: { pr: 'Led the pilgrimage', al: 'Joined from Yemen', ab: 'Pilgrim' }, summary: 'His only pilgrimage after the Hijra, and his last sermon at ʿArafah.' },
+      { id: 'prd', kind: 'life', t: [632.43, 632.46], title: 'Death of the Prophet ﷺ', sub: 'Rabīʿ I, 11 AH', date: 'Rabīʿ al-Awwal 11 AH · June 632 CE', p: { pr: 'Died in Medina' }, summary: 'He died in the house of ʿĀʾishah, at about 63 lunar years.' },
+      { id: 'abt', kind: 'span', t: [632.44, 634.6], title: 'Abu Bakr’s caliphate', sub: '11–13 AH', date: 'Rabīʿ al-Awwal 11 AH to Jumādā II 13 AH', p: { ab: 'Caliph' }, summary: 'Two years and a few months, much of it spent holding Arabia together.' },
+      { id: 'alt', kind: 'span', t: [656.45, 661.05], title: 'ʿAlī’s caliphate', sub: '35–40 AH', date: 'Dhū al-Ḥijjah 35 AH to Ramaḍān 40 AH', p: { al: 'Caliph' }, summary: 'Four and a half years, from Medina and then from Kūfa.' },
+      { id: 'cam', t: [656.9, 656.93], title: 'Battle of the Camel', sub: 'Jumādā II 36 AH', date: 'Jumādā al-Ākhirah 36 AH · December 656 CE', p: { al: 'Commander' }, summary: 'Fought near Basra, the first battle between Muslims.' },
+      { id: 'sif', t: [657.5, 657.6], title: 'Battle of Ṣiffīn', sub: 'Ṣafar 37 AH', date: 'Ṣafar 37 AH · July 657 CE', p: { al: 'Commander' }, summary: 'A long standoff on the Euphrates, ended by a call to arbitration.' }
+    ];
+    const idx = {};
+    L.forEach((l, i) => { idx[l.id] = i; });
+    const SP = 3, SIG = 0.9, W0 = 0.25;
+    const targets = {};
+    L.forEach((l) => { targets[l.id] = []; });
+    E.forEach((e) => {
+      const ps = Object.keys(e.p).sort((a, b) => L[idx[a]].home - L[idx[b]].home);
+      const n = ps.length;
+      const center = ps.reduce((s, k) => s + L[idx[k]].home, 0) / n;
+      const times = [];
+      if (e.kind === 'span') { for (let t = e.t[0]; t <= e.t[1]; t += 0.5) times.push(t); } else times.push((e.t[0] + e.t[1]) / 2);
+      ps.forEach((k, i) => {
+        const tx = n > 1 ? center + (i - (n - 1) / 2) * SP : L[idx[k]].home;
+        times.forEach((t) => targets[k].push([t, tx]));
+      });
+    });
+    const xAt = (id, t) => {
+      const l = L[idx[id]];
+      let num = W0 * l.home, den = W0;
+      targets[id].forEach((p) => { const w = Math.exp(-((t - p[0]) * (t - p[0])) / (2 * SIG * SIG)); num += w * p[1]; den += w; });
+      return num / den;
+    };
+    this._conf = { L, E, idx, xAt };
+    return this._conf;
+  }
+
+  renderVals() {
+    const { L, E, idx, xAt } = this.conf();
+    const T0 = 590, T1 = 664, LINE = 230, PXMIN = 6, PXMAX = 400;
+    const st0 = this.state || {};
+    const PX = st0.px === undefined ? (Number(this.props.initialPx) || 40) : st0.px;
+    const initYear = this.props.initialYear ?? 624.9;
+    const scroll = st0.st === undefined ? (initYear - T0) * PX : st0.st;
+    const sel = st0.sel === undefined ? (this.props.initialSel || '') : st0.sel;
+    const persp0 = st0.persp === undefined ? (this.props.initialPersp || '') : st0.persp;
+    const hover = st0.hover === undefined ? (this.props.initialHover ? { id: this.props.initialHover, k: 'al' } : null) : st0.hover;
+    const sharedOnly = !!st0.sharedOnly;
+    const f = (n) => Math.round(n * 100) / 100;
+    const Y = (t) => LINE + (t - T0) * PX;
+    const H = Math.round(LINE + (T1 - T0) * PX + 700);
+    const T = T0 + scroll / PX;
+    const lineY = scroll + LINE;
+
+    const pathFor = (id, a, b) => {
+      if (b <= a) return '';
+      const pts = [];
+      const step = Math.max(0.05, 6 / PX);
+      for (let t = a; t < b; t += step) pts.push(`${f(xAt(id, t))} ${f(Y(t))}`);
+      pts.push(`${f(xAt(id, b))} ${f(Y(b))}`);
+      return 'M ' + pts.join(' L ');
+    };
+    const key = Math.round(PX * 10);
+    if (!this._paths || this._paths.key !== key) {
+      const P = {};
+      L.forEach((l) => {
+        const lo = Math.max(T0, l.b[0]), hi = Math.min(T1, l.d[1]);
+        const sa = Math.max(lo, l.b[1]), sb = Math.min(hi, l.d[0]);
+        P[l.id] = { s: pathFor(l.id, sa, sb), a: pathFor(l.id, lo, Math.min(l.b[1], hi)), z: pathFor(l.id, Math.max(l.d[0], lo), hi) };
+      });
+      const spanDefs = [['boy', 'pr'], ['boy', 'kh'], ['boy', 'al'], ['abt', 'ab'], ['alt', 'al']];
+      const S = {};
+      spanDefs.forEach((sd, i) => {
+        const e = E.find((x) => x.id === sd[0]);
+        S['s' + i] = { d: pathFor(sd[1], e.t[0], e.t[1]), id: e.id };
+      });
+      this._paths = { key, P, S };
+    }
+    const selE = E.find((e) => e.id === sel) || null;
+    const on = (id) => !selE || (id in selE.p);
+    const P = {};
+    L.forEach((l) => { P[l.id] = Object.assign({}, this._paths.P[l.id], { o: on(l.id) ? 1 : 0.25 }); });
+    const S = {};
+    Object.keys(this._paths.S).forEach((k) => {
+      const s = this._paths.S[k];
+      const e = E.find((x) => x.id === s.id);
+      const show = !sharedOnly || Object.keys(e.p).length > 1;
+      S[k] = { d: show ? s.d : '', o: !selE || selE.id === s.id ? 0.9 : 0.2 };
+    });
+
+    const visible = E.filter((e) => !sharedOnly || Object.keys(e.p).length > 1);
+    const near = (e) => {
+      const a = Y(e.t[0]), b = Y(e.t[1]);
+      return lineY >= a - 26 && lineY <= b + 26;
+    };
+    const pick = (id) => () => this.setState({ sel: id, hover: null, persp: '' });
+    const leave = () => this.setState({ hover: null });
+    const dots = [], stitches = [], labels = [];
+    let lastY = -100;
+    visible.slice().sort((a, b) => a.t[0] - b.t[0]).forEach((e) => {
+      const ks = Object.keys(e.p);
+      const isSel = !!selE && selE.id === e.id;
+      const focus = near(e);
+      const dim = selE && !isSel;
+      const mid = (e.t[0] + e.t[1]) / 2;
+      const y0 = Y(e.t[0]), y1 = Y(e.t[1]), ym = Y(mid);
+      const xs = ks.map((k) => xAt(k, mid));
+      if (e.kind !== 'span' && e.kind !== 'life') {
+        const ring = isSel ? '0 0 0 2px #FAF7F2, 0 0 0 4.5px #C2462B' : focus ? '0 0 0 2px #FAF7F2, 0 0 0 4px #C2462B' : (ks.length > 1 ? '0 0 0 2px #FAF7F2, 0 0 0 3.5px #B08A3E' : '0 0 0 2px #FAF7F2');
+        ks.forEach((k, i) => {
+          const l = L[idx[k]];
+          const x = xs[i];
+          const tall = y1 - y0 >= 14;
+          const css = tall
+            ? `left: calc(${f(x)}% - 6px); top: ${f(y0)}px; width: 12px; height: ${f(y1 - y0)}px; border-radius: 6px; border: 1.5px dashed ${l.c}; background: #FAF7F2; box-shadow: ${ring}; opacity: ${dim ? 0.3 : 1};`
+            : `left: calc(${f(x)}% - 6px); top: ${f(ym - 6)}px; width: 12px; height: 12px; border-radius: 50%; background: ${l.c}; box-shadow: ${ring}; opacity: ${dim ? 0.3 : 1}; transform: scale(${focus || isSel ? 1.3 : 1});`;
+          dots.push({ css, aria: `${e.title}, ${e.date}. ${l.name}: ${e.p[k]}`, pick: () => this.setState({ sel: e.id, hover: null, persp: k }), leave, enter: () => this.setState({ hover: { id: e.id, k } }) });
+        });
+        if (ks.length > 1) {
+          const mn = Math.min.apply(null, xs), mx = Math.max.apply(null, xs);
+          stitches.push({ css: `left: ${f(mn)}%; width: ${f(mx - mn)}%; top: ${f(ym - 1)}px; opacity: ${dim ? 0.25 : 1};` });
+        }
+      } else if (e.kind === 'life') {
+        dots.push({ css: `left: calc(${f(xs[0])}% - 7px); top: ${f(ym - 1)}px; width: 14px; height: 2px; border-radius: 1px; background: ${L[idx[ks[0]]].c}; opacity: ${dim ? 0.3 : 1};`, aria: `${e.title}, ${e.date}`, pick: pick(e.id), leave, enter: () => this.setState({ hover: { id: e.id, k: ks[0] } }) });
+      }
+      const showLabel = PX >= 30 || focus || isSel;
+      if (showLabel) {
+        const rich = PX >= 100;
+        const ly = Math.max(ym - 11, lastY + (rich ? 44 : 24));
+        lastY = ly;
+        const lx = Math.max.apply(null, xs);
+        labels.push({
+          text: e.title, sub: e.sub, pick: pick(e.id),
+          hasRoles: rich, roles: rich ? ks.map((k) => `${L[idx[k]].name}: ${e.p[k]}`).join(' · ') : '',
+          css: `left: calc(${f(lx)}% + 14px); top: ${f(ly)}px; background: ${focus || isSel ? '#FFFDF9' : 'rgba(250,247,242,0.85)'}; color: ${focus || isSel ? '#2A2420' : '#5C5249'}; font-weight: ${focus || isSel ? 600 : 400}; box-shadow: ${focus || isSel ? '0 0 0 1px #E4DACA' : 'none'}; opacity: ${dim ? 0.35 : 1};`
+        });
+      }
+    });
+
+    const rings = [];
+    L.forEach((l) => {
+      if (T >= l.b[1] && T <= l.d[0]) rings.push({ css: `left: calc(${f(xAt(l.id, T))}% - 4px); top: ${f(lineY - 4)}px;` });
+    });
+
+    const washes = [
+      { name: 'BEFORE PROPHETHOOD', t: [T0, 610.9], bg: '#FAF7F2' },
+      { name: 'MECCAN PHASE', t: [610.9, 622.7], bg: '#EFE8DB' },
+      { name: 'MEDINAN PHASE', t: [622.7, 632.44], bg: '#E8DFCC' },
+      { name: 'RASHIDUN ERA', t: [632.44, 661.05], bg: '#EFE8DB' }
+    ].map((w) => ({ name: w.name, css: `top: ${f(Y(w.t[0]))}px; height: ${f(Y(w.t[1]) - Y(w.t[0]))}px; background: ${w.bg};`, lcss: `top: ${f(Y(w.t[0]) + 10)}px;` }));
+
+    const ticks = [];
+    const ceStep = PX >= 120 ? 1 : PX >= 30 ? 5 : 10;
+    for (let y = Math.ceil(T0 / ceStep) * ceStep; y <= T1; y += ceStep) ticks.push({ t: String(y), css: `top: ${f(Y(y))}px;`, line: 'width: 8px; background: #9A8F80;', lab: 'color: #73685D;' });
+    const ahStep = PX >= 30 ? 1 : 5;
+    if (PX >= 160) {
+      const MONS = ['Muḥ.', 'Ṣafar', 'Rabīʿ I', 'Rabīʿ II', 'Jum. I', 'Jum. II', 'Rajab', 'Shaʿbān', 'Ramaḍān', 'Shawwāl', 'Dhū al-Q.', 'Dhū al-Ḥ.'];
+      const span = 1200 / PX;
+      for (let n = 1; n <= 42; n += 1) {
+        for (let m = 1; m < 12; m += 1) {
+          const y = 622.54 + (n - 1 + m / 12) * 0.97022;
+          if (Math.abs(y - T) > span) continue;
+          ticks.push({ t: MONS[m], css: `top: ${f(Y(y))}px;`, line: 'width: 5px; background: #B5A890;', lab: 'color: #73685D; font-size: 10px;' });
+        }
+      }
+    }
+    for (let n = 1; n <= 42; n += 1) {
+      if (n !== 1 && n % ahStep !== 0) continue;
+      const y = 622.54 + (n - 1) * 0.97022;
+      if (y > T1) break;
+      ticks.push({ t: `${n} AH`, css: `top: ${f(Y(y))}px;`, line: 'width: 14px; background: #2A2420;', lab: 'color: #2A2420; font-weight: 600; right: 18px;' });
+    }
+
+    const MON = ['Muḥarram', 'Ṣafar', 'Rabīʿ I', 'Rabīʿ II', 'Jumādā I', 'Jumādā II', 'Rajab', 'Shaʿbān', 'Ramaḍān', 'Shawwāl', 'Dhū al-Qaʿdah', 'Dhū al-Ḥijjah'];
+    const CEM = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    let ahText, pillA;
+    if (T >= 622.54) {
+      const q = (T - 622.54) / 0.97022;
+      const n = Math.floor(q) + 1;
+      ahText = `${MON[Math.min(11, Math.floor((q - Math.floor(q)) * 12))]} ${n} AH`;
+      pillA = `${n} AH`;
+    } else {
+      const n = Math.ceil((622.54 - T) / 0.97022);
+      ahText = `${n} years before the Hijra`;
+      pillA = `${n} BH`;
+    }
+    const ceText = `around ${CEM[Math.min(11, Math.floor((T - Math.floor(T)) * 12))]} ${Math.floor(T)} CE`;
+    const era = T < 610.9 ? 'Before prophethood' : T < 622.7 ? 'Meccan phase' : T < 632.44 ? 'Medinan phase' : T < 661.05 ? 'Rashidun era' : 'Umayyad era';
+    const people = L.map((l) => {
+      let status;
+      if (T < l.b[0]) status = 'Not yet born';
+      else if (T <= l.b[1]) status = 'Born around this time';
+      else if (T > l.d[1]) { const a = Math.floor(T - l.d[1]), b = Math.ceil(T - l.d[0]); status = a < 1 ? 'Had just died' : `Had died ${a === b ? a : a + '–' + b} years before`; }
+      else if (T >= l.d[0]) status = 'Dies around this time';
+      else {
+        const a = Math.floor((T - l.b[1]) * 1.0307), b = Math.ceil((T - l.b[0]) * 1.0307);
+        const office = E.find((e) => e.kind === 'span' && (l.id in e.p) && e.p[l.id] === 'Caliph' && T >= e.t[0] && T <= e.t[1]);
+        status = `Alive · aged ${a} to ${b} (lunar years)${office ? ' · Caliph' : ''}`;
+      }
+      return { name: l.name, status, bar: `background: ${l.c};` };
+    });
+    const focused = visible.filter(near);
+    let nearList, listTitle;
+    if (focused.length) {
+      listTitle = 'On the line';
+      nearList = focused.map((e) => ({ title: e.title, date: e.date, arrow: '•', pick: pick(e.id) }));
+    } else {
+      listTitle = 'Nothing on the line · nearest';
+      const before = visible.filter((e) => e.t[1] < T).sort((a, b) => b.t[1] - a.t[1])[0];
+      const after = visible.filter((e) => e.t[0] > T).sort((a, b) => a.t[0] - b.t[0])[0];
+      nearList = [];
+      if (before) nearList.push({ title: before.title, date: before.date, arrow: '↑', pick: pick(before.id) });
+      if (after) nearList.push({ title: after.title, date: after.date, arrow: '↓', pick: pick(after.id) });
+    }
+
+    let tip = { css: '', title: '', date: '', rows: [], summary: '' };
+    const hE = hover ? visible.find((e) => e.id === hover.id) : null;
+    if (hE) {
+      const mid = (hE.t[0] + hE.t[1]) / 2;
+      const hx = xAt(hover.k in hE.p ? hover.k : Object.keys(hE.p)[0], mid);
+      const ty = Y(hE.t[0]) - 12;
+      const side = hx > 58 ? `right: calc(${f(100 - hx)}% + 20px);` : `left: calc(${f(hx)}% + 20px);`;
+      tip = {
+        css: `${side} top: ${f(ty)}px;`,
+        title: hE.title, date: hE.date, summary: hE.summary,
+        rows: Object.keys(hE.p).map((k) => ({ name: L[idx[k]].name, role: hE.p[k], dot: `background: ${L[idx[k]].c};` }))
+      };
+    }
+
+    const themes = {
+      night: 'background-color: #1E2340; background-image: repeating-linear-gradient(45deg, rgba(201,165,90,0.18) 0 1px, transparent 1px 22px), repeating-linear-gradient(-45deg, rgba(201,165,90,0.18) 0 1px, transparent 1px 22px);',
+      earth: 'background-color: #6E4F2A; background-image: repeating-linear-gradient(0deg, rgba(245,240,230,0.07) 0 1px, transparent 1px 10px);',
+      plain: 'background-color: #3D3530;'
+    };
+    let pane = { title: '', date: '', ar: '', rows: [], story: [], plate: '', hasMedia: false, media: '', views: [], hasLead: false, lead: {}, othersTitle: '' };
+    if (selE) {
+      const persp = (persp0 && persp0 in selE.p) ? persp0 : '';
+      const partOf = (k) => (selE.part && selE.part[k]) || '';
+      const ks = Object.keys(selE.p);
+      const lp = persp ? L[idx[persp]] : null;
+      pane = {
+        title: selE.title, date: selE.date, ar: selE.ar || '',
+        plate: themes[selE.theme || 'plain'],
+        views: [{ label: 'Everyone', on: !persp, dot: 'display: none;', pick: () => this.setState({ persp: '' }), css: !persp ? 'border: 1px solid #2A2420; background: #2A2420; color: #FAF7F2;' : 'border: 1px solid #CDBFA8; background: transparent; color: #2A2420;' }]
+          .concat(ks.length > 1 ? ks.map((k) => ({ label: L[idx[k]].name, on: persp === k, dot: `background: ${L[idx[k]].c};`, pick: () => this.setState({ persp: k }), css: persp === k ? 'border: 1px solid #2A2420; background: #2A2420; color: #FAF7F2;' : 'border: 1px solid #CDBFA8; background: transparent; color: #2A2420;' })) : []),
+        hasLead: !!lp,
+        lead: lp ? { name: lp.name, role: selE.p[persp], headline: partOf(persp) || selE.p[persp], narrative: (selE.narr && selE.narr[persp]) || '', dot: `background: ${lp.c};` } : {},
+        othersTitle: lp ? 'Others in this event' : 'Everyone in this event',
+        rows: ks.filter((k) => k !== persp).map((k) => ({ name: L[idx[k]].name, role: selE.p[k], part: partOf(k), dot: `background: ${L[idx[k]].c};` })),
+        story: (selE.story || [selE.summary]).map((t) => ({ text: t })),
+        hasMedia: !!selE.media, media: selE.media || ''
+      };
+    }
+    const ordered = visible.slice().sort((a, b) => a.t[0] - b.t[0]);
+    const si = selE ? ordered.findIndex((e) => e.id === selE.id) : -1;
+    const goTo = (e) => {
+      this.setState({ sel: e.id, hover: null });
+      if (this.el) this.el.scrollTo({ top: ((e.t[0] + e.t[1]) / 2 - T0) * PX, behavior: 'smooth' });
+    };
+    const zoomTo = (npx, atT) => {
+      const p = Math.min(PXMAX, Math.max(PXMIN, npx));
+      const ns = Math.max(0, ((atT === undefined ? T : atT) - T0) * p);
+      this.setState({ px: p, st: ns }, () => { if (this.el) this.el.scrollTop = ns; });
+    };
+    const lnMin = Math.log(PXMIN), lnMax = Math.log(PXMAX);
+    const zoomPos = Math.round((Math.log(PX) - lnMin) / (lnMax - lnMin) * 100);
+    const viewH = this.el ? this.el.clientHeight : 780;
+    const yrsInView = viewH / PX;
+    const zoomName = yrsInView >= 2 ? `About ${Math.round(yrsInView)} years in view` : `About ${Math.max(1, Math.round(yrsInView * 12))} months in view`;
+
+    const pts = ordered.filter((e) => e.kind !== 'span').map((e) => (e.t[0] + e.t[1]) / 2).filter((m) => Math.abs(Y(m) - lineY) < 170).sort((a, b) => a - b);
+    let minGap = 1e9;
+    for (let i = 1; i < pts.length; i += 1) minGap = Math.min(minGap, pts[i] - pts[i - 1]);
+    const crowded = pts.length >= 3 && minGap * PX < 24 && PX < PXMAX;
+    const crowd = crowded ? {
+      top: LINE + 18,
+      text: `${pts.length} events close together here`,
+      go: () => zoomTo(Math.max(PX * 1.6, 52 / Math.max(minGap, 0.02)), (pts[0] + pts[pts.length - 1]) / 2)
+    } : { top: 0, text: '', go: () => {} };
+
+    return {
+      chips: L.slice().sort((a, b) => a.home - b.home).map((l) => ({ name: l.name, dot: `background: ${l.c};` })),
+      H, vb: `0 0 100 ${H}`, LINE, P, S,
+      washes, ticks, dots, stitches, labels, rings,
+      quiet: `top: ${f(Y(642))}px;${sharedOnly ? ' display: none;' : ''}`,
+      hasTip: !!hE, tip,
+      pill: { a: pillA, b: String(Math.floor(T)) },
+      noSel: !selE, hasSel: !!selE, pane,
+      now: { ah: ahText, ce: ceText, era, people, near: nearList, listTitle },
+      zoomName, zoomPos,
+      zoomIn: () => zoomTo(PX * 1.6),
+      zoomOut: () => zoomTo(PX / 1.6),
+      onSlide: (e) => zoomTo(Math.exp(lnMin + (Number(e.currentTarget.value) / 100) * (lnMax - lnMin))),
+      hasCrowd: crowded, crowd,
+      sharedOnly,
+      sw: { track: `background: ${sharedOnly ? '#2A2420' : '#CDBFA8'};`, knob: `left: ${sharedOnly ? 16 : 2}px;` },
+      toggleShared: () => this.setState({ sharedOnly: !sharedOnly }),
+      leave,
+      clear: () => this.setState({ sel: '' }),
+      prevSel: () => { if (si > 0) goTo(ordered[si - 1]); },
+      nextSel: () => { if (si >= 0 && si < ordered.length - 1) goTo(ordered[si + 1]); },
+      setEl: (el) => {
+        if (el && this.el !== el) {
+          this.el = el;
+          el.scrollTop = scroll;
+        }
+      },
+      onScroll: (e) => this.setState({ st: e.currentTarget.scrollTop })
+    };
+  }
+}
+</script>
+</body>
+</html>

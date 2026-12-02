@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add an event, author, mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2A2420}a:hover{color:#C2462B}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #FAF7F2; color: #2A2420; font-family: Inter, system-ui, sans-serif">
+
+  <div style="position: absolute; left: 0; right: 0; top: 50px; height: 48px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #DDD3C3">
+    <a href="M3-Weave.dc.html" style="height: 44px; display: flex; align-items: center; font-size: 15px; color: #5C5249; text-decoration: none">Close</a>
+    <div style="display: flex; align-items: center; gap: 8px"><span style="font-family: Newsreader, Georgia, serif; font-size: 18px">New event</span><span style="height: 22px; padding: 0 8px; border-radius: 11px; border: 1px solid #CDBFA8; display: flex; align-items: center; font-size: 11px; font-weight: 500">Draft</span></div>
+    <span style="font-size: 12px; color: #5C5249; width: 44px; text-align: right">Saved</span>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 99px; bottom: 88px; padding: 14px 16px 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="m8-title" style="font-size: 12.5px; font-weight: 500; color: #5C5249">Title</label>
+      <input id="m8-title" value="The Battle of the Trench" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid #CDBFA8; background: #FFFFFF; font-family: Newsreader, Georgia, serif; font-size: 18px; color: #2A2420">
+    </div>
+
+    <div style="display: flex; padding: 3px; border-radius: 22px; background: #ECE4D4" role="group" aria-label="Kind">
+      <button type="button" style="flex: 1; height: 40px; border-radius: 20px; border: none; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 14px; color: #5C5249">A moment</button>
+      <button type="button" aria-pressed="true" style="flex: 1; height: 40px; border-radius: 20px; border: none; background: #FFFDF9; box-shadow: 0 1px 2px rgba(42,36,32,0.12); font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 500; color: #2A2420">Lasted a while</button>
+    </div>
+
+    <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #FFFDF9; border: 1px solid #DDD3C3; text-decoration: none; color: #2A2420">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #73685D; font-weight: 600">When</span>
+        <span style="font-size: 14px; line-height: 1.45">Began in <b style="font-weight: 600">Shawwāl 5 AH</b><br>Lasted <b style="font-weight: 600">14 to 30 days</b><br>Came <b style="font-weight: 600; color: #A63A22">before</b> the Battle of Uḥud</span>
+      </div>
+      <span style="font-size: 18px; color: #5C5249">›</span>
+    </a>
+
+    <section aria-live="polite" style="padding: 14px; border-radius: 14px; background: #FBF2EE; border: 1.5px solid #C2462B; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="width: 24px; height: 24px; border-radius: 12px; border: 1.5px solid #C2462B; color: #A63A22; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex: none">!</span>
+        <span style="font-size: 14.5px; font-weight: 600">These can't all be true</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 0">
+        <div style="display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid #EBCFC4"><span style="flex: 1; font-size: 13px; line-height: 1.4">Trench began in Shawwāl 5 AH</span><a href="#" style="font-size: 13px; color: #5C5249">Edit</a></div>
+        <div style="display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid #EBCFC4"><span style="flex: 1; font-size: 13px; line-height: 1.4"><b style="font-weight: 600">Trench came before Uḥud</b><br><span style="color: #A63A22">The newest rule here; check this first</span></span><a href="#" style="font-size: 13px; font-weight: 600; color: #A63A22">Edit</a></div>
+        <div style="display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid #EBCFC4"><span style="flex: 1; font-size: 13px; line-height: 1.4">Uḥud was in Shawwāl 3 AH <span style="color: #5C5249">· on another event</span></span><a href="#" style="font-size: 13px; color: #5C5249">Open</a></div>
+      </div>
+      <span style="font-size: 12px; color: #5C5249; line-height: 1.45">Your work is saved. Readers see nothing until it's fixed and published.</span>
+    </section>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #73685D; font-weight: 600">Who was there</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <span style="height: 36px; padding: 0 12px; border-radius: 18px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; align-items: center; gap: 7px; font-size: 13px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #34548F"></span>The Prophet ﷺ <span style="color: #5C5249">· Commander</span></span>
+        <span style="height: 36px; padding: 0 12px; border-radius: 18px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; align-items: center; gap: 7px; font-size: 13px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #4E5F6E"></span>Salmān <span style="color: #5C5249">· Adviser</span></span>
+        <span style="height: 36px; padding: 0 12px; border-radius: 18px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; align-items: center; gap: 7px; font-size: 13px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #6B4C7E"></span>ʿAlī <span style="color: #5C5249">· Combatant</span></span>
+        <button type="button" style="height: 36px; padding: 0 12px; border-radius: 18px; border: 1px dashed #B5A890; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420">+ Add</button>
+      </div>
+    </div>
+
+    <a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 14px; background: #FFFDF9; border: 1px solid #DDD3C3; color: #2A2420; text-decoration: none">
+      <span style="font-size: 12px; letter-spacing: 0.1em; color: #73685D; font-weight: 600">SOURCES</span>
+      <span style="flex: 1; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Ibn Hishām · YouTube from 4:12</span>
+      <span style="font-size: 13px; color: #8A6A28; font-weight: 600">+ Cite</span>
+    </a>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #73685D; font-weight: 600">Story, media and look</span>
+      <div style="display: flex; gap: 8px">
+        <button type="button" aria-label="Edit story" style="width: 64px; height: 64px; border-radius: 12px; border: 1px solid #DDD3C3; background: #FFFFFF; font-family: Newsreader, Georgia, serif; font-size: 22px; color: #2A2420">Aa</button>
+        <button type="button" aria-label="Edit trench sketch" style="width: 64px; height: 64px; border-radius: 12px; border: 1px solid #DDD3C3; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="40" height="22" viewBox="0 0 44 24" aria-hidden="true"><path d="M2 18 C 12 10, 26 12, 42 6" stroke="#2A2420" stroke-width="1.8" fill="none" stroke-dasharray="4 3"></path></svg></button>
+        <button type="button" aria-label="Add photo, video or drawing" style="width: 64px; height: 64px; border-radius: 12px; border: 1px dashed #B5A890; background: transparent; font-size: 22px; color: #5C5249">+</button>
+        <span style="flex: 1"></span>
+        <button type="button" aria-label="Page background: earth and dust" style="width: 64px; height: 64px; border-radius: 12px; border: 2px solid #2A2420; background-color: #B98F52; background-image: repeating-linear-gradient(0deg, rgba(42,36,32,0.10) 0 1px, transparent 1px 9px)"></button>
+      </div>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 88px; box-sizing: border-box; padding: 10px 16px 28px; background: #FFFDF9; border-top: 1px solid #DDD3C3; display: flex; align-items: center; gap: 12px">
+    <div style="flex: 1; display: flex; align-items: center; gap: 10px">
+      <span style="position: relative; width: 42px; height: 24px; border-radius: 12px; background: #CDBFA8; flex: none"><span style="position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 9px; background: #FFFDF9"></span></span>
+      <span style="font-size: 13px; line-height: 1.3">Ready to publish<br><span style="color: #5C5249; font-size: 12px">publishing waits for a fix</span></span>
+    </div>
+    <button type="button" style="height: 48px; padding: 0 24px; border-radius: 24px; border: none; background: #2A2420; color: #FAF7F2; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 500">Save</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

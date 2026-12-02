@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Choose lives, mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;family=Amiri:wght@400;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2A2420}a:hover{color:#C2462B}
+input::placeholder{color:#73685D}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F5F0E6; color: #2A2420; font-family: Inter, system-ui, sans-serif">
+  <div style="padding: 50px 16px 0; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+      <a href="M3-Weave.dc.html" style="height: 44px; display: flex; align-items: center; padding: 0 4px; font-size: 15px; color: #5C5249; text-decoration: none">Cancel</a>
+      <h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 19px">Choose lives</h1>
+      <a href="M3-Weave.dc.html" style="height: 36px; padding: 0 16px; border-radius: 18px; background: #2A2420; color: #F5F0E6; display: flex; align-items: center; font-size: 14px; font-weight: 500; text-decoration: none">Done</a>
+    </div>
+
+    <div style="position: relative">
+      <label for="m2-q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Search by any name</label>
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="position: absolute; left: 16px; top: 16px"><circle cx="7" cy="7" r="5" stroke="#5C5249" stroke-width="1.5" fill="none"></circle><path d="M11 11 L15 15" stroke="#5C5249" stroke-width="1.5"></path></svg>
+      <input id="m2-q" type="search" placeholder="Any name: Abū Bakr, al-Ṣiddīq, أبو بكر" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 16px 0 42px; border-radius: 24px; border: 1px solid #CDBFA8; background: #FBF8F2; font-family: Inter, system-ui, sans-serif; font-size: 15px; color: #2A2420">
+    </div>
+
+    <div style="display: flex; gap: 8px" role="group" aria-label="Filter by type">
+      <button type="button" aria-pressed="true" style="height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid #2A2420; background: #2A2420; color: #F5F0E6; font-family: Inter, system-ui, sans-serif; font-size: 13px; cursor: pointer">All</button>
+      <button type="button" style="height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid #CDBFA8; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">People</button>
+      <button type="button" style="height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid #CDBFA8; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">Polities</button>
+      <button type="button" style="height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid #CDBFA8; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">Groups</button>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 4px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #73685D; font-weight: 600">In this weave · 5</h2><span style="font-size: 12px; color: #5C5249">Hold and drag to reorder</span></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{inWeave}}" as="p" hint-placeholder-count="5">
+          <span style="height: 36px; padding: 0 4px 0 12px; border-radius: 18px; background: #FBF8F2; border: 1px solid #DDD3C3; display: flex; align-items: center; gap: 7px; font-size: 13.5px"><span style="width: 9px; height: 9px; border-radius: 50%; {{p.dot}}"></span>{{p.name}}<button type="button" aria-label="Remove {{p.name}}" style="width: 30px; height: 30px; border-radius: 15px; border: none; background: transparent; font-size: 15px; color: #5C5249; cursor: pointer">×</button></span>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; padding-top: 6px">
+      <h2 style="margin: 0 0 4px; font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #73685D; font-weight: 600">Often woven with ʿAlī</h2>
+      <sc-for list="{{people}}" as="p" hint-placeholder-count="4">
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 60px; border-bottom: 1px solid #E4DACA">
+          <span style="width: 36px; height: 36px; border-radius: 18px; border: 1.5px solid #9A8F80; display: flex; align-items: center; justify-content: center; font-family: Newsreader, Georgia, serif; font-size: 15px; flex: none">{{p.ini}}</span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+            <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-family: Newsreader, Georgia, serif; font-size: 17px; white-space: nowrap">{{p.name}}</span><span style="font-family: Amiri, 'Geeza Pro', serif; font-size: 14px; color: #5C5249; direction: rtl; unicode-bidi: isolate; white-space: nowrap">{{p.ar}}</span></div>
+            <span style="font-size: 12px; color: #5C5249">{{p.meta}}</span>
+          </div>
+          <button type="button" aria-label="Add {{p.name}}" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #CDBFA8; background: #FBF8F2; font-size: 20px; color: #2A2420; cursor: pointer; flex: none">+</button>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column">
+      <h2 style="margin: 10px 0 4px; font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #73685D; font-weight: 600">Polities and groups of the time</h2>
+      <sc-for list="{{polities}}" as="p" hint-placeholder-count="3">
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 60px; border-bottom: 1px solid #E4DACA">
+          <span style="width: 36px; height: 36px; border-radius: 8px; border: 1.5px solid #9A8F80; display: flex; align-items: center; justify-content: center; font-family: Newsreader, Georgia, serif; font-size: 15px; flex: none">{{p.ini}}</span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+            <span style="font-family: Newsreader, Georgia, serif; font-size: 17px">{{p.name}}</span>
+            <span style="font-size: 12px; color: #5C5249">{{p.meta}}</span>
+          </div>
+          <button type="button" aria-label="Add {{p.name}}" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #CDBFA8; background: #FBF8F2; font-size: 20px; color: #2A2420; cursor: pointer; flex: none">+</button>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      inWeave: [
+        { name: 'The Prophet ﷺ', dot: 'background: #34548F;' },
+        { name: 'Khadījah', dot: 'background: #2F7466;' },
+        { name: 'Abu Bakr', dot: 'background: #946A1E;' },
+        { name: 'ʿAlī', dot: 'background: #6B4C7E;' },
+        { name: 'Fāṭimah', dot: 'background: #A04E6E;' }
+      ],
+      people: [
+        { ini: 'Ḥ', name: 'al-Ḥasan', ar: 'الحسن', meta: 'Person · 3 – 50 AH · 9 shared events' },
+        { ini: 'Ḥ', name: 'al-Ḥusayn', ar: 'الحسين', meta: 'Person · 4 – 61 AH · 7 shared events' },
+        { ini: 'U', name: 'ʿUmar', ar: 'عمر', meta: 'Person · c. 40 BH – 23 AH · 12 shared events' },
+        { ini: 'U', name: 'ʿUthmān', ar: 'عثمان', meta: 'Person · c. 47 BH – 35 AH · 10 shared events' }
+      ],
+      polities: [
+        { ini: 'R', name: 'Rashidun Caliphate', meta: 'Polity · 11 – 40 AH' },
+        { ini: 'Q', name: 'Quraysh', meta: 'Tribe · continues' },
+        { ini: 'B', name: 'Byzantine Empire', meta: 'Polity · 330 – 1453 CE' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

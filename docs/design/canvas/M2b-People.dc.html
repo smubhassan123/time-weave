@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Everyone in this event, mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;family=Amiri:wght@400;700&amp;display=swap">
+<style>
+body{margin:0}
+input::placeholder{color:#73685D}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #6F675F; color: #2A2420; font-family: Inter, system-ui, sans-serif">
+  <div role="dialog" aria-labelledby="m2b-title" style="position: absolute; left: 0; right: 0; top: 48px; bottom: 0; border-radius: 22px 22px 0 0; background: #FFFDF9; display: flex; flex-direction: column; overflow: hidden">
+    <div style="padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid #E4DACA">
+      <span aria-hidden="true" style="align-self: center; width: 38px; height: 4px; border-radius: 2px; background: #CDBFA8"></span>
+      <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px">
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <h1 id="m2b-title" style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 24px">Everyone in this event</h1>
+          <span style="font-size: 12.5px; color: #5C5249">The Hijra · 9 people and groups</span>
+        </div>
+        <a href="M2-Read.dc.html" aria-label="Close" style="width: 44px; height: 44px; flex: none; border-radius: 22px; background: #ECE4D4; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" style="stroke: #2A2420; stroke-width: 1.6"></path></svg></a>
+      </div>
+      <label style="position: relative; display: block">
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Find a person or role</span>
+        <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" style="position: absolute; left: 14px; top: 14px"><circle cx="7" cy="7" r="5" style="stroke: #5C5249; stroke-width: 1.5; fill: none"></circle><path d="M11 11 L15 15" style="stroke: #5C5249; stroke-width: 1.5"></path></svg>
+        <input type="search" placeholder="Find a person or role" style="width: 100%; height: 44px; box-sizing: border-box; padding: 0 14px 0 38px; border-radius: 22px; border: 1px solid #CDBFA8; background: #FAF7F2; font-family: Inter, system-ui, sans-serif; font-size: 15px; color: #2A2420">
+      </label>
+      <div style="display: flex; gap: 6px; overflow: hidden; margin-right: -16px" role="group" aria-label="Filter by part played">
+        <sc-for list="{{chips}}" as="c" hint-placeholder-count="5">
+          <button type="button" aria-pressed="{{c.on}}" style="flex: none; height: 34px; padding: 0 12px; border-radius: 17px; font-family: Inter, system-ui, sans-serif; font-size: 13px; {{c.css}}">{{c.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="flex: 1; overflow: hidden; padding: 0 16px">
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 14px 0 4px">
+          <span style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: #73685D">{{g.name}}</span>
+          <span style="font-size: 12px; color: #73685D">{{g.count}}</span>
+        </div>
+        <sc-for list="{{g.people}}" as="p" hint-placeholder-count="2">
+          <label style="display: flex; align-items: center; gap: 12px; min-height: 64px; border-top: 1px solid #E4DACA">
+            <span style="width: 36px; height: 36px; flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: Amiri, 'Geeza Pro', serif; font-size: 17px; {{p.avatar}}">{{p.glyph}}</span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-family: Newsreader, Georgia, serif; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</span>
+              <span style="font-size: 12.5px; color: #5C5249; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.role}}</span>
+            </span>
+            <input type="checkbox" checked="{{p.on}}" disabled="{{p.locked}}" aria-label="Weave in {{p.name}}" style="width: 22px; height: 22px; margin: 11px; accent-color: #2A2420; flex: none">
+          </label>
+        </sc-for>
+      </sc-for>
+    </div>
+
+    <div style="padding: 12px 16px 30px; border-top: 1px solid #DDD3C3; display: flex; flex-direction: column; gap: 8px; background: #FFFDF9">
+      <span style="font-size: 12.5px; color: #5C5249; text-align: center">2 selected · the Prophet ﷺ is already in your view</span>
+      <a href="M5-Canvas.dc.html" style="height: 52px; border-radius: 26px; background: #2A2420; color: #FAF7F2; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; text-decoration: none">Weave 2 lives in</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const person = (glyph, name, role, opts) => {
+      const o = opts || {};
+      return {
+        glyph, name, role, on: !!o.on || !!o.locked, locked: !!o.locked,
+        avatar: o.locked ? 'border-radius: 18px; background: #34548F; color: #FFFFFF;' : (o.group ? 'border-radius: 8px; border: 1.5px solid #9A8F80; color: #2A2420;' : 'border-radius: 18px; border: 1.5px solid #9A8F80; color: #2A2420;')
+      };
+    };
+    const groups = [
+      { name: 'Travelled', people: [
+        person('م', 'The Prophet ﷺ', 'Led the journey · in your view', { locked: true }),
+        person('ب', 'Abu Bakr', 'Companion on the journey', { on: true }),
+        person('ع', 'ʿĀmir ibn Fuhayrah', 'Covered their tracks, then rode with them'),
+        person('ع', 'ʿAbd Allāh ibn Urayqiṭ', 'Hired guide')
+      ] },
+      { name: 'Helped from Mecca', people: [
+        person('أ', 'Asmāʾ bint Abī Bakr', 'Carried food to the cave'),
+        person('ع', 'ʿAbd Allāh ibn Abī Bakr', 'Brought news each night')
+      ] },
+      { name: 'Stayed behind', people: [
+        person('ع', 'ʿAlī', 'Stayed behind in Mecca', { on: true })
+      ] },
+      { name: 'Pursued them', people: [
+        person('س', 'Surāqah ibn Mālik', 'Rode after them for the reward'),
+        person('ق', 'Quraysh', 'Tribe · sent out the search', { group: true })
+      ] }
+    ].map((g) => Object.assign({}, g, { count: String(g.people.length) }));
+    const chips = [['All 9', true], ['Travelled 4'], ['Helped 2'], ['Stayed behind 1'], ['Pursued 2']].map((c) => ({
+      label: c[0], on: !!c[1],
+      css: c[1] ? 'border: 1px solid #2A2420; background: #2A2420; color: #FAF7F2;' : 'border: 1px solid #CDBFA8; background: transparent; color: #2A2420;'
+    }));
+    return { groups, chips };
+  }
+}
+</script>
+</body>
+</html>

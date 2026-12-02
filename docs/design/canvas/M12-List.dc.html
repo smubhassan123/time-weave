@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>List view, mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #FAF7F2; color: #2A2420; font-family: Inter, system-ui, sans-serif">
+  <div style="position: absolute; left: 0; right: 0; top: 50px; height: 48px; padding: 0 6px; display: flex; align-items: center; gap: 2px">
+    <a href="M2-Read.dc.html" aria-label="Back to reading" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #2A2420; text-decoration: none; font-size: 22px">‹</a>
+    <h1 style="margin: 0; flex: 1; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 18px">Four lives</h1>
+    <div style="display: flex; padding: 3px; border-radius: 18px; background: #ECE4D4" role="group" aria-label="Layout">
+      <a href="M5-Canvas.dc.html" style="height: 30px; padding: 0 11px; border-radius: 15px; display: flex; align-items: center; font-size: 12.5px; color: #5C5249; text-decoration: none">Weave</a>
+      <button type="button" aria-pressed="true" style="height: 30px; padding: 0 11px; border-radius: 15px; border: none; background: #FFFDF9; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; font-weight: 500; color: #2A2420">List</button>
+    </div>
+    <span style="width: 8px"></span>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 100px; bottom: 0; padding: 0 16px; overflow: hidden">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+      <sc-if value="{{r.isHead}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 16px 0 6px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: #73685D">{{r.title}}</div>
+      </sc-if>
+      <sc-if value="{{r.isRow}}" hint-placeholder-val="{{ true }}">
+        <a href="M10-Perspective.dc.html" style="display: flex; flex-direction: column; gap: 3px; padding: 10px 10px; border-top: 1px solid #E4DACA; color: #2A2420; text-decoration: none; {{r.css}}">
+          <span style="display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #5C5249; font-variant-numeric: tabular-nums"><span>{{r.when}}</span><span style="display: flex; gap: 3px; align-items: center"><sc-for list="{{r.dots}}" as="d" hint-placeholder-count="3"><span style="width: 8px; height: 8px; border-radius: 50%; {{d.c}}"></span></sc-for></span></span>
+          <span style="font-family: Newsreader, Georgia, serif; font-size: 17px">{{r.title}}</span>
+          <span style="font-size: 12.5px; color: #3D3530; line-height: 1.45">{{r.who}}</span>
+        </a>
+      </sc-if>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const C = { kh: 'background: #2F7466;', pr: 'background: #34548F;', al: 'background: #6B4C7E;', ab: 'background: #946A1E;' };
+    const head = (t) => ({ isHead: true, isRow: false, title: t });
+    const row = (when, title, who, ids, here) => ({ isHead: false, isRow: true, when, title, who, dots: ids.map((k) => ({ c: C[k] })), css: here ? 'background: #FBEFEA; box-shadow: inset 3px 0 0 #C2462B;' : '' });
+    return {
+      rows: [
+        head('The Meccan years'),
+        row('c. 610 CE · year uncertain', 'The first revelation', 'The Prophet ﷺ received it; Khadījah reassured him', ['pr', 'kh']),
+        row('c. 610–612 CE', 'The first believers', 'Khadījah, Abu Bakr and ʿAlī each among the first', ['kh', 'ab', 'al']),
+        head('The Medinan years'),
+        row('Rabīʿ I, 1 AH · Sept 622', 'The Hijra', 'Led · companion · stayed behind', ['pr', 'ab', 'al']),
+        row('Ramaḍān 2 AH · March 624', 'Battle of Badr', 'Commander · combatant · companion', ['pr', 'al', 'ab'], true),
+        row('2 AH, after Badr', 'ʿAlī marries Fāṭimah', 'Groom · gave his daughter in marriage', ['al', 'pr']),
+        row('Shawwāl 3 AH · March 625', 'Battle of Uḥud', 'Wounded · carried the banner · stood beside him', ['pr', 'al', 'ab']),
+        head('Undated'),
+        row('Date unknown · before the Hijra', 'Abu Bakr frees Bilāl', 'Bought and freed him', ['ab'])
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

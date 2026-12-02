@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The weave, mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2A2420}a:hover{color:#C2462B}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F5F0E6; color: #2A2420; font-family: Inter, system-ui, sans-serif">
+
+  <div style="position: absolute; left: 0; right: 0; top: 50px; height: 48px; padding: 0 8px; display: flex; align-items: center; gap: 4px">
+    <a href="M1-Home.dc.html" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 22px">‹</a>
+    <h1 style="margin: 0; flex: 1; min-width: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Household and first caliphs</h1>
+    <button type="button" aria-label="View options" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5 H16 M2 13 H16" stroke="#2A2420" stroke-width="1.5"></path><circle cx="6" cy="5" r="2.2" fill="#F5F0E6" stroke="#2A2420" stroke-width="1.5"></circle><circle cx="12" cy="13" r="2.2" fill="#F5F0E6" stroke="#2A2420" stroke-width="1.5"></circle></svg></button>
+    <button type="button" aria-label="Share" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2 V12 M5 6 L9 2 L13 6 M3 10 V16 H15 V10" stroke="#2A2420" stroke-width="1.5" fill="none"></path></svg></button>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 102px; height: 62px; border-bottom: 1px solid #DDD3C3">
+    <sc-for list="{{heads}}" as="h" hint-placeholder-count="5">
+      <div style="position: absolute; top: 2px; width: 52px; display: flex; flex-direction: column; align-items: center; gap: 4px; {{h.css}}">
+        <span style="width: 28px; height: 28px; border-radius: 14px; color: #FFFFFF; font-family: Newsreader, Georgia, serif; font-size: 14px; display: flex; align-items: center; justify-content: center; {{h.bg}}">{{h.ini}}</span>
+        <span style="font-size: 10px; white-space: nowrap; color: #2A2420">{{h.name}}</span>
+      </div>
+    </sc-for>
+    <a href="M2-AddLives.dc.html" aria-label="Add or remove lives" style="position: absolute; left: 300px; top: 6px; width: 44px; height: 44px; border-radius: 22px; border: 1px dashed #B5A890; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 20px; color: #5C5249">+</a>
+  </div>
+
+  <div style="position: absolute; left: 0; top: 168px; width: 390px; height: 592px; overflow: hidden">
+    <sc-for list="{{washes}}" as="w" hint-placeholder-count="3">
+      <div style="position: absolute; left: 60px; right: 0; {{w.css}}"></div>
+    </sc-for>
+    <div style="position: absolute; left: 60px; right: 0; background: repeating-linear-gradient(135deg, #D6CAB4 0 2px, transparent 2px 5px); {{hatch}}"></div>
+    <sc-for list="{{washes}}" as="w" hint-placeholder-count="3">
+      <div style="position: absolute; right: 4px; writing-mode: vertical-rl; font-size: 9px; letter-spacing: 0.16em; font-weight: 600; color: #73685D; white-space: nowrap; {{w.lcss}}">{{w.name}}</div>
+    </sc-for>
+    <sc-for list="{{ticks}}" as="t" hint-placeholder-count="10">
+      <div style="position: absolute; left: 8px; font-size: 10.5px; white-space: nowrap; font-variant-numeric: tabular-nums; {{t.css}}">{{t.t}}</div>
+    </sc-for>
+    <sc-for list="{{grid}}" as="g" hint-placeholder-count="6">
+      <div style="position: absolute; left: 44px; width: 14px; height: 1px; background: #B5A890; {{g.css}}"></div>
+    </sc-for>
+
+    <sc-for list="{{segs}}" as="s" hint-placeholder-count="10">
+      <div style="position: absolute; {{s.css}}"></div>
+    </sc-for>
+    <sc-for list="{{bars}}" as="b" hint-placeholder-count="1">
+      <div style="position: absolute; width: 8px; border-radius: 2px; {{b.css}}"></div>
+      <div style="position: absolute; font-size: 10px; color: #5C5249; {{b.lcss}}">Caliph</div>
+    </sc-for>
+    <sc-for list="{{leaders}}" as="l" hint-placeholder-count="8">
+      <div style="position: absolute; height: 0; border-top: 1px dotted #B5A890; {{l.css}}"></div>
+    </sc-for>
+    <sc-for list="{{stitches}}" as="s" hint-placeholder-count="8">
+      <div style="position: absolute; height: 2px; background: #B08A3E; {{s.css}}"></div>
+    </sc-for>
+    <sc-for list="{{beads}}" as="b" hint-placeholder-count="30">
+      <a href="{{b.href}}" aria-label="{{b.aria}}" style="position: absolute; box-sizing: border-box; display: block; {{b.css}}"></a>
+    </sc-for>
+    <sc-for list="{{labels}}" as="b" hint-placeholder-count="9">
+      <div style="position: absolute; left: 270px; height: 16px; line-height: 16px; font-size: 12px; white-space: nowrap; {{b.css}}">{{b.text}}</div>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; left: 16px; top: 694px; height: 48px; padding: 0 4px; border-radius: 24px; background: #FBF8F2; border: 1px solid #DDD3C3; box-shadow: 0 6px 18px rgba(42,36,32,0.12); display: flex; align-items: center; gap: 2px" role="group" aria-label="Zoom">
+    <button type="button" aria-label="Zoom out" style="width: 40px; height: 40px; border-radius: 20px; border: none; background: transparent; font-size: 20px; color: #2A2420">−</button>
+    <span style="padding: 0 8px; font-size: 13px; font-weight: 500">Decades</span>
+    <button type="button" aria-label="Zoom in" style="width: 40px; height: 40px; border-radius: 20px; border: none; background: transparent; font-size: 20px; color: #2A2420">+</button>
+  </div>
+  <a href="M5-Moment.dc.html" aria-label="Drop the needle" style="position: absolute; left: 322px; top: 694px; width: 52px; height: 52px; border-radius: 26px; background: #2A2420; box-shadow: 0 6px 18px rgba(42,36,32,0.2); display: flex; align-items: center; justify-content: center"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><rect x="0" y="2" width="6" height="6" rx="2" fill="#E0674B"></rect><path d="M6 5 H22" stroke="#E0674B" stroke-width="2"></path></svg></a>
+
+  <nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; box-sizing: border-box; padding: 6px 12px 26px; background: #FBF8F2; border-top: 1px solid #DDD3C3; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+    <a href="M1-Home.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; font-size: 11px; color: #5C5249"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 10 L11 3 L19 10 V19 H3 Z" fill="none" stroke="#5C5249" stroke-width="1.6"></path></svg>Home</a>
+    <a href="M3-Weave.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; font-size: 11px; font-weight: 600; color: #2A2420"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M7 2 V20 M15 2 V20" stroke="#2A2420" stroke-width="2"></path><path d="M7 11 H15" stroke="#2A2420" stroke-width="2"></path><circle cx="7" cy="11" r="2.6" fill="#2A2420"></circle><circle cx="15" cy="11" r="2.6" fill="#2A2420"></circle></svg>Weave</a>
+    <a href="M7-Path.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; font-size: 11px; color: #5C5249"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 3 H15 L17 5 V19 H5 Z" fill="none" stroke="#5C5249" stroke-width="1.6"></path><path d="M8 8 H14 M8 12 H14" stroke="#5C5249" stroke-width="1.4"></path></svg>Paths</a>
+    <a href="M2-AddLives.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; font-size: 11px; color: #5C5249"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="10" cy="10" r="6" stroke="#5C5249" stroke-width="1.6" fill="none"></circle><path d="M14.5 14.5 L19 19" stroke="#5C5249" stroke-width="1.6"></path></svg>Search</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const SEL = null;
+    const T0 = 606, PX = 592 / 33;
+    const Y = (y) => (y - T0) * PX;
+    const r = (n) => Math.round(n * 10) / 10;
+    const XS = [84, 126, 168, 210, 252];
+    const L = [
+      { id: 'pr', ini: 'P', name: 'Prophet ﷺ', full: 'The Prophet ﷺ', c: '#34548F', b: [570, 571], d: [632.43, 632.46] },
+      { id: 'kh', ini: 'K', name: 'Khadījah', full: 'Khadījah', c: '#2F7466', b: [554, 556], d: [619, 620] },
+      { id: 'ab', ini: 'AB', name: 'Abu Bakr', full: 'Abu Bakr', c: '#946A1E', b: [572.5, 574], d: [634.6, 634.65] },
+      { id: 'al', ini: 'A', name: 'ʿAlī', full: 'ʿAlī', c: '#6B4C7E', b: [599, 601], d: [661.05, 661.1] },
+      { id: 'fa', ini: 'F', name: 'Fāṭimah', full: 'Fāṭimah', c: '#A04E6E', b: [605, 615], d: [632.65, 632.75] }
+    ];
+    const idx = {};
+    L.forEach((l, i) => { idx[l.id] = i; });
+    const E = [
+      { id: 'rev', t: [609.9, 610.9], title: 'First revelation', p: ['pr', 'kh'] },
+      { id: 'isr', t: [619.5, 621.6], title: 'Night Journey', p: ['pr'] },
+      { id: 'hij', t: [622.69, 622.73], title: 'Hijra', p: ['pr', 'ab', 'al'] },
+      { id: 'bad', t: [624.19, 624.21], title: 'Badr', p: ['pr', 'ab', 'al'] },
+      { id: 'uhu', t: [625.22, 625.24], title: 'Uḥud', p: ['pr', 'ab', 'al', 'fa'] },
+      { id: 'tre', t: [627.15, 627.25], title: 'Trench', p: ['pr', 'ab', 'al'] },
+      { id: 'hud', t: [628.2, 628.23], title: 'Ḥudaybiyyah', p: ['pr', 'ab', 'al'] },
+      { id: 'con', t: [630.0, 630.04], title: 'Conquest of Mecca', p: ['pr', 'ab', 'al'] },
+      { id: 'far', t: [632.16, 632.19], title: 'Farewell Pilgrimage', p: ['pr', 'ab', 'al', 'fa'] }
+    ];
+    const selE = E.find((e) => e.id === SEL) || null;
+    const on = (id) => !selE || selE.p.indexOf(id) >= 0;
+
+    const heads = L.map((l, i) => ({ ini: l.ini, name: l.name, css: `left: ${XS[i] - 26}px; opacity: ${on(l.id) ? 1 : 0.45};`, bg: `background: ${l.c};` }));
+
+    const washes = [
+      { name: 'MECCAN PHASE', t: [610.9, 622.7], bg: '#EFE8DB' },
+      { name: 'MEDINAN PHASE', t: [622.7, 632.44], bg: '#E8DFCC' },
+      { name: 'RASHIDUN ERA', t: [632.44, 639], bg: '#EFE8DB' }
+    ].map((p) => ({ name: p.name, css: `top: ${r(Y(p.t[0]))}px; height: ${r(Y(p.t[1]) - Y(p.t[0]))}px; background: ${p.bg};`, lcss: `top: ${r(Y(p.t[0]) + 8)}px;` }));
+    const hatch = `top: ${r(Y(609.9))}px; height: ${r(Y(610.9) - Y(609.9))}px;`;
+
+    const ticks = [];
+    const grid = [];
+    [610, 615, 620, 625, 630, 635].forEach((y) => {
+      ticks.push({ t: String(y), css: `top: ${r(Y(y) - 7)}px; color: #73685D;` });
+      grid.push({ css: `top: ${r(Y(y))}px;` });
+    });
+    [1, 5, 10, 15].forEach((n) => {
+      const y = 622.54 + (n - 1) * 0.97022;
+      ticks.push({ t: `${n} AH`, css: `top: ${r(Y(y) - 7)}px; color: #2A2420; font-weight: 600;` });
+    });
+
+    const segs = [];
+    L.forEach((l, i) => {
+      const x = XS[i];
+      const op = on(l.id) ? 1 : 0.28;
+      const push = (a, b, dashed) => {
+        const lo = Math.max(0, Y(a)), hi = Math.min(592, Y(b));
+        if (hi <= lo) return;
+        const base = `left: ${x - 1}px; top: ${r(lo)}px; height: ${r(hi - lo)}px; opacity: ${op};`;
+        segs.push({ css: dashed ? base + ` width: 0; border-left: 2px dashed ${l.c};` : base + ` width: 2px; background: ${l.c};` });
+      };
+      const frayB = l.b[1] - l.b[0] > 0.6, frayD = l.d[1] - l.d[0] > 0.6;
+      if (frayB) push(l.b[0], l.b[1], true);
+      push(frayB ? l.b[1] : l.b[0], frayD ? l.d[0] : l.d[1], false);
+      if (frayD) push(l.d[0], l.d[1], true);
+      if (!frayD && Y(l.d[1]) < 592) segs.push({ css: `left: ${x - 6}px; top: ${r(Y(l.d[1]) - 1)}px; width: 12px; height: 2px; background: ${l.c}; opacity: ${op};` });
+    });
+    const bars = [{ lane: 'ab', t: [632.44, 634.6] }].map((b) => {
+      const i = idx[b.lane];
+      return { css: `left: ${XS[i] - 4}px; top: ${r(Y(b.t[0]))}px; height: ${r(Y(b.t[1]) - Y(b.t[0]))}px; background: ${L[i].c}; opacity: ${on(b.lane) ? 1 : 0.28};`, lcss: `left: ${XS[i] + 8}px; top: ${r(Y(b.t[0]) + 14)}px; opacity: ${on(b.lane) ? 1 : 0.28};` };
+    });
+
+    const beads = [], stitches = [], leaders = [], labels = [];
+    E.forEach((e) => {
+      const isSel = !!selE && e.id === selE.id;
+      const op = !selE || isSel ? 1 : 0.28;
+      const shared = e.p.length >= 2;
+      const ring = isSel ? '0 0 0 2px #F5F0E6, 0 0 0 4.5px #C2462B' : (shared ? '0 0 0 2px #F5F0E6, 0 0 0 3.5px #B08A3E' : '0 0 0 2px #F5F0E6');
+      const y0 = Y(e.t[0]), y1 = Y(e.t[1]), ym = (y0 + y1) / 2;
+      const xs = e.p.map((k) => XS[idx[k]]);
+      e.p.forEach((k) => {
+        const l = L[idx[k]], x = XS[idx[k]];
+        const css = (y1 - y0 >= 12)
+          ? `left: ${x - 6}px; top: ${r(y0)}px; width: 12px; height: ${r(y1 - y0)}px; border-radius: 6px; border: 1.5px dashed ${l.c}; background: #F5F0E6; box-shadow: ${ring}; opacity: ${op};`
+          : `left: ${x - 6}px; top: ${r(ym - 6)}px; width: 12px; height: 12px; border-radius: 50%; background: ${l.c}; box-shadow: ${ring}; opacity: ${op};`;
+        beads.push({ css, aria: `${e.title}, ${l.full}`, href: 'M4-Peek.dc.html' });
+      });
+      const xmax = Math.max.apply(null, xs), xmin = Math.min.apply(null, xs);
+      if (shared) stitches.push({ css: `left: ${xmin}px; width: ${xmax - xmin}px; top: ${r(ym - 1)}px; opacity: ${op};` });
+      leaders.push({ css: `left: ${xmax + 9}px; width: ${266 - xmax - 9}px; top: ${r(ym)}px; opacity: ${op};` });
+      labels.push({ text: e.title, css: `top: ${r(ym - 8)}px; opacity: ${!selE || isSel ? 1 : 0.4}; font-weight: ${isSel ? 600 : 400};` });
+    });
+
+    return { heads, washes, hatch, ticks, grid, segs, bars, beads, stitches, leaders, labels };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Life at a moment, web</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;family=Amiri:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#F5F0E6}
+a{color:#2A2420}a:hover{color:#C2462B}
+</style>
+</helmet>
+<div style="height: 100vh; min-height: 820px; display: flex; flex-direction: column; background: #F5F0E6; color: #2A2420; font-family: Inter, system-ui, sans-serif; overflow: hidden">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 24px; border-bottom: 1px solid #DDD3C3">
+    <a href="W1-Home.dc.html" style="display: flex; align-items: center; text-decoration: none" aria-label="Time Weave home">
+      <svg width="24" height="18" viewBox="0 0 26 20" aria-hidden="true"><path d="M1 5 H25 M1 15 H25" stroke="#2A2420" stroke-width="1.6" fill="none"></path><path d="M13 5 V15" stroke="#B08A3E" stroke-width="1.6"></path><circle cx="13" cy="5" r="3" fill="#34548F"></circle><circle cx="13" cy="15" r="3" fill="#6B4C7E"></circle></svg>
+    </a>
+    <h1 style="margin: 0; flex: 1 1 300px; min-width: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">The Medinan years</h1>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+      <div style="display: flex; padding: 3px; border-radius: 20px; background: #ECE4D4" role="group" aria-label="View">
+        <a href="W2-Weave.dc.html" aria-current="page" style="height: 34px; padding: 0 16px; border-radius: 17px; display: flex; align-items: center; background: #FBF8F2; box-shadow: 0 1px 2px rgba(42,36,32,0.12); font-size: 13.5px; font-weight: 500; text-decoration: none">Lanes</a>
+        <a href="W4-Woven.dc.html" style="height: 34px; padding: 0 16px; border-radius: 17px; display: flex; align-items: center; font-size: 13.5px; color: #5C5249; text-decoration: none">Woven</a>
+      </div>
+      <button type="button" aria-pressed="true" style="height: 40px; padding: 0 14px; border-radius: 20px; border: 1.5px solid #C2462B; background: #FBF8F2; display: flex; align-items: center; gap: 8px; font-family: Inter, system-ui, sans-serif; font-size: 13.5px; color: #2A2420; cursor: pointer"><svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><rect x="2" y="0" width="8" height="5" rx="2" fill="#C2462B"></rect><path d="M6 5 V16" stroke="#C2462B" stroke-width="2"></path></svg>Needle on</button>
+      <button type="button" style="height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #DDD3C3; background: #FBF8F2; font-family: Inter, system-ui, sans-serif; font-size: 13.5px; color: #2A2420; cursor: pointer">AH · CE</button>
+      <button type="button" style="height: 40px; padding: 0 18px; border-radius: 20px; border: none; background: #2A2420; color: #F5F0E6; font-family: Inter, system-ui, sans-serif; font-size: 13.5px; font-weight: 500; cursor: pointer">Share</button>
+    </div>
+  </header>
+
+  <main style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-items: flex-start">
+    <div style="flex: 999 1 640px; min-width: 0; display: flex; padding: 8px 0 0 24px">
+      <div style="width: clamp(120px, 15vw, 210px); flex: none; display: flex; flex-direction: column">
+        <div style="height: 84px; position: relative; flex: none">
+          <div style="position: absolute; right: 14px; top: 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em">AH</div>
+          <div style="position: absolute; right: 14px; top: 28px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #73685D">CE</div>
+        </div>
+        <sc-for list="{{lanes}}" as="l" hint-placeholder-count="6">
+          <div style="height: 76px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding-right: 12px">
+            <span style="width: 4px; height: 38px; border-radius: 2px; flex: none; {{l.bar}}"></span>
+            <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <div style="display: flex; align-items: baseline; gap: 8px; min-width: 0">
+                <span style="font-family: Newsreader, Georgia, serif; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.name}}</span>
+                <span style="font-family: Amiri, 'Geeza Pro', serif; font-size: 14px; color: #5C5249; direction: rtl; unicode-bidi: isolate; white-space: nowrap">{{l.ar}}</span>
+              </div>
+              <div style="font-size: 11.5px; color: #73685D; font-variant-numeric: tabular-nums; white-space: nowrap">{{l.life}}</div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="position: relative; flex: 1; min-width: 0; height: 540px; margin-right: 24px">
+        <div style="position: absolute; left: 0; right: 0; top: 54px; height: 1px; background: #DDD3C3"></div>
+        <sc-for list="{{washes}}" as="w" hint-placeholder-count="3">
+          <div style="position: absolute; top: 55px; bottom: 0; {{w.css}}"></div>
+        </sc-for>
+        <sc-for list="{{washes}}" as="w" hint-placeholder-count="3">
+          <div style="position: absolute; top: 62px; font-size: 9.5px; letter-spacing: 0.14em; font-weight: 600; color: #73685D; white-space: nowrap; {{w.lcss}}">{{w.name}}</div>
+        </sc-for>
+        <sc-for list="{{ah}}" as="t" hint-placeholder-count="12">
+          <div style="position: absolute; top: 0; height: 54px; {{t.css}}">
+            <div style="position: absolute; top: 6px; left: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums">{{t.t}}</div>
+            <div style="position: absolute; top: 4px; left: 0; width: 1px; height: 18px; background: #2A2420"></div>
+          </div>
+        </sc-for>
+        <sc-for list="{{ce}}" as="t" hint-placeholder-count="13">
+          <div style="position: absolute; top: 0; height: 54px; {{t.css}}">
+            <div style="position: absolute; top: 31px; left: 6px; font-size: 12px; color: #73685D; white-space: nowrap; font-variant-numeric: tabular-nums">{{t.t}}</div>
+            <div style="position: absolute; top: 30px; left: 0; width: 1px; height: 24px; background: #B5A890"></div>
+          </div>
+        </sc-for>
+
+        <sc-for list="{{segs}}" as="s" hint-placeholder-count="12">
+          <div style="position: absolute; {{s.css}}"></div>
+        </sc-for>
+        <div style="position: absolute; right: 0; top: 191px; font-size: 14px; line-height: 16px; color: #946A1E; font-weight: 600" aria-hidden="true">›</div>
+        <sc-for list="{{tenures}}" as="t" hint-placeholder-count="1">
+          <div style="position: absolute; height: 8px; border-radius: 2px 0 0 2px; {{t.css}}"></div>
+          <div style="position: absolute; font-size: 11px; color: #5C5249; white-space: nowrap; {{t.lcss}}">{{t.label}}</div>
+        </sc-for>
+        <sc-for list="{{stitches}}" as="s" hint-placeholder-count="10">
+          <div style="position: absolute; width: 2px; background: #B08A3E; {{s.css}}"></div>
+        </sc-for>
+
+        <div style="position: absolute; top: 56px; bottom: 0; width: 2px; background: #C2462B; {{needle}}"></div>
+
+        <sc-for list="{{labels}}" as="b" hint-placeholder-count="16">
+          <div style="position: absolute; transform: translateX(-50%); font-size: 11.5px; color: #2A2420; white-space: nowrap; padding: 0 3px; {{b.css}}">{{b.text}}</div>
+        </sc-for>
+        <sc-for list="{{beads}}" as="b" hint-placeholder-count="40">
+          <button type="button" aria-label="{{b.aria}}" style="position: absolute; padding: 0; margin: 0; border: none; box-sizing: border-box; cursor: pointer; {{b.css}}"></button>
+        </sc-for>
+
+        <div style="position: absolute; top: 56px; transform: translateX(-50%); height: 26px; padding: 0 12px; border-radius: 13px; background: #C2462B; color: #FFFFFF; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 10px rgba(194,70,43,0.25); {{needle}}"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L1 5 L3 9 M7 1 L9 5 L7 9" stroke="#FFFFFF" stroke-width="1.4" fill="none"></path></svg>Battle of Uḥud</div>
+      </div>
+    </div>
+
+    <aside aria-label="Life at the Battle of Uḥud" style="flex: 1 1 340px; max-width: 400px; box-sizing: border-box; align-self: stretch; padding: 22px 24px 24px; border-left: 1px solid #DDD3C3; background: #FBF8F2; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: #B0391F">Life at a moment</span>
+        <h2 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 28px; line-height: 1.12">At the Battle of Uḥud</h2>
+        <span style="font-size: 13px; color: #5C5249">Shawwāl 3 AH · March 625 CE · Medinan phase</span>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button type="button" style="flex: 1; height: 38px; border-radius: 19px; border: 1px solid #DDD3C3; background: #F5F0E6; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">‹ Badr</button>
+        <button type="button" style="flex: 1; height: 38px; border-radius: 19px; border: 1px solid #DDD3C3; background: #F5F0E6; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">Trench ›</button>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #5C5249">
+        <span>Ages in</span>
+        <div style="display: flex; padding: 2px; border-radius: 14px; background: #ECE4D4">
+          <button type="button" aria-pressed="true" style="height: 26px; padding: 0 10px; border-radius: 13px; border: none; background: #FBF8F2; font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 500; color: #2A2420; cursor: pointer">Lunar years</button>
+          <button type="button" style="height: 26px; padding: 0 10px; border-radius: 13px; border: none; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 12px; color: #5C5249; cursor: pointer">Solar years</button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; border-top: 1px solid #E4DACA">
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+          <div style="display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid #E4DACA">
+            <span style="width: 4px; border-radius: 2px; flex: none; {{r.bar}}"></span>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                <span style="font-family: Newsreader, Georgia, serif; font-size: 17px">{{r.name}}</span>
+                <span style="height: 22px; padding: 0 9px; border-radius: 11px; display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 500; white-space: nowrap; {{r.chip}}">{{r.status}}</span>
+              </div>
+              <div style="font-size: 13px; color: #2A2420; font-variant-numeric: tabular-nums">{{r.age}}</div>
+              <div style="font-size: 12.5px; color: #5C5249">{{r.role}}</div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <a href="#" style="font-size: 12.5px; color: #5C5249; line-height: 1.5">Why these ranges? Ages come from the author's birth rules and are never narrower than the sources allow.</a>
+    </aside>
+  </main>
+
+  <footer style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 14px 24px 18px; border-top: 1px solid #DDD3C3">
+    <span style="font-size: 12.5px; color: #5C5249">Drag the needle; it snaps to events. Arrow keys step from one event to the next.</span>
+    <div style="display: flex; align-items: center; gap: 8px" role="group" aria-label="Zoom">
+      <button type="button" aria-label="Zoom out" style="width: 40px; height: 40px; border-radius: 20px; border: 1px solid #DDD3C3; background: #FBF8F2; font-size: 18px; color: #2A2420; cursor: pointer">−</button>
+      <div style="display: flex; padding: 3px; border-radius: 20px; background: #ECE4D4">
+        <button type="button" style="height: 34px; padding: 0 14px; border-radius: 17px; border: none; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #5C5249; cursor: pointer">Centuries</button>
+        <button type="button" style="height: 34px; padding: 0 14px; border-radius: 17px; border: none; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #5C5249; cursor: pointer">Decades</button>
+        <button type="button" aria-pressed="true" style="height: 34px; padding: 0 14px; border-radius: 17px; border: none; background: #FBF8F2; box-shadow: 0 1px 2px rgba(42,36,32,0.12); font-family: Inter, system-ui, sans-serif; font-size: 13px; font-weight: 500; color: #2A2420; cursor: pointer">Years</button>
+        <button type="button" style="height: 34px; padding: 0 14px; border-radius: 17px; border: none; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #5C5249; cursor: pointer">Months</button>
+      </div>
+      <button type="button" aria-label="Zoom in" style="width: 40px; height: 40px; border-radius: 20px; border: 1px solid #DDD3C3; background: #FBF8F2; font-size: 18px; color: #2A2420; cursor: pointer">+</button>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px">
+      <span style="font-size: 12px; color: #5C5249; font-variant-numeric: tabular-nums; white-space: nowrap">621 – 634 CE</span>
+      <div style="position: relative; width: 260px; height: 36px; border-radius: 8px; background: #FBF8F2; border: 1px solid #DDD3C3; overflow: hidden" role="img" aria-label="Overview of 540 to 700 CE with the visible window highlighted">
+        <sc-for list="{{mini}}" as="m" hint-placeholder-count="6">
+          <div style="position: absolute; height: 1.5px; {{m.css}}"></div>
+        </sc-for>
+        <div style="position: absolute; top: 2px; bottom: 2px; left: 50.6%; width: 8.1%; box-sizing: border-box; border: 1.5px solid #2A2420; border-radius: 4px"></div>
+        <div style="position: absolute; top: 0; bottom: 0; left: 53.3%; width: 1.5px; background: #C2462B"></div>
+      </div>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T0 = 621, SPAN = 13;
+    const X = (y) => (y - T0) / SPAN * 100;
+    const f = (n) => Math.round(n * 100) / 100;
+    const LT = 84, LH = 76;
+    const Y = (i) => LT + i * LH + 40;
+
+    const L = [
+      { id: 'pr', name: 'The Prophet ﷺ', ar: 'محمد', life: 'c. 570 – 632 · d. 11 AH', c: '#34548F', b: [570, 571], d: [632.43, 632.46] },
+      { id: 'ab', name: 'Abu Bakr', ar: 'أبو بكر', life: 'c. 573 – 634 · d. 13 AH', c: '#946A1E', b: [572.5, 574], d: [634.6, 634.65] },
+      { id: 'um', name: 'ʿUmar', ar: 'عمر', life: 'c. 584 – 644 · d. 23 AH', c: '#6E5543', b: [583, 585], d: [644.85, 644.9] },
+      { id: 'al', name: 'ʿAlī', ar: 'علي', life: 'c. 600 – 661 · d. 40 AH', c: '#6B4C7E', b: [599, 601], d: [661.05, 661.1] },
+      { id: 'fa', name: 'Fāṭimah', ar: 'فاطمة', life: 'b. 605–615 · d. 11 AH', c: '#A04E6E', b: [605, 615], d: [632.62, 632.78] },
+      { id: 'ha', name: 'Ḥamzah', ar: 'حمزة', life: 'c. 568 – 625 · d. 3 AH', c: '#4E5F6E', b: [567, 569], d: [625.22, 625.24] }
+    ];
+    const idx = {};
+    L.forEach((l, i) => { idx[l.id] = i; });
+
+    const E = [
+      { id: 'hij', t: [622.69, 622.73], title: 'The Hijra', p: { pr: 1, ab: 1, al: 1 }, label: 'Hijra', pos: 'up' },
+      { id: 'bad', t: [624.19, 624.21], title: 'Battle of Badr', p: { pr: 1, ab: 1, um: 1, al: 1 }, label: 'Badr', pos: 'up' },
+      { id: 'maf', t: [624.3, 624.48], title: 'Marriage of ʿAlī and Fāṭimah', p: { pr: 1, al: 1, fa: 1 }, label: 'Marriage', pos: 'down' },
+      { id: 'uhu', t: [625.22, 625.24], title: 'Battle of Uḥud', p: { pr: 1, ab: 1, um: 1, al: 1, fa: 1, ha: 1 } },
+      { id: 'tre', t: [627.15, 627.25], title: 'Battle of the Trench', p: { pr: 1, ab: 1, um: 1, al: 1 }, label: 'Trench', pos: 'up' },
+      { id: 'hud', t: [628.2, 628.23], title: 'Treaty of Ḥudaybiyyah', p: { pr: 1, ab: 1, um: 1, al: 1 }, label: 'Ḥudaybiyyah', pos: 'up' },
+      { id: 'khy', t: [628.38, 628.44], title: 'Khaybar', p: { pr: 1, al: 1 }, label: 'Khaybar', pos: 'down' },
+      { id: 'con', t: [630.0, 630.04], title: 'Conquest of Mecca', p: { pr: 1, ab: 1, um: 1, al: 1 }, label: 'Conquest of Mecca', pos: 'up' },
+      { id: 'tab', t: [630.78, 630.88], title: 'Expedition of Tabūk', p: { pr: 1, ab: 1, um: 1, al: 1 }, label: 'Tabūk', pos: 'down' },
+      { id: 'far', t: [632.16, 632.19], title: 'Farewell Pilgrimage', p: { pr: 1, ab: 1, um: 1, al: 1, fa: 1 }, label: 'Farewell Pilgrimage', pos: 'up' },
+      { id: 'saq', t: [632.44, 632.46], title: 'Saqīfah', p: { ab: 1, um: 1 }, label: 'Saqīfah', pos: 'down' }
+    ];
+
+    const washes = [
+      { name: 'MECCAN', t: [621, 622.7], bg: '#EFE8DB' },
+      { name: 'MEDINAN PHASE', t: [622.7, 632.44], bg: '#E8DFCC' },
+      { name: 'RASHIDUN ERA', t: [632.44, 634], bg: '#EFE8DB' }
+    ].map((p) => ({
+      name: p.name,
+      css: `left: ${f(X(p.t[0]))}%; width: ${f(X(p.t[1]) - X(p.t[0]))}%; background: ${p.bg};`,
+      lcss: `left: calc(${f(X(p.t[0]))}% + 8px);`
+    }));
+
+    const ce = [];
+    for (let y = 622; y <= 633; y += 1) ce.push({ t: String(y), css: `left: ${f(X(y))}%;` });
+    const ah = [];
+    for (let n = 1; n <= 12; n += 1) ah.push({ t: `${n} AH`, css: `left: ${f(X(622.54 + (n - 1) * 0.97022))}%;` });
+
+    const segs = [];
+    L.forEach((l, i) => {
+      const y = Y(i);
+      const push = (a, b, dashed) => {
+        const lo = Math.max(0, X(a)), hi = Math.min(100, X(b));
+        if (hi <= lo) return;
+        const base = `left: ${f(lo)}%; width: ${f(hi - lo)}%; top: ${y - 1}px;`;
+        segs.push({ css: dashed ? base + ` height: 0; border-top: 2px dashed ${l.c};` : base + ` height: 2px; background: ${l.c};` });
+      };
+      const frayD = l.d[1] - l.d[0] > 0.1;
+      push(l.b[1], frayD ? l.d[0] : l.d[1], false);
+      if (frayD) push(l.d[0], l.d[1], true);
+      if (!frayD && X(l.d[1]) < 100) segs.push({ css: `left: calc(${f(X(l.d[1]))}% - 1px); width: 2px; top: ${y - 7}px; height: 14px; background: ${l.c};` });
+    });
+
+    const tenures = [{ lane: 'ab', t: [632.44, 634] }].map((t) => {
+      const i = idx[t.lane], l = L[i], y = Y(i);
+      return {
+        label: 'Caliph',
+        css: `left: ${f(X(t.t[0]))}%; width: ${f(X(t.t[1]) - X(t.t[0]))}%; top: ${y - 4}px; background: ${l.c};`,
+        lcss: `left: calc(${f(X(t.t[0]))}% + 18px); top: ${y + 10}px;`
+      };
+    });
+
+    const beads = [];
+    const labels = [];
+    const stitches = [];
+    E.forEach((e) => {
+      const ks = Object.keys(e.p).filter((k) => k in idx);
+      const isNeedle = e.id === 'uhu';
+      const ring = '0 0 0 2px #F5F0E6, 0 0 0 3.5px #B08A3E';
+      ks.forEach((k) => {
+        const l = L[idx[k]], y = Y(idx[k]);
+        const lo = X(e.t[0]), hi = X(e.t[1]);
+        const css = (hi - lo >= 1.2)
+          ? `left: ${f(lo)}%; width: ${f(hi - lo)}%; top: ${y - 6}px; height: 12px; border-radius: 6px; border: 1.5px dashed ${l.c}; background: #F5F0E6; box-shadow: ${ring};`
+          : `left: calc(${f((lo + hi) / 2)}% - 6px); top: ${y - 6}px; width: 12px; height: 12px; border-radius: 50%; background: ${l.c}; box-shadow: ${isNeedle ? '0 0 0 2px #F5F0E6, 0 0 0 4px #C2462B' : ring};`;
+        beads.push({ css, aria: `${e.title}, ${l.name}` });
+      });
+      if (ks.length >= 2) {
+        const ys = ks.map((k) => Y(idx[k]));
+        stitches.push({ css: `left: calc(${f(X((e.t[0] + e.t[1]) / 2))}% - 1px); top: ${Math.min.apply(null, ys)}px; height: ${Math.max.apply(null, ys) - Math.min.apply(null, ys)}px;` });
+      }
+      if (e.label) {
+        const y = Y(idx[ks[0]]);
+        labels.push({ text: e.label, css: `left: ${f(X((e.t[0] + e.t[1]) / 2))}%; top: ${e.pos === 'up' ? y - 30 : y + 12}px;` });
+      }
+    });
+
+    const rows = [
+      { id: 'pr', status: 'Alive', age: 'Aged 55 to 57', role: 'Commander' },
+      { id: 'ab', status: 'Alive', age: 'Aged 52 to 55', role: 'Combatant' },
+      { id: 'um', status: 'Alive', age: 'Aged 41 to 44', role: 'Combatant' },
+      { id: 'al', status: 'Alive', age: 'Aged 24 to 27', role: 'Combatant · carried the banner' },
+      { id: 'fa', status: 'Alive', age: 'Aged 10 to 21 · her birth year is uncertain', role: 'Tended the wounded' },
+      { id: 'ha', status: 'Dies during this event', age: 'Aged 57 to 60', role: 'Martyred' }
+    ].map((r) => {
+      const l = L[idx[r.id]];
+      const dying = r.id === 'ha';
+      return {
+        name: l.name, status: r.status, age: r.age, role: r.role,
+        bar: `background: ${l.c};`,
+        chip: dying ? 'border: 1px solid #C2462B; color: #A63A22; background: #FBF8F2;' : 'border: 1px solid #CDBFA8; color: #2A2420; background: #F5F0E6;'
+      };
+    });
+
+    const MX = (y) => (y - 540) / 160 * 100;
+    const mini = L.map((l, i) => ({ css: `top: ${6 + i * 4.5}px; left: ${f(MX(l.b[1]))}%; width: ${f(MX(l.d[0]) - MX(l.b[1]))}%; background: ${l.c};` }));
+    const lanes = L.map((l) => ({ name: l.name, ar: l.ar, life: l.life, bar: `background: ${l.c};` }));
+
+    return {
+      lanes, washes, ce, ah, segs, tenures, beads, stitches, labels, rows, mini,
+      needle: `left: calc(${f(X(625.23))}% - 1px);`
+    };
+  }
+}
+</script>
+</body>
+</html>
