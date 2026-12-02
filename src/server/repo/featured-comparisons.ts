@@ -1,0 +1,198 @@
+import 'server-only';
+
+import { formatNumrange, isEmptyNumrange, parseNonEmptyNumrange } from '@/server/codec/numrange';
+import type { NumrangeBounds } from '@/server/codec/numrange';
+import { latestBy } from '@/server/helpers/latest-by';
+
+import type { Db, TableInsert, TableRow, TableUpdate } from './db';
+import { decode, maybeRow, row, listAll } from './outcome';
+
+export type FeaturedComparisonRow = TableRow<'featured_comparisons'>;
+export type FeaturedComparisonPatch = Pick<
+  TableUpdate<'featured_comparisons'>,
+  'slug' | 'readiness' | 'archived_at'
+>;
+
+/** A version with `view_window` decoded: `null` lets the app choose the window. */
+export type FeaturedComparisonVersion = Omit<
+  TableRow<'featured_comparison_versions'>,
+  'view_window'
+> & {
+  readonly view_window: NumrangeBounds | null;
+};
+
+export type NewFeaturedComparisonVersion = Omit<
+  TableInsert<'featured_comparison_versions'>,
+  'view_window'
+> & {
+  readonly view_window?: NumrangeBounds | null;
+};
+
+const at = (table: string, operation: string) => ({ table, operation });
+
+function decodeVersion(
+  raw: TableRow<'featured_comparison_versions'>,
+  operation: string,
+): FeaturedComparisonVersion {
+  const context = at('featured_comparison_versions', operation);
+  return {
+    ...raw,
+    view_window: decode(
+      () => {
+        if (raw.view_window === null || raw.view_window === undefined) {
+          return null;
+        }
+        if (typeof raw.view_window !== 'string') {
+          throw new TypeError('view_window is not text');
+        }
+        return parseNonEmptyNumrange(raw.view_window);
+      },
+      context,
+      `view_window of ${raw.featured_comparison_id} revision ${String(raw.revision)}`,
+    ),
+  };
+}
+
+function encodeVersion(
+  version: NewFeaturedComparisonVersion,
+  operation: string,
+): TableInsert<'featured_comparison_versions'> {
+  const { view_window: window, ...rest } = version;
+  if (window === undefined) {
+    return rest;
+  }
+  return {
+    ...rest,
+    view_window: decode(
+      () => {
+        if (window === null) {
+          return null;
+        }
+        if (isEmptyNumrange(window)) {
+          throw new Error('a view window cannot be empty');
+        }
+        return formatNumrange(window);
+      },
+      at('featured_comparison_versions', operation),
+      'view_window to write',
+    ),
+  };
+}
+
+/**
+ * Featured comparisons and their versions. "Current" is the highest revision (ADR 0002). Version
+ * rows are append-only. `view_window` is a `numrange`, so it passes through the range codec.
+ * A new comparison needs its identity row and revision 1 in one transaction, which a single
+ * request cannot do; M20 does that.
+ */
+export function createFeaturedComparisonRepo(db: Db) {
+  return {
+    async get(id: string): Promise<FeaturedComparisonRow | null> {
+      return maybeRow(
+        await db.from('featured_comparisons').select().eq('id', id).maybeSingle(),
+        at('featured_comparisons', 'get'),
+      );
+    },
+
+    async getBySlug(slug: string): Promise<FeaturedComparisonRow | null> {
+      return maybeRow(
+        await db.from('featured_comparisons').select().eq('slug', slug).maybeSingle(),
+        at('featured_comparisons', 'getBySlug'),
+      );
+    },
+
+    async list(options: { includeArchived?: boolean } = {}): Promise<FeaturedComparisonRow[]> {
+      const withArchived = options.includeArchived === true;
+      return listAll(
+        () => {
+          const query = db.from('featured_comparisons').select();
+          return (withArchived ? query : query.is('archived_at', null))
+            .order('created_at')
+            .order('id');
+        },
+        at('featured_comparisons', 'list'),
+      );
+    },
+
+    async updateIdentity(
+      id: string,
+      patch: FeaturedComparisonPatch,
+    ): Promise<FeaturedComparisonRow> {
+      return row(
+        await db.from('featured_comparisons').update(patch).eq('id', id).select().maybeSingle(),
+        at('featured_comparisons', 'updateIdentity'),
+      );
+    },
+
+    async getCurrent(id: string): Promise<FeaturedComparisonVersion | null> {
+      const found = maybeRow(
+        await db
+          .from('featured_comparison_versions')
+          .select()
+          .eq('featured_comparison_id', id)
+          .order('revision', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        at('featured_comparison_versions', 'getCurrent'),
+      );
+      return found === null ? null : decodeVersion(found, 'getCurrent');
+    },
+
+    async getCurrentMany(ids: readonly string[]): Promise<FeaturedComparisonVersion[]> {
+      if (ids.length === 0) {
+        return [];
+      }
+      const found = await listAll(
+        () =>
+          db
+            .from('featured_comparison_versions')
+            .select()
+            .in('featured_comparison_id', [...ids])
+            .order('featured_comparison_id')
+            .order('revision', { ascending: false }),
+        at('featured_comparison_versions', 'getCurrentMany'),
+      );
+      return latestBy(found, (version) => version.featured_comparison_id).map((version) =>
+        decodeVersion(version, 'getCurrentMany'),
+      );
+    },
+
+    async getVersion(id: string, revision: number): Promise<FeaturedComparisonVersion | null> {
+      const found = maybeRow(
+        await db
+          .from('featured_comparison_versions')
+          .select()
+          .eq('featured_comparison_id', id)
+          .eq('revision', revision)
+          .maybeSingle(),
+        at('featured_comparison_versions', 'getVersion'),
+      );
+      return found === null ? null : decodeVersion(found, 'getVersion');
+    },
+
+    /** Every revision, newest first. */
+    async listVersions(id: string): Promise<FeaturedComparisonVersion[]> {
+      const found = await listAll(
+        () =>
+          db
+            .from('featured_comparison_versions')
+            .select()
+            .eq('featured_comparison_id', id)
+            .order('revision', { ascending: false }),
+        at('featured_comparison_versions', 'listVersions'),
+      );
+      return found.map((version) => decodeVersion(version, 'listVersions'));
+    },
+
+    async appendVersion(version: NewFeaturedComparisonVersion): Promise<FeaturedComparisonVersion> {
+      const encoded = encodeVersion(version, 'appendVersion');
+      const written = row(
+        await db.from('featured_comparison_versions').insert(encoded).select().single(),
+        at('featured_comparison_versions', 'appendVersion'),
+      );
+      return decodeVersion(written, 'appendVersion');
+    },
+  };
+}
+
+export type FeaturedComparisonRepo = ReturnType<typeof createFeaturedComparisonRepo>;

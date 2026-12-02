@@ -1,0 +1,147 @@
+import 'server-only';
+
+import { latestBy } from '@/server/helpers/latest-by';
+
+import type { Db, TableInsert, TableRow } from './db';
+import { RepoError } from './errors';
+import { listAll, maybeRow, row } from './outcome';
+
+export type TimingRuleRow = TableRow<'timing_rules'>;
+export type TimingRuleVersionRow = TableRow<'timing_rule_versions'>;
+export type NewTimingRuleVersion = TableInsert<'timing_rule_versions'>;
+
+const at = (table: string, operation: string) => ({ table, operation });
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Timing rules and their versions. A rule is "active" when it is not archived and its highest
+ * revision is current (ADR 0002). Version rows are append-only: replacing a rule writes a new
+ * revision. Rules have no readiness. A new rule needs its identity row and revision 1 in one
+ * transaction, which a single request cannot do; M20 does that.
+ */
+export function createTimingRuleRepo(db: Db) {
+  return {
+    async get(id: string): Promise<TimingRuleRow | null> {
+      return maybeRow(
+        await db.from('timing_rules').select().eq('id', id).maybeSingle(),
+        at('timing_rules', 'get'),
+      );
+    },
+
+    async list(options: { includeArchived?: boolean } = {}): Promise<TimingRuleRow[]> {
+      const withArchived = options.includeArchived === true;
+      return listAll(
+        () => {
+          const query = db.from('timing_rules').select();
+          return (withArchived ? query : query.is('archived_at', null))
+            .order('created_at')
+            .order('id');
+        },
+        at('timing_rules', 'list'),
+      );
+    },
+
+    async setArchived(id: string, archivedAt: string | null): Promise<TimingRuleRow> {
+      return row(
+        await db
+          .from('timing_rules')
+          .update({ archived_at: archivedAt })
+          .eq('id', id)
+          .select()
+          .maybeSingle(),
+        at('timing_rules', 'setArchived'),
+      );
+    },
+
+    async getCurrent(id: string): Promise<TimingRuleVersionRow | null> {
+      return maybeRow(
+        await db
+          .from('timing_rule_versions')
+          .select()
+          .eq('rule_id', id)
+          .order('revision', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        at('timing_rule_versions', 'getCurrent'),
+      );
+    },
+
+    async getCurrentMany(ids: readonly string[]): Promise<TimingRuleVersionRow[]> {
+      if (ids.length === 0) {
+        return [];
+      }
+      const found = await listAll(
+        () =>
+          db
+            .from('timing_rule_versions')
+            .select()
+            .in('rule_id', [...ids])
+            .order('rule_id')
+            .order('revision', { ascending: false }),
+        at('timing_rule_versions', 'getCurrentMany'),
+      );
+      return latestBy(found, (version) => version.rule_id);
+    },
+
+    async getVersion(id: string, revision: number): Promise<TimingRuleVersionRow | null> {
+      return maybeRow(
+        await db
+          .from('timing_rule_versions')
+          .select()
+          .eq('rule_id', id)
+          .eq('revision', revision)
+          .maybeSingle(),
+        at('timing_rule_versions', 'getVersion'),
+      );
+    },
+
+    /** Every revision, newest first. */
+    async listVersions(id: string): Promise<TimingRuleVersionRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('timing_rule_versions')
+            .select()
+            .eq('rule_id', id)
+            .order('revision', { ascending: false }),
+        at('timing_rule_versions', 'listVersions'),
+      );
+    },
+
+    /** Writes the next revision of an existing rule. A revision written twice is a `conflict`. */
+    async appendVersion(version: NewTimingRuleVersion): Promise<TimingRuleVersionRow> {
+      return row(
+        await db.from('timing_rule_versions').insert(version).select().single(),
+        at('timing_rule_versions', 'appendVersion'),
+      );
+    },
+
+    /**
+     * Every version, in any revision, whose first or second event is `eventId`. The caller
+     * keeps only the rules whose current revision still matches (dependency discovery, plan 6.7).
+     */
+    async listVersionsReferencingEvent(eventId: string): Promise<TimingRuleVersionRow[]> {
+      // The id goes into a filter expression, so it must be a plain uuid and nothing else.
+      if (!UUID.test(eventId)) {
+        throw new RepoError(
+          'invalid',
+          at('timing_rule_versions', 'listVersionsReferencingEvent'),
+          'eventId is not a uuid',
+        );
+      }
+      return listAll(
+        () =>
+          db
+            .from('timing_rule_versions')
+            .select()
+            .or(`event_a_id.eq.${eventId},event_b_id.eq.${eventId}`)
+            .order('rule_id')
+            .order('revision', { ascending: false }),
+        at('timing_rule_versions', 'listVersionsReferencingEvent'),
+      );
+    },
+  };
+}
+
+export type TimingRuleRepo = ReturnType<typeof createTimingRuleRepo>;
