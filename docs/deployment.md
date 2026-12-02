@@ -39,9 +39,8 @@ not crash. The response never names a value or an error.
 ```
 
 `status` is `degraded` (HTTP 503) when the database check fails, takes longer than 3 seconds, or the
-environment is missing or invalid. `commit` is present only on Vercel. The database check lists
-Storage buckets with the service-role client, because the baseline migration has no tables yet. It
-should switch to a head/count query on `authors` once M5 lands.
+environment is missing or invalid. `commit` is present only on Vercel. The database check is a
+head-only query on `authors` with the service-role client.
 
 ## Caching
 

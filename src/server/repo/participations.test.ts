@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+
+import { createParticipationRepo } from './participations';
+import { createMockClient, expectedQuery, respond } from './testing/mock-client';
+import { describeVersionedRepo } from './testing/versioned-contract';
+
+describeVersionedRepo('participations', {
+  create: createParticipationRepo,
+  versionTable: 'participation_versions',
+  keyColumn: 'participation_id',
+  sample: (key, revision) => ({
+    participation_id: key,
+    revision,
+    entity_id: 'e1',
+    event_id: 'v1',
+    role_key: 'witness',
+    editorial_order: 0,
+    implied_rules_enabled: true,
+    created_at: '2026-01-01T00:00:00Z',
+  }),
+});
+
+describe('participation identity', () => {
+  it('get reads one row', async () => {
+    const { db, queries } = createMockClient(respond({ id: 'p1' }));
+    await createParticipationRepo(db).get('p1');
+    expect(queries).toEqual([
+      expectedQuery('participations', ['select'], ['eq', 'id', 'p1'], ['maybeSingle']),
+    ]);
+  });
+
+  it('listByEvent and listByEntity hide archived rows unless asked', async () => {
+    const byEvent = createMockClient(respond([]));
+    await createParticipationRepo(byEvent.db).listByEvent('v1');
+    expect(byEvent.queries).toEqual([
+      expectedQuery(
+        'participations',
+        ['select'],
+        ['eq', 'event_id', 'v1'],
+        ['is', 'archived_at', null],
+        ['order', 'created_at'],
+        ['order', 'id'],
+        ['range', 0, 999],
+      ),
+    ]);
+    const byEntity = createMockClient(respond([]));
+    await createParticipationRepo(byEntity.db).listByEntity('e1', { includeArchived: true });
+    expect(byEntity.queries).toEqual([
+      expectedQuery(
+        'participations',
+        ['select'],
+        ['eq', 'entity_id', 'e1'],
+        ['order', 'created_at'],
+        ['order', 'id'],
+        ['range', 0, 999],
+      ),
+    ]);
+  });
+
+  it('setArchived updates only archived_at', async () => {
+    const { db, queries } = createMockClient(respond({ id: 'p1' }));
+    await createParticipationRepo(db).setArchived('p1', '2026-02-01T00:00:00Z');
+    expect(queries).toEqual([
+      expectedQuery(
+        'participations',
+        ['update', { archived_at: '2026-02-01T00:00:00Z' }],
+        ['eq', 'id', 'p1'],
+        ['select'],
+        ['maybeSingle'],
+      ),
+    ]);
+  });
+});

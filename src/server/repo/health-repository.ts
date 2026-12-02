@@ -28,9 +28,8 @@ function timeoutAfter(ms: number): { promise: Promise<never>; cancel: () => void
 /**
  * One cheap round trip through the service-role client (and so through the database).
  *
- * The baseline migration creates no tables yet (M5 and M6 do), so this lists Storage buckets:
- * Storage reads `storage.buckets` in Postgres, and the answer also proves the service-role key
- * is accepted. Switch to a head/count query on `authors` once M5 lands.
+ * A head-only query on `authors` (no rows are returned): it reaches Postgres through the API
+ * and proves the service-role key is accepted.
  *
  * Never throws and never returns error details: a failure of any kind (missing environment,
  * network, timeout, rejected key) is `ok: false`.
@@ -43,7 +42,7 @@ export async function probeDatabase(
   let ok = false;
   try {
     const { error } = await Promise.race([
-      serviceRoleClient().storage.listBuckets(),
+      serviceRoleClient().from('authors').select('user_id', { head: true }).limit(1),
       timeout.promise,
     ]);
     ok = error === null;

@@ -1,0 +1,153 @@
+import 'server-only';
+
+import { latestBy } from '@/server/helpers/latest-by';
+
+import type { Db, TableInsert, TableRow, TableUpdate } from './db';
+import { done, listAll, maybeRow, row } from './outcome';
+
+export type EventRow = TableRow<'events'>;
+export type EventVersionRow = TableRow<'event_versions'>;
+export type NewEventVersion = TableInsert<'event_versions'>;
+export type EventAssetRow = TableRow<'event_assets'>;
+export type NewEventAsset = TableInsert<'event_assets'>;
+
+/** `owner_entity_id` and `created_at` are immutable (a trigger refuses them). */
+export type EventPatch = Pick<
+  TableUpdate<'events'>,
+  'slug' | 'readiness' | 'archived_at' | 'redirect_to_event_id'
+>;
+
+const at = (table: string, operation: string) => ({ table, operation });
+
+/**
+ * Events, their versions, and the attachments copied forward with each version. "Current" is
+ * the highest revision (ADR 0002). Versions and attachment rows are append-only, so there is no
+ * update or delete for them. A new event needs its identity row and revision 1 in one
+ * transaction, which a single request cannot do; M20 does that.
+ */
+export function createEventRepo(db: Db) {
+  return {
+    async get(id: string): Promise<EventRow | null> {
+      return maybeRow(
+        await db.from('events').select().eq('id', id).maybeSingle(),
+        at('events', 'get'),
+      );
+    },
+
+    async getBySlug(slug: string): Promise<EventRow | null> {
+      return maybeRow(
+        await db.from('events').select().eq('slug', slug).maybeSingle(),
+        at('events', 'getBySlug'),
+      );
+    },
+
+    async list(options: { includeArchived?: boolean } = {}): Promise<EventRow[]> {
+      const withArchived = options.includeArchived === true;
+      return listAll(
+        () => {
+          const query = db.from('events').select();
+          return (withArchived ? query : query.is('archived_at', null))
+            .order('created_at')
+            .order('id');
+        },
+        at('events', 'list'),
+      );
+    },
+
+    /** Changes the mutable identity columns: slug, readiness, archive state, and redirect. */
+    async updateIdentity(id: string, patch: EventPatch): Promise<EventRow> {
+      return row(
+        await db.from('events').update(patch).eq('id', id).select().maybeSingle(),
+        at('events', 'updateIdentity'),
+      );
+    },
+
+    async getCurrent(id: string): Promise<EventVersionRow | null> {
+      return maybeRow(
+        await db
+          .from('event_versions')
+          .select()
+          .eq('event_id', id)
+          .order('revision', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        at('event_versions', 'getCurrent'),
+      );
+    },
+
+    async getCurrentMany(ids: readonly string[]): Promise<EventVersionRow[]> {
+      if (ids.length === 0) {
+        return [];
+      }
+      const found = await listAll(
+        () =>
+          db
+            .from('event_versions')
+            .select()
+            .in('event_id', [...ids])
+            .order('event_id')
+            .order('revision', { ascending: false }),
+        at('event_versions', 'getCurrentMany'),
+      );
+      return latestBy(found, (version) => version.event_id);
+    },
+
+    async getVersion(id: string, revision: number): Promise<EventVersionRow | null> {
+      return maybeRow(
+        await db
+          .from('event_versions')
+          .select()
+          .eq('event_id', id)
+          .eq('revision', revision)
+          .maybeSingle(),
+        at('event_versions', 'getVersion'),
+      );
+    },
+
+    /** Every revision, newest first. */
+    async listVersions(id: string): Promise<EventVersionRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('event_versions')
+            .select()
+            .eq('event_id', id)
+            .order('revision', { ascending: false }),
+        at('event_versions', 'listVersions'),
+      );
+    },
+
+    /** Writes the next revision of an existing event. A revision written twice is a `conflict`. */
+    async appendVersion(version: NewEventVersion): Promise<EventVersionRow> {
+      return row(
+        await db.from('event_versions').insert(version).select().single(),
+        at('event_versions', 'appendVersion'),
+      );
+    },
+
+    /** The attachments of one event revision, in display order. */
+    async listAssets(eventId: string, revision: number): Promise<EventAssetRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('event_assets')
+            .select()
+            .eq('event_id', eventId)
+            .eq('revision', revision)
+            .order('ordering')
+            .order('asset_id'),
+        at('event_assets', 'listAssets'),
+      );
+    },
+
+    /** Writes attachments for a revision that was just written. Each asset must be verified. */
+    async appendAssets(assets: readonly NewEventAsset[]): Promise<void> {
+      if (assets.length === 0) {
+        return;
+      }
+      done(await db.from('event_assets').insert([...assets]), at('event_assets', 'appendAssets'));
+    },
+  };
+}
+
+export type EventRepo = ReturnType<typeof createEventRepo>;

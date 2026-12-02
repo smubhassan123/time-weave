@@ -65,6 +65,8 @@ const DATE_LIBRARIES = [
 ];
 
 const TEST_FILE = /\.test\.(ts|tsx|mts)$/;
+/** A `testing/` folder holds test support (mocks and contracts) that only tests may import. */
+const TESTING_DIR = /(^|\/)testing\//;
 const INDEX_FILE = /^index\.(ts|tsx|mts)$/;
 
 function toPosix(value) {
@@ -148,6 +150,8 @@ export const moduleBoundaries = {
       forbiddenPackage: '"{{name}}" may not be imported here: {{reason}}.',
       dateLibrary: 'Date libraries are banned. All date logic lives in src/shared/calendar.',
       serverOnly: 'Every file in src/server must begin with `import "server-only";`.',
+      testingOnlyTests:
+        'Files in a testing/ folder are test support: only *.test.ts files and other testing/ files may import them.',
     },
   },
   create(context) {
@@ -196,6 +200,10 @@ export const moduleBoundaries = {
       const targetRel = resolveRelative(fileRel, specifier);
       if (targetRel === null) {
         checkPackage(node, specifier);
+        return;
+      }
+      if (!isTest && !TESTING_DIR.test(fileRel) && TESTING_DIR.test(targetRel)) {
+        context.report({ node, messageId: 'testingOnlyTests' });
         return;
       }
       if (own === null) {
