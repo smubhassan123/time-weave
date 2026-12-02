@@ -156,3 +156,11 @@ export {
   readerCookieSchema,
 } from './reader-cookie';
 export type { DisplaySettingKey, DisplaySettings, ReaderCookie } from './reader-cookie';
+
+export {
+  nextWorkspaceState,
+  publishEvent,
+  workspaceEvents,
+  workspaceStates,
+} from './workspace-state';
+export type { PublishResult, WorkspaceEvent, WorkspaceState } from './workspace-state';

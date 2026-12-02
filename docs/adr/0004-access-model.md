@@ -40,6 +40,7 @@ Time Weave has one author who edits a private workspace, and anonymous readers w
    | `authors` | None. No one reads or writes it through the API. `is_author()` is `security definer` and reads it. |
    | `roles` | `select` for the author. `insert` and `update` only on rows with `is_builtin = false` (policy `with check`), and a trigger refuses any change to `key`, `timing_property`, or `is_builtin`. No `delete` policy: roles are archived, not deleted. |
    | `site_state` | `select` for the author. No `update` policy. Only `advance_site_state` (M22, `security definer`) changes it, and it calls `is_author()` first. |
+   | `releases` | The author policy, except that `update` is revoked from `authenticated` and `service_role` (M22): a candidate is published only by `advance_site_state`, never by updating its row. Pruning (M48) is a `delete`, and the `on delete set null` of the parent link runs with owner rights. |
    | Reader tables (P2) | Denied to everyone until P2 writes their policies. P2's default is own-row policies for the reader, and none for any other role. |
    | `exports` (P1) | The author only. Public downloads go through the server. |
 
@@ -52,7 +53,7 @@ Time Weave has one author who edits a private workspace, and anonymous readers w
 
 - **Author routes** (`/author/*` and the author API) run with a Supabase client bound to the signed-in session: the anon key plus the user's access token from the session cookie, created by a factory in `src/server` using `@supabase/ssr`. Every query runs as the `authenticated` role, so row-level security applies and `is_author()` decides.
 - Every author route also checks the session first, with one helper (`requireAuthor()` in `src/server`), and returns 401 or 403 before it does anything else (M23). The route guard gives a clear error, and the database is the backstop.
-- Publishing is an author route too. It writes release and result rows as the author, under the same policies, and it calls `advance_site_state` as the author.
+- Publishing is an author route too. It writes release and result rows as the author, under the same policies, and it calls `advance_site_state(release, operation, report)` as the author, which moves the pointer and finishes the operation in one transaction.
 - **No Supabase client exists in the browser.** Sign-in (and the optional TOTP challenge) and sign-out are route handlers or server actions that call Supabase from `src/server` and set the session cookie. The anon key is never a `NEXT_PUBLIC_*` variable. M4's mention of "browser client factories" is dropped for this reason (AGENTS.md rule 4 and M7's acceptance criterion).
 - Author file uploads and downloads go through author routes that check the author first and then use the service-role client for Storage, because the bucket has no policy for the author's session.
 

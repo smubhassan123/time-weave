@@ -9,6 +9,8 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 - **FU-18** (from M20) The author edit route builds the service's deps from the session-bound repositories with `now: () => new Date().toISOString()` and maps `WorkspaceEditError` kinds to responses. → M23
 
+- **FU-28** (from M22, PR #32) The publish route builds `PublishDeps` (`src/server/release/publish.ts`) from the session-bound repos, the service-role `artifacts` repo, `publishLimits(serverEnv())`, `purgeCurrentReleaseCache` and `now: Date.now`, and sets the route's `maxDuration` above `maxRuntimeMs`. → M23
+
 ## M24
 
 - **FU-21** (from M12 FU-13 / M20) New author roles go through the conventions' `customRoleSchema` when role creation is added. M20 has no role-creating operation, so this part of FU-13 moves here. → M24 (or whichever milestone first adds custom roles)
@@ -31,6 +33,8 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 - **FU-8** (from M8, PR #15) Per-route public response schemas (event detail, participants page, entity, cross-section, order, paths, unplaced, search) compose the M8 parts (`eventTimingSchema`, `participationSummarySchema`, `laneSchema`). → M32/M33
 - **FU-6** (from M8, PR #15) Responses carry the release as a uuid (`idSchema`); the plan 9.5 example shows `release-42`. Settle the public release identifier (uuid, number, or both) when the routes are built. → M32
+
+- **FU-29** (from M22, PR #32) Tag the `/releases/current` read with `CURRENT_RELEASE_CACHE_TAG` (`src/server/release/purge.ts`) so a publish purges it. → M32
 
 ## M33
 

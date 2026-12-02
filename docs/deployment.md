@@ -22,6 +22,11 @@ Supabase, so no key may reach client code.
 | `SUPABASE_ANON_KEY`         | the project's anon (publishable) key             | no     |
 | `SUPABASE_SERVICE_ROLE_KEY` | the project's service-role key (bypasses RLS)    | yes    |
 
+Two optional variables set the publish limits (M22), as positive whole numbers: `PUBLISH_MAX_GROUP_POINTS`
+(default 20000 points in one group of connected events) and `PUBLISH_MAX_RUNTIME_MS` (default 60000, and
+it should stay under the platform's request time limit). A publish that reaches one fails with a
+resource-limit reason that names the numbers; nothing is cut short.
+
 Preview deployments may point at a separate Supabase project. They must never share the production
 service-role key with anything outside Vercel's secret store. Vercel also sets
 `VERCEL_GIT_COMMIT_SHA`, which `/api/health` reports (shortened).

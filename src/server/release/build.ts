@@ -10,10 +10,13 @@ import type { CompileOutput } from '@/shared/timing';
 
 import { checkManifest } from './check';
 import type { ReleaseDeps } from './deps';
+import { PublishLimitError } from './limits';
+import type { BuildLimits } from './limits';
 import type { Manifest } from './manifest';
 import { readManifest } from './manifest';
 import { writeResults } from './results';
 import { searchDocuments } from './search';
+import { buildStats } from './stats';
 import { compileInput, compileProblems, contradictionOf } from './timing';
 import type { BuildOutcome, BuildWarning } from './types';
 
@@ -21,6 +24,8 @@ import type { BuildOutcome, BuildWarning } from './types';
 export interface BuildRequest {
   readonly parentReleaseId: string | null;
   readonly notes: string | null;
+  /** Without it, nothing is limited (the publish service always passes it). */
+  readonly limits?: BuildLimits;
 }
 
 /** The revision of every item the release pins, in a stable order (`release_items`). */
@@ -98,7 +103,11 @@ function assertEveryEventInOneGroup(manifest: Manifest, compiled: CompileOutput)
  * writes nothing: all checking and solving happen before the first write. A candidate that is
  * only partly written because of a crash is harmless, because it has no number and no
  * publication time, so readers cannot reach it (M22 moves the pointer to a candidate). It does
- * not record an operation, advance the pointer, or purge a cache: those are M22.
+ * not record an operation, advance the pointer, or purge a cache: `publish` does (M22).
+ *
+ * With `request.limits`, the group-size limit is checked after compiling and before solving,
+ * and the runtime limit between stages (see `BuildLimits`). Either throws `PublishLimitError`
+ * before anything is written.
  *
  * Write order: graph artifacts and component results (each result with its events and
  * explanations in one transaction), then the candidate row, its items, and its search
@@ -108,7 +117,9 @@ export async function buildRelease(
   deps: ReleaseDeps,
   request: BuildRequest,
 ): Promise<BuildOutcome> {
+  const limits = request.limits;
   const manifest = await readManifest(deps.repos);
+  limits?.checkRuntime();
   const problems = checkManifest(manifest);
   if (problems.length > 0) {
     return { status: 'blocked', reason: 'validation', problems };
@@ -122,6 +133,12 @@ export async function buildRelease(
     return { status: 'blocked', reason: 'validation', problems: unusable };
   }
 
+  limits?.checkRuntime();
+  const stats = buildStats(compiled);
+  if (limits !== undefined && stats.largestGroupPoints > limits.maxGroupPoints) {
+    throw new PublishLimitError('group_points', stats.largestGroupPoints, limits.maxGroupPoints);
+  }
+
   const solved = solve(compiled);
   const conflicts = solved.groups.flatMap((group) =>
     group.status === 'inconsistent' ? [contradictionOf(manifest, compiled, group)] : [],
@@ -131,6 +148,7 @@ export async function buildRelease(
   }
   assertEveryEventInOneGroup(manifest, compiled);
 
+  limits?.checkRuntime();
   const results = await writeResults(deps, compiled, solved);
 
   const items = releaseItems(manifest);
@@ -164,5 +182,6 @@ export async function buildRelease(
     reusedResultIds: results.reusedResultIds,
     newResultIds: results.newResultIds,
     warnings,
+    stats,
   };
 }

@@ -24,6 +24,8 @@ import {
   timingRuleVersionRow,
 } from '../../workspace/rows';
 import type { ReleaseDeps } from '../deps';
+import { DEFAULT_PUBLISH_LIMITS } from '../limits';
+import type { PublishDeps } from '../publish';
 
 type Row = Record<string, unknown>;
 
@@ -51,6 +53,16 @@ const columns = (field: StoryField | AccountField | null) =>
 
 export interface MemoryRelease {
   readonly deps: ReleaseDeps;
+  /**
+   * What `publish` needs besides `deps`: operations and the site state, which behave as the
+   * database function `advance_site_state` does; the default limits; a purge that does
+   * nothing; and a clock that stands still until a test moves `clock.ms`.
+   */
+  readonly publishDeps: PublishDeps;
+  readonly operations: readonly TableRow<'operations'>[];
+  /** The live pointer. A test sets it to stand for another publish that moved it. */
+  readonly siteState: { current_release_id: string | null };
+  readonly clock: { ms: number };
   /** Every write the builder made, in order, as a short label. */
   readonly log: string[];
   /** The JSON written to Storage, by key. */
@@ -163,8 +175,23 @@ export function createMemoryRelease(): MemoryRelease {
     insert(table, { id, archived_at: null, ...extra });
   };
 
+  const siteState: { current_release_id: string | null } = { current_release_id: null };
+  const clock = { ms: Date.parse(TIME) };
+  const operationRow = (id: string): Row => {
+    const found = rowsOf('operations').find((candidate) => candidate.id === id);
+    if (found === undefined) {
+      throw new Error(`operation ${id} does not exist`);
+    }
+    return found;
+  };
+
   const world: MemoryRelease = {
     log,
+    siteState,
+    clock,
+    get operations() {
+      return typed('operations', rowsOf('operations'));
+    },
     artifacts,
     written,
     get results() {
@@ -319,6 +346,84 @@ export function createMemoryRelease(): MemoryRelease {
           },
         },
       },
+    },
+
+    get publishDeps(): PublishDeps {
+      return {
+        ...world.deps,
+        limits: DEFAULT_PUBLISH_LIMITS,
+        purgeCache: () => Promise.resolve(),
+        now: () => clock.ms,
+        operations: {
+          start: (operation) => {
+            const id = newId('operation');
+            const row = {
+              id,
+              kind: operation.kind,
+              status: 'running',
+              parent_release_id: operation.parent_release_id ?? null,
+              release_id: null,
+              notes: operation.notes ?? null,
+              failure_reason: null,
+              report: {},
+              started_at: new Date(clock.ms).toISOString(),
+              finished_at: null,
+            };
+            insert('operations', row);
+            return Promise.resolve(row as unknown as TableRow<'operations'>);
+          },
+          finish: (id, outcome) => {
+            const row = operationRow(id);
+            if (row.status !== 'running') {
+              return Promise.reject(new Error('a finished operation is immutable'));
+            }
+            Object.assign(row, { report: {}, ...outcome });
+            return Promise.resolve(row as unknown as TableRow<'operations'>);
+          },
+        },
+        siteState: {
+          get: () =>
+            Promise.resolve({
+              singleton: true,
+              updated_at: TIME,
+              ...siteState,
+            }),
+          // What advance_site_state does in one transaction: the pointer, the release and the
+          // operation change together, and only while the pointer is still the parent.
+          advance: (releaseId, operationId, report) => {
+            const release = rowsOf('releases').find((candidate) => candidate.id === releaseId);
+            const operation = operationRow(operationId);
+            if (release === undefined) {
+              return Promise.reject(new Error(`release ${releaseId} does not exist`));
+            }
+            if (release.published_at !== null) {
+              return Promise.reject(new Error(`release ${releaseId} is already published`));
+            }
+            if (operation.status !== 'running') {
+              return Promise.reject(new Error(`operation ${operationId} is not running`));
+            }
+            log.push('advance');
+            if (siteState.current_release_id !== release.parent_release_id) {
+              return Promise.resolve({
+                advanced: false as const,
+                current_release_id: siteState.current_release_id,
+              });
+            }
+            const number =
+              Math.max(0, ...rowsOf('releases').map((row) => Number(row.number ?? 0))) + 1;
+            const published = new Date(clock.ms).toISOString();
+            Object.assign(release, { number, published_at: published });
+            siteState.current_release_id = releaseId;
+            Object.assign(operation, {
+              status: 'succeeded',
+              release_id: releaseId,
+              report,
+              finished_at: published,
+            });
+            return Promise.resolve({ advanced: true as const, number });
+          },
+        },
+      };
     },
 
     entity(id, lifespanId, options = {}) {

@@ -51,6 +51,7 @@ export type { RepoErrorKind } from './errors';
 export { createEventRepo } from './events';
 export { createFeaturedComparisonRepo } from './featured-comparisons';
 export { createOperationRepo } from './operations';
+export type { JsonObject } from './operations';
 export { createParticipationRepo } from './participations';
 export { createPlaceRepo } from './places';
 export { createReadingPathRepo } from './reading-paths';
