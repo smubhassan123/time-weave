@@ -60,7 +60,7 @@ The lint rules from M2 enforce the table below, in `eslint-rules/module-boundari
 | 1 | Model | `src/shared/model` | calendar, types, helpers |
 | 2 | Conventions | `src/shared/conventions` | model, calendar, helpers |
 | 2 | Timing engine | `src/shared/timing` | calendar, model (types only), helpers |
-| 2 | Editor | `src/shared/editor` | model, helpers |
+| 2 | Editor | `src/shared/editor` | model, helpers, strings |
 | 3 | Fixtures | `src/shared/fixtures` | model, conventions, calendar, helpers. Only `*.test.ts` files may import it. |
 | 3 | Server | `src/server` (incl. `src/server/helpers`) | `src/shared` |
 | 3 | Client | `src/client/components`, `src/client/reader`, `src/client/helpers` | `src/shared` |

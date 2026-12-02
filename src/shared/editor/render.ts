@@ -1,0 +1,208 @@
+import { assertNever, escapeHtml } from '@/shared/helpers';
+import { strings } from '@/shared/strings';
+
+import type { Block, Doc, Inline, ListItem } from './doc-types';
+import { RichTextReferenceError } from './errors';
+
+interface Redirect {
+  redirectTo: string;
+}
+
+/** Everything the renderer reads besides the document: plain data the caller builds. */
+export interface RenderContext {
+  /** A mention. `href` is the entity's page; `arabic` and `honorificKey` are optional. */
+  entities: Readonly<
+    Record<
+      string,
+      { href: string; transliteration: string; arabic?: string; honorificKey?: string } | Redirect
+    >
+  >;
+  events: Readonly<Record<string, { href: string } | Redirect>>;
+  /** A cited source: where it is listed, and the title that names it. */
+  sources: Readonly<Record<string, { href: string; title: string }>>;
+  /** An image: its URL and its `srcset`. */
+  assets: Readonly<Record<string, { src: string; srcset: string }>>;
+  honorifics: Readonly<Record<string, { ligature: string; english: string; abbreviation: string }>>;
+}
+
+/** Follows `redirectTo` entries to the entry that holds data. A loop is an error, not a hang. */
+function resolve<T extends object>(
+  table: Readonly<Record<string, T | Redirect>>,
+  id: string,
+  kind: 'entity' | 'event',
+): T {
+  const seen = new Set<string>();
+  let current = id;
+  for (;;) {
+    if (seen.has(current)) {
+      throw new RichTextReferenceError(kind, current, 'redirect-cycle');
+    }
+    seen.add(current);
+    const entry = table[current];
+    if (entry === undefined) {
+      throw new RichTextReferenceError(kind, current);
+    }
+    if (!('redirectTo' in entry)) {
+      return entry;
+    }
+    current = entry.redirectTo;
+  }
+}
+
+function lookup<T>(
+  table: Readonly<Record<string, T>>,
+  id: string,
+  kind: 'source' | 'asset' | 'honorific',
+): T {
+  const entry = table[id];
+  if (entry === undefined) {
+    throw new RichTextReferenceError(kind, id);
+  }
+  return entry;
+}
+
+const arabic = (value: string): string =>
+  `<bdi lang="ar" dir="rtl" class="rich-arabic">${escapeHtml(value)}</bdi>`;
+
+/** All three forms; the reader's choice is applied by CSS on `data-honorific`. */
+function honorificHtml(forms: { ligature: string; english: string; abbreviation: string }): string {
+  return (
+    '<span class="honorific">' +
+    `<span class="honorific-ligature">${arabic(forms.ligature)}</span>` +
+    `<span class="honorific-english">${escapeHtml(forms.english)}</span>` +
+    `<span class="honorific-abbreviation">${escapeHtml(forms.abbreviation)}</span>` +
+    '</span>'
+  );
+}
+
+/** Both scripts; the reader's choice is applied by CSS on `data-names`. */
+function nameHtml(transliteration: string, arabicName: string | undefined): string {
+  if (arabicName === undefined) {
+    return `<span class="name-latin" data-solo="">${escapeHtml(transliteration)}</span>`;
+  }
+  return (
+    `<span class="name-latin">${escapeHtml(transliteration)}</span>` +
+    `<span class="name-arabic">${arabic(arabicName)}</span>`
+  );
+}
+
+/**
+ * Turns a parsed document into HTML. It is a pure function of its two arguments, with no DOM
+ * and no state between calls, so the browser (previews) and the server (publishing) produce the
+ * same string for the same input by construction.
+ *
+ * The caller builds `context` for one release: every `href` and `src` is already pinned to it.
+ * Text, names, and every attribute value are escaped here; a link can only be a URL from the
+ * context, never one stored in the document. Reader display choices are not applied: each
+ * mention and honorific carries all its forms, and CSS shows the reader's pick, so one cached
+ * copy serves every reader. The output has no wrapper element: the caller provides the container.
+ *
+ * Mentions and event links follow `redirectTo` chains. A missing or looping reference throws a
+ * `RichTextReferenceError`, since publishing guarantees both are fine.
+ */
+export function renderRichText(doc: Doc, context: RenderContext): string {
+  let citationNumber = 0;
+
+  const text = (node: Extract<Inline, { type: 'text' }>): string => {
+    let html = escapeHtml(node.text);
+    // Innermost first, in a fixed order, so the same marks always nest the same way.
+    const marks = node.marks ?? [];
+    if (marks.some((mark) => mark.type === 'italic')) {
+      html = `<em>${html}</em>`;
+    }
+    if (marks.some((mark) => mark.type === 'bold')) {
+      html = `<strong>${html}</strong>`;
+    }
+    for (const mark of marks) {
+      if (mark.type === 'eventRef') {
+        const { href } = resolve(context.events, mark.attrs.eventId, 'event');
+        html = `<a class="event-ref" href="${escapeHtml(href)}">${html}</a>`;
+      }
+    }
+    return html;
+  };
+
+  const inline = (node: Inline): string => {
+    switch (node.type) {
+      case 'text':
+        return text(node);
+      case 'entityMention': {
+        const entity = resolve(context.entities, node.attrs.entityId, 'entity');
+        const link =
+          `<a class="mention" href="${escapeHtml(entity.href)}">` +
+          `${nameHtml(entity.transliteration, entity.arabic)}</a>`;
+        if (entity.honorificKey === undefined) {
+          return link;
+        }
+        return `${link} ${honorificHtml(lookup(context.honorifics, entity.honorificKey, 'honorific'))}`;
+      }
+      case 'honorific':
+        return ` ${honorificHtml(lookup(context.honorifics, node.attrs.key, 'honorific'))}`;
+      case 'citation': {
+        citationNumber += 1;
+        const source = lookup(context.sources, node.attrs.sourceId, 'source');
+        const label = [strings.richText.source, source.title, node.attrs.locator]
+          .filter((part) => part !== null && part !== undefined)
+          .join(', ');
+        return `<sup class="citation"><a href="${escapeHtml(source.href)}" aria-label="${escapeHtml(label)}">${String(citationNumber)}</a></sup>`;
+      }
+      default:
+        return assertNever(node);
+    }
+  };
+
+  const inlines = (content: readonly Inline[] | undefined): string =>
+    (content ?? []).map(inline).join('');
+
+  const listItem = (item: ListItem): string =>
+    `<li>${item.content.map((paragraph) => `<p>${inlines(paragraph.content)}</p>`).join('')}</li>`;
+
+  const block = (node: Block): string => {
+    switch (node.type) {
+      case 'paragraph':
+        return `<p>${inlines(node.content)}</p>`;
+      case 'heading':
+        return `<h${String(node.attrs.level)}>${inlines(node.content)}</h${String(node.attrs.level)}>`;
+      case 'bulletList':
+        return `<ul>${node.content.map(listItem).join('')}</ul>`;
+      case 'orderedList':
+        return `<ol>${node.content.map(listItem).join('')}</ol>`;
+      case 'quotation': {
+        const { translation, original, reference } = node.attrs;
+        let cite = '';
+        if (reference !== null && reference !== undefined) {
+          if ('sourceId' in reference) {
+            const source = lookup(context.sources, reference.sourceId, 'source');
+            cite = `<cite><a href="${escapeHtml(source.href)}">${escapeHtml(source.title)}</a></cite>`;
+          } else {
+            cite = `<cite>${escapeHtml(reference.text)}</cite>`;
+          }
+        }
+        const originalHtml =
+          original === null || original === undefined
+            ? ''
+            : `<p class="quotation-original">${arabic(original)}</p>`;
+        return `<blockquote class="quotation">${originalHtml}<p class="quotation-translation">${escapeHtml(translation)}</p>${cite}</blockquote>`;
+      }
+      case 'image': {
+        const { assetId, caption, width } = node.attrs;
+        const asset = lookup(context.assets, assetId, 'asset');
+        const alt = caption ?? '';
+        const figcaption =
+          caption === null || caption === undefined
+            ? ''
+            : `<figcaption>${escapeHtml(caption)}</figcaption>`;
+        return `<figure class="image image-${width}"><img src="${escapeHtml(asset.src)}" srcset="${escapeHtml(asset.srcset)}" loading="lazy" alt="${escapeHtml(alt)}">${figcaption}</figure>`;
+      }
+      case 'video': {
+        const { provider, videoId, start, end } = node.attrs;
+        const endAttribute = end === null || end === undefined ? '' : ` data-end="${String(end)}"`;
+        return `<figure class="video" data-provider="${escapeHtml(provider)}" data-video-id="${escapeHtml(videoId)}" data-start="${String(start)}"${endAttribute}><button type="button" class="video-play">${escapeHtml(strings.richText.playVideo)}</button></figure>`;
+      }
+      default:
+        return assertNever(node);
+    }
+  };
+
+  return doc.content.map(block).join('');
+}
