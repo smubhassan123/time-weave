@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { comparisonResponseSchema } from '@/shared/model';
 
-import { COMPARISON_PAGE_SIZE, getComparison } from './comparison';
+import { getComparison } from './comparison';
 import type { ComparisonRequest } from './comparison';
 import { encodeCursor } from './cursor';
 import {
@@ -11,9 +11,12 @@ import {
   ALI_LIFE,
   BADR,
   CAROL,
+  CAROL_LIFE,
   HIJRA,
   PERIOD,
   UNKNOWN_A,
+  UNKNOWN_B,
+  UNKNOWN_C,
   createScenario,
 } from './testing/memory-public';
 import type { Scenario } from './testing/memory-public';
@@ -95,21 +98,12 @@ describe('a comparison', () => {
 
   it('never includes an event with no calendar bound at all; it is unplaced', async () => {
     const comparison = await compare([CAROL]);
-    expect(comparison.events.map((event) => event.id)).not.toContain(UNKNOWN_A);
-    expect(comparison.events.every((event) => event.timing.status !== 'unbounded' || true)).toBe(
-      true,
-    );
-    expect(
-      comparison.events.filter(
-        (event) =>
-          event.timing.start.lower === null &&
-          event.timing.start.upper === null &&
-          event.timing.end.lower === null &&
-          event.timing.end.upper === null &&
-          event.displayClass !== 'period',
-      ),
-    ).toEqual([]);
+    const ids = comparison.events.map((event) => event.id);
+    for (const unplaced of [CAROL_LIFE, UNKNOWN_A, UNKNOWN_B, UNKNOWN_C]) {
+      expect(ids).not.toContain(unplaced);
+    }
     expect(comparison.participations).toEqual([]);
+    expect(comparison.lanes.map((lane) => lane.entityId)).toEqual([CAROL]);
   });
 
   it('adds the period bands overlapping the viewport', async () => {
@@ -134,11 +128,25 @@ describe('a comparison', () => {
 });
 
 describe('a comparison paged by cursor', () => {
-  it('has a release-bound cursor only when events remain, and never drops an event', async () => {
+  it('pages the events by cursor and never drops one', async () => {
     const entities = [ALI, ABU_BAKR];
     const all = await compare(entities);
     expect(all.nextCursor).toBeNull();
-    expect(COMPARISON_PAGE_SIZE).toBeGreaterThan(all.events.length);
+    const ids: string[] = [];
+    let cursor: string | undefined;
+    let pages = 0;
+    do {
+      const page = comparisonResponseSchema.parse(
+        await getComparison(scenario.deps, scenario.release, request(entities, { cursor }), 3),
+      );
+      // The period bands come with every page; the page's own events are the others.
+      ids.push(...page.events.filter((event) => event.displayClass !== 'period').map((e) => e.id));
+      cursor = page.nextCursor ?? undefined;
+      pages += 1;
+    } while (cursor !== undefined);
+    const expected = all.events.filter((event) => event.displayClass !== 'period').map((e) => e.id);
+    expect(pages).toBeGreaterThan(1);
+    expect(ids).toEqual(expected);
   });
 
   it('refuses a cursor from another selection, mode, window, release, or key', async () => {

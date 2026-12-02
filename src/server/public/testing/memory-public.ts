@@ -32,7 +32,6 @@ import {
 import { boundKindSchema, endpointSchema } from '@/shared/model';
 import type { Endpoint, TimingRule } from '@/shared/model';
 
-
 import type { PublicDeps } from '../deps';
 import { extentsOverlap, isUnplaced } from '../extent';
 
@@ -251,13 +250,10 @@ export async function createScenario(): Promise<Scenario> {
   };
 }
 
-/** The builder's result ids are not uuids; the public responses name results by uuid. */
-const resultUuid = (resultId: string): string => id(500 + Number(resultId.replace(/\D/g, '')));
-
 function memoryTiming(world: MemoryRelease): PublicTimingRepo {
   const resolvedAll = [...world.written].flatMap(([resultId, written]) =>
     written.events.map((event) => ({
-      componentResultId: resultUuid(resultId),
+      componentResultId: resultId,
       eventId: event.event_id,
       start: event.start_window,
       end: event.end_window,
@@ -273,7 +269,7 @@ function memoryTiming(world: MemoryRelease): PublicTimingRepo {
     )
     .map(({ resultId, explanation }, index) => ({
       id: id(700 + index),
-      componentResultId: resultUuid(resultId),
+      componentResultId: resultId,
       eventId: explanation.event_id,
       endpoint: endpointSchema.parse(explanation.endpoint),
       side: z.enum(['lower', 'upper']).parse(explanation.side),
@@ -315,8 +311,8 @@ function memoryTiming(world: MemoryRelease): PublicTimingRepo {
       Promise.resolve(
         new Map(
           world.results
-            .filter((result) => resultIds.includes(resultUuid(result.id)))
-            .map((result) => [resultUuid(result.id), result.graph_artifact_key]),
+            .filter((result) => resultIds.includes(result.id))
+            .map((result) => [result.id, result.graph_artifact_key]),
         ),
       ),
   };

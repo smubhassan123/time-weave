@@ -111,6 +111,7 @@ export async function getComparison(
   deps: PublicDeps,
   release: PublishedRelease,
   request: ComparisonRequest,
+  pageSize = COMPARISON_PAGE_SIZE,
 ): Promise<ComparisonResponse> {
   const { content, timing } = deps.repos;
   const scope = scopeOf(request);
@@ -148,10 +149,10 @@ export async function getComparison(
     after === undefined
       ? candidates
       : candidates.filter((event) => compareInTime(timeKeyOf(event), after) > 0);
-  const page = rest.slice(0, COMPARISON_PAGE_SIZE);
+  const page = rest.slice(0, pageSize);
   const last = page[page.length - 1];
   const nextCursor =
-    rest.length > COMPARISON_PAGE_SIZE && last !== undefined
+    rest.length > pageSize && last !== undefined
       ? encodeCursor(deps.cursorKey, {
           release: release.number,
           scope,
