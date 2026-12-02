@@ -9,6 +9,7 @@ import { readReaderCookie, saveDisplaySettings } from '@/client/reader/reader-co
 import {
   defaultDisplaySettings,
   displaySettingKeys,
+  displaySettingValues,
   displaySettingsSchema,
   type DisplaySettingKey,
   type DisplaySettings,
@@ -31,7 +32,10 @@ const GROUPS = displaySettingKeys.map((key) => ({
   key,
   label: strings.settings[key].label,
   note: strings.settings[key].note,
-  options: Object.entries<string>(optionLabels[key]).map(([value, label]) => ({ value, label })),
+  options: displaySettingValues[key].map((value) => ({
+    value,
+    label: (optionLabels[key] as Record<string, string>)[value] ?? value,
+  })),
 }));
 
 const ARABIC_SCRIPT = /\p{Script=Arabic}/u;

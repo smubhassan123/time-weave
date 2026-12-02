@@ -143,8 +143,8 @@ input::placeholder {
  * data attributes: the defaults from the server, replaced in the browser before first paint.
  */
 
-html:not([data-dates='ah-ce']):not([data-dates='ce-ah']):not([data-dates='ah']) .date-ah,
-html:not([data-dates='ah-ce']):not([data-dates='ce-ah']):not([data-dates='ce']) .date-ce {
+html[data-dates='ce'] .date-ah,
+html[data-dates='ah'] .date-ce {
   display: none;
 }
 
