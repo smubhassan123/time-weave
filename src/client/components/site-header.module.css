@@ -1,0 +1,98 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.mark {
+  flex: none;
+}
+
+.markRule {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+
+.markStitch {
+  stroke: var(--gilt);
+  stroke-width: 1.6;
+}
+
+.markDotFirst {
+  fill: var(--thread-1);
+}
+
+.markDotSecond {
+  fill: var(--thread-5);
+}
+
+.name {
+  font-family: var(--font-serif);
+  font-size: 23px;
+  font-weight: 500;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 26px;
+  font-size: 14px;
+}
+
+.links a {
+  text-decoration: none;
+}
+
+.search label {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 14px;
+  color: var(--faded-ink);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 220px;
+  height: 40px;
+  padding: 0 14px 0 36px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+/* Narrow: the logo row only. The links are the bottom tab bar. */
+@media (max-width: 719px) {
+  .header {
+    padding: 14px 0;
+    border-bottom: none;
+  }
+
+  .name {
+    font-size: 21px;
+  }
+
+  .links {
+    display: none;
+  }
+}

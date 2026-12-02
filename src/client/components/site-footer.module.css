@@ -1,0 +1,42 @@
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 0 48px;
+  border-top: 1px solid var(--border);
+  color: var(--faded-ink);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.disclaimer {
+  max-width: 620px;
+  margin: 0;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}
+
+.links a,
+.links > button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.links a:hover,
+.links > button:hover {
+  color: var(--rubric);
+}

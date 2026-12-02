@@ -1,0 +1,16 @@
+.shell {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 40px);
+}
+
+.main {
+  padding: 32px 0 52px;
+}
+
+/* Room for the fixed bottom tab bar on narrow screens. */
+@media (max-width: 719px) {
+  .shell {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+}
