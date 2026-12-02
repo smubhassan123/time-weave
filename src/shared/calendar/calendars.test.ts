@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { compareAxisValues, validateWindow } from './axis';
 import { getCalendar, isCalendarId, MAX_YEAR, MIN_YEAR } from './calendars';
+import { daysInMonth } from './day-number';
 import { CalendarError } from './errors';
 import { CALENDAR_IDS } from './types';
 import type { Bucket, CalendarId } from './types';
@@ -238,5 +239,18 @@ describe('properties', () => {
         expect(compareAxisValues(inDay.upper ?? '0', inMonth.upper ?? '0')).toBeLessThanOrEqual(0);
       }),
     );
+  });
+});
+
+describe('daysInMonth', () => {
+  it('gives February 29 days only in a leap year', () => {
+    expect(daysInMonth(2, true)).toBe(29);
+    expect(daysInMonth(2, false)).toBe(28);
+    expect(daysInMonth(4, true)).toBe(30);
+  });
+
+  it('throws CalendarError for a month outside 1 to 12', () => {
+    expect(() => daysInMonth(0, false)).toThrow(CalendarError);
+    expect(() => daysInMonth(13, false)).toThrow(CalendarError);
   });
 });
