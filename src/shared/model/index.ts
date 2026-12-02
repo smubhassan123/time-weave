@@ -239,17 +239,30 @@ export type {
   YearCountForm,
 } from './rules';
 
+export { hrefs } from './hrefs';
+export type { ComparisonState } from './hrefs';
+
 export {
   defaultDisplaySettings,
   displaySettingKeys,
   displaySettingValues,
   displaySettingsSchema,
   parseReaderCookie,
+  PROGRESS_LIMIT,
+  READ_MARKS_LIMIT,
   READER_COOKIE_NAME,
   READER_COOKIE_VERSION,
   readerCookieSchema,
+  readerProgressSchema,
+  readMarkOf,
 } from './reader-cookie';
-export type { DisplaySettingKey, DisplaySettings, ReaderCookie } from './reader-cookie';
+export type {
+  ContinueIndex,
+  DisplaySettingKey,
+  DisplaySettings,
+  ReaderCookie,
+  ReaderProgress,
+} from './reader-cookie';
 
 export {
   nextWorkspaceState,

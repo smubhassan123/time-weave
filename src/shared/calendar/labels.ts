@@ -72,6 +72,50 @@ export function labelWindow(window: AxisWindow, precision: Precision): string {
   return `Sometime between ${formatBucket(first.bucket)} and ${formatBucket(lastBucket)}`;
 }
 
+/** The year name of an axis day in a display calendar: "570 CE", "44 BCE", "3 AH". */
+function yearOfDay(day: number, calendarId: 'ce' | 'hijri'): string {
+  if (calendarId === 'ce') {
+    return formatBucket(ceBucketOf(day, 'year'));
+  }
+  const { year } = getCalendar('hijri').fromDay(day);
+  return getCalendar('hijri').label({ precision: 'year', year });
+}
+
+/**
+ * The years a window can fall in, for a place with room for a year and no more (the lifespan on
+ * a card): "570 CE", or "605–615 CE" for every year the window touches, so never narrower than
+ * the window. A window with an open side has no short label, and neither has a Hijri label of a
+ * day before 1 AH: both give `null`, because a missing date stays missing.
+ */
+export function labelYears(window: AxisWindow, calendarId: 'ce' | 'hijri'): string | null {
+  const check = validateWindow(window);
+  if (!check.ok) {
+    throw new CalendarError(`Cannot label an invalid window: ${check.reason}`);
+  }
+  const { lower, upper } = window;
+  if (lower === null || upper === null) {
+    return null;
+  }
+  // An exclusive upper bound at midnight belongs to the day before.
+  const lastDay = floorDay(upper) - (!window.upperInclusive && isDayStart(upper) ? 1 : 0);
+  try {
+    const first = yearOfDay(floorDay(lower), calendarId);
+    const last = yearOfDay(lastDay, calendarId);
+    if (first === last) {
+      return first;
+    }
+    // "605 CE" to "615 CE" reads "605–615 CE"; across an era it keeps both ("5 BCE–3 CE").
+    const [firstNumber, firstEra] = first.split(' ');
+    const [, lastEra] = last.split(' ');
+    return firstEra === lastEra ? `${firstNumber ?? first}–${last}` : `${first}–${last}`;
+  } catch (error) {
+    if (error instanceof CalendarError) {
+      return null;
+    }
+    throw error;
+  }
+}
+
 /** "63 lunar years", "1 solar year". The calendar says whether years are lunar or solar. */
 function yearsWords(calendarId: CalendarId, years: number, plural = years !== 1): string {
   const { yearKind, maxElapsedYears } = getCalendar(calendarId);

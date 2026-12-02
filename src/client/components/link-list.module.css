@@ -1,0 +1,44 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.heading {
+  margin: 0 0 8px;
+  font-size: 26px;
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  border-top: 1px solid var(--border);
+}
+
+.item:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  text-decoration: none;
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: 19px;
+}
+
+.meta {
+  color: var(--faded-ink);
+  font-size: 12.5px;
+  white-space: nowrap;
+}

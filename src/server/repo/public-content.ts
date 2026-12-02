@@ -32,6 +32,7 @@ const SOURCE = 'source_id, revision, kind, title, author, locator, url, note';
 const NARRATIVE = 'participation_id, revision, narrative, narrative_schema_version, narrative_refs';
 const PATH_VERSION = 'path_id, revision, title, summary, perspective_entity_id';
 const PATH_ITEM = 'path_id, revision, item_id, position, event_id, endpoint';
+const FEATURED_VERSION = 'featured_comparison_id, revision, title, entity_ids, mode';
 
 type Row<
   T extends
@@ -41,7 +42,8 @@ type Row<
     | 'place_versions'
     | 'source_versions'
     | 'participation_versions'
-    | 'reading_path_items',
+    | 'reading_path_items'
+    | 'featured_comparison_versions',
 > = TableRow<T>;
 
 export type EntityIdentity = Pick<
@@ -126,6 +128,12 @@ export interface ReleasedPath {
   >[];
 }
 
+/** A comparison the author features: its lives in lane order, and how they are laid out. */
+export type ReleasedFeaturedComparison = Pick<
+  Row<'featured_comparison_versions'>,
+  'featured_comparison_id' | 'title' | 'entity_ids' | 'mode'
+>;
+
 export interface ParticipantsPage {
   readonly items: readonly ReleasedParticipation[];
   /** Every participation of the event except the excluded entity's, whatever the page. */
@@ -157,6 +165,63 @@ export function createPublicContentRepo(db: Db) {
       ),
     );
 
+  const entityRecords = async (pins: Pins): Promise<EntityRecord[]> => {
+    const identities = await identitiesOf(pins);
+    const versions = await inChunks(pairsOf(pins), async (chunk) =>
+      rows(
+        await db
+          .from('entity_versions')
+          .select(ENTITY_VERSION)
+          .or(orPinned('entity_id', chunk))
+          .limit(chunk.length),
+        at('entity_versions', 'entities'),
+      ),
+    );
+    const byId = new Map(versions.map((version) => [version.entity_id, version]));
+    return identities.flatMap((identity) => {
+      const version = byId.get(identity.id);
+      return version === undefined ? [] : [{ ...identity, version }];
+    });
+  };
+
+  /** The pinned versions of reading paths (of one perspective when given), each with its items. */
+  const pathsOf = async (pins: Pins, perspectiveEntityId?: string): Promise<ReleasedPath[]> => {
+    const versions = await inChunks(pairsOf(pins), async (chunk) => {
+      const query = db
+        .from('reading_path_versions')
+        .select(PATH_VERSION)
+        .or(orPinned('path_id', chunk));
+      return rows(
+        await (
+          perspectiveEntityId === undefined
+            ? query
+            : query.eq('perspective_entity_id', perspectiveEntityId)
+        ).limit(chunk.length),
+        at('reading_path_versions', 'paths'),
+      );
+    });
+    const paths: ReleasedPath[] = [];
+    for (const version of versions.sort((a, b) => (a.path_id < b.path_id ? -1 : 1))) {
+      const items = await listAll(
+        () =>
+          db
+            .from('reading_path_items')
+            .select(PATH_ITEM)
+            .eq('path_id', version.path_id)
+            .eq('revision', version.revision)
+            .order('position'),
+        at('reading_path_items', 'paths'),
+      );
+      paths.push({
+        path_id: version.path_id,
+        title: version.title,
+        perspective_entity_id: version.perspective_entity_id,
+        items,
+      });
+    }
+    return paths;
+  };
+
   const sources = async (
     release: PublishedRelease,
     ids: readonly string[],
@@ -182,23 +247,12 @@ export function createPublicContentRepo(db: Db) {
 
     /** The pinned entities among `ids`, each with its pinned version. */
     async entities(release: PublishedRelease, ids: readonly string[]): Promise<EntityRecord[]> {
-      const pins = await pinsOf(db, release, 'entity', ids);
-      const identities = await identitiesOf(pins);
-      const versions = await inChunks(pairsOf(pins), async (chunk) =>
-        rows(
-          await db
-            .from('entity_versions')
-            .select(ENTITY_VERSION)
-            .or(orPinned('entity_id', chunk))
-            .limit(chunk.length),
-          at('entity_versions', 'entities'),
-        ),
-      );
-      const byId = new Map(versions.map((version) => [version.entity_id, version]));
-      return identities.flatMap((identity) => {
-        const version = byId.get(identity.id);
-        return version === undefined ? [] : [{ ...identity, version }];
-      });
+      return entityRecords(await pinsOf(db, release, 'entity', ids));
+    },
+
+    /** Every entity of the release, each with its pinned version (the lists of the home page). */
+    async releasedEntities(release: PublishedRelease): Promise<EntityRecord[]> {
+      return entityRecords(await allPinsOf(db, release, 'entity'));
     },
 
     /** The pinned events among `ids`, as a list shows them (no body). */
@@ -409,38 +463,30 @@ export function createPublicContentRepo(db: Db) {
 
     /** The release's reading paths whose perspective is this entity, by path id. */
     async pathsOfPerspective(release: PublishedRelease, entityId: string): Promise<ReleasedPath[]> {
-      const pins = await allPinsOf(db, release, 'reading_path');
+      return pathsOf(await allPinsOf(db, release, 'reading_path'), entityId);
+    },
+
+    /** Every reading path of the release with its items, by path id. */
+    async releasedPaths(release: PublishedRelease): Promise<ReleasedPath[]> {
+      return pathsOf(await allPinsOf(db, release, 'reading_path'));
+    },
+
+    /** The featured comparisons of the release, by id. */
+    async featuredComparisons(release: PublishedRelease): Promise<ReleasedFeaturedComparison[]> {
+      const pins = await allPinsOf(db, release, 'featured_comparison');
       const versions = await inChunks(pairsOf(pins), async (chunk) =>
         rows(
           await db
-            .from('reading_path_versions')
-            .select(PATH_VERSION)
-            .or(orPinned('path_id', chunk))
-            .eq('perspective_entity_id', entityId)
+            .from('featured_comparison_versions')
+            .select(FEATURED_VERSION)
+            .or(orPinned('featured_comparison_id', chunk))
             .limit(chunk.length),
-          at('reading_path_versions', 'pathsOfPerspective'),
+          at('featured_comparison_versions', 'featuredComparisons'),
         ),
       );
-      const paths: ReleasedPath[] = [];
-      for (const version of versions.sort((a, b) => (a.path_id < b.path_id ? -1 : 1))) {
-        const items = await listAll(
-          () =>
-            db
-              .from('reading_path_items')
-              .select(PATH_ITEM)
-              .eq('path_id', version.path_id)
-              .eq('revision', version.revision)
-              .order('position'),
-          at('reading_path_items', 'pathsOfPerspective'),
-        );
-        paths.push({
-          path_id: version.path_id,
-          title: version.title,
-          perspective_entity_id: version.perspective_entity_id,
-          items,
-        });
-      }
-      return paths;
+      return versions.sort((a, b) =>
+        a.featured_comparison_id < b.featured_comparison_id ? -1 : 1,
+      );
     },
   };
 }
