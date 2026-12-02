@@ -284,6 +284,15 @@ describe('module table', () => {
     );
   });
 
+  it('bans strings importing anything', async () => {
+    await expectViolation(
+      "import { thing } from '@/shared/helpers';\n\nexport const exported = thing;\n",
+      'src/shared/strings/uses-helpers.ts',
+      BOUNDARIES,
+      'forbidden',
+    );
+  });
+
   it('bans editor importing timing', async () => {
     await expectViolation(
       "import { solve } from '@/shared/timing';\n\nexport const exported = solve;\n",

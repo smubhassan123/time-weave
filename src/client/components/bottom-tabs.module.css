@@ -1,0 +1,45 @@
+.tabs {
+  display: none;
+}
+
+@media (max-width: 719px) {
+  .tabs {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 6px 12px env(safe-area-inset-bottom);
+    border-top: 1px solid var(--border);
+    background: var(--paper);
+  }
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 52px;
+  color: var(--faded-ink);
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.tab[aria-current='page'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tab[aria-current='page'] .icon {
+  fill: currentColor;
+}
