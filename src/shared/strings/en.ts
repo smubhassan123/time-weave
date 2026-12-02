@@ -47,7 +47,7 @@ export const en = {
     },
     workspace: {
       heading: 'Workspace',
-      placeholder: 'The workspace arrives in M24.',
+      placeholder: 'The workspace is under construction.',
       signOut: 'Sign out',
     },
   },

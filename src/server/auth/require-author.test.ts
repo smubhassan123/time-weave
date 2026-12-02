@@ -1,4 +1,6 @@
+import { AuthRetryableFetchError, AuthSessionMissingError } from '@supabase/supabase-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 
 import { AppError } from '@/server/http/errors';
 
@@ -44,5 +46,21 @@ describe('requireAuthor', () => {
     const session = visit('author');
     await requireAuthor();
     expect(session.getUser).toHaveBeenCalledOnce();
+  });
+
+  it('treats a missing session cookie as unauthorized', async () => {
+    const session = visit('anonymous');
+    session.getUser.mockResolvedValueOnce({
+      data: { user: null },
+      error: new AuthSessionMissingError(),
+    });
+    await expect(requireAuthor()).rejects.toMatchObject({ code: 'unauthorized' });
+  });
+
+  it('throws an unreachable Auth server as it is, not as a reason to sign in again', async () => {
+    const session = visit('author');
+    const outage = new AuthRetryableFetchError('fetch failed', 0);
+    session.getUser.mockResolvedValueOnce({ data: { user: null }, error: outage });
+    await expect(requireAuthor()).rejects.toBe(outage);
   });
 });
