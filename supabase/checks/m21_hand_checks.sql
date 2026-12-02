@@ -162,8 +162,9 @@ select pg_temp.chk('a payload with a key the function does not know fails',
   pg_temp.write_as_author(pg_temp.payload('h2', 'graphs/h2') || '{"releases":[]}'), 'ERR:22023');
 select pg_temp.chk('a payload with no events list fails', pg_temp.write_as_author(pg_temp.payload('h2', 'graphs/h2') - 'events'), 'ERR:22023');
 select pg_temp.chk('a payload that is not an object fails', pg_temp.write_as_author('[]'::jsonb), 'ERR:22023');
-select pg_temp.chk('a result for the same inputs again fails (unique input hash and versions)',
-  pg_temp.write_as_author(pg_temp.payload('h1', 'graphs/h1/other.json')), 'ERR:23505');
+select pg_temp.chk('a result for the same inputs again (a second tab) returns the stored result and writes nothing',
+  pg_temp.write_as_author(pg_temp.payload('h1', 'graphs/h1/other.json')),
+  'OK:' || (select id::text from component_results where input_hash = 'h1'));
 select pg_temp.chk('a second result with the same graph artifact key fails (unique)',
   pg_temp.write_as_author(pg_temp.payload('h3', 'graphs/h1/n1-k1-s1.json')), 'ERR:23505');
 select pg_temp.chk('...none of the failed calls left a result, event, or explanation behind', pg_temp.counts(), 'OK:1,2,3');

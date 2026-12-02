@@ -45,7 +45,19 @@ begin
     from jsonb_to_record(p_result -> 'result') as r(
       input_hash text, normalizer_version text, compiler_version text, solver_version text,
       point_count integer, edge_count integer, graph_artifact_key text)
+  on conflict (input_hash, normalizer_version, compiler_version, solver_version) do nothing
   returning id into v_id;
+
+  -- Another build wrote the same inputs first (two open tabs). Its result is complete, because
+  -- it was written by this same function in one transaction, so it is returned as it is.
+  if v_id is null then
+    select c.id into v_id
+      from public.component_results c, jsonb_to_record(p_result -> 'result') as r(
+        input_hash text, normalizer_version text, compiler_version text, solver_version text)
+     where c.input_hash = r.input_hash and c.normalizer_version = r.normalizer_version
+       and c.compiler_version = r.compiler_version and c.solver_version = r.solver_version;
+    return v_id;
+  end if;
 
   insert into public.resolved_events
     (component_result_id, event_id, start_window, end_window, start_bound_kind, end_bound_kind,

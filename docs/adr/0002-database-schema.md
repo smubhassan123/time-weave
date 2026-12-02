@@ -583,7 +583,7 @@ create table bound_explanations (
 - Contradictions never reach a release (invariant 7), so there is no conflict-explanation table. A blocked publish keeps its conflict chain in `operations.report`, and live checking keeps it in the author's browser. Explanations store only rule-version references and witnesses, never text (plan §8.6).
 - The publish validator guarantees exactly one component result for every included event, with no missing or overlapping membership. Foreign keys cannot say that (plan §6.5), so M21 checks it, and the M6 hand checks include a query that finds violations.
 - `release_components` is not listed in §6.4 but is in §6.5.
-- A result is written by one call to `tw_write_component_result(jsonb)` (M21): the result, its resolved events and its explanations land in one transaction, so a crash can never leave a result with no events for a later build to reuse. The builder links results to a release afterwards with `linkComponents`, last, because linking freezes a result's children.
+- A result is written by one call to `tw_write_component_result(jsonb)` (M21): the result, its resolved events and its explanations land in one transaction, so a crash can never leave a result with no events for a later build to reuse. When a result for the same inputs and versions already exists (two builds at once), the call writes nothing and returns that result. The builder links results to a release afterwards with `linkComponents`, last, because linking freezes a result's children.
 
 ```sql
 create table operations (
