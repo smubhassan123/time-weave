@@ -22,7 +22,7 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## M25
 
-- **FU-13** (from M10) The date rule's stored `original` has no intercalation-uncertain flag or day tolerance; add them when the editor offers the flag (calendar `normalizeDate` already supports them). → M25
+- **FU-15** (from M10) The date rule's stored `original` has no intercalation-uncertain flag or day tolerance; add them when the editor offers the flag (calendar `normalizeDate` already supports them). → M25
 
 ## M32
 
