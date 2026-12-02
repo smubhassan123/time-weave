@@ -5,13 +5,10 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## M13
 
 
-## M23
-
-- **FU-18** (from M20) The author edit route builds the service's deps from the session-bound repositories with `now: () => new Date().toISOString()` and maps `WorkspaceEditError` kinds to responses. → M23
-
-- **FU-28** (from M22, PR #32) The publish route builds `PublishDeps` (`src/server/release/publish.ts`) from the session-bound repos, the service-role `artifacts` repo, `publishLimits(serverEnv())`, `purgeCurrentReleaseCache` and `now: Date.now`, and sets the route's `maxDuration` above `maxRuntimeMs`. → M23
-
 ## M24
+
+- **FU-30** (from M23) The browser's API utility parses author responses with the schemas in `src/shared/model/author-api.ts`. A publish that is blocked or failed is still a 200 answer (`status` says how it ended), so the utility reads `POST /author/releases` as data, not as an error; only `src/shared/model/api-error.ts` bodies are errors. → M24
+- **FU-31** (from M23) `src/app/author/(workspace)/layout.tsx` is the page guard, but Next.js does not re-run a layout when the visitor moves between pages that share it. Each page the shell adds should call `requireAuthorPage()` (or read its data through `requireAuthor()`) itself. → M24
 
 - **FU-21** (from M12 FU-13 / M20) New author roles go through the conventions' `customRoleSchema` when role creation is added. M20 has no role-creating operation, so this part of FU-13 moves here. → M24 (or whichever milestone first adds custom roles)
 
@@ -54,6 +51,7 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## Any
 
+- **FU-32** (from M23) `checkWorkspace` (and so every edit's response) runs without the publish limits (`maxGroupPoints`, `maxRuntimeMs`). A very large group runs long inside the request, and a limit would surface as a 500 after the edit was saved. Apply `publishLimits` to the check and answer a reached limit as a check result, not an error. → the milestone that first measures real workspace sizes
 - **FU-17** (from M26a, PR #19) The model's field schemas (`storyFieldSchema` and friends, used by `content.ts` for version rows) accept only the current `RICH_TEXT_SCHEMA_VERSION`. The milestone that bumps it to 2 makes reads of stored rows accept every registered version (`parseRichTextField`) and adds a v2 entry to `RICH_TEXT_DOC_SCHEMAS` beside v1. → first milestone that adds a rich-text node type
 - **FU-3** (from M34, PR #16) The shell links to `/lives`, `/weaves`, `/how-dates-work`, `/search` and `/sources-and-method` (`src/client/components/public-routes.ts`), which 404 until their milestones add the pages. Change a path only in that file. → M36, M43, M48
 - **FU-10** (from M9, PR #14) `src/shared/calendar` exports `AxisWindow`, the ADR 0003 bound object, and `src/shared/model/bounds.ts` (M8) declares its own. Make the model's bound type check against `AxisWindow` (model may import calendar) so the two can't drift. → next change to either module
