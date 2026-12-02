@@ -1,152 +1,124 @@
 # AGENTS.md
 
-Guidelines for coding agents (and humans) working in this repository. Read this file first, every session.
+Rules for coding agents working in this repo. Read it at the start of every session.
 
-## 1. What this repo is
+Time Weave is a reading app for historical lives with uncertain dates. One author edits a private workspace; anonymous readers only see immutable, fully checked releases. Stack: Next.js (App Router) + TypeScript on Vercel, Supabase (Postgres, Auth, Storage), Tiptap, Vitest + fast-check, strict ESLint + Prettier.
 
-Time Weave is a reading app for historical lives with honest, uncertain dates. One author edits a private workspace; anonymous readers only ever see immutable, fully checked releases.
+## Hard rules
 
-Stack: **Next.js (App Router) + TypeScript** on **Vercel**, **Supabase** (Postgres, Auth, Storage), **Tiptap** for rich text, **Vitest + fast-check** for tests, strict **ESLint + Prettier**.
+1. Work on one milestone at a time, and stay inside its scope ([§1](#1-find-your-task-in-the-docs)).
+2. Lower layers never import higher ones, and imports never form a cycle ([§2](#2-modules-and-imports)).
+3. Every date and calendar rule lives in `src/lib/calendar`. The timing engine never uses floating point.
+4. The Supabase client and secrets stay in `src/lib/server` and `scripts/`. They never reach client code.
+5. Missing dates stay missing and unknown order stays unknown. Never invent bounds or show a midpoint as a date (plan §1.5).
+6. Write unit tests only: no Playwright, browser tests, or database test suite until M49.
+7. Format, lint, typecheck, and test must all pass with zero warnings. Never get to green by weakening config or suppressing rules.
+8. Nothing that runs in the background: no cron, queues, or workers.
 
-## 2. How to read the docs
+## 1. Find your task in the docs
 
-The scope is broken into milestones. Read in this order, and stop as soon as you have what the task needs.
+Read in this order, and stop once you have what you need:
 
-1. **[`docs/milestones/README.md`](docs/milestones/README.md)**: the architecture, module table, decisions, and the milestone list with dependencies. Always read this first.
-2. **The milestone file you are working on** (`docs/milestones/mNN-*.md`): scope, unit tests, and acceptance criteria. This is your contract for the PR. Do not build things it doesn't list.
-3. **The plan sections it cites.** Milestone files refer to [`time-weave-plan.md`](time-weave-plan.md) by `§` number (for example `§5.8`). The plan is long (about 1,700 lines): jump to the cited headings (`grep -n '^### 5.8' time-weave-plan.md`) instead of reading it end to end. Always check **§1.5 Invariants**, which apply to every milestone.
-4. **Designs**, for UI milestones only: [`docs/design/README.md`](docs/design/README.md) maps board codes (`W3`, `M5`, …) to files in `docs/design/canvas/`. W = web, M = mobile. Sample names and dates in boards are illustrative only.
-5. **ADRs** in `docs/adr/` (written in M1) once they exist. An ADR overrides the plan where they differ.
+1. [`docs/milestones/README.md`](docs/milestones/README.md): architecture, decisions, and the milestone list with dependencies.
+2. **Your milestone file** (`docs/milestones/mNN-*.md`). Its scope, unit tests, and acceptance criteria are the contract for your PR.
+3. **The plan sections it cites.** `§5.8` means section 5.8 of [`time-weave-plan.md`](time-weave-plan.md). The plan runs to about 1,700 lines, so jump to the heading (`grep -n '^### 5.8' time-weave-plan.md`) rather than reading it all. §1.5 (Invariants) applies to every milestone.
+4. **Designs** (UI milestones only). [`docs/design/README.md`](docs/design/README.md) maps board codes to files in `docs/design/canvas/`: `W` boards are web and `M` boards are mobile. Names and dates in the boards are sample data.
+5. **ADRs** in `docs/adr/`, once M1 lands.
 
-Source-of-truth order when documents disagree: **the person's latest instruction > ADRs > milestone file > milestones README > `time-weave-plan.md` > designs**. If you find a real conflict, don't pick silently: note it in the PR description and ask.
+When documents disagree, the one listed earlier wins: the person's latest instruction, then ADRs, then your milestone file, then the milestones README, then the plan, then the designs. Point out every conflict you find in the PR, even when this order settles it. Never read or build from `docs/archive/`.
 
-Ignore `docs/archive/`. `timeline-platform-plan.md` is superseded; never plan or build from it.
+**Scope discipline**
+- Each milestone is one PR, except where the milestone file splits it (for example M26a, b, c). Keep `main` deployable.
+- Don't start a milestone until everything in its **Depends on** column is merged. Don't pull in work that belongs to a later milestone, and leave out anything the milestone doesn't list.
+- Where the docs are silent, choose the smallest reasonable option and record it in the PR.
+- When a PR changes a decision, update the docs that state it (milestone file, README, ADR) in the same PR.
 
-### Working on a milestone
+**Before M2 merges** there is no `package.json`, lint config, or `src/`. Until then, PRs are docs only, and the commands below don't exist yet.
 
-- One milestone = one PR (some milestones say they are split into a few small PRs, e.g. M26a/b/c). Keep `main` deployable and CI green.
-- Check the milestone's **Depends on** column. Don't start a milestone whose dependencies aren't merged; don't pull later milestones' work forward.
-- Every acceptance-criteria checkbox must be met or explicitly called out as not met in the PR.
-- If you have to make a decision the docs don't cover, make the smallest reasonable one, say so in the PR, and don't widen scope.
+## 2. Modules and imports
 
-## 3. Module architecture and import rules
+The lint rules from M2 enforce this table. If you change it, update `docs/milestones/README.md` and the ESLint config in the same PR.
 
-Code is split into modules with **one-way dependencies**. ESLint enforces them (M2); these rules are the intent behind the lint config.
-
-### Layers (lower layers never import higher ones)
-
-| Rank | Module | Path | May import (inside the app) |
+| Rank | Module | Path | May import from the app |
 |---|---|---|---|
-| 0 | Helpers | `src/lib/helpers` | **nothing** |
-| 0 | Calendar | `src/lib/calendar` | **nothing** (not even helpers) |
+| 0 | Helpers | `src/lib/helpers` | nothing |
+| 0 | Calendar | `src/lib/calendar` | nothing |
 | 1 | Domain | `src/lib/domain` | calendar, helpers |
 | 2 | Profile | `src/lib/profile` | domain, calendar, helpers |
-| 2 | Timing engine | `src/lib/timing` | calendar, domain (types only), helpers. **Never** profile. |
+| 2 | Timing engine | `src/lib/timing` | calendar, domain (types only), helpers |
 | 2 | Rich text | `src/lib/richtext` | domain, helpers |
 | 2 | Reader state | `src/lib/reader` | domain, helpers |
-| 3 | Server | `src/lib/server` | any `src/lib/*` above |
-| 3 | Components | `src/components` | pure `src/lib/*` (ranks 0–2). **Never** `src/lib/server`. |
-| 4 | App | `src/app/(public)`, `src/app/author` | anything above, but client components never import `src/lib/server` |
-| — | Database | `supabase/` | SQL only; no TS imports |
-| — | Scripts | `scripts/` | `src/lib/*`; never imported by app code |
+| 3 | Server | `src/lib/server` | ranks 0–2 |
+| 3 | Components | `src/components` | ranks 0–2 |
+| 4 | App | `src/app/(public)`, `src/app/author` | ranks 0–3, but client components never import `src/lib/server` |
+| — | Scripts | `scripts/` | `src/lib/*`. App code never imports scripts. |
+| — | Database | `supabase/` | SQL only |
 
-Rules:
+A module imports only what its row lists. Modules at the same rank can't import each other unless the table allows it.
 
-- **No cycles, anywhere.** Not between modules, not between files inside one module. `import/no-cycle` is on; don't disable it. If two files need each other, move the shared part down into a third file that both import.
-- **Import a module only through its public entry point** (`src/lib/calendar/index.ts`, etc.). No deep imports like `@/lib/calendar/internal/julian` from outside the module. Inside a module, use relative imports.
-- **Siblings at the same rank don't import each other** unless the table above allows it (for example, richtext must not import timing).
-- **Pure modules (ranks 0–2) do no I/O**: no `fetch`, no Supabase, no `next/*`, no `process.env`, no `window`/`document`. They must run unchanged in the browser and on the server.
-- **Supabase client only in `src/lib/server`** (and `scripts/`). Server-only files start with `import 'server-only'`.
-- `src/app/author/**` must not be reachable without the author role; `src/app/(public)/**` must never trigger solving or read workspace data.
+- **No cycles at any level,** between modules or between files inside one module. If two files need each other, move the shared part into a third, lower file.
+- **Use the public entry point.** From another module, import `@/lib/<module>` (its `index.ts`), never a file inside it. Within a module, use relative imports, and internal files never import their own module's `index.ts`.
+- **Ranks 0–2 are pure.** They have no I/O and don't touch `next/*`, Supabase, `fetch`, `process.env`, `window`, or `document`. The same code runs in the browser and on the server.
+- Server-only files begin with `import 'server-only'`.
+- Public pages (`src/app/(public)`) never trigger solving or read workspace data. Every page under `src/app/author` requires the author role.
 
 ### Helpers are leaf files
 
-`src/lib/helpers/` holds small, generic, pure functions (string, array, assertion, result-type utilities).
+- A file in `src/lib/helpers/` doesn't import anything from the app, and that includes other helpers. It may use TypeScript built-ins and, rarely, a small pure npm dependency that's already installed.
+- One generic function or tightly related group per file (`assert-never.ts`, `group-by.ts`). Named exports only, with no side effects and no module-level state.
+- If a function knows about entities, events, roles, releases, or dates, it isn't a helper. It belongs in the module that owns that concept. Date logic always goes in `src/lib/calendar`.
+- A module's private leaf files follow the same rule, for example `src/lib/timing/internal/`.
 
-- A helper file imports **nothing from the app**: no `@/…` imports, no relative imports outside its own file. Only TypeScript built-ins (and, rarely, a tiny pure npm package that is already a dependency).
-- One concern per file (`assert-never.ts`, `group-by.ts`), named exports only, no side effects at import time, no module-level state.
-- A helper is generic. If it knows about entities, events, dates, roles, or releases, it isn't a helper: it belongs in the module that owns that concept.
-- Date or calendar logic is **never** a helper. It goes in `src/lib/calendar`.
-- Each module may also keep its own private leaf files (e.g. `src/lib/timing/internal/`), following the same rule: they import only from below them, never from the module's `index.ts`.
+## 3. Stack conventions
 
-## 4. Stack best practices
+**TypeScript**
+- Keep `strict`, `noUncheckedIndexedAccess`, and `exactOptionalPropertyTypes` on. Don't use `any` (use `unknown` and narrow it) or the non-null `!`.
+- Use `import type` for types, and close every `switch` over a union with an `assertNever` default.
+- Prefer plain functions and data to classes. Name files in kebab-case. Use the `@/` path alias for `src/`.
+- Parse every boundary (request input, database rows, cookies, imports, Tiptap JSON) with the Zod schemas in `src/lib/domain` before you trust its type.
 
-### TypeScript
+**Next.js (App Router)**
+- Use Server Components by default. Put `'use client'` on the smallest leaf that needs state, effects, or browser APIs.
+- Fetch data on the server through `src/lib/server`, never from client components.
+- Public read routes are pinned to a release (`/r/{release}/…`) and cached per release, so they must not depend on cookies or auth.
+- Only `NEXT_PUBLIC_*` variables reach the browser. List each new variable in `.env.example`.
+- Use default exports only where Next.js requires them (`page`, `layout`, `route`, and so on).
+- Every action has a visible button, and nothing works by gesture alone. Arabic names are bidi-isolated (plan §10.9).
 
-- `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` stay on. No `any`; use `unknown` and narrow. No non-null `!` assertions to silence the compiler.
-- `import type` for type-only imports.
-- Exhaustive `switch` on unions with an `assertNever` default.
-- Prefer plain functions and data over classes. Keep functions small and side-effect free where possible.
-- Validate every boundary (API input, DB rows, cookies, imports, Tiptap JSON) with the Zod schemas in `src/lib/domain`; trust types only after parsing.
+**Supabase**
+- Change the schema only through files in `supabase/migrations/`, applied to the local stack first. Never edit the hosted database by hand.
+- Anonymous users get no access to any table. Sign-ups are off, and the author is the only user who signs in.
+- After every migration, run `npm run db:types` and commit the output. Never hand-edit generated types.
+- Store times as `numeric` seconds from the epoch and ranges as `numrange` with explicit inclusivity (plan §6.6). Never store a guessed or display date.
 
-### Next.js (App Router)
+**Dates and arithmetic**
+- `Date`, `Intl.DateTimeFormat`, Temporal, and date libraries are banned outside `src/lib/calendar`. The one exception is audit timestamps in `src/lib/server`.
+- `src/lib/timing` uses exact `BigInt`/rational arithmetic. `parseFloat`, `Number(...)`, and `Math.*` are banned there.
 
-- Server Components by default. Add `'use client'` only on the smallest leaf component that needs state, effects, or browser APIs.
-- Data fetching happens on the server (Server Components or route handlers) via `src/lib/server`, never directly from client components.
-- Public read routes are release-pinned (`/r/{release}/…`) and cacheable by release; don't make them depend on cookies or auth.
-- Only `NEXT_PUBLIC_*` env vars reach the browser. The service-role key never does.
-- Default exports only where Next.js requires them (`page.tsx`, `layout.tsx`, `route.ts`, etc.); named exports everywhere else.
-- Follow the accessibility rules in plan §10.9: every action has a visible button, nothing depends on gestures alone, Arabic names are bidi-isolated.
+**Rich text (Tiptap)**
+- Store it as schema-versioned ProseMirror JSON, with one schema per field allowing only the tools listed in plan §7.9.
+- Render it only through the shared renderer in `src/lib/richtext`. Never put authored content through `dangerouslySetInnerHTML`.
+- Names, honorifics, and links are nodes (`entityMention`, `honorific`, `eventRef`), never plain text.
 
-### Supabase
+## 4. Tests and checks
 
-- Schema changes only through migration files in `supabase/migrations/`, never by editing the hosted database. Run them on the local stack first.
-- The database denies anonymous access to every table. The author is the only signed-in user; sign-ups are off.
-- After any migration, regenerate types with `npm run db:types` and commit them. Don't hand-edit generated types.
-- Store times as `numeric` seconds from the declared epoch and ranges as `numrange` with explicit inclusivity (ADR 0003, plan §6.6). Never store a guessed or display date.
+- Use Vitest (and fast-check for property tests). Name test files `*.test.ts` and keep them next to the code.
+- For test data, use the acceptance fixtures from M13 instead of making up histories.
+- Test pure modules without mocks. Mock the Supabase client only in `src/lib/server` tests.
+- Migrations and access rules are checked by hand against the milestone's acceptance criteria on the local Supabase stack. List what you checked in the PR.
 
-### Dates, calendars, and exact arithmetic
-
-- **All date and calendar rules live in `src/lib/calendar`.** `Date`, `Intl.DateTimeFormat`, Temporal, and date libraries are banned elsewhere (the only exception is audit timestamps in `src/lib/server`).
-- The timing engine uses exact `BigInt` / rational arithmetic. `parseFloat`, `Number(...)`, and `Math.*` are banned in `src/lib/timing`.
-- Missing dates stay missing and unknown order stays unknown (§1.5). Never turn "circa" or partial input into hard bounds, never show a midpoint as a date.
-
-### Rich text (Tiptap)
-
-- Stored as schema-versioned ProseMirror JSON; one schema per field with only the tools §7.9 allows.
-- Render only through the shared renderer in `src/lib/richtext` (same HTML on browser and server). Never render raw HTML or use `dangerouslySetInnerHTML` on authored content.
-- Names, honorifics, and links are nodes (`entityMention`, `honorific`, `eventRef`), never plain text inside the story.
-
-### No background jobs
-
-No cron, queues, or workers. Publishing runs inside the request. Maintenance is `npm run cleanup`, run by hand by the author.
-
-## 5. Testing
-
-- Every PR ships **unit tests only**, with Vitest (and fast-check for property tests). Test files sit next to the code as `*.test.ts`.
-- **No Playwright or any browser-test dependency** until the browser-flows milestone (M49). No pgTAP or database test suite: migrations and access rules are checked by hand on the local Supabase stack against the milestone's acceptance criteria. Say in the PR what you checked.
-- Use the acceptance fixtures from M13 (`src/lib/domain`) instead of inventing new sample histories.
-- Pure modules should be tested without mocks. Mock the Supabase client only in `src/lib/server` tests.
-- When a test fails, re-run just the failing tests while fixing; run the whole suite once before pushing.
-
-## 6. Code quality gates
-
-Before every commit and push, all of these must pass with **zero warnings**:
+Run all of these before every push:
 
 ```sh
-npm run format:check
-npm run lint        # --max-warnings=0
-npm run typecheck
-npm run test
+npm run format:check && npm run lint && npm run typecheck && npm run test
 ```
 
-- Don't add `eslint-disable`, `@ts-ignore`, or `@ts-expect-error` to get green. If a rule is genuinely wrong for a line, use the narrowest disable with a comment explaining why, and mention it in the PR.
-- Don't weaken lint, TypeScript, or Prettier config in a feature PR.
-- No dead code, commented-out code, or `console.log` (use `console.warn`/`console.error` only when intended).
+While you fix a failure, re-run only the failing tests, then run the full set once before you push. Don't add `eslint-disable`, `@ts-ignore`, or `@ts-expect-error`, and don't loosen config. If a rule really is wrong for one line, use the narrowest disable, add a comment saying why, and point it out in the PR. Don't leave dead code, commented-out code, or `console.log` behind.
 
-## 7. Git and PRs
+## 5. Git and PRs
 
-- Branch from up-to-date `main`. Small, focused commits with imperative messages ("Add Julian day-number conversion").
-- PR title names the milestone: `M9: Calendar core, Gregorian and Julian`.
-- PR description: what the milestone asked for, what was done, the acceptance-criteria checklist (ticked or explained), any decision you made that the docs didn't cover, and any doc conflicts you found.
-- Never commit secrets, `.env*` files, or the service-role key.
-- New dependencies need a one-line justification in the PR. Prefer none.
-
-## 8. Quick don'ts
-
-- Don't build from `docs/archive/`.
-- Don't import upward or sideways across the layer table; don't create cycles.
-- Don't put domain knowledge in helpers or date logic outside `src/lib/calendar`.
-- Don't import `src/lib/server` or the Supabase client from client code.
-- Don't use floating point in the timing engine.
-- Don't add cron jobs, exports, reader accounts, or Playwright before their milestones (P1, P2, M49).
+- Branch from an up-to-date `main`. Write small commits with imperative messages.
+- Start the PR title with the milestone: `M9: Calendar core, Gregorian and Julian`.
+- In the PR body, list each acceptance criterion as met or explain why it isn't. Also cover decisions you made that the docs don't, doc conflicts you found, and what you checked by hand.
+- Each new dependency needs a one-line reason in the PR. Prefer adding none.
+- Never commit secrets, `.env*` files (except `.env.example`), or the service-role key.
