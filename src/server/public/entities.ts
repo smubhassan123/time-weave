@@ -220,7 +220,9 @@ export async function getContents(
   const listed =
     path === undefined
       ? resolved
-          .filter((event) => !chapterIds.has(event.eventId))
+          .filter(
+            (event) => !chapterIds.has(event.eventId) && event.eventId !== entity.lifespan_event_id,
+          )
           .sort((a, b) => compareInTime(timeKeyOf(a), timeKeyOf(b)))
       : path.items.flatMap((item) => {
           const event = resolved.find((candidate) => candidate.eventId === item.event_id);

@@ -17,6 +17,7 @@ import {
   UNKNOWN_A,
   UNKNOWN_B,
   UNKNOWN_C,
+  UNKNOWN_D,
   createScenario,
 } from './testing/memory-public';
 import type { Scenario } from './testing/memory-public';
@@ -99,7 +100,7 @@ describe('a comparison', () => {
   it('never includes an event with no calendar bound at all; it is unplaced', async () => {
     const comparison = await compare([CAROL]);
     const ids = comparison.events.map((event) => event.id);
-    for (const unplaced of [CAROL_LIFE, UNKNOWN_A, UNKNOWN_B, UNKNOWN_C]) {
+    for (const unplaced of [CAROL_LIFE, UNKNOWN_A, UNKNOWN_B, UNKNOWN_C, UNKNOWN_D]) {
       expect(ids).not.toContain(unplaced);
     }
     expect(comparison.participations).toEqual([]);

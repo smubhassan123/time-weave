@@ -49,6 +49,9 @@ export const ABU_BAKR = id(3);
 export const ABU_BAKR_LIFE = id(4);
 export const CAROL = id(5);
 export const CAROL_LIFE = id(6);
+/** A person who is still living: the end of the life is not a point of the graph. */
+export const DAVE = id(7);
+export const DAVE_LIFE = id(8);
 export const HIJRA = id(10);
 export const BADR = id(11);
 export const PERIOD = id(12);
@@ -56,6 +59,7 @@ export const PHASE = id(13);
 export const UNKNOWN_A = id(14);
 export const UNKNOWN_B = id(15);
 export const UNKNOWN_C = id(16);
+export const UNKNOWN_D = id(17);
 export const BIG = id(20);
 export const SOURCE = id(30);
 export const RELEASE_NUMBER = 1;
@@ -64,6 +68,9 @@ export const RELEASE_NUMBER = 1;
 export const BIG_PARTICIPANTS = 300;
 export const bigParticipant = (index: number) => id(1000 + index);
 export const bigParticipation = (index: number) => id(2000 + index);
+
+/** Dated by nothing; A is before B and C, and B before D (so A before D follows). */
+const UNKNOWN_EVENTS = [UNKNOWN_A, UNKNOWN_B, UNKNOWN_C, UNKNOWN_D];
 
 const endpointRule = (
   a: { eventId: string; endpoint: Endpoint },
@@ -113,11 +120,12 @@ function seed(world: MemoryRelease): Participation[] {
   world.entity(ALI, ALI_LIFE, { version: entityVersion(ALI, 'Ali') });
   world.entity(ABU_BAKR, ABU_BAKR_LIFE, { version: entityVersion(ABU_BAKR, 'Abu Bakr') });
   world.entity(CAROL, CAROL_LIFE, { version: entityVersion(CAROL, 'Carol') });
+  world.entity(DAVE, DAVE_LIFE, { version: { ...entityVersion(DAVE, 'Dave'), isOngoing: true } });
   world.event(HIJRA, eventVersion(HIJRA, 'The Hijra'));
   world.event(BADR, eventVersion(BADR, 'The Battle of Badr'));
   world.event(PERIOD, eventVersion(PERIOD, 'The Medinan period', 'period'));
   world.event(PHASE, eventVersion(PHASE, 'Ali in Medina', 'phase'));
-  for (const unknown of [UNKNOWN_A, UNKNOWN_B, UNKNOWN_C]) {
+  for (const unknown of UNKNOWN_EVENTS) {
     world.event(unknown, eventVersion(unknown, `Undated ${unknown.slice(-2)}`));
   }
   world.event(BIG, eventVersion(BIG, 'A battle of many'));
@@ -141,6 +149,7 @@ function seed(world: MemoryRelease): Participation[] {
     [id(45), occurrenceDateAt(BIG, instant('500'))],
     [id(46), beforeRule(UNKNOWN_A, UNKNOWN_B)],
     [id(47), beforeRule(UNKNOWN_A, UNKNOWN_C)],
+    [id(48), beforeRule(UNKNOWN_B, UNKNOWN_D)],
   ];
   rules.forEach(([ruleId, rule]) => {
     world.rule(ruleId, rule);
@@ -181,6 +190,7 @@ function seed(world: MemoryRelease): Participation[] {
     part(7, CAROL, UNKNOWN_A, 'participant'),
     part(8, CAROL, UNKNOWN_B, 'participant'),
     part(9, CAROL, UNKNOWN_C, 'participant'),
+    part(11, CAROL, UNKNOWN_D, 'participant'),
     part(10, ALI, BIG, 'combatant', { headline: 'Fought', editorialOrder: 150 }),
     ...Array.from({ length: BIG_PARTICIPANTS }, (_, index) =>
       part(0, bigParticipant(index), BIG, 'combatant', {
@@ -327,6 +337,7 @@ function memoryContent(
     { id: ALI, life: ALI_LIFE, slug: 'ali', name: 'Ali' },
     { id: ABU_BAKR, life: ABU_BAKR_LIFE, slug: 'abu-bakr', name: 'Abu Bakr' },
     { id: CAROL, life: CAROL_LIFE, slug: 'carol', name: 'Carol' },
+    { id: DAVE, life: DAVE_LIFE, slug: 'dave', name: 'Dave' },
   ];
   const doc = (field: { doc: unknown; schemaVersion: number } | null, refs: Row) => ({
     body: (field?.doc ?? null) as never,
@@ -338,7 +349,7 @@ function memoryContent(
     { id: BADR, title: 'The Battle of Badr', kind: 'momentary', display_class: 'event' },
     { id: PERIOD, title: 'The Medinan period', kind: 'duration', display_class: 'period' },
     { id: PHASE, title: 'Ali in Medina', kind: 'duration', display_class: 'phase' },
-    ...[UNKNOWN_A, UNKNOWN_B, UNKNOWN_C].map((unknown) => ({
+    ...UNKNOWN_EVENTS.map((unknown) => ({
       id: unknown,
       title: `Undated ${unknown.slice(-2)}`,
       kind: 'momentary',
