@@ -1,8 +1,10 @@
+import { strings } from '@/shared/strings';
+
 export default function HomePage() {
   return (
-    <main>
-      <h1>Time Weave</h1>
-      <p>Placeholder page. The reading app is under construction.</p>
-    </main>
+    <>
+      <h1>{strings.home.heading}</h1>
+      <p>{strings.home.placeholder}</p>
+    </>
   );
 }
