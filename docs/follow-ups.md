@@ -4,7 +4,6 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## M13
 
-- **FU-24** (from M16) Run every engine fixture through `solveReference` and assert its expected windows, consistency and conflict rules; M16 shipped hand fixtures because M13 was not merged yet. → M13 (or M17 if M13 merges first)
 
 ## M19
 
@@ -12,11 +11,12 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## M18
 
+- **FU-26** (from M13) The fixture expectations the reference solver can't answer (order answers, entailments, cross-section, period membership, arrangement witnesses, occupancy, explanation causes) are asserted in `src/shared/timing/fixtures.test.ts` once those queries exist; the expected-result types in `src/shared/fixtures/types.ts` are provisional, so change types and data together (with FU-5). → M18, M19
 - **FU-5** (from M8, PR #15) The docs define no values for an event timing's `status` and `basis`, or for the relations in `orderSummary`. M8 uses `status` = the five bound kinds, `basis` = `source | inferred`, and any non-blank text for an order relation. Fix the vocabulary where the engine produces it. → M18
 
 ## M21
 
-- **FU-17** (from M20) Reject a manifest where a lifespan event's readiness differs from its owner entity's, and any ready item that refers to an archived source or place (undoing a creation archives those without checks). → M21
+- **FU-25** (from M20) Reject a manifest where a lifespan event's readiness differs from its owner entity's, and any ready item that refers to an archived source or place (undoing a creation archives those without checks). → M21
 
 ## M23
 
