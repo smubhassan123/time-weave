@@ -1,7 +1,6 @@
 import { AuthRetryableFetchError, AuthSessionMissingError } from '@supabase/supabase-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-
 import { AppError } from '@/server/http/errors';
 
 import { requireAuthor } from './require-author';
