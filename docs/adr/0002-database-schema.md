@@ -583,6 +583,7 @@ create table bound_explanations (
 - Contradictions never reach a release (invariant 7), so there is no conflict-explanation table. A blocked publish keeps its conflict chain in `operations.report`, and live checking keeps it in the author's browser. Explanations store only rule-version references and witnesses, never text (plan §8.6).
 - The publish validator guarantees exactly one component result for every included event, with no missing or overlapping membership. Foreign keys cannot say that (plan §6.5), so M21 checks it, and the M6 hand checks include a query that finds violations.
 - `release_components` is not listed in §6.4 but is in §6.5.
+- A result is written by one call to `tw_write_component_result(jsonb)` (M21): the result, its resolved events and its explanations land in one transaction, so a crash can never leave a result with no events for a later build to reuse. When a result for the same inputs and versions already exists (two builds at once), the call writes nothing and returns that result. The builder links results to a release afterwards with `linkComponents`, last, because linking freezes a result's children.
 
 ```sql
 create table operations (
@@ -730,7 +731,7 @@ Plan §6.1 lists every kind of artifact. Each maps to exactly one place below. T
 | Workspace revision log | table `workspace_edits` | M5 |
 | Release manifest | tables `releases`, `release_items` | M6 |
 | Current release pointer | table `site_state` | M6 |
-| Compiled point graph and potentials | object prefix `graphs/{input_hash}` in `attachments`, referenced by `component_results.graph_artifact_key` | M6 (column), written by M21 |
+| Compiled point graph and potentials | object prefix `graphs/{input_hash}/{normalizer}-{compiler}-{solver}.json` in `attachments` (the versions are in the key because the hash alone does not cover them), referenced by `component_results.graph_artifact_key` | M6 (column), written by M21 |
 | Component result | tables `component_results`, `resolved_events`, `release_components` | M6 |
 | Bound and conflict explanation | table `bound_explanations` (small payloads in `chain`, larger ones under object prefix `explanations/{id}`). Conflict chains are not kept in releases (none exist). A blocked publish keeps them in `operations.report`, and live checking keeps them in browser memory. | M6 |
 | Example arrangement | Not stored in MVP 1. It is computed on request and cached by the release-keyed cache. If M47 builds the mode and needs an object, it uses the reserved prefix `arrangements/` and may delete it at will. Never authoritative. | M47, if at all |

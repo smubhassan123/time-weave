@@ -70,4 +70,30 @@ describe('participation identity', () => {
       ),
     ]);
   });
+
+  it('list hides archived rows unless asked', async () => {
+    const live = createMockClient(respond([]));
+    await createParticipationRepo(live.db).list();
+    expect(live.queries).toEqual([
+      expectedQuery(
+        'participations',
+        ['select'],
+        ['is', 'archived_at', null],
+        ['order', 'created_at'],
+        ['order', 'id'],
+        ['range', 0, 999],
+      ),
+    ]);
+    const all = createMockClient(respond([]));
+    await createParticipationRepo(all.db).list({ includeArchived: true });
+    expect(all.queries).toEqual([
+      expectedQuery(
+        'participations',
+        ['select'],
+        ['order', 'created_at'],
+        ['order', 'id'],
+        ['range', 0, 999],
+      ),
+    ]);
+  });
 });

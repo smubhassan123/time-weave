@@ -100,4 +100,20 @@ describe('source links', () => {
       [],
     );
   });
+
+  it('listLinksForTargetType reads the links of one record type, every revision', async () => {
+    const { db, queries } = createMockClient(respond([]));
+    await createSourceRepo(db).listLinksForTargetType('event');
+    expect(queries).toEqual([
+      expectedQuery(
+        'source_links',
+        ['select'],
+        ['eq', 'target_type', 'event'],
+        ['order', 'target_id'],
+        ['order', 'target_revision'],
+        ['order', 'source_id'],
+        ['range', 0, 999],
+      ),
+    ]);
+  });
 });

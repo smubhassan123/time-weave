@@ -13,6 +13,7 @@ export type { DateFields, DateInput, NormalizedDate } from './normalize';
 export { axisTicks } from './ticks';
 export type { AxisTick } from './ticks';
 export { CALENDAR_IDS, MAX_YEAR, MIN_YEAR, SECONDS_PER_DAY } from './types';
+export { NORMALIZER_VERSION } from './version';
 export type {
   AxisWindow,
   Bucket,

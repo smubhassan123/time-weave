@@ -149,6 +149,24 @@ export function createSourceRepo(db: Db) {
       );
     },
 
+    /**
+     * The links of every revision of every record of one type. The release builder keeps the
+     * links of the revisions it pins, which is one read instead of one per record.
+     */
+    async listLinksForTargetType(targetType: SourceLinkTargetType): Promise<SourceLinkRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('source_links')
+            .select()
+            .eq('target_type', targetType)
+            .order('target_id')
+            .order('target_revision')
+            .order('source_id'),
+        at('source_links', 'listLinksForTargetType'),
+      );
+    },
+
     /** Writes links for a target revision that was just written. Append-only. */
     async appendLinks(links: readonly NewSourceLink[]): Promise<void> {
       if (links.length === 0) {

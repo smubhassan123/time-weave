@@ -46,7 +46,7 @@ export type {
   GroupSolution,
   InconsistentGroupResult,
 } from './result';
-export { solve, solveGroup } from './solve';
+export { SOLVER_VERSION, solve, solveGroup } from './solve';
 export type { ConsistentSolveGroup, SolveGroupResult, SolveResult } from './solve';
 export type {
   CompileEntity,

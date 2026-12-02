@@ -1,16 +1,15 @@
 import 'server-only';
 
+import { HONORIFIC_FORMS, lookupEntry } from '@/server/rich-text-lookup';
 import {
   entityNamesV1Schema,
   honorificKeySchema,
-  honorifics,
   imageryPolicyIssue,
   imageryPolicySchema,
 } from '@/shared/conventions';
 import type { EntityNamesV1 } from '@/shared/conventions';
 import { RichTextReferenceError, deriveRichText, validateRichTextField } from '@/shared/editor';
 import type { DeriveLookup, RichTextField } from '@/shared/editor';
-import { normalizeSearchText } from '@/shared/helpers';
 import type { AccountField, EntityVersion, StoryField } from '@/shared/model';
 import type { Json } from '@/shared/types';
 
@@ -33,38 +32,6 @@ export interface RichTextColumns {
   readonly search: string;
   readonly refs: Json;
 }
-
-/** Every text form of an entity's name: its display name, aliases, and the names payload. */
-export function nameTexts(
-  displayName: string,
-  aliases: readonly string[],
-  names: Partial<EntityNamesV1> | null,
-): string[] {
-  const forms = Object.entries(names ?? {}).flatMap(([key, value]) =>
-    key !== 'version' && typeof value === 'string' ? [value] : [],
-  );
-  return [...new Set([displayName, ...aliases, ...forms])];
-}
-
-/** `name_search` and `title_search`: the normalized forms, one string. */
-export function searchTextOf(forms: readonly string[]): string {
-  return normalizeSearchText(forms.join(' '));
-}
-
-function lookupEntry(
-  displayName: string,
-  aliases: readonly string[],
-  names: Partial<EntityNamesV1> | null,
-) {
-  return {
-    transliteration: names?.transliteration ?? displayName,
-    aliases: nameTexts(displayName, aliases, names),
-  };
-}
-
-const HONORIFIC_FORMS = Object.fromEntries(
-  Object.entries(honorifics).map(([key, honorific]) => [key, { english: honorific.forms.english }]),
-);
 
 /**
  * The checks on every entity write (conventions, plan 11): the names payload, the honorific key,

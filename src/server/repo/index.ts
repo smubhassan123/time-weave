@@ -13,8 +13,11 @@ import 'server-only';
  *   whole edit through the `tw_apply_workspace_edit` function. The workspace edit service
  *   (`src/server/workspace`) is its only caller; the single-row writes here stay for tests and
  *   for the rows that need no second row (a new revision of an existing record).
- * - Component results are written in this order: `insertResult`, `insertResolvedEvents`,
- *   `insertExplanations`, then `linkComponents` (M21). Linking freezes a result's children.
+ * - A component result is written with `results.write` (the result, its events and its
+ *   explanations in one transaction, `tw_write_component_result`), then linked with
+ *   `releases.linkComponents` (M21). Linking freezes a result's children.
+ * - Storage objects (the release builder's graph artifacts) are written with `createArtifactRepo`,
+ *   which needs the service-role client (ADR 0004), so it is not part of `createRepositories`.
  * - Lists read page after page of `PAGE_SIZE` rows, which must equal `max_rows` in
  *   `supabase/config.toml`; change both together.
  * - Failures are thrown as `RepoError` with a `kind` (see `errors.ts`); nothing is swallowed.
@@ -38,6 +41,8 @@ import { createTimingRuleRepo } from './timing-rules';
 import { createWorkingCopyRepo } from './working-copies';
 import { createWorkspaceEditRepo } from './workspace-edits';
 
+export { createArtifactRepo } from './artifacts';
+export type { ArtifactRepo } from './artifacts';
 export { createAssetRepo } from './assets';
 export type { Db, TableInsert, TableName, TableRow } from './db';
 export { createEntityRepo } from './entities';
@@ -51,6 +56,7 @@ export { createPlaceRepo } from './places';
 export { createReadingPathRepo } from './reading-paths';
 export { createReleaseRepo } from './releases';
 export { createResultRepo } from './results';
+export type { NewComponentResult, ResolvedEvent, ResultExplanation } from './results';
 export { createRoleRepo } from './roles';
 export { createSiteStateRepo } from './site-state';
 export { createSourceRepo } from './sources';
