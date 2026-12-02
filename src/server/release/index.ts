@@ -7,6 +7,9 @@ import 'server-only';
  * its results. Nothing it writes is visible to readers until the publish step (M22) moves the
  * pointer. It never edits the workspace.
  *
+ * `checkWorkspace` (M23, plan 7.2) is the same checking as a dry run: it reports what a publish would
+ * find and writes nothing.
+ *
  * `publish` (M22, plan 7.5 steps 1 to 8) is the one entry point for publishing: it records the
  * operation, builds, has the database move the pointer in one transaction, and purges caches.
  */
@@ -24,6 +27,7 @@ export type {
 } from './publish';
 export { CURRENT_RELEASE_CACHE_TAG, purgeCurrentReleaseCache } from './purge';
 export type { ReleaseDeps, ReleaseRepos } from './deps';
+export { checkWorkspace } from './workspace-check';
 export type { BuildStats } from './stats';
 export type {
   BuildOutcome,

@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { serviceRoleClient } from '@/server/supabase/service-role-client';
+
 import type { Db } from './db';
 import { RepoError } from './errors';
 
@@ -35,3 +37,11 @@ export function createArtifactRepo(db: Db) {
 }
 
 export type ArtifactRepo = ReturnType<typeof createArtifactRepo>;
+
+/**
+ * The artifact repository over the service-role client, for a caller that holds no client of
+ * its own (the publish route). Only repository files import the service-role client (ADR 0004).
+ */
+export function createServiceRoleArtifactRepo(): ArtifactRepo {
+  return createArtifactRepo(serviceRoleClient());
+}
