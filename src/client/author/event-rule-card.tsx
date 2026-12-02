@@ -169,6 +169,11 @@ function Controls({
               value,
               label: text.relations[value].label,
             }))}
+            note={
+              draft.relation === 'after' || draft.relation === 'before'
+                ? text.relationHelp[draft.relation]
+                : undefined
+            }
             onChange={(raw) => {
               onChange({ ...draft, relation: choose(ORDER_RELATIONS, raw) ?? draft.relation });
             }}

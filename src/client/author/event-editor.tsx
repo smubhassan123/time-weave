@@ -23,7 +23,7 @@ import type { EventForm, EventFormErrors } from './event-form';
 import { EventParticipantsSection } from './event-participants-section';
 import { EventRulesSection } from './event-rules-section';
 import controls from './form-controls.module.css';
-import { SelectField, TextField, choose, optionsOf } from './form-fields';
+import { SegmentedField, SelectField, TextField, choose, optionsOf } from './form-fields';
 import { findSimilarEvents } from './similar-events';
 import { SimilarEventsCard } from './similar-events-card';
 
@@ -200,7 +200,7 @@ export function EventEditor({
             }}
           />
           <div className={controls.gridWide}>
-            <SelectField
+            <SegmentedField
               label={text.what.kind}
               value={form.kind}
               options={optionsOf(KINDS, text.what.kinds)}

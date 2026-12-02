@@ -402,6 +402,10 @@ export const en = {
           target: 'The date is for',
           targets: { start: 'When it began', end: 'When it ended' },
         },
+        relationHelp: {
+          after: 'Compares when the other event ended with when this one began.',
+          before: 'Compares when this one ended with when the other began.',
+        },
         relations: {
           after: {
             label: 'It came after',

@@ -223,26 +223,28 @@ async function loadRules(repos: EventPageRepos, eventId: string): Promise<Author
     named.map((version) => version.rule_id),
     (ids) => repos.timingRules.getCurrentMany(ids),
   );
-  const rules: AuthoredRule[] = [];
-  for (const stored of current) {
-    if (stored.event_a_id !== eventId && stored.event_b_id !== eventId) {
-      continue;
-    }
-    const rule = timingRuleOfVersion(stored);
-    if (typeof rule === 'string') {
-      throw new RepoError(
-        'invalid_data',
-        { table: 'timing_rule_versions', operation: 'loadEventEditor' },
-        `rule ${stored.rule_id} cannot be read: ${rule}`,
+  const relevant = current.filter(
+    (stored) => stored.event_a_id === eventId || stored.event_b_id === eventId,
+  );
+  // One request per rule, all at once; Promise.all keeps the order.
+  const rules = await Promise.all(
+    relevant.map(async (stored): Promise<AuthoredRule> => {
+      const rule = timingRuleOfVersion(stored);
+      if (typeof rule === 'string') {
+        throw new RepoError(
+          'invalid_data',
+          { table: 'timing_rule_versions', operation: 'loadEventEditor' },
+          `rule ${stored.rule_id} cannot be read: ${rule}`,
+        );
+      }
+      const links = await repos.sources.listLinksForTarget(
+        'timing_rule',
+        stored.rule_id,
+        stored.revision,
       );
-    }
-    const links = await repos.sources.listLinksForTarget(
-      'timing_rule',
-      stored.rule_id,
-      stored.revision,
-    );
-    rules.push({ ruleId: stored.rule_id, rule, sourceIds: links.map((link) => link.source_id) });
-  }
+      return { ruleId: stored.rule_id, rule, sourceIds: links.map((link) => link.source_id) };
+    }),
+  );
   return rules;
 }
 
@@ -259,21 +261,25 @@ async function loadParticipations(
       )
     ).map((version) => [version.participation_id, version]),
   );
-  const participations: AuthoredParticipation[] = [];
-  for (const row of rows) {
-    const version = versions.get(row.id);
-    if (version === undefined) {
-      throw missingVersion('participation_versions', row.id);
-    }
-    const links = await repos.sources.listLinksForTarget('participation', row.id, version.revision);
-    participations.push(
-      authoredParticipationSchema.parse({
+  // One request per participation, all at once; Promise.all keeps the order.
+  const participations = await Promise.all(
+    rows.map(async (row): Promise<AuthoredParticipation> => {
+      const version = versions.get(row.id);
+      if (version === undefined) {
+        throw missingVersion('participation_versions', row.id);
+      }
+      const links = await repos.sources.listLinksForTarget(
+        'participation',
+        row.id,
+        version.revision,
+      );
+      return authoredParticipationSchema.parse({
         participationId: row.id,
         version: participationVersionOfRow(version),
         sourceIds: links.map((link) => link.source_id),
-      }),
-    );
-  }
+      });
+    }),
+  );
   return participations.sort(
     (a, b) =>
       a.version.editorialOrder - b.version.editorialOrder ||

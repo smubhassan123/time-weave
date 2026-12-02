@@ -48,6 +48,9 @@ describe('the event editor for a new event', () => {
   it('offers a moment and a lasting event, and shows a moment as an event only', () => {
     expect(html).toContain(text.editor.what.kinds.momentary);
     expect(html).toContain(text.editor.what.kinds.duration);
+    // Kind is a two-button group, with the chosen one pressed.
+    expect(html).toMatch(/role="group"[^>]*>.*?aria-pressed="true"[^>]*>A moment/s);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>Lasted a while/);
     expect(html).toContain(text.editor.what.showAsMoment);
     expect(html).toMatch(/<select[^>]*disabled=""[^>]*>/);
   });

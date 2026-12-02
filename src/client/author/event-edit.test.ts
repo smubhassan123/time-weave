@@ -9,6 +9,7 @@ import type { EventEditPlan, SavedEvent } from './event-edit';
 import { formOfEvent, newEventForm, NEW_EVENT_FIELDS } from './event-form';
 import type { EventForm } from './event-form';
 import { newParticipantDraft } from './event-participants';
+import type { ParticipantDraft } from './event-participants';
 import { newEventRuleDraft } from './event-rules';
 import type { EventRuleBody, EventRuleDraft } from './event-rules';
 import {
@@ -170,6 +171,40 @@ describe('saving a saved event', () => {
       },
       { op: 'remove_participation', participationId: PARTICIPATION2_ID },
     ]);
+  });
+
+  it('carries the old participation narrative, headline, order and sources onto the new id', () => {
+    const narrative: ParticipantDraft['narrative'] = {
+      schemaVersion: 1,
+      doc: { type: 'doc', content: [{ type: 'paragraph' }] },
+    };
+    const form = baseline();
+    const [first, second] = form.participants;
+    if (first === undefined || second === undefined) {
+      throw new Error('expected two participants');
+    }
+    const withPart = { ...first, headline: 'Led the defence', narrative, editorialOrder: 7 };
+    const plan = planEventEdit(
+      { ...form, participants: [{ ...withPart, roleKey: 'died' }, second] },
+      { ...form, participants: [withPart, second] },
+      saved,
+      allocate,
+    );
+    expect(opsOf(plan)).toMatchObject([
+      { op: 'remove_participation', participationId: PARTICIPATION_ID },
+      {
+        op: 'save_participation',
+        participationId: NEW_ID,
+        version: {
+          roleKey: 'died',
+          headline: 'Led the defence',
+          narrative,
+          editorialOrder: 7,
+        },
+        sourceIds: withPart.sourceIds,
+      },
+    ]);
+    expect(withPart.sourceIds).toEqual([SOURCE_ID]);
   });
 
   it('turns a changed role into a new participation, and tells the form its new id', () => {
