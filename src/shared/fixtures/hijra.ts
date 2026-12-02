@@ -95,7 +95,7 @@ export const hijra: Fixture = {
           participations: [
             { entityId: ali.entity.id, eventId: ALI_EMIGRATION, roleKey: 'emigrant' },
           ],
-          builtIn: ['implied_participation'],
+          builtIn: ['implied'],
         }),
       },
     ],

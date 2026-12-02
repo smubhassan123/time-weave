@@ -28,7 +28,7 @@ import {
   precisionMeanings,
   ruleKindMeanings,
 } from './meanings';
-import { rulesOf } from './testing/scenario';
+import { rulesOf } from './scenario';
 import type { FixtureRule } from './types';
 import { unsupportedInputs } from './unsupported';
 

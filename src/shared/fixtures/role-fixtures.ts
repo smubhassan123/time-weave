@@ -105,7 +105,7 @@ export const impliedRulesOn: Fixture = {
     contradiction: causeOf({
       authorRuleIds: [impliedOn(21), impliedOn(22)],
       participations: [{ entityId: impliedOn(1), eventId: impliedOn(10), roleKey: 'combatant' }],
-      builtIn: ['implied_participation'],
+      builtIn: ['implied'],
     }),
   },
 };
@@ -177,7 +177,7 @@ export const crossSectionByOrder: Fixture = {
         entailed: true,
         because: causeOf({
           participations: [{ entityId: order(1), eventId: order(10), roleKey: 'combatant' }],
-          builtIn: ['implied_participation', 'momentary_equality'],
+          builtIn: ['implied', 'momentary'],
         }),
       },
     ],

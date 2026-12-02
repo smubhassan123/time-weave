@@ -42,7 +42,8 @@ The docs do not say which rows of 14.1 are engine-level. **A row is engine-level
 ## How the data is checked
 
 - Every record validates against its M8 schema and the conventions (names, honorific and imagery keys, roles).
-- Every date window was derived by hand, without the calendar module (Julian day numbers and the tabular Hijri rules), and a test checks it against `normalizeDate`. Windows derived from rules (Hijra start, Uḥud ages, and so on) were proved by hand and checked once against an independent strict-aware closure (`(value, strict)` weights, Floyd–Warshall), which is not part of the repo.
+- Every date window was derived by hand, without the calendar module (Julian day numbers and the tabular Hijri rules), and a test checks it against `normalizeDate`. Windows derived from rules (Hijra start, Uḥud ages, and so on) were proved by hand and checked against an independent strict-aware closure while writing them, and now against the reference solver.
+- `src/shared/timing/fixtures.test.ts` runs every fixture, and its edited scenario, through the M15 compiler and the M16 reference solver: no compile issues, consistency, every expected window and bound kind, absent points, the group partition, difference bounds, and the conflicts of contradictions (one reported conflict holds every named rule and participation). Order answers, entailments, cross-sections, membership, arrangements, occupancy, and explanation causes are asserted when M18 and M19 build those queries (FU-26).
 - Ids are unique, and a person has one record in every fixture that uses them.
 - Every rule kind, source precision, calendar, and normalization state is used by at least one fixture and has a stated meaning (the Phase 0 exit gate), and every unsupported input keeps its original text and fabricates no bound.
 

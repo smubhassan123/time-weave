@@ -20,7 +20,7 @@ import {
 import type { NumrangeBounds } from '@/shared/model';
 
 import { fixtures } from './all-fixtures';
-import { editedInput, rulesOf } from './testing/scenario';
+import { editedInput, rulesOf } from './scenario';
 import type { Expected, Fixture, PointRef, ScenarioInput } from './types';
 
 /** Every scenario a fixture asserts something about, with the answer expected for it. */

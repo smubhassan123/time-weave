@@ -72,7 +72,7 @@ export const uhud: Fixture = {
         entailed: true,
         because: causeOf({
           participations: [{ entityId: hamzah.entity.id, eventId: UHUD, roleKey: 'martyred' }],
-          builtIn: ['implied_participation'],
+          builtIn: ['implied'],
         }),
       },
       {
@@ -82,7 +82,7 @@ export const uhud: Fixture = {
         entailed: true,
         because: causeOf({
           participations: [{ entityId: hamzah.entity.id, eventId: UHUD, roleKey: 'martyred' }],
-          builtIn: ['implied_participation'],
+          builtIn: ['implied'],
         }),
       },
     ],

@@ -76,9 +76,12 @@ export interface ExpectedOrder {
   answer: OrderAnswer;
 }
 
-/** The built-in rules of plan 8.2. */
-export type BuiltInRuleName =
-  'momentary_equality' | 'duration_positivity' | 'implied_participation' | 'elapsed_year_envelope';
+/**
+ * The built-in rules of plan 8.2, named as the compiler names them: a compiled rule id is
+ * `builtin:<name>:<id of what causes it>` (`momentary` and `positive` by event, `implied` by
+ * participation, `envelope` by author rule).
+ */
+export type BuiltInRuleName = 'momentary' | 'positive' | 'implied' | 'envelope';
 
 export interface ParticipationRef {
   entityId: string;

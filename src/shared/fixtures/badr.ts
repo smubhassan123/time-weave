@@ -101,7 +101,7 @@ export const badr: Fixture = {
         entailed: true,
         because: causeOf({
           participations: [{ entityId: ali.entity.id, eventId: BADR, roleKey: 'combatant' }],
-          builtIn: ['implied_participation'],
+          builtIn: ['implied'],
         }),
       },
       {
@@ -118,7 +118,7 @@ export const badr: Fixture = {
         entailed: true,
         because: causeOf({
           participations: [{ entityId: ali.entity.id, eventId: BADR, roleKey: 'combatant' }],
-          builtIn: ['implied_participation'],
+          builtIn: ['implied'],
         }),
       },
       {
@@ -138,7 +138,7 @@ export const badr: Fixture = {
       // Badr.start <= duels.start < duels.end < Badr.start: positivity of the combats is needed.
       contradiction: causeOf({
         authorRuleIds: [id(23), id(24)],
-        builtIn: ['duration_positivity'],
+        builtIn: ['positive'],
       }),
     },
   },

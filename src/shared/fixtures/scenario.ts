@@ -1,4 +1,7 @@
-import type { Fixture, FixtureRule, ScenarioInput } from '../types';
+import { starterRoles } from '@/shared/conventions';
+import type { RoleTimingProperty } from '@/shared/model';
+
+import type { Fixture, FixtureRule, ScenarioInput } from './types';
 
 /** Every rule a fixture mentions: the input's, and those an edit replaces or adds. */
 export function rulesOf(fixture: Fixture): FixtureRule[] {
@@ -22,3 +25,8 @@ export function editedInput(fixture: Fixture): ScenarioInput | null {
     .map((rule) => replaced.get(rule.id) ?? rule);
   return { ...fixture.input, rules: [...kept, ...(edit.addRules ?? [])] };
 }
+
+/** The timing property of every role a fixture uses: the conventions' starter roles. */
+export const roleProperties: ReadonlyMap<string, RoleTimingProperty> = new Map(
+  starterRoles.map((role) => [role.key, role.timingProperty]),
+);

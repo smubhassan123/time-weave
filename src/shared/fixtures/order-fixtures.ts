@@ -113,7 +113,7 @@ export const floatingCycle: Fixture = {
     // Each event is momentary, so the cycle runs through `start = end` of A or of B.
     contradiction: causeOf({
       authorRuleIds: [cycle(11), cycle(12)],
-      builtIn: ['momentary_equality'],
+      builtIn: ['momentary'],
     }),
   },
 };
