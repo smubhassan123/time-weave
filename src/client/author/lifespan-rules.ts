@@ -110,11 +110,9 @@ export function draftOfRule(stored: AuthoredRule, lifespanEventId: string): Life
   if (
     rule.kind === 'endpoint_window' &&
     rule.eventA.eventId === lifespanEventId &&
-    rule.normalizationState === 'normalized' &&
-    !rule.definition.approximate &&
     rule.definition.original !== null
   ) {
-    const date = dateFormOfOriginal(rule.definition.original);
+    const date = dateFormOfOriginal(rule.definition.original, rule.definition.approximate);
     if (date !== null) {
       return { kind: 'date', id, sourceIds, endpoint: rule.eventA.endpoint, date };
     }

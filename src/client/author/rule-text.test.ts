@@ -103,6 +103,49 @@ describe('ruleText', () => {
     });
   });
 
+  it('words an approximate date as a label that fixes no dates', () => {
+    const rule = dateRule('start', {
+      calendar: 'julian',
+      approximate: true,
+      from: { ...emptyDateParts(), year: '570' },
+    });
+    expect(ruleText(rule, 'person', LIFESPAN_ID)).toEqual({
+      sentence: 'Born around 570 CE',
+      means: strings.author.entity.rules.approximateMeans,
+    });
+  });
+
+  it('words a tolerance as the window it gives, and says it is give or take', () => {
+    const rule = dateRule('start', {
+      calendar: 'julian',
+      approximate: true,
+      toleranceYears: '5',
+      from: { ...emptyDateParts(), year: '570' },
+    });
+    expect(ruleText(rule, 'person', LIFESPAN_ID)).toEqual({
+      sentence: 'Born in 570 CE, give or take 5 years',
+      means: 'Means: Sometime between 565 CE and 575 CE.',
+    });
+  });
+
+  it('words an intercalation-uncertain Hijri date by its own widening, not the two-day one', () => {
+    const uncertain = { calendar: 'hijri', intercalationUncertain: true } as const;
+    const pending = dateRule('start', { ...uncertain, from: { ...emptyDateParts(), year: '2' } });
+    expect(ruleText(pending, 'person', LIFESPAN_ID)).toEqual({
+      sentence: 'Born: 2 AH',
+      means: strings.author.entity.rules.intercalationPendingMeans,
+    });
+    const widened = dateRule('start', {
+      ...uncertain,
+      intercalationDays: '30',
+      from: { ...emptyDateParts(), year: '2' },
+    });
+    const words = ruleText(widened, 'person', LIFESPAN_ID);
+    expect(words.sentence).toBe('Born in 2 AH, intercalation uncertain');
+    expect(words.means).toContain('widened by 30 days either way');
+    expect(words.means).not.toContain('allow 2 days');
+  });
+
   it('describes any other rule on the lifespan generally', () => {
     const rule = normalizeProductRule({
       kind: 'at_or_before',
