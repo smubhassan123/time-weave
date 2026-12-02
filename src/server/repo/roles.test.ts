@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createMockClient, expectedQuery, respond, respondError } from './mock-client';
 import { createRoleRepo } from './roles';
+import { createMockClient, expectedQuery, respond, respondError } from './testing/mock-client';
 
 describe('role repository', () => {
   it('list hides archived roles unless asked, ordered by key', async () => {

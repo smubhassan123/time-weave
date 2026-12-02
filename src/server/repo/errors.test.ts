@@ -2,8 +2,8 @@ import { PostgrestError } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 
 import { fromPostgrest, kindOfCode, RepoError } from './errors';
-import { createMockClient, respond, respondError } from './mock-client';
 import { done, listAll, maybeRow, PAGE_SIZE, row } from './outcome';
+import { createMockClient, respond, respondError } from './testing/mock-client';
 
 const context = { table: 'things', operation: 'probe' };
 

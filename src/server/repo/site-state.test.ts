@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createMockClient, expectedQuery, respond } from './mock-client';
 import { createSiteStateRepo } from './site-state';
+import { createMockClient, expectedQuery, respond } from './testing/mock-client';
 
 describe('site state repository', () => {
   it('get reads the one row', async () => {

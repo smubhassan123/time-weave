@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { createMockClient, expectedQuery, respond, respondError } from './mock-client';
 import { createResultRepo } from './results';
 import type { ResolvedEvent } from './results';
+import { createMockClient, expectedQuery, respond, respondError } from './testing/mock-client';
 
 const window = (
   lower: string | null,

@@ -2,8 +2,9 @@ import 'server-only';
 
 import { describe, expect, it } from 'vitest';
 
-import type { Db } from './db';
-import { RepoError } from './errors';
+import type { Db } from '../db';
+import { RepoError } from '../errors';
+
 import { createMockClient, expectedQuery, respond, respondError } from './mock-client';
 
 interface VersionRow {

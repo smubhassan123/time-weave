@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createMockClient, expectedQuery, respond, respondError } from './mock-client';
 import { createReleaseRepo } from './releases';
+import { createMockClient, expectedQuery, respond, respondError } from './testing/mock-client';
 
 const candidate = {
   input_hash: 'h1',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createMockClient, expectedQuery, respond, respondError } from './mock-client';
 import { createOperationRepo } from './operations';
+import { createMockClient, expectedQuery, respond, respondError } from './testing/mock-client';
 
 describe('operation repository', () => {
   it('get reads at most one row', async () => {

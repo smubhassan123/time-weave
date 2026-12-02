@@ -1,5 +1,22 @@
 import 'server-only';
 
+/**
+ * Repositories: thin, typed queries over the Supabase tables.
+ *
+ * - Every repository takes its client as an argument (`createXRepo(db)`). None creates one;
+ *   the session-bound and service-role factories live elsewhere (ADR 0004).
+ * - "Current" is the highest revision of a version table (ADR 0002). Version rows are
+ *   append-only, so there is no update or delete for them.
+ * - Creating a new identity (entity, event, participation, place, source, path, comparison,
+ *   rule) needs its identity row and revision 1 in one transaction, because deferred checks
+ *   run at commit. A single request cannot do that, so M20 adds a single-transaction RPC.
+ * - Component results are written in this order: `insertResult`, `insertResolvedEvents`,
+ *   `insertExplanations`, then `linkComponents` (M21). Linking freezes a result's children.
+ * - Lists read page after page of `PAGE_SIZE` rows, which must equal `max_rows` in
+ *   `supabase/config.toml`; change both together.
+ * - Failures are thrown as `RepoError` with a `kind` (see `errors.ts`); nothing is swallowed.
+ */
+
 import { createAssetRepo } from './assets';
 import type { Db } from './db';
 import { createEntityRepo } from './entities';

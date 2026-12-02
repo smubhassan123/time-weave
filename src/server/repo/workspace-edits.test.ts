@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createMockClient, expectedQuery, respond, respondError } from './mock-client';
+import { createMockClient, expectedQuery, respond, respondError } from './testing/mock-client';
 import { createWorkspaceEditRepo } from './workspace-edits';
 
 describe('workspace edit repository', () => {

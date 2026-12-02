@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createFeaturedComparisonRepo } from './featured-comparisons';
-import { createMockClient, expectedQuery, respond } from './mock-client';
+import { createMockClient, expectedQuery, respond } from './testing/mock-client';
 
 function stored(revision: number, viewWindow: unknown, id = 'f1') {
   return {

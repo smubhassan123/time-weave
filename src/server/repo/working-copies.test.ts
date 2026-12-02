@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createMockClient, expectedQuery, respond } from './mock-client';
+import { createMockClient, expectedQuery, respond } from './testing/mock-client';
 import { createWorkingCopyRepo } from './working-copies';
 
 const copy = {

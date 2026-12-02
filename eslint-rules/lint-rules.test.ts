@@ -517,6 +517,28 @@ describe('public entry points', () => {
   });
 });
 
+describe('test support folders', () => {
+  it('fails a non-test file that imports from a testing folder', async () => {
+    await expectViolation(
+      "import { createMockClient } from './testing/mock-client';\n\nexport const exported = createMockClient;\n",
+      'src/server/repo/places.ts',
+      BOUNDARIES,
+      'testingOnlyTests',
+    );
+  });
+
+  it('allows test files and other testing files', async () => {
+    await expectClean(
+      "import { createMockClient } from './testing/mock-client';\n\nexport const exported = createMockClient;\n",
+      'src/server/repo/places.test.ts',
+    );
+    await expectClean(
+      "import 'server-only';\n\nimport { createMockClient } from './mock-client';\n\nexport const exported = createMockClient;\n",
+      'src/server/repo/testing/contract.ts',
+    );
+  });
+});
+
 describe('import cycles', () => {
   it('fails files that import each other', async () => {
     const real = new ESLint({

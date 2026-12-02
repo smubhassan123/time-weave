@@ -9,6 +9,9 @@ import type { PostgrestError } from '@supabase/supabase-js';
  * - `reference`: a foreign key points at a row that does not exist, or is still in use.
  * - `invalid`: a not-null, check or data-type rule refused the value.
  * - `immutable`: a trigger refused the change (append-only rows, frozen releases and results).
+ *   SQLSTATE 23001 (`restrict_violation`) is also what a foreign key with `on delete restrict`
+ *   raises, so a caller deleting a row that is still referenced may see `immutable` rather
+ *   than `reference`.
  * - `forbidden`: the database role may not do this.
  * - `invalid_data`: a row came back that the codecs could not read.
  * - `database`: anything else, including network failures.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createAssetRepo } from './assets';
-import { createMockClient, expectedQuery, respond, respondError } from './mock-client';
+import { createMockClient, expectedQuery, respond, respondError } from './testing/mock-client';
 
 describe('asset repository', () => {
   it('get and getByStorageKey read at most one row', async () => {

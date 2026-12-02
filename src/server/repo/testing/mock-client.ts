@@ -2,7 +2,7 @@ import 'server-only';
 
 import { PostgrestError } from '@supabase/supabase-js';
 
-import type { Db } from './db';
+import type { Db } from '../db';
 
 /**
  * A stand-in for the Supabase client in repository tests. It records every call made on a

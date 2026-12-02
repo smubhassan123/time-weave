@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { createMockClient, expectedQuery, respond } from './mock-client';
 import { createPlaceRepo } from './places';
-import { describeVersionedRepo } from './versioned-contract';
+import { createMockClient, expectedQuery, respond } from './testing/mock-client';
+import { describeVersionedRepo } from './testing/versioned-contract';
 
 describeVersionedRepo('places', {
   create: createPlaceRepo,
