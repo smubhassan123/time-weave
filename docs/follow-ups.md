@@ -5,11 +5,6 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## M13
 
 
-## M19
-
-- **FU-23** (from M15) Explanations read `CompileOutput.rules`: author rules by rule-version id, built-ins as `builtin:momentary|positive|implied|envelope:<id>`; an envelope names its author rule (`authorRuleId`) for the "based on 63 lunar years" wording. → M19
-- **FU-26** (from M13) The fixture expectations M18 could not answer (arrangement witnesses, occupancy, `because` causes of entailments) are asserted in `src/shared/timing/fixtures.test.ts` once those queries exist; the arrangement, occupancy, and cause shapes in `src/shared/fixtures/types.ts` are provisional, so change types and data together. → M19
-
 ## M21
 
 - **FU-25** (from M20) Reject a manifest where a lifespan event's readiness differs from its owner entity's, and any ready item that refers to an archived source or place (undoing a creation archives those without checks). → M21
