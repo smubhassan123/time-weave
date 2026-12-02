@@ -5,6 +5,7 @@ import { inChunks } from '@/server/helpers/in-chunks';
 import type { Db, TableRow } from './db';
 import { listAll, rows } from './outcome';
 import { allPinsOf, orPinned, pairsOf, pinsOf } from './public-pins';
+import type { Pins } from './public-pins';
 import type { PublishedRelease } from './public-release';
 
 /**
@@ -141,29 +142,48 @@ export interface ParticipantPosition {
 const at = (table: string, operation: string) => ({ table, operation });
 
 export function createPublicContentRepo(db: Db) {
-  const repo = {
+  const identitiesOf = (pins: Pins) =>
+    inChunks(pairsOf(pins), async (chunk) =>
+      rows(
+        await db
+          .from('entities')
+          .select(ENTITY_IDENTITY)
+          .in(
+            'id',
+            chunk.map(([id]) => id),
+          )
+          .limit(chunk.length),
+        at('entities', 'entityIdentities'),
+      ),
+    );
+
+  const sources = async (
+    release: PublishedRelease,
+    ids: readonly string[],
+  ): Promise<SourceRecord[]> => {
+    const pins = await pinsOf(db, release, 'source', ids);
+    return inChunks(pairsOf(pins), async (chunk) =>
+      rows(
+        await db
+          .from('source_versions')
+          .select(SOURCE)
+          .or(orPinned('source_id', chunk))
+          .limit(chunk.length),
+        at('source_versions', 'sources'),
+      ),
+    );
+  };
+
+  return {
     /** The identity rows of the pinned entities among `ids`. */
     async entityIdentities(release: PublishedRelease, ids: readonly string[]) {
-      const pins = await pinsOf(db, release, 'entity', ids);
-      return inChunks(pairsOf(pins), async (chunk) =>
-        rows(
-          await db
-            .from('entities')
-            .select(ENTITY_IDENTITY)
-            .in(
-              'id',
-              chunk.map(([id]) => id),
-            )
-            .limit(chunk.length),
-          at('entities', 'entityIdentities'),
-        ),
-      );
+      return identitiesOf(await pinsOf(db, release, 'entity', ids));
     },
 
     /** The pinned entities among `ids`, each with its pinned version. */
     async entities(release: PublishedRelease, ids: readonly string[]): Promise<EntityRecord[]> {
       const pins = await pinsOf(db, release, 'entity', ids);
-      const identities = await repo.entityIdentities(release, [...pins.keys()]);
+      const identities = await identitiesOf(pins);
       const versions = await inChunks(pairsOf(pins), async (chunk) =>
         rows(
           await db
@@ -250,19 +270,7 @@ export function createPublicContentRepo(db: Db) {
       );
     },
 
-    async sources(release: PublishedRelease, ids: readonly string[]): Promise<SourceRecord[]> {
-      const pins = await pinsOf(db, release, 'source', ids);
-      return inChunks(pairsOf(pins), async (chunk) =>
-        rows(
-          await db
-            .from('source_versions')
-            .select(SOURCE)
-            .or(orPinned('source_id', chunk))
-            .limit(chunk.length),
-          at('source_versions', 'sources'),
-        ),
-      );
-    },
+    sources,
 
     /** The sources linked to each target (at the target's pinned revision), by `type:id`. */
     async sourcesOf(
@@ -286,9 +294,9 @@ export function createPublicContentRepo(db: Db) {
           at('source_links', 'sourcesOf'),
         ),
       );
-      const sources = new Map(
+      const released = new Map(
         (
-          await repo.sources(
+          await sources(
             release,
             links.map((link) => link.source_id),
           )
@@ -296,7 +304,7 @@ export function createPublicContentRepo(db: Db) {
       );
       const bySource = new Map<string, SourceRecord[]>();
       for (const link of links) {
-        const source = sources.get(link.source_id);
+        const source = released.get(link.source_id);
         if (source !== undefined) {
           const key = `${link.target_type}:${link.target_id}`;
           bySource.set(key, [...(bySource.get(key) ?? []), source]);
@@ -435,7 +443,6 @@ export function createPublicContentRepo(db: Db) {
       return paths;
     },
   };
-  return repo;
 }
 
 export type PublicContentRepo = ReturnType<typeof createPublicContentRepo>;
