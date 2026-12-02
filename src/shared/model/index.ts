@@ -40,6 +40,13 @@ export type {
 } from './content';
 
 export {
+  crossSectionStatusSchema,
+  membershipAnswerSchema,
+  orderAnswerSchema,
+} from './engine-answers';
+export type { CrossSectionStatus, MembershipAnswer, OrderAnswer } from './engine-answers';
+
+export {
   changedRecordSchema,
   changeKindSchema,
   operationSchema,

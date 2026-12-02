@@ -54,6 +54,17 @@ describe('comparison response', () => {
     expect(comparisonResponseSchema.parse(comparison)).toEqual(comparison);
   });
 
+  it('accepts only the engine order words in the order summary', () => {
+    for (const answer of ['before', 'after', 'same_time', 'unknown']) {
+      const orderSummary = { [`${uuid(21)},${HIJRA}.start`]: answer };
+      expect(comparisonResponseSchema.safeParse({ ...comparison, orderSummary }).success).toBe(
+        true,
+      );
+    }
+    const orderSummary = { [`${uuid(21)},${HIJRA}.start`]: 'later' };
+    expect(comparisonResponseSchema.safeParse({ ...comparison, orderSummary }).success).toBe(false);
+  });
+
   it('accepts an empty selection and a next cursor', () => {
     expect(
       comparisonResponseSchema.safeParse({

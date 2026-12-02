@@ -1,14 +1,17 @@
 import type { DateInput } from '@/shared/calendar';
 import type {
   BoundKind,
+  CrossSectionStatus,
   DateOriginal,
   DateRuleFields,
   Endpoint,
   EntityType,
   EntityVersion,
   EventVersion,
+  MembershipAnswer,
   Numrange,
   NumrangeBounds,
+  OrderAnswer,
   ParticipationVersion,
   TimingRule,
 } from '@/shared/model';
@@ -17,10 +20,10 @@ import type {
  * The shapes of the acceptance fixtures (plan 3 and 14.1). A fixture is a scenario (what the
  * author saved, as M8 records) and what the engine must answer for it.
  *
- * The expected-result types are PROVISIONAL. The engine's own output types belong to M16 and M18
- * (FU-5: the status, basis, and order vocabulary is not settled), so these are small plain
- * shapes in the words of plan 8.5 and 9.3. M16 to M19 may reshape them, and then reshape the
- * data with them. Every expected value is exact, never a midpoint.
+ * The order, status, and membership words are the model's (`OrderAnswer`, `CrossSectionStatus`,
+ * `MembershipAnswer`), the engine's own vocabulary. The arrangement, occupancy, and cause shapes
+ * are still PROVISIONAL: M19 owns those queries and may reshape them, and then the data with
+ * them. Every expected value is exact, never a midpoint.
  */
 
 /** One of the two points of an event (plan 5.7). A momentary event's two points are equal. */
@@ -68,8 +71,6 @@ export interface ExpectedWindow {
 }
 
 /** How two points compare (plan 8.5). `before` and `after` are strict. */
-export type OrderAnswer = 'before' | 'after' | 'same_time' | 'unknown';
-
 export interface ExpectedOrder {
   a: PointRef;
   b: PointRef;
@@ -120,9 +121,6 @@ export interface ExpectedDifference {
   window: NumrangeBounds;
 }
 
-export type CrossSectionStatus =
-  'alive' | 'not_yet_born' | 'deceased' | 'begins_during' | 'ends_during' | 'possibly';
-
 /** One life at an event cursor (plan 9.3). `age` is `E.start - birth` in seconds, null if unbounded. */
 export interface ExpectedCrossSectionEntry {
   entityId: string;
@@ -141,8 +139,6 @@ export interface ExpectedCrossSection {
   cursorEventId: string;
   entries: ExpectedCrossSectionEntry[];
 }
-
-export type MembershipAnswer = 'definitely' | 'possibly' | 'not';
 
 /** Whether an event falls inside a period (plan 9.4). */
 export interface ExpectedMembership {

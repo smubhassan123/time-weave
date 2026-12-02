@@ -24,6 +24,8 @@ export { groupEvents } from './groups';
 export { ORIGIN, pointId } from './points';
 export { buildGraph, shortestPaths } from './paths';
 export type { Direction, Graph } from './paths';
+export { createQueries } from './queries';
+export type { CrossSectionEntry, CrossSectionKnown, Cursor, Queries } from './queries';
 export { solveGroupReference, solveReference } from './reference';
 export type { ReferenceResult } from './reference';
 export { toNumrangeBounds } from './result';

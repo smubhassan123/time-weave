@@ -8,11 +8,7 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## M19
 
 - **FU-23** (from M15) Explanations read `CompileOutput.rules`: author rules by rule-version id, built-ins as `builtin:momentary|positive|implied|envelope:<id>`; an envelope names its author rule (`authorRuleId`) for the "based on 63 lunar years" wording. → M19
-
-## M18
-
-- **FU-26** (from M13) The fixture expectations the reference solver can't answer (order answers, entailments, cross-section, period membership, arrangement witnesses, occupancy, explanation causes) are asserted in `src/shared/timing/fixtures.test.ts` once those queries exist; the expected-result types in `src/shared/fixtures/types.ts` are provisional, so change types and data together (with FU-5). → M18, M19
-- **FU-5** (from M8, PR #15) The docs define no values for an event timing's `status` and `basis`, or for the relations in `orderSummary`. M8 uses `status` = the five bound kinds, `basis` = `source | inferred`, and any non-blank text for an order relation. Fix the vocabulary where the engine produces it. → M18
+- **FU-26** (from M13) The fixture expectations M18 could not answer (arrangement witnesses, occupancy, `because` causes of entailments) are asserted in `src/shared/timing/fixtures.test.ts` once those queries exist; the arrangement, occupancy, and cause shapes in `src/shared/fixtures/types.ts` are provisional, so change types and data together. → M19
 
 ## M21
 
@@ -44,6 +40,10 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 - **FU-8** (from M8, PR #15) Per-route public response schemas (event detail, participants page, entity, cross-section, order, paths, unplaced, search) compose the M8 parts (`eventTimingSchema`, `participationSummarySchema`, `laneSchema`). → M32/M33
 - **FU-6** (from M8, PR #15) Responses carry the release as a uuid (`idSchema`); the plan 9.5 example shows `release-42`. Settle the public release identifier (uuid, number, or both) when the routes are built. → M32
+
+## M33
+
+- **FU-27** (from M18, PR TBD) Office, residence, and era in the cross-section come from `membership` (`createQueries`) over tenures, residences, and periods; date cursors are `instant` and `span` (a span is half-open, so pass a day or year window as `[from, to)`). → M33
 
 ## M35
 

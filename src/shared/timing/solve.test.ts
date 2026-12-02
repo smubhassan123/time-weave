@@ -179,6 +179,32 @@ describe('equivalence with the reference solver on random graphs', () => {
     expect(first.bound(ORIGIN, 'a:start')).toEqual(first.bound(ORIGIN, 'a:start'));
   });
 
+  it('remembers each single-source run, and every run equals the reference closure', () => {
+    fc.assert(
+      fc.property(edgeSpecs, (specs) => {
+        const compiled = compiledOf(specs);
+        const reference = solveReference(compiled);
+        solve(compiled).groups.forEach((group, index) => {
+          const closure = reference.groups[index];
+          if (group.status !== 'consistent' || closure?.status !== 'consistent') {
+            return;
+          }
+          for (const source of [ORIGIN, ...group.windows.keys()]) {
+            const forward = group.distances(source, 'forward');
+            const backward = group.distances(source, 'backward');
+            expect(group.distances(source, 'forward')).toBe(forward);
+            expect(group.distances(source, 'backward')).toBe(backward);
+            for (const point of [ORIGIN, ...group.windows.keys()]) {
+              expect(forward.get(point) ?? null).toEqual(closure.bound(source, point));
+              expect(backward.get(point) ?? null).toEqual(closure.bound(point, source));
+            }
+          }
+          expect(() => group.distances('nowhere', 'forward')).toThrow(RangeError);
+        });
+      }),
+    );
+  });
+
   it('solves one group directly', () => {
     const compiled = compile(fixtures.strictUndatedCycle);
     expect(solveGroup(groupOf(compiled, 'a'), compiled.points).status).toBe('inconsistent');
