@@ -19,7 +19,7 @@ npm run build     # production build
 npm run start     # serve the production build
 ```
 
-Run all four checks before every push (CI runs the same ones, with zero warnings allowed):
+Run all four checks before every push (CI runs the same ones, with zero warnings allowed; it skips changes that touch only docs, Markdown or `.claude/`):
 
 ```sh
 npm run format:check && npm run lint && npm run typecheck && npm run test
