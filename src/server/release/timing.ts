@@ -109,7 +109,7 @@ export function contradictionOf(
     .join(', ');
   return {
     groupId: conflict.groupId,
-    eventIds,
+    eventIds: [...eventIds],
     rules,
     chain: explainConflict(compiled, conflict),
     message: `The timing rules around ${names}${eventIds.length > 3 ? ' and others' : ''} cannot all hold together`,

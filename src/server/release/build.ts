@@ -5,19 +5,14 @@ import type { NewReleaseItem } from '@/server/repo/releases';
 import { NORMALIZER_VERSION } from '@/shared/calendar';
 import { CONVENTIONS_VERSION } from '@/shared/conventions';
 import { compareText } from '@/shared/helpers';
-import { COMPILER_VERSION, SOLVER_VERSION, compileRules, solve } from '@/shared/timing';
-import type { CompileOutput } from '@/shared/timing';
+import { COMPILER_VERSION, SOLVER_VERSION } from '@/shared/timing';
 
-import { checkManifest } from './check';
 import type { ReleaseDeps } from './deps';
-import { PublishLimitError } from './limits';
 import type { BuildLimits } from './limits';
 import type { Manifest } from './manifest';
-import { readManifest } from './manifest';
+import { planRelease } from './plan';
 import { writeResults } from './results';
 import { searchDocuments } from './search';
-import { buildStats } from './stats';
-import { compileInput, compileProblems, contradictionOf } from './timing';
 import type { BuildOutcome, BuildWarning } from './types';
 
 /** What the author asks for: the release this one follows (the live one, or none), and notes. */
@@ -77,27 +72,10 @@ function releaseItems(manifest: Manifest): NewReleaseItem[] {
   );
 }
 
-/** Every included event is in exactly one group (plan 7.5; ADR 0002: a check foreign keys cannot make). */
-function assertEveryEventInOneGroup(manifest: Manifest, compiled: CompileOutput): void {
-  const seen = new Set<string>();
-  for (const eventId of compiled.groups.flatMap((group) => group.eventIds)) {
-    if (seen.has(eventId)) {
-      throw new RangeError(`Event ${eventId} is in more than one group`);
-    }
-    seen.add(eventId);
-  }
-  const missing = manifest.events.filter(({ row }) => !seen.has(row.id));
-  if (missing.length > 0 || seen.size !== manifest.events.length) {
-    throw new RangeError(
-      `The groups do not cover the events of the release exactly (${String(missing.length)} missing, ${String(seen.size)} of ${String(manifest.events.length)} covered)`,
-    );
-  }
-}
-
 /**
- * Builds a release candidate from the workspace (plan 7.5 steps 2 to 6): the manifest of ready
- * items, the reference and rich-text checks, then compile, group, and solve, reusing the stored
- * result of every group whose timing inputs did not change.
+ * Builds a release candidate from the workspace (plan 7.5 steps 2 to 6): `planRelease` (the
+ * manifest of ready items, the reference and rich-text checks, then compile, group, and solve),
+ * then writes it, reusing the stored result of every group whose timing inputs did not change.
  *
  * It returns `blocked` (with every problem) when the author's data stops the release, and then
  * writes nothing: all checking and solving happen before the first write. A candidate that is
@@ -118,35 +96,11 @@ export async function buildRelease(
   request: BuildRequest,
 ): Promise<BuildOutcome> {
   const limits = request.limits;
-  const manifest = await readManifest(deps.repos);
-  limits?.checkRuntime();
-  const problems = checkManifest(manifest);
-  if (problems.length > 0) {
-    return { status: 'blocked', reason: 'validation', problems };
+  const plan = await planRelease(deps.repos, limits);
+  if (plan.status === 'blocked') {
+    return plan.outcome;
   }
-
-  // The compiler's own refusals are checked after the references, so a missing event is not
-  // reported twice.
-  const compiled = compileRules(compileInput(manifest));
-  const unusable = compileProblems(manifest, compiled);
-  if (unusable.length > 0) {
-    return { status: 'blocked', reason: 'validation', problems: unusable };
-  }
-
-  limits?.checkRuntime();
-  const stats = buildStats(compiled);
-  if (limits !== undefined && stats.largestGroupPoints > limits.maxGroupPoints) {
-    throw new PublishLimitError('group_points', stats.largestGroupPoints, limits.maxGroupPoints);
-  }
-
-  const solved = solve(compiled);
-  const conflicts = solved.groups.flatMap((group) =>
-    group.status === 'inconsistent' ? [contradictionOf(manifest, compiled, group)] : [],
-  );
-  if (conflicts.length > 0) {
-    return { status: 'blocked', reason: 'contradiction', problems: conflicts };
-  }
-  assertEveryEventInOneGroup(manifest, compiled);
+  const { manifest, compiled, solved, stats } = plan;
 
   limits?.checkRuntime();
   const results = await writeResults(deps, compiled, solved);
@@ -171,7 +125,7 @@ export async function buildRelease(
   );
   await releases.linkComponents(release.id, results.resultIds);
 
-  const warnings: BuildWarning[] = solved.pendingRuleIds.map((ruleId) => ({
+  const warnings: BuildWarning[] = plan.pendingRuleIds.map((ruleId) => ({
     code: 'normalization_pending',
     ruleId,
     message: `Timing rule ${ruleId} has a date whose normalization is pending, so it adds no bound`,

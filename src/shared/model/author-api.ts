@@ -1,0 +1,212 @@
+import { z } from 'zod';
+
+import { changedRecordSchema, readinessChangeSchema } from './edits';
+import { derivationSchema } from './engine-answers';
+import { idSchema } from './primitives';
+
+/**
+ * The author API's responses (plan 9.5), and the one request that is not a workspace edit. The
+ * server in `src/server/author` builds each answer and the browser's API utility parses it with
+ * these schemas. An edit's request is `workspaceEditSchema` (`edits.ts`). Every object is
+ * strict, so the two sides cannot drift apart without a test failing.
+ */
+
+// The check (plan 7.2) --------------------------------------------------------------------------
+
+/** The kind of record a problem is about. Roles are not pinned in a release, so they are not here. */
+export const itemTypeSchema = z.enum([
+  'entity',
+  'event',
+  'participation',
+  'timing_rule',
+  'source',
+  'place',
+  'reading_path',
+  'featured_comparison',
+]);
+export type ItemType = z.infer<typeof itemTypeSchema>;
+
+export const itemRefSchema = z.strictObject({ type: itemTypeSchema, id: idSchema });
+export type ItemRef = z.infer<typeof itemRefSchema>;
+
+/**
+ * Why a release is not built from the author's data:
+ * - `draft`, `archived`, `missing`: the item refers to something the release does not hold,
+ *   because it is a draft, archived, or does not exist.
+ * - `lifespan_readiness`: an entity and its lifespan event are not both ready or both draft.
+ * - `image_incomplete`: an image has no caption or no classification.
+ * - `asset_unavailable`: an image's file is not a verified upload.
+ * - `invalid_data`: a stored rule or text does not read as its schema says.
+ * - `compile`: the timing compiler could not use a rule, participation, or entity.
+ */
+export const problemCodeSchema = z.enum([
+  'draft',
+  'archived',
+  'missing',
+  'lifespan_readiness',
+  'image_incomplete',
+  'asset_unavailable',
+  'invalid_data',
+  'compile',
+]);
+export type ProblemCode = z.infer<typeof problemCodeSchema>;
+
+/** One thing that stops a release, with a message the author can act on. */
+export const validationProblemSchema = z.strictObject({
+  code: problemCodeSchema,
+  /** The item with the problem. */
+  item: itemRefSchema,
+  /** What it refers to, when the problem is a reference. An asset is not an item of the release. */
+  refers: z
+    .strictObject({ type: z.union([itemTypeSchema, z.literal('asset')]), id: idSchema })
+    .nullable(),
+  message: z.string(),
+});
+export type ValidationProblem = z.infer<typeof validationProblemSchema>;
+
+/** A rule of a conflict: an author rule with the revision the check used, or a built-in one. */
+export const ruleReferenceSchema = z.strictObject({
+  /** The id of an author rule's identity row, or `builtin:…` for a generated rule. */
+  id: z.string().min(1),
+  /** `null` for a built-in rule, which is generated and has no revisions. */
+  revision: z.int().min(1).nullable(),
+});
+export type RuleReference = z.infer<typeof ruleReferenceSchema>;
+
+/** A group of events whose rules cannot all hold (plan 7.2, 7.5 step 5). */
+export const contradictionSchema = z.strictObject({
+  groupId: z.string().min(1),
+  eventIds: z.array(idSchema),
+  rules: z.array(ruleReferenceSchema),
+  /** An actual incompatible chain, as stored explanations are. Not necessarily the smallest. */
+  chain: derivationSchema,
+  message: z.string(),
+});
+export type Contradiction = z.infer<typeof contradictionSchema>;
+
+/**
+ * What the workspace check found (plan 7.2): `consistent` (everything can hold), `contradiction`
+ * (listed in `contradictions`), or `invalid` (the data stops a release before the engine can
+ * run; listed in `problems`). `pendingRuleIds` are the rules whose dates are saved as text but
+ * not normalized yet: they are inactive and block nothing. Only `contradiction` leaves
+ * `contradictions` non-empty, and only `invalid` leaves `problems` non-empty.
+ */
+export const checkStatusSchema = z.enum(['consistent', 'contradiction', 'invalid']);
+export type CheckStatus = z.infer<typeof checkStatusSchema>;
+
+export const checkResponseSchema = z.strictObject({
+  status: checkStatusSchema,
+  problems: z.array(validationProblemSchema),
+  contradictions: z.array(contradictionSchema),
+  pendingRuleIds: z.array(idSchema),
+});
+export type CheckResponse = z.infer<typeof checkResponseSchema>;
+
+// Edits -----------------------------------------------------------------------------------------
+
+/** `POST /author/edits`: what the save wrote, and the workspace check after it. */
+export const editResponseSchema = z.strictObject({
+  edit: z.strictObject({
+    editId: idSchema,
+    changedRecords: z.array(changedRecordSchema),
+    readinessChanges: z.array(readinessChangeSchema),
+  }),
+  check: checkResponseSchema,
+});
+export type EditResponse = z.infer<typeof editResponseSchema>;
+
+// Publishing (plan 7.5) -------------------------------------------------------------------------
+
+/** `POST /author/releases`. */
+export const publishRequestSchema = z.strictObject({ notes: z.string().nullish() });
+export type PublishRequest = z.infer<typeof publishRequestSchema>;
+
+/** Something the author should know about a publish that went through. */
+export const publishWarningSchema = z.discriminatedUnion('code', [
+  z.strictObject({
+    code: z.literal('normalization_pending'),
+    ruleId: idSchema,
+    message: z.string(),
+  }),
+  z.strictObject({ code: z.literal('cache_purge_failed'), message: z.string() }),
+]);
+export type PublishWarning = z.infer<typeof publishWarningSchema>;
+
+/** What an operation recorded: a plain object of measurements and details. */
+export const operationReportSchema = z.record(z.string(), z.unknown());
+
+export const publishFailureReasonSchema = z.enum([
+  'resource_limit',
+  'stale_parent',
+  'processing_error',
+]);
+export type PublishFailureReason = z.infer<typeof publishFailureReasonSchema>;
+
+/**
+ * How a publish ended. Every expected ending is an answer, not an error: `published` (live as
+ * release `number`), `blocked` (the author's data stops it, with the problems or the
+ * contradictions), or `failed` (nothing is wrong with the data; the live release stays).
+ */
+export const publishResponseSchema = z.discriminatedUnion('status', [
+  z.strictObject({
+    status: z.literal('published'),
+    operationId: idSchema,
+    releaseId: idSchema,
+    number: z.int().min(1),
+    warnings: z.array(publishWarningSchema),
+  }),
+  z.discriminatedUnion('reason', [
+    z.strictObject({
+      status: z.literal('blocked'),
+      operationId: idSchema,
+      reason: z.literal('validation'),
+      problems: z.array(validationProblemSchema),
+    }),
+    z.strictObject({
+      status: z.literal('blocked'),
+      operationId: idSchema,
+      reason: z.literal('contradiction'),
+      problems: z.array(contradictionSchema),
+    }),
+  ]),
+  z.strictObject({
+    status: z.literal('failed'),
+    operationId: idSchema,
+    reason: publishFailureReasonSchema,
+    message: z.string(),
+    report: operationReportSchema,
+  }),
+]);
+export type PublishResponse = z.infer<typeof publishResponseSchema>;
+
+/** `GET /author/operations/{id}`: how far a publish got, or why it stopped. */
+export const publishOperationResponseSchema = z.strictObject({
+  id: idSchema,
+  kind: z.literal('publish'),
+  status: z.enum(['running', 'succeeded', 'blocked', 'failed']),
+  failureReason: z
+    .enum(['contradiction', 'validation', 'resource_limit', 'processing_error', 'stale_parent'])
+    .nullable(),
+  report: operationReportSchema,
+  startedAt: z.iso.datetime({ offset: true }),
+  finishedAt: z.iso.datetime({ offset: true }).nullable(),
+  /** The release the publish made live, once it succeeded. */
+  releaseId: idSchema.nullable(),
+  /** The live release when the publish started. */
+  parentReleaseId: idSchema.nullable(),
+  notes: z.string().nullable(),
+});
+export type PublishOperationResponse = z.infer<typeof publishOperationResponseSchema>;
+
+/** One published release of the history (plan 9.5), as the author's release list shows it. */
+export const releaseSummarySchema = z.strictObject({
+  id: idSchema,
+  number: z.int().min(1),
+  notes: z.string().nullable(),
+  publishedAt: z.iso.datetime({ offset: true }),
+});
+export type ReleaseSummary = z.infer<typeof releaseSummarySchema>;
+
+/** `GET /author/releases`: the published releases, newest first. */
+export const releasesResponseSchema = z.strictObject({ releases: z.array(releaseSummarySchema) });
+export type ReleasesResponse = z.infer<typeof releasesResponseSchema>;

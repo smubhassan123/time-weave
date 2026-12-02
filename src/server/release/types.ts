@@ -1,71 +1,18 @@
 import 'server-only';
 
-import type { Derivation } from '@/shared/model';
+import type { Contradiction, ValidationProblem } from '@/shared/model';
 
 import type { BuildStats } from './stats';
 
-/** The kind of record a problem is about. Roles are not pinned in a release, so they are not here. */
-export type ItemType =
-  | 'entity'
-  | 'event'
-  | 'participation'
-  | 'timing_rule'
-  | 'source'
-  | 'place'
-  | 'reading_path'
-  | 'featured_comparison';
-
-export interface ItemRef {
-  readonly type: ItemType;
-  readonly id: string;
-}
-
-/**
- * Why a release is not built from the author's data:
- * - `draft`, `archived`, `missing`: the item refers to something the release does not hold,
- *   because it is a draft, archived, or does not exist.
- * - `lifespan_readiness`: an entity and its lifespan event are not both ready or both draft.
- * - `image_incomplete`: an image has no caption or no classification.
- * - `asset_unavailable`: an image's file is not a verified upload.
- * - `invalid_data`: a stored rule or text does not read as its schema says.
- * - `compile`: the timing compiler could not use a rule, participation, or entity.
- */
-export type ProblemCode =
-  | 'draft'
-  | 'archived'
-  | 'missing'
-  | 'lifespan_readiness'
-  | 'image_incomplete'
-  | 'asset_unavailable'
-  | 'invalid_data'
-  | 'compile';
-
-/** One thing that stops a build, with a message the author can act on. */
-export interface ValidationProblem {
-  readonly code: ProblemCode;
-  /** The item with the problem. */
-  readonly item: ItemRef;
-  /** What it refers to, when the problem is a reference. An asset is not an item of the release. */
-  readonly refers: { readonly type: ItemType | 'asset'; readonly id: string } | null;
-  readonly message: string;
-}
-
-/** A rule of a conflict: an author rule with the revision the build used, or a built-in one. */
-export interface RuleReference {
-  readonly id: string;
-  /** `null` for a built-in rule, which is generated and has no revisions. */
-  readonly revision: number | null;
-}
-
-/** A group whose rules cannot all hold (plan 7.5 step 5). Nothing is written for it. */
-export interface Contradiction {
-  readonly groupId: string;
-  readonly eventIds: readonly string[];
-  readonly rules: readonly RuleReference[];
-  /** An actual incompatible chain, as stored explanations are. Not necessarily the smallest. */
-  readonly chain: Derivation;
-  readonly message: string;
-}
+// The shapes of what blocks a release are model schemas, so the author API's responses share them.
+export type {
+  Contradiction,
+  ItemRef,
+  ItemType,
+  ProblemCode,
+  RuleReference,
+  ValidationProblem,
+} from '@/shared/model';
 
 /** Something the author should know that does not stop the build. */
 export interface BuildWarning {
@@ -98,3 +45,6 @@ export type BuildOutcome =
       readonly reason: 'contradiction';
       readonly problems: readonly Contradiction[];
     };
+
+/** A build that the author's data stopped: nothing was written. */
+export type BlockedBuild = Extract<BuildOutcome, { status: 'blocked' }>;

@@ -32,6 +32,25 @@ export const en = {
     heading: 'Time Weave',
     placeholder: 'Placeholder page. The reading app is under construction.',
   },
+  author: {
+    signIn: {
+      title: 'Author sign-in',
+      email: 'Email',
+      password: 'Password',
+      submit: 'Sign in',
+      errors: {
+        input: 'Enter your email and password.',
+        // The same words for a wrong password and for someone who is not the author, so the page
+        // never says which emails exist.
+        refused: 'That email and password do not match the author account.',
+      },
+    },
+    workspace: {
+      heading: 'Workspace',
+      placeholder: 'The workspace arrives in M24.',
+      signOut: 'Sign out',
+    },
+  },
   honorific: { prophet: prophetHonorific },
   richText: { playVideo: 'Play video', source: 'Source' },
   settings: {

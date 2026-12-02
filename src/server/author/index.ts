@@ -1,0 +1,12 @@
+import 'server-only';
+
+/**
+ * What the author API's routes (`src/app/author/*`) call (M23, plan 9.5). Each function takes
+ * the session-bound client of the signed-in author and answers with what the response schema in
+ * `src/shared/model/author-api.ts` describes.
+ */
+export { checkAuthorWorkspace } from './check';
+export { saveAuthorEdit } from './edit';
+export { getPublishOperation } from './operations';
+export { publishAsAuthor } from './publish';
+export { listPublishedReleases } from './releases';
