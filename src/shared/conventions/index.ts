@@ -1,0 +1,20 @@
+export { defaultDisplayCalendars, displayDefaults } from './display';
+export { entityTypeConventions } from './entity-types';
+export type { EntityTypeConvention, LifespanName } from './entity-types';
+export { starterEras } from './eras';
+export type { StarterEra } from './eras';
+export { containsHonorific, honorificKeySchema, honorifics } from './honorifics';
+export type { Honorific, HonorificForm, HonorificKey } from './honorifics';
+export {
+  ALWAYS_ALLOWED_IMAGE_KINDS,
+  allowsFigurativeImages,
+  imageryPolicies,
+  imageryPolicyIssue,
+  imageryPolicySchema,
+} from './imagery';
+export type { ImageryPolicy } from './imagery';
+export { entityNamesV1Schema } from './names';
+export type { EntityNamesV1 } from './names';
+export { customRoleSchema, starterRoles } from './roles';
+export type { StarterRole } from './roles';
+export { CONVENTIONS_VERSION } from './version';
