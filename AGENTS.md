@@ -14,6 +14,7 @@ Time Weave is a reading app for historical lives with uncertain dates. One autho
 6. Write unit tests only: no Playwright, browser tests, or database test suite until M49.
 7. Format, lint, typecheck, and test must all pass with zero warnings. Never get to green by weakening config or suppressing rules.
 8. Nothing that runs in the background: no cron, queues, or workers.
+9. Keep code simple and reuse it: one shared implementation per concern (API calls, errors, data access, validation), never a second pattern beside it ([§3](#3-stack-practices)).
 
 ## 1. Find your task in the docs
 
@@ -106,6 +107,17 @@ If only server or only client code uses a helper, keep it on that side. It moves
 - A module's private leaf files follow the same rule, for example `src/shared/timing/internal/`.
 
 ## 3. Stack practices
+
+**Code design**
+
+Write code the way a senior engineer would for a production app that one person maintains: plain, predictable, and the same everywhere. The aim is no throwaway code and no code that drifts apart between milestones.
+
+- **Reuse before you write.** Search for an existing helper first (`src/*/helpers`, `src/server/repo`, the module you're in). If something close exists, use or extend it rather than writing a near copy. Extract shared code when you write the same logic a second time, not before.
+- **One way to do each thing.** Each cross-cutting concern (data access, error handling, API calls, validation, formatting, cache headers, config) has one implementation that every caller goes through. If it doesn't exist yet, the first milestone that needs it builds it as the shared version and later milestones reuse it. If it doesn't fit, raise it in the PR and change the shared one; never add a second pattern next to it.
+- **API calls go through one utility.** Browser code never calls `fetch` itself: one utility owns the request lifecycle (send, parse the response with the model schema, map failures to a typed error) and returns success or error to the caller as data. Components decide what to show, not how the call works. On the server, one route wrapper handles input parsing, auth, error-to-status mapping and the error response shape, so each route holds only its own logic.
+- **Errors flow one way.** Lower layers throw typed errors (`RepoError`, and one shared app error for domain refusals). One boundary catches them, and callers receive a result or a typed error. Don't catch and rethrow with a new message, don't swallow errors, and keep user-facing error text in one place, not scattered through components.
+- **Define each shape once.** The Zod schemas in `src/shared/model` are used on both sides. No duplicate types or hand-written validators for the same shape.
+- **Keep it simple.** Plain functions and plain data: no base classes, generic "base service" layers, DI containers or event buses. Pass dependencies in as arguments (the `Db` client, the clock) instead of hidden module-level state. Small functions, early returns, shallow nesting, one job per file. Build what the milestone needs, with no speculative options, flags or extension points. Don't wrap a library only to rename its calls. Use the plan's and designs' words for names.
 
 **TypeScript**
 - Keep `strict`, `noUncheckedIndexedAccess`, and `exactOptionalPropertyTypes` on. Don't use `any` (use `unknown` and narrow it) or the non-null `!`.
