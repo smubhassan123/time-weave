@@ -1,0 +1,76 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import { strings } from '@/shared/strings';
+
+import { ArabicText } from './arabic-text';
+import { DateLabel } from './date-label';
+import { DisplaySettingsButton } from './display-settings-button';
+import { EntityName } from './entity-name';
+import { Honorific } from './honorific';
+
+const ISOLATE = /<bdi lang="ar" dir="rtl"[^>]*>([^<]*)<\/bdi>/g;
+
+function isolated(html: string): string[] {
+  return [...html.matchAll(ISOLATE)].map((match) => match[1] ?? '');
+}
+
+describe('ArabicText', () => {
+  it('wraps Arabic in a bidi isolate', () => {
+    expect(isolated(renderToStaticMarkup(<ArabicText>علي</ArabicText>))).toEqual(['علي']);
+  });
+});
+
+describe('EntityName', () => {
+  it('shows both forms, with the Arabic name isolated', () => {
+    const html = renderToStaticMarkup(<EntityName transliteration="ʿAlī" arabic="علي" />);
+    expect(html).toContain('<span class="name-latin">ʿAlī</span>');
+    expect(html).toContain('class="name-arabic"');
+    expect(isolated(html)).toEqual(['علي']);
+  });
+
+  it('keeps a name with no Arabic form visible when the reader chooses Arabic', () => {
+    const html = renderToStaticMarkup(<EntityName transliteration="Abu Bakr" />);
+    expect(html).toBe('<span class="name-latin" data-solo="">Abu Bakr</span>');
+  });
+});
+
+describe('Honorific', () => {
+  it('renders every form, with the ligature isolated', () => {
+    const html = renderToStaticMarkup(<Honorific forms={strings.honorific.prophet} />);
+    expect(isolated(html)).toEqual(['ﷺ']);
+    expect(html).toContain('<span class="honorific-english">peace be upon him</span>');
+    expect(html).toContain('<span class="honorific-abbreviation">(pbuh)</span>');
+  });
+});
+
+describe('DateLabel', () => {
+  it('renders both calendars for CSS to choose between', () => {
+    expect(renderToStaticMarkup(<DateLabel ah="3 Shawwāl 3 AH" ce="23 March 625 CE" />)).toBe(
+      '<span class="date"><span class="date-ah">3 Shawwāl 3 AH</span>' +
+        '<span class="date-ce">23 March 625 CE</span></span>',
+    );
+  });
+});
+
+describe('DisplaySettingsButton', () => {
+  const html = renderToStaticMarkup(
+    <DisplaySettingsButton>Display settings</DisplaySettingsButton>,
+  );
+
+  it('isolates the Arabic option labels in the panel', () => {
+    expect(isolated(html)).toEqual(['ﷺ', 'علي']);
+  });
+
+  it('shows the web labels for every setting as radio groups', () => {
+    expect(html.match(/role="radiogroup"/g)).toHaveLength(5);
+    for (const label of ['AH, then CE', 'Lunar years', 'peace be upon him', 'Match my device']) {
+      expect(html).toContain(label);
+    }
+  });
+
+  it('lets only the chosen option into the tab order', () => {
+    expect(html.match(/tabindex="0"/g)).toHaveLength(5);
+    expect(html.match(/aria-checked="true"/g)).toHaveLength(5);
+  });
+});
