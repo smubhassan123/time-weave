@@ -189,3 +189,8 @@ html[data-names='transliteration'] .name-arabic {
 html[data-names='both'] .name-arabic {
   margin-inline-start: 0.4em;
 }
+
+/* Arabic inside rendered rich text (the renderer in src/shared/editor emits this class). */
+.rich-arabic {
+  font-family: var(--font-arabic);
+}

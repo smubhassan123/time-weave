@@ -62,6 +62,7 @@ flowchart TB
     Timing --> Calendar
     Timing --> Model
     Editor --> Model
+    Editor --> Strings
     Conventions --> Model
     Fixtures --> Model
     Fixtures --> Conventions

@@ -1,6 +1,6 @@
 import { assertNever, normalizeSearchText } from '@/shared/helpers';
-import type { StoryField } from '@/shared/model';
 
+import type { Block, Doc, Inline, ListItem } from './doc-types';
 import { RichTextReferenceError } from './errors';
 
 /**
@@ -28,12 +28,6 @@ export interface DerivedRichText {
   search: string;
   refs: RichTextRefs;
 }
-
-/** An account or path note document is a story document with fewer tools, so one type reads all. */
-type Doc = StoryField['doc'];
-type Block = Doc['content'][number];
-type ListItem = Extract<Block, { type: 'bulletList' }>['content'][number];
-type Inline = NonNullable<Extract<Block, { type: 'paragraph' }>['content']>[number];
 
 /**
  * Walks a parsed document once and returns its plain text, its search text, and its references.
