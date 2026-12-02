@@ -538,7 +538,7 @@ participation_versions: participation_id, revision, entity_id, event_id,
                         editorial_order, implied_rules_enabled, created_at
 ```
 
-`headline` is a short plain-text line shown on lane marks and participant lists. `narrative` is the entity's own account of its part, in the same rich-text format as event bodies. Participation sources use `source_links` with `target_type = participation`. At most one current participation exists per `(entity_id, event_id, role_key)`.
+`headline` is a short plain-text line shown on lane marks and participant lists. `narrative` is the entity's own account of its part, in the same rich-text format as event bodies (Sections 7.9 and 7.10). Participation sources use `source_links` with `target_type = participation`. At most one current participation exists per `(entity_id, event_id, role_key)`.
 
 Events never store a list of participants, and participants never get their own copy of an event (Section 2.9). The participant list of an event is always the set of participation rows that reference it.
 
@@ -709,6 +709,7 @@ This is candidate retrieval only. Ordering, limits, exact filters, and a release
 - **Splitting a part into its own event:** participations have no timing of their own. When the author wants to give one participant's part a date or an order, the editor offers to create a sub-event with that participant, contained in the shared event (Section 2.9), and to move the relevant narrative into it.
 - Adding an existing event or entity references its ID; creating one allocates a new ID. Possible duplicates are suggested (similar names or titles), but merging is always an explicit action.
 - Editing a shared event shows every entity lane and reading path it appears in.
+- Bodies, narratives, and path notes are written in the rich-text editor described in Section 7.9.
 - Replacing a date or relation creates a new rule version; removing a rule removes it from the workspace. Old and new versions are never both active.
 
 ### 7.2 Live checking
@@ -771,6 +772,110 @@ stateDiagram-v2
 ### 7.8 Import
 
 The author can bulk-import entities, events, participations, rules, and sources from JSON or CSV files that mirror the API schemas. This supports transcribing a source in a spreadsheet first. Imports land in the workspace as drafts and go through exactly the same validation and checks as manual edits. Imported IDs and slugs must be stable, so re-importing an updated file updates the records instead of duplicating them.
+
+### 7.9 Rich text: what the author can write
+
+Event and entity bodies, participation narratives, and reading-path notes are rich text. Titles, Arabic titles, headlines, summaries, place, and the page look are separate plain fields, edited with ordinary inputs.
+
+**The editor.** Rich text is edited in Tiptap, an MIT-licensed editor library built on ProseMirror. The author sees formatted text as they type, not Markdown source. Tiptap provides the editing engine; the toolbar, pickers, and panels are built in the app's own design. No paid Tiptap services are used: there is one author, so real-time collaboration is not needed (Appendix A).
+
+The design canvas has two versions of the event editor. The Tiptap screens, **W6t** (web) and **M8t** (mobile), are the ones to build. The earlier Markdown screens, **W6** and **M8**, stay on the canvas as reference only.
+
+**Tools per field.** Each field gets only the tools that suit it. One editor setup per field defines both its toolbar and the content its schema accepts, so a tool that is absent cannot be pasted in either.
+
+| Field | Screens | Tools available |
+|---|---|---|
+| Event body (“The story”) | W6t section 4, M8t | Text style (body, section heading, subheading), bold, italic, bulleted and numbered lists, person or group mention, event link, honorific, quotation, image, drawing, video, optional citation, undo and redo |
+| Entity body | W14 | Same as the event body |
+| Participation narrative (“His account of his part”) | W6t section 3 | Bold, italic, mention, event link, honorific. No headings, media, or quotations: a part stays short, and media belong to the shared event |
+| Reading-path note | W15 | Bold, italic, mention, event link, honorific |
+
+**Shortcuts.** Typing `##` starts a section heading, `###` a subheading, `>` a quotation, and `-` or `1.` a list. `@` or `[[` opens the people picker and `#` the event picker. Bold, italic, undo, and redo use the usual keyboard shortcuts. Every toolbar action can also be reached from the keyboard. Hints for these shortcuts appear under the editor.
+
+**Mentioning people, polities, and groups.**
+
+- The picker matches every name form and alias in any script, ignoring diacritics, using the same matcher as search (Section 6.7). Typing “siddiq” finds Abu Bakr.
+- Each suggestion shows its thread color, kind, and a short line that tells same-named entities apart. M8t shows two people called Abū Sufyān.
+- Choosing a suggestion inserts a mention that stores only the entity ID (Section 7.10). In the editor it appears as a chip with the thread color.
+- Esc keeps the typed text as plain text. **+ New person** creates a draft entity with that name without leaving the editor. Like any draft, it must be marked ready before a release can include text that mentions it (Section 7.4).
+- When a typed plain-text name matches a known entity, the editor marks it quietly and offers “Make this a mention”. It never converts names on its own: the author decides what the text says.
+
+**Linking events.** `#`, the **Event** button, or selecting text and choosing **Link an event** opens the event picker. It shows each event's date range and placement. The link stores only the event ID.
+
+**Honorifics.**
+
+- A mention of an entity that has an honorific key (Section 11.3) carries its honorific automatically. Typing ﷺ, “(pbuh)”, or “peace be upon him” right after such a mention is absorbed rather than doubled.
+- The same text typed after a plain name becomes an `honorific` node, so readers can switch its form in display settings (W12).
+- The author can still type the honorific as literal text. If they do, readers' display settings cannot change it, and the editor says so.
+
+**Quotations.** A quotation block holds the translation, an optional original in Arabic script, and a reference such as “Qur'an 33:10”. The reference may be a linked source. The original is laid out right to left in the Arabic typeface.
+
+**Images and drawings.**
+
+- **Adding an image:** use **Media**, drag a file in, or paste it. The upload follows Section 13.1: a placeholder appears at the cursor and becomes the image once the file is verified.
+- **Before publishing,** every image needs a caption and a classification (map, place, manuscript, calligraphy, object, or photograph of a person). Saving is never blocked by a missing caption or classification.
+- **Imagery policy:** a warning appears in the editor as soon as an image conflicts with an involved entity's policy (Section 11.7), and the publish step enforces the policy.
+- **Image toolbar:** a selected image has its own toolbar to change the classification, switch between column width and full width, edit a drawing, or remove the image.
+- **Drawings:** **Draw a sketch** opens a separate drawing tool that saves an SVG asset. **Edit drawing** reopens it. Tiptap only places the result in the text.
+- **The event's media list** (W6t section 5) shows, for each asset, whether it appears in the story and where. **Insert at cursor** places it there. Removing an image from the text does not delete the asset (Section 7.7).
+- **PDFs** attach to the event and can be cited, but they are not embedded in the text.
+
+**Video.** Pasting a YouTube link inserts a video block, keeping the link's start time; the author can add an end time. Readers see a still image and play only the cited span. The same start and end time format is used to cite video sources (W2, W6).
+
+**Citations.** Sources are cited mainly in the structured source lists (“Sources for his part”, “Sources for the battle”, “Cited for the date”). An inline citation marker is optional, for a claim that needs its source at that exact point. It refers to a source record and a locator, never free text.
+
+**Pasting.** Pasted content is converted to the field's schema. Formatting the field does not allow is dropped, and links to outside websites become plain text; outside material is cited as a source instead. Pasted images go through the normal upload. The server validates every saved document against the schema again.
+
+**Mixed directions.** Each block sets its direction from its content, and Arabic phrases inside English text are isolated, so punctuation and numbers stay in the right place (Section 10.9).
+
+**Saving and undo.**
+
+- Edits are kept in a working copy every few seconds, in the browser and on the server, so nothing is lost if the tab closes.
+- A new immutable version (Section 7.3) is written when the author saves or leaves the editor. Autosaving does not create a version for every pause.
+- Undo inside the editor covers the current editing session. Workspace undo restores earlier versions.
+- A status line under the editor shows the save state, the word count, how many people are mentioned, and how many media items the text contains.
+
+**Previews.**
+
+- **Preview as a reader** renders the draft with the public renderer (Section 7.10). Display choices can be switched there: script, honorific form, and light or dark appearance.
+- **Preview as ʿAlī** on a participant row shows the perspective view (Section 2.9) built from the draft.
+
+**Moving text into a sub-event.** **Make a sub-event** (Section 7.1) moves the participant's narrative, or a selected part of it, into the new sub-event's participation. Mentions, links, and media travel with it unchanged.
+
+**Mobile.** On a phone (M8t), the story opens as a full-screen editor reached from the event form, with **Edit** and **Preview as a reader** modes. The toolbar docks above the keyboard with touch targets of at least 44 px. Suggestions appear as a docked list rather than a floating menu. Every action is a visible button; nothing depends on a gesture.
+
+**Attention list.** Missing captions or classifications, mentions or links to draft items, plain names that look like mentions, and unresolved `[[Name]]` text from imports appear in the workspace's attention list (W13). They never block saving.
+
+### 7.10 Rich text: storage, checks, and rendering
+
+**Storage.** Each rich-text field is stored as ProseMirror JSON in a `jsonb` column on its version row, with `*_schema_version` beside it, so every save remains one immutable version (Section 7.3). The schema allows only these node types:
+
+| Node or mark | Stores | Rendered as |
+|---|---|---|
+| Paragraph, section heading, subheading, lists, bold, italic | Text | Standard HTML |
+| `entityMention` | Entity ID only | The name and honorific in the reader's chosen script and form (Section 11); follows `redirect_to_entity_id` |
+| `eventRef` (mark) | Event ID only | A release-pinned link; follows `redirect_to_event_id` |
+| `honorific` | Honorific key | The reader's chosen form |
+| `quotation` | Translation, optional original, reference text or source ID | A quotation block, with the original laid out right to left |
+| `image` | Asset ID, caption, classification, width | A figure with a CDN `srcset` under release-pinned paths (Section 13.1) |
+| `video` | Provider, video ID, start and end times | A still with a play button, playing only the cited span |
+| `citation` (optional) | Source ID and locator | A note marker linked to the sources list |
+
+Names, honorifics, and URLs are never stored inside the text. A new node type requires a schema version bump. The renderer never drops a node type that any retained release still uses.
+
+**Derived on save.** The server walks the JSON and stores:
+
+- a plain-text copy for search, excerpts (M6), CSV export, and the sub-event hint in W6t;
+- a normalized copy (diacritics and ʿ/ʾ removed) for the search index;
+- the referenced entity, event, source, and asset IDs.
+
+Mentions contribute every alias of the mentioned entity to the index, so a Latin query also finds prose that names someone in Arabic script. These copies are rebuilt at publish time, so a renamed entity is searchable under its new name.
+
+**Publishing checks.** The publish step (Section 7.5) applies the imagery policy and the reference checks to the asset and entity IDs found inside rich text, as well as to `event_assets`. A mention or link to an item that is not in the release candidate blocks publishing with a clear message, just as a rule targeting a draft does. So does an image without a caption or classification.
+
+**One renderer.** A single renderer package turns JSON into HTML. It runs in the author's browser for “Preview as a reader” and “Preview as ʿAlī”, and on the server at publish time. Like the timing engine (Section 4.2), it must run in both places. Published HTML is cached per pinned version. Reader display choices (script, honorific form) are applied to marked-up mentions and honorifics in the browser, so one cached copy serves every reader.
+
+**Import.** CSV and JSON imports (Section 7.8) accept Markdown in rich-text columns and convert it to JSON. `[[Name]]` resolves to a mention when exactly one entity matches; otherwise it is left as plain text and flagged on the import report and in the attention list.
 
 ## 8. Timing engine
 
@@ -1137,6 +1242,22 @@ For label packing, use measured label bounds and hit-target sizes. Use a determi
 - Never round two distinct coordinates to the same displayed date and thereby imply simultaneity. Keep a “known order within this period” cue.
 - UI strings are localizable from the start; launch languages are an open decision (Section 17).
 
+### 10.10 Rich text for readers
+
+Event bodies and narratives render in the reading column of W2, M2, W8, and M10, as long-form articles. They use the published HTML from Section 7.10.
+
+- **Headings and drop cap.** Section headings and subheadings give the text its structure, using real heading levels. The opening drop cap is styled with CSS; it is never stored in the text.
+- **Mentions.** A mentioned person, polity, or group is a link to their page (W7, M9). It shows the name in the reader's chosen script (transliteration, Arabic script, or both) and their chosen honorific form (W12). Mentions of archived or merged entities follow their redirects.
+- **Event links** open the linked event in the same release. When the reader arrived from someone's thread, the event keeps that perspective if that entity took part (Section 2.9).
+- **Quotations** show the original in Arabic script, right to left, then the translation and the reference.
+- **Images** are figures with their captions, sized for the screen (`srcset`) and loaded lazily. The caption is the accessible description. Figurative images that the imagery policy forbids can never reach a reader, because publishing blocks them (Section 7.10).
+- **Videos** show a still and a play button. Nothing loads from the video provider until the reader presses play, and playback covers only the cited span.
+- **Citation markers** link to the sources list beside the text (“How we know”, “Sources for his part”).
+- **Excerpts.** Compact views such as M6 show the first part of the derived plain text with **Read in full**.
+- **Search highlighting.** Search results (W11, M13) show a short snippet with the matched words highlighted. Opening a result highlights the same matches in the article, using the same normalization as the index, so “Ali” highlights “ʿAlī”. The highlight is drawn over the page without changing its text, and clears with Esc.
+- **Appearance.** Light and dark appearance, browser text size, and narrow screens apply to rich text exactly as to the rest of the page (Section 10.9).
+- **Exports** (Section 13.2) include each rich-text field both as its JSON and as plain text.
+
 ## 11. Domain profile: Islamic history
 
 The profile is configuration plus data. The engine knows nothing in this section.
@@ -1251,7 +1372,7 @@ event_assets:
   event_id, asset_id, caption, ordering, attached_in_revision
 ```
 
-Generate object keys from IDs, never from filenames. Upload to a temporary key, verify the checksum and metadata, then attach through an edit. An unfinished upload never produces a broken published attachment. Attaching an image to an event involving an entity whose imagery policy forbids figurative images requires the asset to be classified (for example as calligraphy, map, place, or manuscript), and the publish step checks it.
+Generate object keys from IDs, never from filenames. Upload to a temporary key, verify the checksum and metadata, then attach through an edit. An unfinished upload never produces a broken published attachment. Attaching an image to an event involving an entity whose imagery policy forbids figurative images requires the asset to be classified (for example as calligraphy, map, place, or manuscript), and the publish step checks it. This applies equally to images placed inside rich text (Section 7.10). Uploaded and drawn SVGs are sanitized: scripts, embedded content, and external references are removed.
 
 Serve files through the CDN using release-pinned paths. Clean up unreferenced temporary uploads after a defined retention period. Keep generated thumbnails and exports separate from original attachments.
 
@@ -1283,6 +1404,7 @@ exports:
 - The author account uses strong authentication with multi-factor sign-in.
 - Author routes are never reachable without the author role. The public read API is read-only.
 - Rate-limit public routes, and serve them through the CDN.
+- Rich text is rendered only from schema-valid JSON. The renderer escapes all text and emits only the elements and attributes the schema maps to. Pasted HTML is converted in the editor and the result is validated again on the server (Section 7.10).
 
 ## 14. Verification
 
@@ -1335,6 +1457,14 @@ exports:
 | Example arrangement | Strict/open rules with overlapping windows | Every displayed witness satisfies all rules |
 | Query occupancy | Uncertain duration with empty definite core | Possible and definite filters stay distinct |
 | Imagery policy | Figurative image attached for a prophet | Publish blocked |
+| Image in rich text | Figurative image of a prophet placed inside an event body, not in `event_assets` | Publish blocked, exactly as for an attachment |
+| Mention rename | Entity renamed after being mentioned in several bodies | Every body shows the new name in the next release; search finds the new name; no body version changes |
+| Mention of a draft | Ready body mentions or links to a draft entity or event | Publish blocked with a clear message; saving still works |
+| Reader display choices | Reader switches script and honorific form | Mentions and honorific nodes change; literal text typed by the author does not; the cached HTML is the same for every reader |
+| Cross-script search | Search “siddiq” where a body mentions Abu Bakr only in Arabic script | The body is found through the mention's aliases, and the match is highlighted |
+| Paste cleanup | Paste formatted text with external links, tables, and an image into a participation narrative | Only allowed formatting remains; links become plain text; the image is refused for that field |
+| Old schema | Release made with schema version 1 viewed after version 2 ships | Renders identically |
+| Import mentions | CSV row with `[[ʿAlī]]` and an ambiguous `[[Abū Sufyān]]` | The first becomes a mention; the second stays plain text and is flagged |
 
 ### 14.2 Test strategy
 
@@ -1342,6 +1472,7 @@ exports:
 - **Property tests:** input-order independence; monotonic narrowing as constraints are added; widening where appropriate after removal; redundant-rule invariance; equivalence between the reference and production engines.
 - **Oracles:** closed integer fixtures can use exhaustive enumeration. Strict dense-time tests need an exact independent difference-logic or SMT oracle, or mathematically justified fixtures; a coarse integer grid can falsely reject valid dense-time solutions.
 - **PostgreSQL integration tests:** range overlap, release manifests, deduplication, the publish pointer, and participation joins.
+- **Editor and renderer tests:** each field's schema rejects tools it does not offer; the renderer gives identical HTML in the browser and on the server for a fixture set covering every node type; old schema versions render unchanged.
 - **Browser tests:** geometry, accessible labels, dense bands, open endpoints, period bands, the cross-section panel, right-to-left names, and pending states.
 - **End-to-end:** create two persons and a shared event with different roles and narratives; open the event from each lane and confirm each perspective; add a period; publish; compare; move the cross-section cursor; share a link; export; edit and republish; confirm the old link and local progress still resolve.
 
@@ -1393,9 +1524,10 @@ This is the default order, not a schedule. Every phase has a completion gate. Ne
 
 ### Phase 2: workspace store and publishing
 
-**Implement:** Sections 6 and 7.3–7.7.
+**Implement:** Sections 6, 7.3–7.7, and the storage part of 7.10.
 
 - Migrations for identities, versions, the revision log, manifests, results, and `site_state`.
+- Rich-text columns with schema versions, server-side schema validation, and the derived plain-text, normalized-text, and reference columns.
 - Readiness flags and the publish protocol with an atomic pointer.
 - Replacement and deletion behavior, group split/merge, component-result reuse.
 - Archiving with redirects.
@@ -1405,9 +1537,11 @@ This is the default order, not a schedule. Every phase has a completion gate. Ne
 
 ### Phase 3: authoring tools and import
 
-**Implement:** Sections 7.1, 7.2, 7.8, and the profile configuration in Section 11.
+**Implement:** Sections 7.1, 7.2, 7.8, 7.9, the renderer and publishing checks in 7.10, and the profile configuration in Section 11.
 
 - Entity and event editors with roles, per-participant headlines, narratives, and sources, a perspective preview, the split-into-sub-event action, and plain-language rule explanations.
+- The Tiptap editor (W6t, M8t) with per-field tool sets, Markdown shortcuts, the people and event pickers, honorific handling, quotations, paste cleanup, working-copy autosave, and the attention list.
+- The shared renderer package, used for “Preview as a reader” and “Preview as ʿAlī”, and the publish checks on mentions and links inside rich text.
 - Live checking with contradiction chains.
 - JSON/CSV import.
 - Profile configuration: name schema, roles, honorifics, eras, and imagery policy.
@@ -1417,12 +1551,12 @@ This is the default order, not a schedule. Every phase has a completion gate. Ne
 
 ### Phase 4: comparison lanes and cross-section
 
-**Implement:** Sections 9.1–9.4 and 10.1–10.7.
+**Implement:** Sections 9.1–9.4, 10.1–10.7, and 10.10.
 
 - The public read API for comparison, cross-section, events, order, and unplaced groups.
 - Shared axis with AH/CE labels; lanes for persons and polities; lifespans, phases, tenures, period bands.
 - Exact markers, buckets, bands, duration core and extent, open bands, shared-event indicators, merged mode.
-- The event detail view with perspectives and paginated participants.
+- The event detail view with perspectives and paginated participants, rendering bodies and narratives as rich text with reader display choices applied.
 - The cross-section cursor and panel.
 - Unplaced branching groups.
 
@@ -1438,8 +1572,8 @@ This is the default order, not a schedule. Every phase has a completion gate. Ne
 - Navigable explanations, and sources on every public page.
 - Shareable URLs and slug redirects.
 - Local reader progress with the MVP 2 schema.
-- Attachments with the imagery policy; JSON and CSV exports.
-- Search across all name forms.
+- Attachments with the imagery policy; image, drawing, and video blocks in rich text, with the media list in the event editor; JSON and CSV exports.
+- Search across all name forms and rich text, with snippets and in-article highlighting (Section 10.10).
 
 **Exit gate:** a reader can follow a path, leave, and return to the same event; a shared link reproduces the same comparison; an export matches the release it came from.
 
@@ -1518,7 +1652,7 @@ This is the default order, not a schedule. Every phase has a completion gate. Ne
 
 | Decision | Notes |
 |---|---|
-| Implementation language and frameworks | The engine must run in the browser and on the server with exact rational arithmetic |
+| Implementation language and frameworks | The engine must run in the browser and on the server with exact rational arithmetic. The rich-text editor is decided: Tiptap (Section 7.9). Its renderer, like the engine, must run in both places (Section 7.10) |
 | Hosting and CDN | Must support PostgreSQL, object storage, and cache purging |
 | Hijri policy details | Confirm the arithmetic variant and default tolerance; intercalation handling |
 | Transliteration scheme | For example, a simplified academic scheme with full diacritics |
