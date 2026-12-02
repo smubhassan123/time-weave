@@ -114,6 +114,57 @@ describe('exact arithmetic in src/shared/timing', () => {
   });
 });
 
+describe('global objects do not bypass the bans', () => {
+  it('bans globalThis.Math, Number, and parseFloat in timing', async () => {
+    for (const name of ['Math.floor(1.5)', 'Number("1")', 'parseFloat("1")']) {
+      await expectViolation(
+        `export const value = globalThis.${name};\n`,
+        'src/shared/timing/bypass.ts',
+        SYNTAX,
+      );
+    }
+    await expectViolation(
+      'export const value = self.Math.floor(1.5);\n',
+      'src/shared/timing/bypass-self.ts',
+      SYNTAX,
+    );
+  });
+
+  it('bans globalThis.Date, Temporal, and Intl.DateTimeFormat outside calendar', async () => {
+    await expectViolation(
+      'export const now = () => new globalThis.Date();\n',
+      'src/client/components/clock.tsx',
+      SYNTAX,
+    );
+    await expectViolation(
+      'export const now = () => window.Date.now();\n',
+      'src/client/helpers/clock.ts',
+      SYNTAX,
+    );
+    await expectViolation(
+      'export const now = () => globalThis.Temporal.Now.instant();\n',
+      'src/client/helpers/temporal.ts',
+      SYNTAX,
+    );
+    await expectViolation(
+      "export const f = new globalThis.Intl.DateTimeFormat('en');\n",
+      'src/client/helpers/format.ts',
+      SYNTAX,
+    );
+  });
+
+  it('allows globalThis.Date in calendar and src/server', async () => {
+    await expectClean(
+      'export const now = () => globalThis.Date.now();\n',
+      'src/shared/calendar/now.ts',
+    );
+    await expectClean(
+      "import 'server-only';\n\nexport const now = () => globalThis.Date.now();\n",
+      'src/server/now.ts',
+    );
+  });
+});
+
 describe('dates live in src/shared/calendar', () => {
   it('bans Date in app, shared, and scripts code', async () => {
     await expectViolation('export const d = Date.now();\n', 'src/app/(public)/now.ts', GLOBALS);
@@ -330,6 +381,44 @@ describe('module table', () => {
       'src/server/helpers/no-guard.ts',
       BOUNDARIES,
       'serverOnly',
+    );
+  });
+});
+
+describe('a side may import its own helpers', () => {
+  it.each([
+    [
+      'src/server/repo.ts',
+      "import 'server-only';\nimport { key } from '@/server/helpers/key';\n\nexport const exported = key;\n",
+    ],
+    [
+      'src/client/components/widget.tsx',
+      "import { focus } from '@/client/helpers/focus';\n\nexport const exported = focus;\n",
+    ],
+    [
+      'src/app/author/page-data.ts',
+      "import { key } from '@/server/helpers/key';\n\nexport const exported = key;\n",
+    ],
+    [
+      'src/app/author/other-data.ts',
+      "import { focus } from '@/client/helpers/focus';\n\nexport const exported = focus;\n",
+    ],
+    [
+      'scripts/cleanup.ts',
+      "import { key } from '@/server/helpers/key';\n\nexport const exported = key;\n",
+    ],
+  ])('allows %s', async (filePath, code) => {
+    await expectClean(code, filePath);
+  });
+
+  it('still bans client and use client files importing server helpers', async () => {
+    const code = "import { key } from '@/server/helpers/key';\n\nexport const exported = key;\n";
+    await expectViolation(code, 'src/client/components/widget.tsx', BOUNDARIES, 'clientToServer');
+    await expectViolation(
+      `'use client';\n\n${code}`,
+      'src/app/author/panel.tsx',
+      BOUNDARIES,
+      'clientToServer',
     );
   });
 });
