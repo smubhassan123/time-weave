@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>List view of a weave, web</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#FAF7F2}
+a{color:#2A2420}a:hover{color:#C2462B}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #FAF7F2; color: #2A2420; font-family: Inter, system-ui, sans-serif">
+  <header style="min-height: 60px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 20px; border-bottom: 1px solid #DDD3C3">
+    <a href="W1-Home.dc.html" aria-label="Time Weave home" style="display: flex; align-items: center; text-decoration: none"><svg width="24" height="18" viewBox="0 0 26 20" aria-hidden="true"><path d="M1 5 H25 M1 15 H25" style="stroke: #2A2420; stroke-width: 1.6; fill: none"></path><path d="M13 5 V15" style="stroke: #B08A3E; stroke-width: 1.6"></path><circle cx="13" cy="5" r="3" style="fill: #34548F"></circle><circle cx="13" cy="15" r="3" style="fill: #6B4C7E"></circle></svg></a>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 400px">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="4">
+        <span style="height: 34px; padding: 0 12px; border-radius: 17px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; align-items: center; gap: 8px; font-size: 13.5px"><span style="width: 10px; height: 10px; border-radius: 50%; {{c.dot}}"></span>{{c.name}}</span>
+      </sc-for>
+    </div>
+    <div style="display: flex; padding: 3px; border-radius: 20px; background: #ECE4D4" role="group" aria-label="Layout">
+      <a href="W3-Canvas.dc.html" style="height: 32px; padding: 0 14px; border-radius: 16px; display: flex; align-items: center; font-size: 13px; color: #5C5249; text-decoration: none">Weave</a>
+      <button type="button" aria-pressed="true" style="height: 32px; padding: 0 14px; border-radius: 16px; border: none; background: #FFFDF9; box-shadow: 0 1px 2px rgba(42,36,32,0.12); font-family: Inter, system-ui, sans-serif; font-size: 13px; font-weight: 500; color: #2A2420; cursor: pointer">List</button>
+    </div>
+  </header>
+
+  <div style="max-width: 1240px; margin: 0 auto; padding: 22px clamp(16px, 3vw, 32px) 48px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px">
+      <span style="font-size: 13.5px; color: #5C5249">The same weave, in time order. 34 events · 3 undated listed at the end.</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button type="button" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #CDBFA8; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">Shared moments only</button>
+        <button type="button" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #CDBFA8; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">Download as CSV</button>
+      </div>
+    </div>
+
+    <div style="overflow-x: auto; border-radius: 14px; border: 1px solid #DDD3C3; background: #FFFDF9">
+      <table style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 14px">
+        <caption style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Events of the Prophet, Khadījah, ʿAlī and Abu Bakr in time order</caption>
+        <thead>
+          <tr style="background: #F3EBDC; text-align: left">
+            <th scope="col" style="padding: 12px 16px; font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5249; font-weight: 600; width: 220px">When</th>
+            <th scope="col" style="padding: 12px 16px; font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5249; font-weight: 600">Event</th>
+            <th scope="col" style="padding: 12px 16px; font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5249; font-weight: 600">Who, and their part</th>
+          </tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+            <sc-if value="{{r.isHead}}" hint-placeholder-val="{{ false }}">
+              <tr><th colspan="3" scope="colgroup" style="padding: 14px 16px 6px; text-align: left; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600; background: #FAF7F2; border-top: 1px solid #DDD3C3">{{r.title}}</th></tr>
+            </sc-if>
+            <sc-if value="{{r.isRow}}" hint-placeholder-val="{{ true }}">
+              <tr style="border-top: 1px solid #E4DACA; {{r.css}}">
+                <td style="padding: 12px 16px; vertical-align: top"><div style="font-size: 13.5px; font-variant-numeric: tabular-nums">{{r.when}}</div><div style="font-size: 12px; color: #73685D">{{r.precision}}</div></td>
+                <td style="padding: 12px 16px; vertical-align: top"><a href="W8-Perspective.dc.html" style="font-family: Newsreader, Georgia, serif; font-size: 17px; text-decoration: none">{{r.title}}</a><div style="font-size: 12px; color: #8A6A28">{{r.note}}</div></td>
+                <td style="padding: 12px 16px; vertical-align: top; font-size: 13px; color: #3D3530; line-height: 1.55">{{r.who}}</td>
+              </tr>
+            </sc-if>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const head = (t) => ({ isHead: true, isRow: false, title: t });
+    const row = (when, precision, title, who, note, here) => ({ isHead: false, isRow: true, when, precision, title, who, note: note || '', css: here ? 'background: #FBEFEA; box-shadow: inset 3px 0 0 #C2462B;' : '' });
+    return {
+      chips: [
+        { name: 'Khadījah', dot: 'background: #2F7466;' },
+        { name: 'The Prophet ﷺ', dot: 'background: #34548F;' },
+        { name: 'ʿAlī', dot: 'background: #6B4C7E;' },
+        { name: 'Abu Bakr', dot: 'background: #946A1E;' }
+      ],
+      rows: [
+        head('The Meccan years'),
+        row('c. 610 CE', 'Ramaḍān · year uncertain by about one', 'The first revelation', 'The Prophet ﷺ · received the revelation. Khadījah · wrapped and reassured him.'),
+        row('c. 610–612 CE', 'sometime in this span', 'The first believers', 'Khadījah · first to believe. Abu Bakr · first of the free men. ʿAlī · first of the young.', 'Order with the revelation is known: after it'),
+        row('c. 616–619 CE', 'about three years; ends uncertain', 'The boycott of Banū Hāshim', 'The Prophet ﷺ, Khadījah and ʿAlī · shared the hardship.'),
+        head('The Medinan years'),
+        row('Rabīʿ I, 1 AH', 'Sept 622 CE · ±2 days', 'The Hijra', 'The Prophet ﷺ · led the journey. Abu Bakr · companion. ʿAlī · stayed behind in Mecca.'),
+        row('Ramaḍān 2 AH', 'March 624 CE · ±2 days', 'Battle of Badr', 'The Prophet ﷺ · commander. ʿAlī · combatant. Abu Bakr · companion.', '', true),
+        row('2 AH, after Badr', 'between March and June 624', 'ʿAlī marries Fāṭimah', 'ʿAlī · groom. The Prophet ﷺ · gave his daughter in marriage.', 'Shares a year with Badr; known to come after it'),
+        row('Shawwāl 3 AH', 'March 625 CE · ±2 days', 'Battle of Uḥud', 'The Prophet ﷺ · commander, wounded. ʿAlī · carried the banner. Abu Bakr · stood beside him.'),
+        head('Undated'),
+        row('Date unknown', 'after his conversion, before the Hijra', 'Abu Bakr frees Bilāl', 'Abu Bakr · bought and freed him.', 'Order with ʿĀmir’s freeing not known')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

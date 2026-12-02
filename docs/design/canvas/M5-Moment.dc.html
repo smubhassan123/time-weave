@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Life at a moment, mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2A2420}a:hover{color:#C2462B}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F5F0E6; color: #2A2420; font-family: Inter, system-ui, sans-serif">
+
+  <div style="position: absolute; left: 0; right: 0; top: 50px; height: 48px; padding: 0 8px; display: flex; align-items: center; gap: 4px">
+    <a href="M3-Weave.dc.html" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 22px">‹</a>
+    <h1 style="margin: 0; flex: 1; min-width: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Household and first caliphs</h1>
+    <a href="M3-Weave.dc.html" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1.5px solid #C2462B; display: flex; align-items: center; font-size: 13px; text-decoration: none">Lift needle</a>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 102px; height: 62px; border-bottom: 1px solid #DDD3C3">
+    <sc-for list="{{heads}}" as="h" hint-placeholder-count="5">
+      <div style="position: absolute; top: 2px; width: 52px; display: flex; flex-direction: column; align-items: center; gap: 4px; {{h.css}}">
+        <span style="width: 28px; height: 28px; border-radius: 14px; color: #FFFFFF; font-family: Newsreader, Georgia, serif; font-size: 14px; display: flex; align-items: center; justify-content: center; {{h.bg}}">{{h.ini}}</span>
+        <span style="font-size: 10px; white-space: nowrap; color: #2A2420">{{h.name}}</span>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; left: 0; top: 168px; width: 390px; height: 262px; overflow: hidden">
+    <sc-for list="{{washes}}" as="w" hint-placeholder-count="2">
+      <div style="position: absolute; left: 60px; right: 0; {{w.css}}"></div>
+    </sc-for>
+    <sc-for list="{{ticks}}" as="t" hint-placeholder-count="6">
+      <div style="position: absolute; left: 8px; font-size: 10.5px; white-space: nowrap; font-variant-numeric: tabular-nums; {{t.css}}">{{t.t}}</div>
+    </sc-for>
+    <sc-for list="{{segs}}" as="s" hint-placeholder-count="10">
+      <div style="position: absolute; {{s.css}}"></div>
+    </sc-for>
+    <sc-for list="{{stitches}}" as="s" hint-placeholder-count="8">
+      <div style="position: absolute; height: 2px; background: #B08A3E; {{s.css}}"></div>
+    </sc-for>
+    <sc-for list="{{beads}}" as="b" hint-placeholder-count="24">
+      <div style="position: absolute; box-sizing: border-box; {{b.css}}"></div>
+    </sc-for>
+    <sc-for list="{{labels}}" as="b" hint-placeholder-count="6">
+      <div style="position: absolute; left: 270px; height: 16px; line-height: 16px; font-size: 12px; white-space: nowrap; {{b.css}}">{{b.text}}</div>
+    </sc-for>
+    <div style="position: absolute; left: 56px; right: 0; height: 2px; background: #C2462B; {{needle}}"></div>
+    <div style="position: absolute; left: 50px; width: 14px; height: 14px; border-radius: 7px; background: #C2462B; box-shadow: 0 0 0 3px #F5F0E6; {{grip}}"></div>
+    <div style="position: absolute; left: 266px; height: 26px; padding: 0 12px; border-radius: 13px; background: #C2462B; color: #FFFFFF; display: flex; align-items: center; font-size: 12.5px; font-weight: 600; {{pill}}">At Uḥud</div>
+  </div>
+
+  <div role="region" aria-label="Life at the Battle of Uḥud" style="position: absolute; left: 0; right: 0; top: 430px; bottom: 0; box-sizing: border-box; padding: 10px 18px 22px; border-radius: 22px 22px 0 0; background: #FBF8F2; box-shadow: 0 -10px 30px rgba(42,36,32,0.16); display: flex; flex-direction: column; gap: 10px">
+    <span style="align-self: center; width: 38px; height: 4px; border-radius: 2px; background: #CDBFA8"></span>
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-family: Newsreader, Georgia, serif; font-size: 24px; line-height: 1.15">At the Battle of Uḥud</span>
+      <span style="font-size: 12.5px; color: #5C5249">Shawwāl 3 AH · March 625 CE · ages in lunar years</span>
+    </div>
+    <div style="display: flex; gap: 8px">
+      <button type="button" style="flex: 1; height: 44px; border-radius: 22px; border: 1px solid #DDD3C3; background: #F5F0E6; font-family: Inter, system-ui, sans-serif; font-size: 14px; color: #2A2420">‹ Badr</button>
+      <button type="button" style="flex: 1; height: 44px; border-radius: 22px; border: 1px solid #DDD3C3; background: #F5F0E6; font-family: Inter, system-ui, sans-serif; font-size: 14px; color: #2A2420">Trench ›</button>
+    </div>
+    <div style="display: flex; flex-direction: column; border-top: 1px solid #E4DACA">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+        <div style="display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid #E4DACA">
+          <span style="width: 4px; border-radius: 2px; flex: none; {{r.bar}}"></span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+              <span style="font-family: Newsreader, Georgia, serif; font-size: 16.5px">{{r.name}}</span>
+              <span style="height: 22px; padding: 0 9px; border-radius: 11px; display: flex; align-items: center; font-size: 11.5px; font-weight: 500; white-space: nowrap; {{r.chip}}">{{r.status}}</span>
+            </div>
+            <span style="font-size: 12.5px; color: #5C5249; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.detail}}</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T0 = 615, PX = 592 / 33, H = 262;
+    const Y = (y) => (y - T0) * PX;
+    const r = (n) => Math.round(n * 10) / 10;
+    const XS = [84, 126, 168, 210, 252];
+    const L = [
+      { id: 'pr', ini: 'P', name: 'Prophet ﷺ', full: 'The Prophet ﷺ', c: '#34548F', b: [570, 571], d: [632.43, 632.46] },
+      { id: 'kh', ini: 'K', name: 'Khadījah', full: 'Khadījah', c: '#2F7466', b: [554, 556], d: [619, 620] },
+      { id: 'ab', ini: 'AB', name: 'Abu Bakr', full: 'Abu Bakr', c: '#946A1E', b: [572.5, 574], d: [634.6, 634.65] },
+      { id: 'al', ini: 'A', name: 'ʿAlī', full: 'ʿAlī', c: '#6B4C7E', b: [599, 601], d: [661.05, 661.1] },
+      { id: 'fa', ini: 'F', name: 'Fāṭimah', full: 'Fāṭimah', c: '#A04E6E', b: [605, 615], d: [632.65, 632.75] }
+    ];
+    const idx = {};
+    L.forEach((l, i) => { idx[l.id] = i; });
+    const E = [
+      { t: [619.5, 621.6], title: 'Night Journey', p: ['pr'] },
+      { t: [622.69, 622.73], title: 'Hijra', p: ['pr', 'ab', 'al'] },
+      { t: [624.19, 624.21], title: 'Badr', p: ['pr', 'ab', 'al'] },
+      { t: [625.22, 625.24], title: '', p: ['pr', 'ab', 'al', 'fa'], needle: true },
+      { t: [627.15, 627.25], title: 'Trench', p: ['pr', 'ab', 'al'] },
+      { t: [628.2, 628.23], title: 'Ḥudaybiyyah', p: ['pr', 'ab', 'al'] }
+    ];
+    const heads = L.map((l, i) => ({ ini: l.ini, name: l.name, css: `left: ${XS[i] - 26}px;`, bg: `background: ${l.c};` }));
+    const washes = [
+      { t: [615, 622.7], bg: '#EFE8DB' },
+      { t: [622.7, 632.44], bg: '#E8DFCC' }
+    ].map((p) => ({ css: `top: ${r(Y(p.t[0]))}px; height: ${r(Y(p.t[1]) - Y(p.t[0]))}px; background: ${p.bg};` }));
+    const ticks = [];
+    [620, 625].forEach((y) => ticks.push({ t: String(y), css: `top: ${r(Y(y) - 7)}px; color: #73685D;` }));
+    [1, 5].forEach((n) => ticks.push({ t: `${n} AH`, css: `top: ${r(Y(622.54 + (n - 1) * 0.97022) - 7)}px; color: #2A2420; font-weight: 600;` }));
+
+    const segs = [];
+    L.forEach((l, i) => {
+      const x = XS[i];
+      const push = (a, b, dashed) => {
+        const lo = Math.max(0, Y(a)), hi = Math.min(H, Y(b));
+        if (hi <= lo) return;
+        const base = `left: ${x - 1}px; top: ${r(lo)}px; height: ${r(hi - lo)}px;`;
+        segs.push({ css: dashed ? base + ` width: 0; border-left: 2px dashed ${l.c};` : base + ` width: 2px; background: ${l.c};` });
+      };
+      const frayD = l.d[1] - l.d[0] > 0.6;
+      push(l.b[1], frayD ? l.d[0] : l.d[1], false);
+      if (frayD) push(l.d[0], l.d[1], true);
+    });
+
+    const beads = [], stitches = [], labels = [];
+    E.forEach((e) => {
+      const y0 = Y(e.t[0]), y1 = Y(e.t[1]), ym = (y0 + y1) / 2;
+      const ring = e.needle ? '0 0 0 2px #F5F0E6, 0 0 0 4.5px #C2462B' : (e.p.length > 1 ? '0 0 0 2px #F5F0E6, 0 0 0 3.5px #B08A3E' : '0 0 0 2px #F5F0E6');
+      const xs = e.p.map((k) => XS[idx[k]]);
+      e.p.forEach((k) => {
+        const l = L[idx[k]], x = XS[idx[k]];
+        beads.push({ css: (y1 - y0 >= 12)
+          ? `left: ${x - 6}px; top: ${r(y0)}px; width: 12px; height: ${r(y1 - y0)}px; border-radius: 6px; border: 1.5px dashed ${l.c}; background: #F5F0E6; box-shadow: ${ring};`
+          : `left: ${x - 6}px; top: ${r(ym - 6)}px; width: 12px; height: 12px; border-radius: 50%; background: ${l.c}; box-shadow: ${ring};` });
+      });
+      if (e.p.length > 1 && !e.needle) stitches.push({ css: `left: ${Math.min.apply(null, xs)}px; width: ${Math.max.apply(null, xs) - Math.min.apply(null, xs)}px; top: ${r(ym - 1)}px;` });
+      if (e.title) labels.push({ text: e.title, css: `top: ${r(ym - 8)}px; color: #5C5249;` });
+    });
+    const yN = Y(625.23);
+
+    const rows = [
+      { id: 'pr', status: 'Alive', detail: 'Aged 55 to 57 · Commander' },
+      { id: 'kh', status: 'Had died', detail: 'Died 619–620, about 5 to 6 years before' },
+      { id: 'ab', status: 'Alive', detail: 'Aged 52 to 55 · Combatant' },
+      { id: 'al', status: 'Alive', detail: 'Aged 24 to 27 · Combatant, carried the banner' },
+      { id: 'fa', status: 'Alive', detail: 'Aged 10 to 21 · Tended the wounded' }
+    ].map((row) => {
+      const l = L[idx[row.id]];
+      const gone = row.status !== 'Alive';
+      return { name: l.full, status: row.status, detail: row.detail, bar: `background: ${l.c}; opacity: ${gone ? 0.4 : 1};`, chip: gone ? 'border: 1px dashed #9A8F80; color: #5C5249;' : 'border: 1px solid #CDBFA8; color: #2A2420; background: #F5F0E6;' };
+    });
+
+    return {
+      heads, washes, ticks, segs, beads, stitches, labels, rows,
+      needle: `top: ${r(yN - 1)}px;`,
+      grip: `top: ${r(yN - 7)}px;`,
+      pill: `top: ${r(yN - 13)}px;`
+    };
+  }
+}
+</script>
+</body>
+</html>

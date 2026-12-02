@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Story editor, Tiptap, mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;family=Amiri:wght@400;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2A2420}a:hover{color:#C2462B}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #FAF7F2; color: #2A2420; font-family: Inter, system-ui, sans-serif">
+
+  <div style="position: absolute; left: 0; right: 0; top: 50px; height: 48px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #DDD3C3">
+    <a href="M8-NewEvent.dc.html" style="height: 44px; display: flex; align-items: center; font-size: 15px; color: #5C5249; text-decoration: none">‹ Event</a>
+    <div style="display: flex; flex-direction: column; align-items: center"><span style="font-family: Newsreader, Georgia, serif; font-size: 17px">The story</span><span style="font-size: 11px; color: #73685D">The Battle of the Trench · saved</span></div>
+    <button type="button" style="height: 44px; padding: 0 4px; border: none; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600; color: #2A2420">Done</button>
+  </div>
+
+  <div style="position: absolute; left: 16px; right: 16px; top: 108px; display: flex; padding: 3px; border-radius: 20px; background: #ECE4D4" role="group" aria-label="Editor mode">
+    <button type="button" aria-pressed="true" style="flex: 1; height: 34px; border-radius: 17px; border: none; background: #FFFDF9; box-shadow: 0 1px 2px rgba(42,36,32,0.12); font-family: Inter, system-ui, sans-serif; font-size: 13.5px; font-weight: 500; color: #2A2420">Edit</button>
+    <button type="button" aria-pressed="false" style="flex: 1; height: 34px; border-radius: 17px; border: none; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13.5px; color: #5C5249">Preview as a reader</button>
+  </div>
+
+  <div role="textbox" aria-multiline="true" aria-label="The story" style="position: absolute; left: 0; right: 0; top: 158px; bottom: 268px; padding: 6px 20px 0; overflow: hidden; font-family: Newsreader, Georgia, serif; font-size: 17px; line-height: 1.6; display: flex; flex-direction: column; gap: 12px">
+    <h3 style="margin: 0; font-weight: 500; font-size: 23px; line-height: 1.25">Digging the trench</h3>
+    <p style="margin: 0">When word came that <span style="display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 6px; background: #F3EBDC; font-size: 15.5px; white-space: nowrap"><span style="width: 7px; height: 7px; border-radius: 2px; background: #6E5543"></span>Quraysh</span> and their allies were marching on Medina, the companions dug a trench across the northern approach.</p>
+    <p style="margin: 0"><span style="display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 6px; background: #F3EBDC; font-size: 15.5px; white-space: nowrap"><span style="width: 7px; height: 7px; border-radius: 50%; background: #4E5F6E"></span>Salmān al-Fārisī</span> proposed the plan, and <span style="display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 6px; background: #F3EBDC; font-size: 15.5px; white-space: nowrap"><span style="width: 7px; height: 7px; border-radius: 50%; background: #34548F"></span>The Prophet ﷺ</span> dug alongside them.</p>
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 6px">
+      <div style="height: 96px; border-radius: 8px; background: #FFFFFF; border: 1px solid #E4DACA; display: flex; align-items: center; justify-content: center"><svg width="260" height="60" viewBox="0 0 260 60" role="img" aria-label="Sketch of the trench line north of Medina"><path d="M8 48 C 70 18, 150 30, 252 10" stroke="#2A2420" stroke-width="2" fill="none" stroke-dasharray="7 5"></path></svg></div>
+      <figcaption style="font-family: Inter, system-ui, sans-serif; font-size: 12.5px; color: #3D3530">The trench line north of Medina <span style="color: #73685D">· Map</span></figcaption>
+    </figure>
+    <p style="margin: 0">The cold and the wind wore down <span style="display: inline-flex; align-items: center; padding: 0 3px; border-radius: 4px; background: #E9F0F8; color: #34548F; font-family: Inter, system-ui, sans-serif; font-size: 14.5px; white-space: nowrap">@Abū Suf<span aria-hidden="true" style="display: inline-block; width: 1.5px; height: 17px; background: #2A2420; margin-left: 1px"></span></span></p>
+  </div>
+
+  <div role="listbox" aria-label="Mention suggestions" style="position: absolute; left: 0; right: 0; bottom: 116px; height: 152px; box-sizing: border-box; background: #FFFDF9; border-top: 1px solid #CDBFA8; box-shadow: 0 -8px 20px rgba(42,36,32,0.08); display: flex; flex-direction: column">
+    <div role="option" aria-selected="true" style="display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; background: #F3EBDC">
+      <span style="width: 32px; height: 32px; border-radius: 16px; border: 1.5px solid #9A8F80; display: flex; align-items: center; justify-content: center; font-family: Amiri, 'Geeza Pro', serif; font-size: 16px; flex: none; box-sizing: border-box">س</span>
+      <span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 14.5px; font-weight: 500">Abū Sufyān ibn Ḥarb</span><span style="font-size: 12px; color: #5C5249">Person · led the confederates</span></span>
+    </div>
+    <div role="option" aria-selected="false" style="display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; border-top: 1px solid #ECE4D4">
+      <span style="width: 32px; height: 32px; border-radius: 16px; border: 1.5px solid #9A8F80; display: flex; align-items: center; justify-content: center; font-family: Amiri, 'Geeza Pro', serif; font-size: 16px; flex: none; box-sizing: border-box">س</span>
+      <span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 14.5px; font-weight: 500">Abū Sufyān ibn al-Ḥārith</span><span style="font-size: 12px; color: #5C5249">Person · cousin of the Prophet ﷺ</span></span>
+    </div>
+    <button type="button" style="flex: 1; border: none; border-top: 1px solid #ECE4D4; background: #FAF7F2; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #5C5249; text-align: left; padding: 0 16px">Keep “Abū Suf” as plain text</button>
+  </div>
+
+  <div role="toolbar" aria-label="Story formatting" style="position: absolute; left: 0; right: 0; bottom: 62px; height: 54px; box-sizing: border-box; padding: 0 6px; background: #F3EBDC; border-top: 1px solid #DDD3C3; display: flex; align-items: center; gap: 0">
+    <button type="button" aria-label="Text style" style="width: 44px; height: 44px; border: none; border-radius: 8px; background: transparent; font-family: Newsreader, Georgia, serif; font-size: 19px; color: #2A2420">Aa</button>
+    <button type="button" aria-label="Bold" style="width: 40px; height: 44px; border: none; border-radius: 8px; background: transparent; font-family: Inter, system-ui, sans-serif; font-weight: 700; font-size: 16px; color: #2A2420">B</button>
+    <button type="button" aria-label="Italic" style="width: 40px; height: 44px; border: none; border-radius: 8px; background: transparent; font-family: Newsreader, Georgia, serif; font-style: italic; font-size: 18px; color: #2A2420">I</button>
+    <button type="button" aria-label="Mention a person" aria-pressed="true" style="width: 44px; height: 44px; border: none; border-radius: 8px; background: #2A2420; font-family: Inter, system-ui, sans-serif; font-size: 16px; color: #FAF7F2">@</button>
+    <button type="button" aria-label="Link an event" style="width: 40px; height: 44px; border: none; border-radius: 8px; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 16px; color: #2A2420">#</button>
+    <button type="button" aria-label="Quotation" style="width: 40px; height: 44px; border: none; border-radius: 8px; background: transparent; font-family: Newsreader, Georgia, serif; font-size: 22px; color: #2A2420">“</button>
+    <button type="button" aria-label="Insert photo, video or drawing" style="width: 44px; height: 44px; border: none; border-radius: 8px; background: transparent; font-size: 20px; color: #2A2420">+</button>
+    <span style="flex: 1"></span>
+    <button type="button" aria-label="Undo" style="width: 40px; height: 44px; border: none; border-radius: 8px; background: transparent; font-size: 17px; color: #5C5249">↶</button>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 62px; box-sizing: border-box; padding: 0 16px 20px; background: #FFFDF9; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #5C5249">
+    <span>186 words · 4 mentioned · 1 drawing</span>
+    <span>@ or [[ mentions · ## heading</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

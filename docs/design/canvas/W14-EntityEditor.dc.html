@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Person editor, author, web</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;family=Amiri:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#FAF7F2}
+a{color:#2A2420}a:hover{color:#C2462B}
+input::placeholder{color:#73685D}
+</style>
+</helmet>
+<div style="min-height: 1400px; background: #FAF7F2; color: #2A2420; font-family: Inter, system-ui, sans-serif">
+  <header style="background: #2A2420; color: #FAF7F2">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 32px); min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px">
+      <span style="font-family: Newsreader, Georgia, serif; font-size: 20px">Time Weave</span>
+      <span style="font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #CDBFA8">Author workspace</span>
+      <nav style="display: flex; flex-wrap: wrap; gap: 20px; font-size: 13.5px; margin-left: auto"><a href="W13-Workspace.dc.html" style="color: #FAF7F2; text-decoration: none">Overview</a><a href="#" style="color: #FAF7F2; text-decoration: underline; text-underline-offset: 6px">Entities</a><a href="W6-NewEvent.dc.html" style="color: #FAF7F2; text-decoration: none">Events</a><a href="W15-PathEditor.dc.html" style="color: #FAF7F2; text-decoration: none">Reading paths</a></nav>
+    </div>
+  </header>
+
+  <div style="max-width: 1320px; margin: 0 auto; padding: 24px clamp(16px, 3vw, 32px) 56px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+    <form style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px">
+        <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #5C5249">Entities › Person</span><div style="display: flex; align-items: center; gap: 12px"><h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 34px">Abu Bakr</h1><span style="height: 24px; padding: 0 10px; border-radius: 12px; background: #2F7466; color: #FFFFFF; display: flex; align-items: center; font-size: 12px; font-weight: 500">Ready</span></div></div>
+        <span style="font-size: 12.5px; color: #5C5249">Saved · appears on 31 events and 3 paths</span>
+      </div>
+
+      <section style="padding: 22px; border-radius: 14px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">1 · Names</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px">
+          <sc-for list="{{names}}" as="n" hint-placeholder-count="5">
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 500">{{n.label}}
+              <input value="{{n.value}}" style="height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; border: 1px solid #CDBFA8; background: #FFFFFF; font-family: Newsreader, Georgia, serif; font-size: 16px; color: #2A2420">
+            </label>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px">
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 500">Full name in Arabic<input dir="rtl" value="عبد الله بن عثمان أبو بكر الصدّيق" style="height: 42px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; border: 1px solid #CDBFA8; background: #FFFFFF; font-family: Amiri, 'Geeza Pro', serif; font-size: 19px; color: #2A2420"></label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 500">Name readers see<input value="Abu Bakr" style="height: 42px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; border: 1px solid #CDBFA8; background: #FFFFFF; font-family: Newsreader, Georgia, serif; font-size: 17px; color: #2A2420"></label>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="font-size: 12.5px; font-weight: 500; margin-right: 4px">Also found by</span><span style="height: 30px; padding: 0 10px; border-radius: 15px; background: #ECE4D4; display: flex; align-items: center; font-size: 13px">al-ʿAtīq</span><span style="height: 30px; padding: 0 10px; border-radius: 15px; background: #ECE4D4; display: flex; align-items: center; font-size: 13px">Ibn Abī Quḥāfah</span><button type="button" style="height: 30px; padding: 0 10px; border-radius: 15px; border: 1px dashed #B5A890; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; color: #2A2420; cursor: pointer">+ Alias</button></div>
+      </section>
+
+      <section style="padding: 22px; border-radius: 14px; background: #FFFDF9; border: 1px solid #DDD3C3; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px">
+        <h2 style="grid-column: 1 / -1; margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">2 · Type, honorific and images</h2>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 500">Kind of entity<select style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #CDBFA8; background: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 14px; color: #2A2420"><option>Person</option><option>Polity: empire, caliphate, state</option><option>Group: tribe, clan, movement</option></select></label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 500">Honorific after the name<select style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #CDBFA8; background: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 14px; color: #2A2420"><option>Companion (raḍiya Allāhu ʿanhu)</option><option>The Prophet ﷺ</option><option>None</option></select><span style="font-weight: 400; color: #5C5249">Readers choose how it is written; it's never stored in the name.</span></label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 500">Pictures of this person<select style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #CDBFA8; background: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 14px; color: #2A2420"><option>Not allowed (default)</option><option>Allowed</option></select><span style="font-weight: 400; color: #5C5249">Calligraphy, maps, places and objects are always fine.</span></label>
+      </section>
+
+      <section style="padding: 22px; border-radius: 14px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">3 · Birth and death</h2>
+        <sc-for list="{{rules}}" as="r" hint-placeholder-count="3">
+          <div style="padding: 12px 14px; border-radius: 10px; border: 1px solid #E4DACA; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 14px"><b style="font-weight: 600">{{r.rule}}</b></span>
+            <span style="font-size: 12.5px; color: #5C5249">{{r.means}}</span>
+          </div>
+        </sc-for>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+          <button type="button" style="height: 38px; padding: 0 14px; border-radius: 19px; border: 1px dashed #B5A890; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">+ Add a rule · date, age, or before/after</button>
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5C5249"><input type="checkbox" disabled="{{ true }}" style="width: 16px; height: 16px; margin: 0">Still exists today (for tribes and groups)</label>
+        </div>
+      </section>
+
+      <section style="padding: 22px; border-radius: 14px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">4 · Summary</h2>
+        <textarea style="min-height: 80px; box-sizing: border-box; padding: 12px 14px; border-radius: 10px; border: 1px solid #CDBFA8; background: #FFFFFF; font-family: Newsreader, Georgia, serif; font-size: 16px; line-height: 1.55; color: #2A2420; resize: vertical">A cloth merchant of Mecca and the Prophet's closest friend, he was among the first to believe, shared the cave on the Hijra, and led the community for two years after the Prophet's death.</textarea>
+      </section>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; border-radius: 14px; background: #2A2420; color: #FAF7F2">
+        <button type="button" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #5C5249; background: transparent; color: #E6DCC8; font-family: Inter, system-ui, sans-serif; font-size: 13px; cursor: pointer">Archive or merge into…</button>
+        <button type="button" style="height: 42px; padding: 0 22px; border-radius: 21px; border: none; background: #FAF7F2; color: #2A2420; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 500; cursor: pointer">Save</button>
+      </div>
+    </form>
+
+    <aside style="flex: 1 1 320px; max-width: 400px; display: flex; flex-direction: column; gap: 16px">
+      <section style="padding: 20px; border-radius: 14px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 10px"><span style="width: 26px; height: 26px; border-radius: 13px; background: #2F7466; display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><path d="M2 7 L5 10 L11 3" style="stroke: #FFFFFF; stroke-width: 1.8; fill: none"></path></svg></span><span style="font-size: 14px; font-weight: 600">His rules fit with everything else</span></div>
+        <p style="margin: 0; font-family: Newsreader, Georgia, serif; font-size: 16px; line-height: 1.55">Born sometime between 572 and 574 CE. Died in Jumādā II 13 AH. Lived 61 to 63 lunar years.</p>
+        <span style="font-size: 12.5px; color: #5C5249; line-height: 1.5">His roles add more: taking part in the Hijra, Badr and 29 other events means he was alive for each.</span>
+      </section>
+      <section style="padding: 18px 20px; border-radius: 14px; border: 1px solid #DDD3C3; display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">How readers will find him</h2>
+        <span style="font-size: 13.5px; line-height: 1.6">Abu Bakr · Abū Bakr · al-Ṣiddīq · ʿAbd Allāh ibn ʿUthmān · أبو بكر · al-ʿAtīq</span>
+      </section>
+      <section style="padding: 18px 20px; border-radius: 14px; border: 1px solid #DDD3C3; display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">Possible duplicate</h2>
+        <span style="font-size: 13.5px; line-height: 1.5">“ʿAbd Allāh ibn Abī Quḥāfah” (draft) has a similar name. Merging is always your call.</span>
+        <button type="button" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid #CDBFA8; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; color: #2A2420; cursor: pointer">Compare</button>
+      </section>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      names: [
+        { label: 'Ism · given name', value: 'ʿAbd Allāh' },
+        { label: 'Nasab · lineage', value: 'ibn ʿUthmān ibn ʿĀmir' },
+        { label: 'Kunya', value: 'Abū Bakr' },
+        { label: 'Laqab · title', value: 'al-Ṣiddīq' },
+        { label: 'Nisba · affiliation', value: 'al-Taymī al-Qurashī' }
+      ],
+      rules: [
+        { rule: 'Born sometime between 572 and 574 CE', means: 'A window, not a day. Readers see a dashed start to his thread.' },
+        { rule: 'Died in Jumādā al-Ākhirah, 13 AH', means: 'Means: sometime in August 634 CE, two days either way for the moon.' },
+        { rule: 'Died aged 63, in lunar years', means: 'Counts as 63 full lunar years at death. Checked against his birth window: they agree.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

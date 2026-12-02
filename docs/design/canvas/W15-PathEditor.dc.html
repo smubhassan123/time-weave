@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reading path editor, author, web</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#FAF7F2}
+a{color:#2A2420}a:hover{color:#C2462B}
+</style>
+</helmet>
+<div style="min-height: 1100px; background: #FAF7F2; color: #2A2420; font-family: Inter, system-ui, sans-serif">
+  <header style="background: #2A2420; color: #FAF7F2">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 32px); min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px">
+      <span style="font-family: Newsreader, Georgia, serif; font-size: 20px">Time Weave</span>
+      <span style="font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #CDBFA8">Author workspace</span>
+      <nav style="display: flex; flex-wrap: wrap; gap: 20px; font-size: 13.5px; margin-left: auto"><a href="W13-Workspace.dc.html" style="color: #FAF7F2; text-decoration: none">Overview</a><a href="W14-EntityEditor.dc.html" style="color: #FAF7F2; text-decoration: none">Entities</a><a href="W6-NewEvent.dc.html" style="color: #FAF7F2; text-decoration: none">Events</a><a href="#" style="color: #FAF7F2; text-decoration: underline; text-underline-offset: 6px">Reading paths</a></nav>
+    </div>
+  </header>
+
+  <div style="max-width: 1320px; margin: 0 auto; padding: 24px clamp(16px, 3vw, 32px) 56px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+    <form style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; align-items: center; gap: 12px"><h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 34px">The life of ʿAlī</h1><span style="height: 24px; padding: 0 10px; border-radius: 12px; border: 1px solid #CDBFA8; display: flex; align-items: center; font-size: 12px; font-weight: 500">Draft</span></div>
+
+      <section style="padding: 20px 22px; border-radius: 14px; background: #FFFDF9; border: 1px solid #DDD3C3; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px">
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 500">Summary<input value="From his birth in Mecca to his caliphate in Kūfa." style="height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; border: 1px solid #CDBFA8; background: #FFFFFF; font-family: Newsreader, Georgia, serif; font-size: 15px; color: #2A2420"></label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 500">Read shared events as<select style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #CDBFA8; background: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 14px; color: #2A2420"><option>ʿAlī</option><option>No one in particular</option></select><span style="font-weight: 400; color: #5C5249">At Badr, readers of this path see ʿAlī's part first.</span></label>
+      </section>
+
+      <section style="padding: 8px 22px 16px; border-radius: 14px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; flex-direction: column">
+        <sc-for list="{{items}}" as="i" hint-placeholder-count="6">
+          <div style="display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid #E4DACA; {{i.css}}">
+            <button type="button" aria-label="Move {{i.title}}" style="width: 28px; height: 40px; border: none; background: transparent; cursor: grab; display: flex; align-items: center; justify-content: center"><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><circle cx="2" cy="3" r="1.2" style="fill: #9A8F80"></circle><circle cx="6" cy="3" r="1.2" style="fill: #9A8F80"></circle><circle cx="2" cy="7" r="1.2" style="fill: #9A8F80"></circle><circle cx="6" cy="7" r="1.2" style="fill: #9A8F80"></circle><circle cx="2" cy="11" r="1.2" style="fill: #9A8F80"></circle><circle cx="6" cy="11" r="1.2" style="fill: #9A8F80"></circle></svg></button>
+            <span style="width: 26px; font-size: 13px; color: #73685D; padding-top: 10px; font-variant-numeric: tabular-nums">{{i.n}}</span>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+              <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px"><span style="font-family: Newsreader, Georgia, serif; font-size: 18px">{{i.title}}</span><span style="font-size: 12.5px; color: #5C5249">{{i.date}}</span><span style="font-size: 12px; color: #8A6A28; font-weight: 600">{{i.as}}</span></div>
+              <span style="font-size: 13px; color: #3D3530; line-height: 1.5">{{i.narr}}</span>
+              <span style="font-size: 12px; color: #A63A22">{{i.warn}}</span>
+            </div>
+            <button type="button" style="height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid #CDBFA8; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; color: #2A2420; cursor: pointer">Edit</button>
+          </div>
+        </sc-for>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px">
+          <button type="button" style="height: 38px; padding: 0 14px; border-radius: 19px; border: 1px dashed #B5A890; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">+ Add an event</button>
+          <button type="button" style="height: 38px; padding: 0 14px; border-radius: 19px; border: 1px dashed #B5A890; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">+ Add his birth or death</button>
+          <button type="button" style="height: 38px; padding: 0 14px; border-radius: 19px; border: 1px dashed #B5A890; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">Fill from his timeline</button>
+        </div>
+      </section>
+    </form>
+
+    <aside style="flex: 1 1 320px; max-width: 400px; display: flex; flex-direction: column; gap: 16px">
+      <section style="padding: 20px; border-radius: 14px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">Step 9 as readers will see it</h2>
+        <span style="font-family: Newsreader, Georgia, serif; font-size: 22px">Battle of Badr</span>
+        <span style="font-size: 12.5px; font-weight: 600; color: #5C4A2A">His part · Combatant</span>
+        <span style="font-family: Newsreader, Georgia, serif; font-size: 15px; line-height: 1.5; color: #3D3530">Fought in the opening duels and in the battle…</span>
+        <span style="font-size: 12.5px; color: #5C5249; line-height: 1.5">Your path note shows above the event; his part, the shared story and the others follow.</span>
+      </section>
+      <section style="padding: 18px 20px; border-radius: 14px; border: 1px solid #DDD3C3; display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">About order</h2>
+        <span style="font-size: 13px; line-height: 1.55; color: #3D3530">A path's order is yours to choose; it never changes dates. If a step comes before something that happened earlier, readers just see a small “earlier in time” note.</span>
+      </section>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const it = (n, title, date, narr, as, warn, here) => ({ n, title, date, narr, as: as || '', warn: warn || '', css: here ? 'background: #F8F3EA; margin: 0 -22px; padding-left: 22px; padding-right: 22px;' : '' });
+    return {
+      items: [
+        it('1', 'Birth of ʿAlī', 'c. 599–601 CE', 'Born in Mecca to Abū Ṭālib and Fāṭimah bint Asad.'),
+        it('2', 'ʿAlī joins the household', 'c. 605–607 CE', 'A year of famine brings him into his cousin’s home.'),
+        it('3', 'The first believers', 'c. 610–612 CE', 'Among the very first, while still a boy.'),
+        it('6', 'The Hijra', 'Rabīʿ I, 1 AH', 'The night he stayed behind.'),
+        it('7', 'The pledges of ʿAqabah', '1 year before the Hijra', 'Told here as background to the night of departure.', 'as the Prophet ﷺ', 'Earlier in time than step 6, which is fine; readers see a note.'),
+        it('9', 'Battle of Badr', 'Ramaḍān 2 AH', 'His first battle.', '', '', true)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

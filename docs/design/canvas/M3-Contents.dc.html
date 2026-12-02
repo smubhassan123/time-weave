@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Contents of a life, mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #6F675F; color: #2A2420; font-family: Inter, system-ui, sans-serif">
+  <div aria-hidden="true" style="position: absolute; left: 12px; right: 12px; top: 128px; height: 214px; border-radius: 16px; background: #1E2340; opacity: 0.55"></div>
+
+  <div role="dialog" aria-label="Contents of the life of the Prophet" style="position: absolute; left: 0; right: 0; top: 112px; bottom: 0; border-radius: 22px 22px 0 0; background: #FFFDF9; box-shadow: 0 -10px 30px rgba(42,36,32,0.2); display: flex; flex-direction: column">
+    <div style="padding: 10px 18px 12px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid #E4DACA">
+      <span style="align-self: center; width: 38px; height: 4px; border-radius: 2px; background: #CDBFA8"></span>
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: Newsreader, Georgia, serif; font-size: 22px">The life of the Prophet ﷺ</span><span style="font-size: 12.5px; color: #5C5249">17 of 46 read · progress kept on this device</span></div>
+        <a href="M2-Read.dc.html" aria-label="Close contents" style="width: 44px; height: 44px; border-radius: 22px; background: #ECE4D4; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" style="stroke: #2A2420; stroke-width: 1.6"></path></svg></a>
+      </div>
+      <div style="display: flex; padding: 3px; border-radius: 20px; background: #ECE4D4" role="group" aria-label="Order">
+        <button type="button" aria-pressed="true" style="flex: 1; height: 36px; border-radius: 18px; border: none; background: #FFFDF9; box-shadow: 0 1px 2px rgba(42,36,32,0.12); font-family: Inter, system-ui, sans-serif; font-size: 13px; font-weight: 500; color: #2A2420">Time order</button>
+        <button type="button" style="flex: 1; height: 36px; border-radius: 18px; border: none; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #5C5249">Author's telling</button>
+      </div>
+    </div>
+
+    <div style="flex: 1; overflow: hidden; padding: 4px 18px 0; position: relative">
+      <div aria-hidden="true" style="position: absolute; left: 23px; top: 40px; bottom: 0; width: 2px; background: #34548F; opacity: 0.3"></div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="14">
+        <sc-if value="{{r.head}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 14px 0 6px 22px; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: #73685D">{{r.title}} <span style="letter-spacing: 0; font-weight: 400">{{r.date}}</span></div>
+        </sc-if>
+        <sc-if value="{{r.item}}" hint-placeholder-val="{{ true }}">
+          <a href="M2-Read.dc.html" style="position: relative; display: flex; align-items: center; gap: 14px; min-height: 48px; padding-right: 6px; border-radius: 10px; color: #2A2420; text-decoration: none; {{r.rowCss}}">
+            <span style="width: 12px; height: 12px; border-radius: 50%; flex: none; box-sizing: border-box; {{r.dot}}"></span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0"><span style="font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; {{r.tcss}}">{{r.title}}</span><span style="font-size: 12px; color: #73685D">{{r.date}}</span></span>
+            <span style="font-size: 11px; color: #8A6A28; font-weight: 600; white-space: nowrap">{{r.shared}}</span>
+          </a>
+        </sc-if>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const raw = [
+      ['h', 'The Meccan years', '· 610–622'],
+      ['r', 'The first revelation', 'Ramaḍān, c. 610', 'with Khadījah'],
+      ['r', 'The first believers', 'c. 610–612', '+3 others'],
+      ['r', 'The warning to the clan', 'c. 613', 'with ʿAlī'],
+      ['r', 'The boycott of Banū Hāshim', 'c. 616–619', '+2 others'],
+      ['r', 'The Year of Sorrow', 'c. 619–620', ''],
+      ['r', 'The Night Journey', 'c. 619–621', ''],
+      ['r', 'The pledges of ʿAqabah', '1 year before the Hijra', ''],
+      ['h', 'The Medinan years', '· 622–632'],
+      ['c', 'The Hijra', 'Rabīʿ I, 1 AH', '+2 others'],
+      ['u', 'The mosque at Qubāʾ', 'Rabīʿ I, 1 AH', ''],
+      ['u', 'The Constitution of Medina', '1 AH', ''],
+      ['u', 'Battle of Badr', 'Ramaḍān 2 AH', '+2 others']
+    ];
+    const rows = raw.map((r) => {
+      if (r[0] === 'h') return { head: true, item: false, title: r[1], date: r[2] };
+      const cur = r[0] === 'c', unread = r[0] === 'u';
+      return {
+        head: false, item: true, title: r[1], date: r[2], shared: r[3],
+        dot: cur ? 'background: #34548F; box-shadow: 0 0 0 2px #FFFDF9, 0 0 0 4px #C2462B;' : unread ? 'border: 2px solid #34548F; background: #FFFDF9;' : 'background: #34548F; box-shadow: 0 0 0 2px #FFFDF9;',
+        rowCss: cur ? 'background: #F3EBDC; padding-left: 0;' : '',
+        tcss: cur ? 'font-weight: 600;' : unread ? '' : 'color: #5C5249;'
+      };
+    });
+    return { rows };
+  }
+}
+</script>
+</body>
+</html>

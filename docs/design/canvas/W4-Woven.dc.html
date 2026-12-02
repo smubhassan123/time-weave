@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Woven view, web</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#F5F0E6}
+a{color:#2A2420}a:hover{color:#C2462B}
+</style>
+</helmet>
+<div style="height: 100vh; min-height: 860px; display: flex; flex-direction: column; background: #F5F0E6; color: #2A2420; font-family: Inter, system-ui, sans-serif; overflow: hidden">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 24px; border-bottom: 1px solid #DDD3C3">
+    <a href="W1-Home.dc.html" style="display: flex; align-items: center; text-decoration: none" aria-label="Time Weave home">
+      <svg width="24" height="18" viewBox="0 0 26 20" aria-hidden="true"><path d="M1 5 H25 M1 15 H25" stroke="#2A2420" stroke-width="1.6" fill="none"></path><path d="M13 5 V15" stroke="#B08A3E" stroke-width="1.6"></path><circle cx="13" cy="5" r="3" fill="#34548F"></circle><circle cx="13" cy="15" r="3" fill="#6B4C7E"></circle></svg>
+    </a>
+    <h1 style="margin: 0; flex: 1 1 300px; min-width: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">The Prophet's household and the first caliphs</h1>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+      <div style="display: flex; padding: 3px; border-radius: 20px; background: #ECE4D4" role="group" aria-label="View">
+        <a href="W2-Weave.dc.html" style="height: 34px; padding: 0 16px; border-radius: 17px; display: flex; align-items: center; font-size: 13.5px; color: #5C5249; text-decoration: none">Lanes</a>
+        <button type="button" aria-pressed="true" style="height: 34px; padding: 0 16px; border-radius: 17px; border: none; background: #FBF8F2; box-shadow: 0 1px 2px rgba(42,36,32,0.12); font-family: Inter, system-ui, sans-serif; font-size: 13.5px; font-weight: 500; color: #2A2420; cursor: pointer">Woven</button>
+      </div>
+      <button type="button" aria-pressed="true" style="height: 40px; padding: 0 14px 0 10px; border-radius: 20px; border: 1px solid #DDD3C3; background: #FBF8F2; display: flex; align-items: center; gap: 10px; font-family: Inter, system-ui, sans-serif; font-size: 13.5px; color: #2A2420; cursor: pointer"><span style="position: relative; width: 34px; height: 20px; border-radius: 10px; background: #2A2420; flex: none"><span style="position: absolute; top: 2px; left: 16px; width: 16px; height: 16px; border-radius: 8px; background: #FBF8F2"></span></span>Shared moments only</button>
+      <a href="W3-Moment.dc.html" style="height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #DDD3C3; background: #FBF8F2; display: flex; align-items: center; gap: 8px; font-size: 13.5px; text-decoration: none"><svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><rect x="2" y="0" width="8" height="5" rx="2" fill="#C2462B"></rect><path d="M6 5 V16" stroke="#C2462B" stroke-width="2"></path></svg>Needle</a>
+      <button type="button" style="height: 40px; padding: 0 18px; border-radius: 20px; border: none; background: #2A2420; color: #F5F0E6; font-family: Inter, system-ui, sans-serif; font-size: 13.5px; font-weight: 500; cursor: pointer">Share</button>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 24px; font-size: 13px; color: #5C5249; border-bottom: 1px solid #E4DACA">
+    <span>Each event appears once, with the lives that shared it. <b style="color: #2A2420; font-weight: 600">11 shared moments</b> in view; 3 events that only one of your lives took part in are hidden.</span>
+    <button type="button" style="height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid #DDD3C3; background: transparent; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; color: #2A2420; cursor: pointer">Show all events</button>
+  </div>
+
+  <main style="flex: 1; min-height: 0; padding: 6px 24px 0; display: flex; flex-direction: column">
+    <div style="position: relative; height: 454px; flex: none">
+      <div style="position: absolute; left: 0; right: 0; top: 54px; height: 1px; background: #DDD3C3"></div>
+      <sc-for list="{{washes}}" as="w" hint-placeholder-count="3">
+        <div style="position: absolute; top: 55px; bottom: 0; {{w.css}}"></div>
+      </sc-for>
+      <sc-for list="{{washes}}" as="w" hint-placeholder-count="3">
+        <div style="position: absolute; top: 62px; font-size: 9.5px; letter-spacing: 0.14em; font-weight: 600; color: #73685D; white-space: nowrap; {{w.lcss}}">{{w.name}}</div>
+      </sc-for>
+      <sc-for list="{{ah}}" as="t" hint-placeholder-count="12">
+        <div style="position: absolute; top: 0; height: 54px; {{t.css}}">
+          <div style="position: absolute; top: 6px; left: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums">{{t.t}}</div>
+          <div style="position: absolute; top: 4px; left: 0; width: 1px; height: 18px; background: #2A2420"></div>
+        </div>
+      </sc-for>
+      <sc-for list="{{ce}}" as="t" hint-placeholder-count="13">
+        <div style="position: absolute; top: 0; height: 54px; {{t.css}}">
+          <div style="position: absolute; top: 31px; left: 6px; font-size: 12px; color: #73685D; white-space: nowrap; font-variant-numeric: tabular-nums">{{t.t}}</div>
+          <div style="position: absolute; top: 30px; left: 0; width: 1px; height: 24px; background: #B5A890"></div>
+        </div>
+      </sc-for>
+
+      <div style="position: absolute; left: 0; right: 0; top: 263px; height: 2px; background: #2A2420"></div>
+
+      <sc-for list="{{stems}}" as="s" hint-placeholder-count="11">
+        <div style="position: absolute; width: 1px; background: #B08A3E; {{s.css}}"></div>
+      </sc-for>
+      <sc-for list="{{dots}}" as="d" hint-placeholder-count="11">
+        <div style="position: absolute; top: 258px; box-sizing: border-box; {{d.css}}"></div>
+      </sc-for>
+
+      <sc-for list="{{cards}}" as="c" hint-placeholder-count="11">
+        <a href="W5-Event.dc.html" style="position: absolute; width: 152px; box-sizing: border-box; padding: 8px 10px 9px; border-radius: 10px; background: #FBF8F2; display: flex; flex-direction: column; gap: 5px; text-decoration: none; color: #2A2420; {{c.css}}">
+          <span style="font-family: Newsreader, Georgia, serif; font-size: 15.5px; line-height: 1.15">{{c.title}}</span>
+          <span style="font-size: 11.5px; color: #5C5249; font-variant-numeric: tabular-nums">{{c.date}}</span>
+          <span style="display: flex; gap: 3px">
+            <sc-for list="{{c.who}}" as="w" hint-placeholder-count="4">
+              <span title="{{w.name}}" style="height: 20px; min-width: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; color: #FFFFFF; font-size: 9.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; {{w.css}}">{{w.ini}}</span>
+            </sc-for>
+          </span>
+        </a>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 0; padding-top: 10px; border-top: 1px solid #DDD3C3">
+      <div style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600; padding-bottom: 4px">Lifetimes in this window</div>
+      <sc-for list="{{lives}}" as="l" hint-placeholder-count="6">
+        <div style="position: relative; height: 22px">
+          <div style="position: absolute; top: 10px; height: 2px; {{l.css}}"></div>
+          <div style="position: absolute; top: 10px; height: 0; {{l.fray}}"></div>
+          <div style="position: absolute; left: 0; top: 0; font-size: 11.5px; color: #2A2420; background: #F5F0E6; padding-right: 8px; line-height: 14px">{{l.name}}<span style="color: #73685D">{{l.note}}</span></div>
+        </div>
+      </sc-for>
+    </div>
+  </main>
+
+  <footer style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 12px 24px 16px; border-top: 1px solid #DDD3C3">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <button type="button" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #DDD3C3; background: #FBF8F2; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #2A2420; cursor: pointer">‹ Previous</button>
+      <span style="font-size: 13px; color: #5C5249; font-variant-numeric: tabular-nums">Uḥud · 5 of 11 shared moments</span>
+      <button type="button" style="height: 40px; padding: 0 16px; border-radius: 20px; border: none; background: #2A2420; color: #F5F0E6; font-family: Inter, system-ui, sans-serif; font-size: 13px; cursor: pointer">Next shared moment ›</button>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px" role="group" aria-label="Zoom">
+      <button type="button" aria-label="Zoom out" style="width: 40px; height: 40px; border-radius: 20px; border: 1px solid #DDD3C3; background: #FBF8F2; font-size: 18px; color: #2A2420; cursor: pointer">−</button>
+      <span style="height: 40px; padding: 0 14px; display: flex; align-items: center; border-radius: 20px; background: #ECE4D4; font-size: 13px; font-weight: 500">Years</span>
+      <button type="button" aria-label="Zoom in" style="width: 40px; height: 40px; border-radius: 20px; border: 1px solid #DDD3C3; background: #FBF8F2; font-size: 18px; color: #2A2420; cursor: pointer">+</button>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T0 = 620, SPAN = 13;
+    const X = (y) => (y - T0) / SPAN * 100;
+    const f = (n) => Math.round(n * 100) / 100;
+    const LINE = 264;
+    const TIER = { A1: 166, A2: 84, B1: 286, B2: 366 };
+    const CARD_H = 72;
+
+    const W = {
+      pr: { ini: 'P', name: 'The Prophet ﷺ', c: '#34548F' },
+      kh: { ini: 'K', name: 'Khadījah', c: '#2F7466' },
+      ab: { ini: 'AB', name: 'Abu Bakr', c: '#946A1E' },
+      um: { ini: 'U', name: 'ʿUmar', c: '#6E5543' },
+      al: { ini: 'A', name: 'ʿAlī', c: '#6B4C7E' },
+      fa: { ini: 'F', name: 'Fāṭimah', c: '#A04E6E' }
+    };
+    const E = [
+      { t: [622.69, 622.73], title: 'The Hijra', date: 'Rabīʿ I, 1 AH', who: ['pr', 'ab', 'al'], tier: 'A1' },
+      { t: [624.19, 624.21], title: 'Battle of Badr', date: 'Ramaḍān 2 AH', who: ['pr', 'ab', 'um', 'al'], tier: 'B2' },
+      { t: [624.3, 624.48], title: 'ʿAlī and Fāṭimah marry', date: '2 AH, after Badr', who: ['pr', 'al', 'fa'], tier: 'B1' },
+      { t: [625.15, 625.19], title: 'Birth of al-Ḥasan', date: 'Ramaḍān 3 AH', who: ['al', 'fa'], tier: 'A2' },
+      { t: [625.22, 625.24], title: 'Battle of Uḥud', date: 'Shawwāl 3 AH', who: ['pr', 'ab', 'um', 'al', 'fa'], tier: 'A1', current: true },
+      { t: [627.15, 627.25], title: 'The Trench', date: 'Shawwāl 5 AH', who: ['pr', 'ab', 'um', 'al'], tier: 'B1' },
+      { t: [628.2, 628.23], title: 'Ḥudaybiyyah', date: 'Dhū al-Qaʿdah 6 AH', who: ['pr', 'ab', 'um', 'al'], tier: 'A1' },
+      { t: [630.0, 630.04], title: 'Conquest of Mecca', date: 'Ramaḍān 8 AH', who: ['pr', 'ab', 'um', 'al'], tier: 'A1' },
+      { t: [630.78, 630.88], title: 'Tabūk', date: 'Rajab 9 AH', who: ['pr', 'ab', 'um', 'al'], tier: 'B1' },
+      { t: [632.16, 632.19], title: 'Farewell Pilgrimage', date: 'Dhū al-Ḥijjah 10 AH', who: ['pr', 'ab', 'um', 'al', 'fa'], tier: 'A1', right: true },
+      { t: [632.44, 632.46], title: 'Saqīfah', date: 'Rabīʿ I, 11 AH', who: ['ab', 'um'], tier: 'B2', right: true }
+    ];
+
+    const stems = [], dots = [], cards = [];
+    E.forEach((e) => {
+      const lo = X(e.t[0]), hi = X(e.t[1]), mid = (lo + hi) / 2;
+      const top = TIER[e.tier];
+      const above = e.tier[0] === 'A';
+      const y1 = above ? top + CARD_H : LINE;
+      const y2 = above ? LINE : top;
+      stems.push({ css: `left: ${f(mid)}%; top: ${y1}px; height: ${y2 - y1}px;` });
+      dots.push({
+        css: (hi - lo >= 1.2)
+          ? `left: ${f(lo)}%; width: ${f(hi - lo)}%; height: 12px; border-radius: 6px; border: 1.5px dashed #2A2420; background: #F5F0E6; box-shadow: 0 0 0 2px #F5F0E6, 0 0 0 3.5px #B08A3E;`
+          : `left: calc(${f(mid)}% - 6px); width: 12px; height: 12px; border-radius: 50%; background: #2A2420; box-shadow: 0 0 0 2px #F5F0E6, 0 0 0 ${e.current ? '4.5px #C2462B' : '3.5px #B08A3E'};`
+      });
+      cards.push({
+        title: e.title, date: e.date,
+        css: `left: ${f(mid)}%; top: ${top}px; height: ${CARD_H}px; ${e.right ? 'transform: translateX(-100%);' : ''} border: ${e.current ? '1.5px solid #C2462B' : '1px solid #DDD3C3'};`,
+        who: e.who.map((k) => ({ ini: W[k].ini, name: W[k].name, css: `background: ${W[k].c};` }))
+      });
+    });
+
+    const washes = [
+      { name: 'MECCAN', t: [620, 622.7], bg: '#EFE8DB' },
+      { name: 'MEDINAN PHASE', t: [622.7, 632.44], bg: '#E8DFCC' },
+      { name: 'RASHIDUN', t: [632.44, 633], bg: '#EFE8DB' }
+    ].map((p) => ({
+      name: p.name,
+      css: `left: ${f(X(p.t[0]))}%; width: ${f(X(p.t[1]) - X(p.t[0]))}%; background: ${p.bg};`,
+      lcss: `left: calc(${f(X(p.t[0]))}% + 8px);`
+    }));
+    const ce = [];
+    for (let y = 621; y <= 632; y += 1) ce.push({ t: String(y), css: `left: ${f(X(y))}%;` });
+    const ah = [];
+    for (let n = 1; n <= 11; n += 1) ah.push({ t: `${n} AH`, css: `left: ${f(X(622.54 + (n - 1) * 0.97022))}%;` });
+
+    const lives = [
+      { k: 'pr', s: 620, e: 632.44, note: '' },
+      { k: 'kh', s: 0, e: 0, note: ' · died 619–620, before this window', fray: [619, 620] },
+      { k: 'ab', s: 620, e: 633, note: '' },
+      { k: 'um', s: 620, e: 633, note: '' },
+      { k: 'al', s: 620, e: 633, note: '' },
+      { k: 'fa', s: 620, e: 632.62, note: '', fray: [632.62, 632.78] }
+    ].map((l) => {
+      const w = W[l.k];
+      const fr = l.fray && X(l.fray[1]) > 0 ? `left: ${f(Math.max(0, X(l.fray[0])))}%; width: ${f(X(l.fray[1]) - Math.max(0, X(l.fray[0])))}%; border-top: 2px dashed ${w.c};` : 'display: none;';
+      return {
+        name: w.name, note: l.note,
+        css: l.e > l.s ? `left: ${f(X(l.s))}%; width: ${f(X(l.e) - X(l.s))}%; background: ${w.c};` : 'display: none;',
+        fray: fr
+      };
+    });
+
+    return { stems, dots, cards, washes, ce, ah, lives };
+  }
+}
+</script>
+</body>
+</html>

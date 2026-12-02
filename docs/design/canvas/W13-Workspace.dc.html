@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Author workspace and publishing, web</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#FAF7F2}
+a{color:#2A2420}a:hover{color:#C2462B}
+</style>
+</helmet>
+<div style="min-height: 1100px; background: #FAF7F2; color: #2A2420; font-family: Inter, system-ui, sans-serif">
+  <header style="background: #2A2420; color: #FAF7F2">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 32px); min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px">
+      <span style="font-family: Newsreader, Georgia, serif; font-size: 20px">Time Weave</span>
+      <span style="font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #CDBFA8">Author workspace</span>
+      <nav style="display: flex; flex-wrap: wrap; gap: 20px; font-size: 13.5px; margin-left: auto"><a href="#" style="color: #FAF7F2; text-decoration: underline; text-underline-offset: 6px">Overview</a><a href="W14-EntityEditor.dc.html" style="color: #FAF7F2; text-decoration: none">Entities</a><a href="W6-NewEvent.dc.html" style="color: #FAF7F2; text-decoration: none">Events</a><a href="W15-PathEditor.dc.html" style="color: #FAF7F2; text-decoration: none">Reading paths</a><a href="#" style="color: #FAF7F2; text-decoration: none">Sources</a></nav>
+    </div>
+  </header>
+
+  <div style="max-width: 1320px; margin: 0 auto; padding: 28px clamp(16px, 3vw, 32px) 56px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+      <h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 34px">Workspace</h1>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px">
+        <sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
+          <div style="padding: 14px 16px; border-radius: 14px; background: #FFFDF9; display: flex; flex-direction: column; gap: 4px; {{s.css}}">
+            <span style="font-family: Newsreader, Georgia, serif; font-size: 30px; line-height: 1">{{s.n}}</span>
+            <span style="font-size: 13px; color: #5C5249">{{s.label}}</span>
+          </div>
+        </sc-for>
+      </div>
+
+      <section style="padding: 20px; border-radius: 16px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; flex-direction: column; gap: 4px">
+        <h2 style="margin: 0 0 8px; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">Needs attention before publishing</h2>
+        <sc-for list="{{issues}}" as="i" hint-placeholder-count="3">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 0; border-top: 1px solid #E4DACA">
+            <span style="height: 24px; padding: 0 9px; border-radius: 12px; display: flex; align-items: center; font-size: 11.5px; font-weight: 600; white-space: nowrap; {{i.chip}}">{{i.kind}}</span>
+            <span style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">{{i.title}}</span><span style="font-size: 12.5px; color: #5C5249; line-height: 1.45">{{i.detail}}</span></span>
+            <a href="W6-NewEvent.dc.html" style="height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid #CDBFA8; display: flex; align-items: center; font-size: 13px; text-decoration: none">{{i.action}}</a>
+          </div>
+        </sc-for>
+      </section>
+
+      <section style="padding: 20px; border-radius: 16px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px"><h2 style="margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">Changed since release 12</h2><span style="font-size: 12.5px; color: #5C5249">Only items marked Ready go into the next release</span></div>
+        <sc-for list="{{changes}}" as="c" hint-placeholder-count="4">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-height: 52px; border-top: 1px solid #E4DACA">
+            <span style="font-size: 11.5px; color: #73685D; width: 64px">{{c.type}}</span>
+            <span style="flex: 1 1 260px; font-size: 14px">{{c.title}} <span style="color: #5C5249; font-size: 12.5px">· {{c.what}}</span></span>
+            <div style="display: flex; padding: 2px; border-radius: 15px; background: #ECE4D4" role="group" aria-label="Readiness of {{c.title}}">
+              <button type="button" aria-pressed="{{c.draft}}" style="height: 28px; padding: 0 10px; border-radius: 14px; border: none; font-family: Inter, system-ui, sans-serif; font-size: 12px; cursor: pointer; {{c.dcss}}">Draft</button>
+              <button type="button" aria-pressed="{{c.ready}}" style="height: 28px; padding: 0 10px; border-radius: 14px; border: none; font-family: Inter, system-ui, sans-serif; font-size: 12px; cursor: pointer; {{c.rcss}}">Ready</button>
+            </div>
+          </div>
+        </sc-for>
+      </section>
+
+      <section style="padding: 20px; border-radius: 16px; border: 1.5px dashed #B5A890; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+        <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 15px; font-weight: 600">Import from a spreadsheet or JSON</span>
+          <span style="font-size: 13px; color: #5C5249; line-height: 1.5">Everything arrives as drafts and goes through the same checks. Re-importing a file updates the same records instead of duplicating them.</span>
+          <span style="font-size: 13px; line-height: 1.5; padding-top: 6px">Last import: <b style="font-weight: 600">badr-participants.csv</b> · 296 people added as drafts · <a href="#">3 rows need fixing</a></span>
+        </div>
+        <button type="button" style="height: 42px; padding: 0 18px; border-radius: 21px; border: 1px solid #CDBFA8; background: #FFFDF9; font-family: Inter, system-ui, sans-serif; font-size: 13.5px; color: #2A2420; cursor: pointer">Choose a file</button>
+      </section>
+    </main>
+
+    <aside style="flex: 1 1 340px; max-width: 420px; display: flex; flex-direction: column; gap: 20px">
+      <section style="padding: 20px; border-radius: 16px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 24px">Publish release 13</h2>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Notes for readers (optional)
+          <textarea style="min-height: 80px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid #CDBFA8; background: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 13.5px; line-height: 1.5; color: #2A2420; resize: vertical">Added the people of Badr and each one's part. Refined the date of the Trench.</textarea>
+        </label>
+        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.45">
+          <span style="display: flex; gap: 8px"><span style="color: #2F7466; font-weight: 700">✓</span>23 ready items, all references found</span>
+          <span style="display: flex; gap: 8px"><span style="color: #A63A22; font-weight: 700">!</span>2 sets of rules can't all be true</span>
+          <span style="display: flex; gap: 8px"><span style="color: #A63A22; font-weight: 700">!</span>A ready rule points at a draft event</span>
+          <span style="display: flex; gap: 8px"><span style="color: #73685D; font-weight: 700">–</span>1 date waiting for interpretation (doesn't block)</span>
+        </div>
+        <button type="button" disabled="{{ true }}" style="height: 46px; border-radius: 23px; border: none; background: #CDBFA8; color: #5C5249; font-family: Inter, system-ui, sans-serif; font-size: 14.5px; font-weight: 500; cursor: not-allowed">Publish · fix 3 issues first</button>
+        <span style="font-size: 12px; color: #5C5249; line-height: 1.5">Your work is saved either way. Readers keep seeing release 12 until a publish fully succeeds; nobody ever sees half of one.</span>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <h2 style="margin: 0 0 4px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">Releases</h2>
+        <sc-for list="{{releases}}" as="r" hint-placeholder-count="3">
+          <div style="display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid #DDD3C3">
+            <span style="display: flex; justify-content: space-between; font-size: 13.5px"><b style="font-weight: 600">{{r.name}}</b><span style="color: #5C5249">{{r.date}}</span></span>
+            <span style="font-size: 12.5px; color: #5C5249">{{r.notes}}</span>
+          </div>
+        </sc-for>
+      </section>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const on = 'background: #FFFDF9; color: #2A2420; font-weight: 500; box-shadow: 0 1px 2px rgba(42,36,32,0.12);';
+    const off = 'background: transparent; color: #5C5249;';
+    const ch = (type, title, what, ready) => ({ type, title, what, ready, draft: !ready, rcss: ready ? on : off, dcss: ready ? off : on });
+    return {
+      stats: [
+        { n: '23', label: 'ready to publish', css: 'border: 1px solid #DDD3C3;' },
+        { n: '14', label: 'drafts', css: 'border: 1px solid #DDD3C3;' },
+        { n: '2', label: 'clashes', css: 'border: 1.5px solid #C2462B;' },
+        { n: '1', label: 'date pending', css: 'border: 1px dashed #B5A890;' }
+      ],
+      issues: [
+        { kind: 'Clash', chip: 'border: 1px solid #C2462B; color: #A63A22;', title: 'Battle of the Trench', detail: '“began in Shawwāl 5 AH” · “came before Uḥud” · Uḥud “in Shawwāl 3 AH” cannot all be true.', action: 'Open' },
+        { kind: 'Clash', chip: 'border: 1px solid #C2462B; color: #A63A22;', title: 'Ḥamzah', detail: '“died at Uḥud” and “present at the Trench (combatant)” cannot both hold.', action: 'Open' },
+        { kind: 'Draft link', chip: 'border: 1px solid #C2462B; color: #A63A22;', title: 'Siege of Medina', detail: 'A ready rule on the Trench points at this draft. Mark it ready, or merge it into the Trench.', action: 'Resolve' },
+        { kind: 'Pending', chip: 'border: 1px dashed #9A8F80; color: #5C5249;', title: 'Founding of Baṣrah', detail: 'Saved as “in the fourth year of ʿUmar’s reign”. Readers see “date being worked out” until you turn it into a rule.', action: 'Interpret' }
+      ],
+      changes: [
+        ch('Event', 'Battle of Badr', '296 participations imported', true),
+        ch('Event', 'The opening single combats', 'new sub-event of Badr', true),
+        ch('Person', 'ʿUbaydah ibn al-Ḥārith', 'new person', true),
+        ch('Path', 'The road to Badr', 'two items reordered', false)
+      ],
+      releases: [
+        { name: 'Release 12', date: '28 Nov 2026', notes: 'The Hijra rewritten with each traveller’s part.' },
+        { name: 'Release 11', date: '19 Nov 2026', notes: 'First reading paths.' },
+        { name: 'Release 10', date: '7 Nov 2026', notes: 'Rashidun tenures and the four caliphs.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

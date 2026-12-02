@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A person's page, web</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;family=Amiri:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#FAF7F2}
+a{color:#2A2420}a:hover{color:#C2462B}
+</style>
+</helmet>
+<div style="min-height: 1500px; background: #FAF7F2; color: #2A2420; font-family: Inter, system-ui, sans-serif">
+  <header style="border-bottom: 1px solid #DDD3C3">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 10px clamp(16px, 3vw, 32px); min-height: 64px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+      <a href="W1-Home.dc.html" aria-label="Time Weave home" style="display: flex; align-items: center; text-decoration: none"><svg width="24" height="18" viewBox="0 0 26 20" aria-hidden="true"><path d="M1 5 H25 M1 15 H25" style="stroke: #2A2420; stroke-width: 1.6; fill: none"></path><path d="M13 5 V15" style="stroke: #B08A3E; stroke-width: 1.6"></path><circle cx="13" cy="5" r="3" style="fill: #34548F"></circle><circle cx="13" cy="15" r="3" style="fill: #6B4C7E"></circle></svg></a>
+      <span style="font-size: 13px; color: #5C5249">Lives › Abu Bakr</span>
+      <span style="flex: 1"></span>
+      <a href="W11-Search.dc.html" style="height: 38px; padding: 0 14px; border-radius: 19px; border: 1px solid #DDD3C3; display: flex; align-items: center; font-size: 13px; text-decoration: none">Search</a>
+    </div>
+  </header>
+
+  <div style="max-width: 1240px; margin: 0 auto; padding: 36px clamp(16px, 3vw, 32px) 64px; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
+    <main style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 32px">
+      <section style="display: flex; flex-wrap: wrap; gap: 24px; align-items: center">
+        <span aria-hidden="true" style="width: 104px; height: 104px; border-radius: 52px; background: #946A1E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: Amiri, 'Geeza Pro', serif; font-size: 52px; flex: none">ب</span>
+        <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+          <span style="font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">Person · Companion · First caliph</span>
+          <h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 56px; line-height: 1">Abu Bakr</h1>
+          <span style="font-family: Amiri, 'Geeza Pro', serif; font-size: 26px; color: #5C5249; direction: rtl; unicode-bidi: isolate; align-self: flex-start">أبو بكر الصدّيق</span>
+        </div>
+      </section>
+
+      <section aria-label="His names" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 1px; border-radius: 14px; overflow: hidden; background: #DDD3C3; border: 1px solid #DDD3C3">
+        <sc-for list="{{names}}" as="n" hint-placeholder-count="5">
+          <div style="padding: 12px 14px; background: #FFFDF9; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #73685D; font-weight: 600">{{n.part}}</span>
+            <span style="font-family: Newsreader, Georgia, serif; font-size: 18px">{{n.value}}</span>
+            <span style="font-size: 12px; color: #5C5249">{{n.note}}</span>
+          </div>
+        </sc-for>
+      </section>
+
+      <p style="margin: 0; font-family: Newsreader, Georgia, serif; font-size: 20px; line-height: 1.6; max-width: 700px">A cloth merchant of Mecca and the Prophet's closest friend, he was among the first to believe, shared the cave on the Hijra, and led the community for two years after the Prophet's death.</p>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <a href="W2-ReadLife.dc.html" style="height: 48px; padding: 0 22px; border-radius: 24px; background: #2A2420; color: #FAF7F2; display: flex; align-items: center; font-size: 15px; font-weight: 500; text-decoration: none">Read his life · 31 events</a>
+        <a href="W3-Canvas.dc.html" style="height: 48px; padding: 0 20px; border-radius: 24px; border: 1px solid #CDBFA8; display: flex; align-items: center; font-size: 15px; text-decoration: none">Weave him beside someone</a>
+      </div>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 26px">Chapters</h2>
+        <sc-for list="{{chapters}}" as="c" hint-placeholder-count="4">
+          <a href="W2-ReadLife.dc.html" style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 14px 0; border-top: 1px solid #DDD3C3; text-decoration: none">
+            <span style="font-family: Newsreader, Georgia, serif; font-size: 20px; flex: 0 0 240px">{{c.name}}</span>
+            <span style="font-size: 13px; color: #5C5249; flex: 1 1 260px">{{c.line}}</span>
+            <span style="font-size: 12.5px; color: #73685D; font-variant-numeric: tabular-nums">{{c.count}}</span>
+          </a>
+        </sc-for>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px"><h2 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 26px">Shared the most with</h2><span style="font-size: 13px; color: #5C5249">Weave either life in to see every moment they shared</span></div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px">
+          <sc-for list="{{shared}}" as="s" hint-placeholder-count="3">
+            <a href="W3-Canvas.dc.html" style="padding: 14px 16px; border-radius: 14px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; align-items: center; gap: 12px; text-decoration: none">
+              <span style="width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-family: Amiri, 'Geeza Pro', serif; font-size: 20px; flex: none; {{s.bg}}">{{s.glyph}}</span>
+              <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-family: Newsreader, Georgia, serif; font-size: 18px">{{s.name}}</span><span style="font-size: 12.5px; color: #5C5249">{{s.count}}</span></span>
+              <span style="font-size: 12.5px; color: #8A6A28; font-weight: 600">+ Weave</span>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+    </main>
+
+    <aside style="flex: 1 1 320px; max-width: 380px; display: flex; flex-direction: column; gap: 22px">
+      <section style="padding: 20px; border-radius: 16px; background: #FFFDF9; border: 1px solid #DDD3C3; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">Life at a glance</h2>
+        <div style="position: relative; height: 330px" role="img" aria-label="His life from about 573 to 634 CE: before Islam, the Meccan years, the Medinan years, and two years as caliph">
+          <div style="position: absolute; left: 70px; top: 0; width: 2px; height: 22px; border-left: 2px dashed #946A1E; box-sizing: border-box"></div>
+          <div style="position: absolute; left: 70px; top: 22px; width: 2px; height: 296px; background: #946A1E"></div>
+          <div style="position: absolute; left: 64px; top: 318px; width: 14px; height: 2px; background: #946A1E"></div>
+          <div style="position: absolute; left: 82px; top: 22px; width: 6px; height: 182px; background: #EFE8DB"></div>
+          <div style="position: absolute; left: 82px; top: 204px; width: 6px; height: 64px; background: #E0D2B8"></div>
+          <div style="position: absolute; left: 82px; top: 268px; width: 6px; height: 38px; background: #CDBFA8"></div>
+          <div style="position: absolute; left: 67px; top: 306px; width: 8px; height: 12px; border-radius: 2px; background: #946A1E"></div>
+          <div style="position: absolute; left: 0; top: -2px; font-size: 11px; color: #73685D; font-variant-numeric: tabular-nums">572–574</div>
+          <div style="position: absolute; left: 0; top: 196px; font-size: 11px; color: #73685D">610</div>
+          <div style="position: absolute; left: 0; top: 262px; font-size: 11px; color: #2A2420; font-weight: 600">1 AH</div>
+          <div style="position: absolute; left: 0; top: 312px; font-size: 11px; color: #2A2420; font-weight: 600">13 AH</div>
+          <div style="position: absolute; left: 100px; top: 0; font-size: 13px; line-height: 1.35"><b style="font-weight: 600">Born</b> sometime between 572 and 574 CE</div>
+          <div style="position: absolute; left: 100px; top: 100px; font-size: 13px; color: #5C5249">Merchant in Mecca</div>
+          <div style="position: absolute; left: 100px; top: 210px; font-size: 13px; color: #5C5249">Meccan years</div>
+          <div style="position: absolute; left: 100px; top: 272px; font-size: 13px; color: #5C5249">Medinan years</div>
+          <div style="position: absolute; left: 100px; top: 296px; font-size: 13px"><b style="font-weight: 600">Caliph</b> 11–13 AH</div>
+          <div style="position: absolute; left: 100px; top: 314px; font-size: 13px"><b style="font-weight: 600">Died</b> Jumādā II 13 AH · Aug 634</div>
+        </div>
+        <span style="font-size: 12.5px; color: #5C5249; line-height: 1.45">Lived about 61 to 63 lunar years. The dashed start means the sources give a range, not a day.</span>
+      </section>
+
+      <a href="W9-Undated.dc.html" style="padding: 16px 18px; border-radius: 14px; border: 1px dashed #B5A890; display: flex; flex-direction: column; gap: 4px; text-decoration: none">
+        <span style="font-size: 14px; font-weight: 600">3 events without a date</span>
+        <span style="font-size: 13px; color: #5C5249; line-height: 1.45">Freeing Bilāl and ʿĀmir ibn Fuhayrah, and building a place of prayer. We know some of their order, not their years. See how they fit ›</span>
+      </a>
+
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">Also known as</h2>
+        <p style="margin: 0; font-size: 13.5px; line-height: 1.6; color: #3D3530">al-Ṣiddīq · al-ʿAtīq · ʿAbd Allāh ibn Abī Quḥāfah · Abū Bakr al-Ṣiddīq</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">Reading paths with him</h2>
+        <a href="W2-ReadLife.dc.html" style="font-size: 14px; text-decoration: none; display: flex; justify-content: space-between; min-height: 36px; align-items: center; border-top: 1px solid #DDD3C3"><span>From Mecca to Medina</span><span style="color: #5C5249">11 events</span></a>
+        <a href="W2-ReadLife.dc.html" style="font-size: 14px; text-decoration: none; display: flex; justify-content: space-between; min-height: 36px; align-items: center; border-top: 1px solid #DDD3C3; border-bottom: 1px solid #DDD3C3"><span>The four caliphs</span><span style="color: #5C5249">24 events</span></a>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #73685D; font-weight: 600">Sources for his life</h2>
+        <p style="margin: 0; font-size: 13px; line-height: 1.55; color: #3D3530">Ibn Saʿd, <i>al-Ṭabaqāt al-Kubrā</i>, vol. [vol]<br>al-Ṭabarī, <i>Taʾrīkh</i>, vol. [vol]</p>
+      </section>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      names: [
+        { part: 'Ism · given name', value: 'ʿAbd Allāh', note: 'عبد الله' },
+        { part: 'Nasab · lineage', value: 'ibn ʿUthmān', note: 'son of Abū Quḥāfah' },
+        { part: 'Kunya', value: 'Abū Bakr', note: 'the name most people know' },
+        { part: 'Laqab · title', value: 'al-Ṣiddīq', note: 'the one who affirms the truth' },
+        { part: 'Nisba', value: 'al-Taymī al-Qurashī', note: 'of Banū Taym, of Quraysh' }
+      ],
+      chapters: [
+        { name: 'Before Islam', line: 'Merchant, friend of Muḥammad, known for settling blood-money', count: '3 events' },
+        { name: 'The Meccan years', line: 'Among the first believers; freed the persecuted; the Night Journey affirmed', count: '9 events' },
+        { name: 'The Medinan years', line: 'The cave, Badr, Ḥudaybiyyah, the pilgrimage of 9 AH', count: '14 events' },
+        { name: 'The caliphate', line: 'Saqīfah, the Ridda wars, the first campaigns north', count: '5 events' }
+      ],
+      shared: [
+        { glyph: 'م', name: 'The Prophet ﷺ', count: '24 shared events', bg: 'background: #34548F;' },
+        { glyph: 'ع', name: 'ʿUmar', count: '18 shared events', bg: 'background: #6E5543;' },
+        { glyph: 'ع', name: 'ʿAlī', count: '15 shared events', bg: 'background: #6B4C7E;' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
