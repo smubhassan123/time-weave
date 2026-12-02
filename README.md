@@ -13,7 +13,7 @@ A reading app for historical lives with honest, uncertain dates, starting with I
 Requires Node 22 (see `.nvmrc`) and npm.
 
 ```sh
-npm ci            # install; also installs the Git pre-commit hook
+npm ci            # install exactly the locked versions; also installs the Git pre-commit hook
 npm run dev       # start the app at http://localhost:3000
 npm run build     # production build
 npm run start     # serve the production build

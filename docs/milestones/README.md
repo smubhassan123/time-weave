@@ -69,7 +69,7 @@ flowchart TB
 
 | Module | Path | Owns | Must not | Milestones |
 |---|---|---|---|---|
-| Calendar | `src/shared/calendar` | Every date and calendar rule: Gregorian, Julian, Hijri, precision windows, age envelopes, labels | Import anything else in the app; use `Date` or a date library | [M9](m09-calendar-core.md)–[M11](m11-calendar-envelopes.md) |
+| Calendar | `src/shared/calendar` | Every date and calendar rule: Gregorian, Julian, Hijri, precision windows, age envelopes, labels | Import anything else in the app; use a date library | [M9](m09-calendar-core.md)–[M11](m11-calendar-envelopes.md) |
 | Model | `src/shared/model` | Validated shapes for entities, events, participations, rules, bounds, API responses | Do I/O; import the conventions | [M8](m08-domain-schemas.md) |
 | Conventions | `src/shared/conventions` | Islamic history configuration: name parts, roles and their implied rules, honorifics, eras, imagery policy | Be imported by the timing engine or the model | [M12](m12-conventions.md) |
 | Fixtures | `src/shared/fixtures` | The plan's worked examples and §14.1 correctness rows as data, with expected results | Be imported by anything except test files | [M13](m13-acceptance-fixtures.md) |
