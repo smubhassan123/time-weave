@@ -1,49 +1,20 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import type { TimingRule } from '@/shared/model';
-
 import { compileRules } from './compile';
 import { ORIGIN } from './points';
 import { addRational, compareRational, parseRational, rationalFromDecimal } from './rational';
-import { solveGroupReference, solveReference, toNumrangeBounds } from './reference';
-import type {
-  ConsistentGroupResult,
-  EndpointWindow,
-  GroupResult,
-  ReferenceResult,
-} from './reference';
+import { solveGroupReference, solveReference } from './reference';
+import type { ReferenceResult } from './reference';
+import { toNumrangeBounds } from './result';
+import type { ConsistentGroupResult, EndpointWindow, GroupResult } from './result';
+import { fixtures } from './testing/fixtures';
 import { input } from './testing/input';
-import {
-  before,
-  containment,
-  endpointDateAt,
-  endpointOrder,
-  equality,
-  gap,
-  instant,
-  occurrenceDateAt,
-  pendingDate,
-  ref,
-} from './testing/rules';
 import type { CompileInput, CompileOutput, Edge, Group, Point } from './types';
 import { compareWeight, weight, ZERO_WEIGHT } from './weight';
 import type { Weight } from './weight';
 
 // Helpers ---------------------------------------------------------------------------------------
-
-const momentary = (...ids: string[]) => ids.map((id) => ({ id, kind: 'momentary' as const }));
-const durations = (...ids: string[]) => ids.map((id) => ({ id, kind: 'duration' as const }));
-const named = (rules: Record<string, TimingRule>) =>
-  Object.entries(rules).map(([id, rule]) => ({ id, rule }));
-
-const closed = (lower: string, upper: string) => ({
-  lower,
-  lowerInclusive: true,
-  upper,
-  upperInclusive: true,
-});
-const dayOne = { lower: '0', lowerInclusive: true, upper: '86400', upperInclusive: false };
 
 function compile(extra: Partial<CompileInput>): CompileOutput {
   return compileRules(input({ events: [], ...extra }));
@@ -89,14 +60,7 @@ const solve = (extra: Partial<CompileInput>) => solveReference(compile(extra));
 
 describe('plan 14.1 engine rows', () => {
   it('same-day order: two unknown instants within one day and A < B are consistent', () => {
-    const result = solve({
-      events: momentary('a', 'b'),
-      rules: named({
-        'a-day': occurrenceDateAt('a', dayOne),
-        'b-day': occurrenceDateAt('b', dayOne),
-        order: before('a', 'b'),
-      }),
-    });
+    const result = solve(fixtures.sameDayOrder);
     expect(result.publishable).toBe(true);
     // Exact instants stay unknown, and the order shows as an exclusive side on each.
     expect(windowsOf(result)).toEqual({
@@ -112,23 +76,13 @@ describe('plan 14.1 engine rows', () => {
   });
 
   it('strict contradiction: the same exact instant and A < B', () => {
-    const result = solve({
-      events: momentary('a', 'b'),
-      rules: named({
-        'a-at': occurrenceDateAt('a', instant('0')),
-        'b-at': occurrenceDateAt('b', instant('0')),
-        order: before('a', 'b'),
-      }),
-    });
+    const result = solve(fixtures.strictContradiction);
     expect(result.publishable).toBe(false);
     expect(conflictOf(result)).toEqual(['a-at', 'b-at', 'order']);
   });
 
   it('floating cycle: undated A < B < A is found with no date anchor', () => {
-    const compiled = compile({
-      events: momentary('a', 'b'),
-      rules: named({ 'a-b': before('a', 'b'), 'b-a': before('b', 'a') }),
-    });
+    const compiled = compile(fixtures.floatingCycle);
     expect(compiled.edges.some((edge) => edge.from === ORIGIN || edge.to === ORIGIN)).toBe(false);
     expect(conflictOf(solveReference(compiled))).toEqual([
       'a-b',
@@ -139,10 +93,7 @@ describe('plan 14.1 engine rows', () => {
   });
 
   it('non-strict cycle: A equals B is allowed', () => {
-    const result = solve({
-      events: momentary('a', 'b'),
-      rules: named({ same: equality(ref('a', 'start'), ref('b', 'start')) }),
-    });
+    const result = solve(fixtures.nonStrictEquality);
     expect(result.publishable).toBe(true);
     const [group] = result.groups;
     expect(consistent(group).bound('a:start', 'b:start')).toEqual(ZERO_WEIGHT);
@@ -150,25 +101,12 @@ describe('plan 14.1 engine rows', () => {
   });
 
   it('gap contradiction: A at 0, B at 10, and a gap of at least 20', () => {
-    const result = solve({
-      events: momentary('a', 'b'),
-      rules: named({
-        'a-at': occurrenceDateAt('a', instant('0')),
-        'b-at': occurrenceDateAt('b', instant('10')),
-        far: gap('a', 'b', { unit: 'seconds', min: '20', max: null }),
-      }),
-    });
+    const result = solve(fixtures.gapContradiction);
     expect(conflictOf(result)).toEqual(['a-at', 'b-at', 'far']);
   });
 
   it('open bounds: X strictly before a known instant keeps an exclusive upper bound', () => {
-    const result = solve({
-      events: momentary('x', 'known'),
-      rules: named({
-        'known-at': occurrenceDateAt('known', instant('100')),
-        order: before('x', 'known'),
-      }),
-    });
+    const result = solve(fixtures.openBounds);
     expect(windowsOf(result)).toMatchObject({
       'x:start': '(,100)',
       'x:end': '(,100)',
@@ -177,14 +115,10 @@ describe('plan 14.1 engine rows', () => {
   });
 
   it('partial anchoring: an anchor in a branching group gives only the implied bounds', () => {
-    const rules = { 'r-b1': before('root', 'b1'), 'r-b2': before('root', 'b2') };
-    const unanchored = solve({ events: momentary('root', 'b1', 'b2'), rules: named(rules) });
+    const unanchored = solve(fixtures.unanchoredBranching);
     expect(Object.values(windowsOf(unanchored))).toEqual(Array(6).fill('(,)'));
 
-    const anchored = solve({
-      events: momentary('root', 'b1', 'b2'),
-      rules: named({ ...rules, 'b1-at': occurrenceDateAt('b1', instant('100')) }),
-    });
+    const anchored = solve(fixtures.anchoredBranching);
     expect(windowsOf(anchored)).toEqual({
       'b1:start': '[100,100]',
       'b1:end': '[100,100]',
@@ -196,14 +130,7 @@ describe('plan 14.1 engine rows', () => {
   });
 
   it('containment alone connects the two events into one group solved together', () => {
-    const result = solve({
-      events: durations('inner', 'outer'),
-      rules: named({
-        within: containment('inner', 'outer'),
-        'outer-start': endpointDateAt(ref('outer', 'start'), closed('0', '10')),
-        'outer-end': endpointDateAt(ref('outer', 'end'), closed('90', '100')),
-      }),
-    });
+    const result = solve(fixtures.containment);
     expect(result.groups).toHaveLength(1);
     expect(windowsOf(result)).toEqual({
       'inner:start': '[0,100)',
@@ -214,47 +141,26 @@ describe('plan 14.1 engine rows', () => {
   });
 
   it('ongoing entity: the lifespan has no end point, so no end window', () => {
-    const result = solve({
-      events: durations('life'),
-      entities: [{ id: 'p', lifespanEventId: 'life', isOngoing: true }],
-      rules: named({ born: endpointDateAt(ref('life', 'start'), closed('0', '10')) }),
-    });
+    const result = solve(fixtures.ongoingEntity);
     expect(windowsOf(result)).toEqual({ 'life:start': '[0,10]' });
   });
 
   it('implied existence: a participant is born before the end of the event', () => {
-    const badr = {
-      events: durations('badr', 'life'),
-      entities: [{ id: 'p', lifespanEventId: 'life', isOngoing: false }],
-      rules: named({ 'badr-end': endpointDateAt(ref('badr', 'end'), closed('0', '10')) }),
-    };
-    const participation = (impliedRulesEnabled: boolean) => ({
-      participations: [
-        { id: 'pt', entityId: 'p', eventId: 'badr', roleKey: 'exists', impliedRulesEnabled },
-      ],
-    });
-
-    const on = solve({ ...badr, ...participation(true) });
+    const on = solve(fixtures.impliedExistence);
     expect(windowsOf(on)).toMatchObject({ 'life:start': '(,10]', 'life:end': '(,)' });
-    expect(compile({ ...badr, ...participation(true) }).rules).toContainEqual(
+    expect(compile(fixtures.impliedExistence).rules).toContainEqual(
       expect.objectContaining({ id: 'builtin:implied:pt' }),
     );
 
     // Implied rules off: no constraint, and the two events are not even in one group.
-    const off = solve({ ...badr, ...participation(false) });
+    const off = solve(fixtures.impliedRulesOff);
     expect(off.groups.map((group) => group.groupId)).toEqual(['badr', 'life']);
     const [, life] = off.groups;
     expect(text(consistent(life).windows.get('life:start'))).toBe('(,)');
   });
 
   it('a pending date rule adds no bound and is listed, never an empty window', () => {
-    const result = solve({
-      events: momentary('a', 'b'),
-      rules: named({
-        pending: pendingDate(ref('a', 'start')),
-        order: before('a', 'b'),
-      }),
-    });
+    const result = solve(fixtures.pendingDate);
     expect(result.pendingRuleIds).toEqual(['pending']);
     expect(result.groups.map((group) => group.pendingRuleIds)).toEqual([['pending']]);
     expect(windowsOf(result)['a:start']).toBe('(,)');
@@ -262,10 +168,7 @@ describe('plan 14.1 engine rows', () => {
   });
 
   it('lists a pending rule with its own group only', () => {
-    const result = solve({
-      events: momentary('a', 'z'),
-      rules: named({ pending: pendingDate(ref('z', 'start')) }),
-    });
+    const result = solve(fixtures.pendingInOwnGroup);
     expect(result.pendingRuleIds).toEqual(['pending']);
     expect(result.groups.map((group) => [group.groupId, group.pendingRuleIds])).toEqual([
       ['a', []],
@@ -274,40 +177,21 @@ describe('plan 14.1 engine rows', () => {
   });
 
   it('a compile with issues is not publishable, but consistent windows are still returned', () => {
-    const result = solve({
-      events: momentary('a'),
-      rules: named({ ghost: before('ghost', 'a'), 'a-at': occurrenceDateAt('a', instant('5')) }),
-    });
+    const result = solve(fixtures.compileIssue);
     expect(result.publishable).toBe(false);
     expect(windowsOf(result)['a:start']).toBe('[5,5]');
   });
 
   it('plan 8.7: 0 <= X < Y <= 1 gives X [0,1) and Y (0,1]', () => {
-    const result = solve({
-      events: momentary('x', 'y'),
-      rules: named({
-        'x-in': occurrenceDateAt('x', closed('0', '1')),
-        'y-in': occurrenceDateAt('y', closed('0', '1')),
-        order: before('x', 'y'),
-      }),
-    });
+    const result = solve(fixtures.openUnitInterval);
     expect(windowsOf(result)).toMatchObject({ 'x:start': '[0,1)', 'y:start': '(0,1]' });
   });
 });
 
 describe('acceptance: undated cycles and same-day order pass; no windows after an inconsistency', () => {
   it('passes a non-strict undated cycle and rejects the same cycle made strict', () => {
-    const cycle = (strict: boolean) =>
-      solve({
-        events: momentary('a', 'b', 'c'),
-        rules: named({
-          ab: endpointOrder(ref('a', 'end'), ref('b', 'start'), strict),
-          bc: endpointOrder(ref('b', 'end'), ref('c', 'start'), strict),
-          ca: endpointOrder(ref('c', 'end'), ref('a', 'start'), strict),
-        }),
-      });
-    expect(cycle(false).publishable).toBe(true);
-    expect(conflictOf(cycle(true))).toEqual([
+    expect(solve(fixtures.nonStrictUndatedCycle).publishable).toBe(true);
+    expect(conflictOf(solve(fixtures.strictUndatedCycle))).toEqual([
       'ab',
       'bc',
       'builtin:momentary:a',
@@ -318,10 +202,7 @@ describe('acceptance: undated cycles and same-day order pass; no windows after a
   });
 
   it('returns no windows field at all for an inconsistent group', () => {
-    const result = solve({
-      events: momentary('a', 'b'),
-      rules: named({ 'a-b': before('a', 'b'), 'b-a': before('b', 'a') }),
-    });
+    const result = solve(fixtures.floatingCycle);
     const [group] = result.groups;
     expect(group).toEqual({
       groupId: 'a',
@@ -333,24 +214,14 @@ describe('acceptance: undated cycles and same-day order pass; no windows after a
   });
 
   it('keeps the windows of a consistent group beside an inconsistent one, but is not publishable', () => {
-    const result = solve({
-      events: momentary('a', 'b', 'c'),
-      rules: named({
-        'a-b': before('a', 'b'),
-        'b-a': before('b', 'a'),
-        'c-at': occurrenceDateAt('c', instant('1')),
-      }),
-    });
+    const result = solve(fixtures.inconsistentBesideConsistent);
     expect(result.groups.map((group) => group.status)).toEqual(['inconsistent', 'consistent']);
     expect(result.publishable).toBe(false);
   });
 });
 
 describe('result shape', () => {
-  const dated = solve({
-    events: momentary('a'),
-    rules: named({ 'a-at': occurrenceDateAt('a', instant('7')) }),
-  });
+  const dated = solve(fixtures.singleDated);
   const [group] = dated.groups;
 
   it('gives each bound kind its model shape (ADR 0003)', () => {
@@ -401,10 +272,7 @@ describe('result shape', () => {
   });
 
   it('answers the closure bound between two points, and null when it is unbounded', () => {
-    const two = solve({
-      events: momentary('a', 'b'),
-      rules: named({ 'a-at': occurrenceDateAt('a', instant('7')) }),
-    });
+    const two = solve(fixtures.oneDatedOfTwo);
     const [first, second] = two.groups;
     expect(consistent(first).bound(ORIGIN, 'a:start')).toEqual(weight(parseRational('7'), false));
     expect(consistent(second).bound(ORIGIN, 'b:start')).toBeNull();
@@ -415,14 +283,7 @@ describe('result shape', () => {
   });
 
   it('is the same for any input order', () => {
-    const compiled = compile({
-      events: momentary('a', 'b', 'c'),
-      rules: named({
-        'a-b': before('a', 'b'),
-        'b-c': before('b', 'c'),
-        'c-at': occurrenceDateAt('c', instant('9')),
-      }),
-    });
+    const compiled = compile(fixtures.chainWithEnd);
     const reversed: CompileOutput = {
       ...compiled,
       points: [...compiled.points].reverse(),

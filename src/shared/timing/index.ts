@@ -10,20 +10,33 @@ export {
   ZERO,
 } from './rational';
 export type { Rational } from './rational';
-export { addWeight, compareWeight, isNegativeWeight, weight, ZERO_WEIGHT } from './weight';
+export {
+  addWeight,
+  compareWeight,
+  isNegativeWeight,
+  negateWeight,
+  weight,
+  ZERO_WEIGHT,
+} from './weight';
 export type { Weight } from './weight';
 export { COMPILER_VERSION, compileRules } from './compile';
 export { groupEvents } from './groups';
 export { ORIGIN, pointId } from './points';
-export { solveGroupReference, solveReference, toNumrangeBounds } from './reference';
+export { buildGraph, shortestPaths } from './paths';
+export type { Direction, Graph } from './paths';
+export { solveGroupReference, solveReference } from './reference';
+export type { ReferenceResult } from './reference';
+export { toNumrangeBounds } from './result';
 export type {
+  CompileResult,
   ConsistentGroupResult,
   EndpointWindow,
   GroupResult,
   GroupSolution,
   InconsistentGroupResult,
-  ReferenceResult,
-} from './reference';
+} from './result';
+export { solve, solveGroup } from './solve';
+export type { ConsistentSolveGroup, SolveGroupResult, SolveResult } from './solve';
 export type {
   CompileEntity,
   CompileEvent,
