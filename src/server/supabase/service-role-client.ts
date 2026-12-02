@@ -2,9 +2,8 @@ import 'server-only';
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+import { serverEnv } from '@/server/env';
 import type { Database } from '@/shared/types';
-
-import { serverEnv } from '../env';
 
 /**
  * The service-role client (ADR 0004, "The key"). It bypasses row-level security, so this is the

@@ -75,4 +75,4 @@ npm run build
 SUPABASE_ANON_KEY=<anon key> SUPABASE_SERVICE_ROLE_KEY=<service-role key> npm run check:bundle
 ```
 
-CI runs it after the build with dummy values. A missing key is an error, so the search is never empty.
+CI builds once with dummy values in the environment and then runs it, so a key inlined into the bundle would be found. A missing key is an error, so the search is never empty.

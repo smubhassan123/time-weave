@@ -4,9 +4,8 @@ import { createServerClient } from '@supabase/ssr';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 
+import { serverEnv } from '@/server/env';
 import type { Database } from '@/shared/types';
-
-import { serverEnv } from '../env';
 
 /**
  * A Supabase client bound to the signed-in user's session (ADR 0004, author routes). It uses the

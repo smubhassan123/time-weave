@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   serviceRoleClient: vi.fn<() => unknown>(),
 }));
 
-vi.mock('../supabase/service-role-client', () => ({
+vi.mock('@/server/supabase/service-role-client', () => ({
   serviceRoleClient: () => mocks.serviceRoleClient(),
 }));
 

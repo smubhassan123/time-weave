@@ -1,9 +1,9 @@
 import 'server-only';
 
 import { cacheHeaders } from '@/server/helpers/cache-headers';
+import { probeDatabase, type DatabaseProbe } from '@/server/repo/health-repository';
 
 import { version } from '../../../package.json';
-import { probeDatabase, type DatabaseProbe } from '../repo/health-repository';
 
 export interface HealthBody {
   status: 'ok' | 'degraded';

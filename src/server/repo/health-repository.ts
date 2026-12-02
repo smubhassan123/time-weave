@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { serviceRoleClient } from '../supabase/service-role-client';
+import { serviceRoleClient } from '@/server/supabase/service-role-client';
 
 /** How long the database may take to answer before the health check calls it down. */
 export const DB_PROBE_TIMEOUT_MS = 3000;
