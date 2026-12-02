@@ -43,7 +43,7 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## M33
 
-- **FU-27** (from M18, PR TBD) Office, residence, and era in the cross-section come from `membership` (`createQueries`) over tenures, residences, and periods; date cursors are `instant` and `span` (a span is half-open, so pass a day or year window as `[from, to)`). → M33
+- **FU-27** (from M18, PR #29) Office, residence, and era in the cross-section come from `membership` (`createQueries`) over tenures, residences, and periods; date cursors are `instant` and `span` (a span is half-open, so pass a day or year window as `[from, to)`). → M33
 
 ## M35
 
