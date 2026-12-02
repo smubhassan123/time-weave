@@ -14,8 +14,7 @@ import type { CompileInput, CompileOutput } from './types';
 
 /**
  * M13's engine fixtures through the compiler and both solvers (FU-24), and again through a warm
- * production solve after the fixture's edit: consistency,
- * windows and bound kinds, absent points, groups, difference bounds, and conflicts. Order
+ * production solve after the fixture's edit: consistency, windows and bound kinds, absent points, groups, difference bounds, and conflicts. Order
  * answers, entailments, cross-sections, membership, arrangements, and occupancy wait for the
  * queries of M18 and M19.
  */
