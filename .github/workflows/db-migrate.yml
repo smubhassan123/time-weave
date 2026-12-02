@@ -54,4 +54,4 @@ jobs:
         run: npx supabase link --project-ref "$SUPABASE_PROJECT_REF" --yes
       - name: Apply new migrations
         if: steps.secrets.outputs.present == 'true'
-        run: npx supabase db push --yes
+        run: npx supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
