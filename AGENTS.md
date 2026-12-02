@@ -60,8 +60,8 @@ The lint rules from M2 enforce the table below. If you change it, update `docs/m
 | 2 | Timing engine | `src/shared/timing` | calendar, model (types only), helpers |
 | 2 | Editor | `src/shared/editor` | model, helpers |
 | 3 | Fixtures | `src/shared/fixtures` | model, conventions, calendar, helpers. Only `*.test.ts` files may import it. |
-| 3 | Server | `src/server` | `src/shared` |
-| 3 | Client | `src/client/components`, `src/client/reader` | `src/shared` |
+| 3 | Server | `src/server` (incl. `src/server/helpers`) | `src/shared` |
+| 3 | Client | `src/client/components`, `src/client/reader`, `src/client/helpers` | `src/shared` |
 | 4 | App | `src/app/(public)`, `src/app/author` | everything above, but a `'use client'` file never imports `src/server` |
 | — | Scripts | `scripts/` | `src/shared`, `src/server`. App code never imports scripts. |
 | — | Database | `supabase/` | SQL only |
@@ -83,14 +83,24 @@ The names are easy to mix up, so check here before deciding where code goes:
 - **Conventions** (`src/shared/conventions`): Islamic history configuration and reference data, written as code from plan §11. This covers the name schema and its validator, the starter roles and each one's timing property, honorific keys and display forms, entity-type start and end names, default display calendars, and the imagery policy. It is mostly lookup tables plus a few validators. It doesn't transform data, and it doesn't hold the author's records. The author's choices (which honorific a person gets, the eras themselves) are stored in the database. Where custom roles are stored is for the M1 database ADR to settle. Every release records a `conventions_version`, so bump it whenever this module's behaviour changes. In the plan, "domain" means a field of history, which is why the plan calls this "domain conventions".
 - **Editor** (`src/shared/editor`): everything about rich text that both sides need. That means the Tiptap/ProseMirror schema and extensions for each field, validation, derived search text, and the one renderer used for both previews and public pages. The React editor UI that uses it lives in `src/client/components`.
 - **Fixtures** (`src/shared/fixtures`): the plan's worked examples (§3) and §14.1 correctness rows stored as data, each with its expected result. They're for tests only.
-- **Helpers** (`src/shared/helpers`): generic utilities with no history knowledge at all (see below).
+- **Helpers**: small generic utilities with no history knowledge at all. There are three places for them (see below).
 - **Server** (`src/server`): repositories, workspace edits, the release builder and publishing, and read services. Mappers, meaning code that converts data from one shape to another (database rows to model objects, `numrange` text to bounds), live here too.
 - **Client** (`src/client`): client components (Tiptap editor UI, weave canvas, display settings) and reader state (the progress cookie).
 
 ### Helpers are leaf files
 
-- A file in `src/shared/helpers/` doesn't import anything from the app, and that includes other helpers. It may use TypeScript built-ins and, rarely, a small pure npm dependency that's already installed.
-- One generic function or tightly related group per file (`assert-never.ts`, `group-by.ts`). Named exports only, with no side effects and no module-level state.
+Put a helper in the narrowest folder that fits:
+
+| Folder | For | Example |
+|---|---|---|
+| `src/server/helpers` | helpers only server code uses, which may rely on Node or Next.js server APIs | cache headers, rate-limit keys |
+| `src/client/helpers` | helpers only client code uses, which may rely on browser APIs | focus management, viewport size |
+| `src/shared/helpers` | generic, pure helpers that both server and client use | `assert-never.ts`, `group-by.ts` |
+
+If only server or only client code uses a helper, keep it on that side. It moves to `src/shared/helpers` once both sides (or a `src/shared` module) need it, and only if it is pure.
+
+- A helper file doesn't import anything from the app, and that includes other helpers. It may use TypeScript built-ins, its own side's runtime APIs, and, rarely, a small npm dependency that's already installed.
+- One generic function or tightly related group per file. Named exports only, with no side effects and no module-level state.
 - If a function knows about entities, events, roles, releases, or dates, it isn't a helper. It belongs in the module that owns that concept. Date logic always goes in `src/shared/calendar`.
 - A module's private leaf files follow the same rule, for example `src/shared/timing/internal/`.
 
