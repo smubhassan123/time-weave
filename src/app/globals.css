@@ -1,0 +1,191 @@
+/*
+ * Design tokens (docs/design/README.md, "Visual language") and the display-settings rules.
+ * The light values are the locked design; a unit test checks them against the README table.
+ * The designs define no dark palette, so the dark values are chosen here: ink and faded ink
+ * keep at least 4.5:1 on both the ground and the paper (also checked by a unit test).
+ */
+
+:root {
+  color-scheme: light;
+
+  --ground: #faf7f2;
+  --paper: #fffdf9;
+  --ink: #2a2420;
+  --faded-ink: #5c5249;
+  --rubric: #c2462b;
+  --gilt: #b08a3e;
+  --wash-1: #efe8db;
+  --wash-2: #e8dfcc;
+  --night-plate: #1e2340;
+  --thread-1: #34548f;
+  --thread-2: #2f7466;
+  --thread-3: #946a1e;
+  --thread-4: #6e5543;
+  --thread-5: #6b4c7e;
+  --thread-6: #a04e6e;
+  --thread-7: #4e5f6e;
+
+  /* Neutrals the boards use repeatedly. */
+  --border: #ddd3c3;
+  --rule: #cdbfa8;
+  --muted: #73685d;
+  --chip: #ece4d4;
+
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-arabic: var(--font-amiri), 'Geeza Pro', 'Noto Naskh Arabic', serif;
+}
+
+/* Dark appearance, chosen by the reader. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --ground: #1b1814;
+  --paper: #24201b;
+  --ink: #f1eadf;
+  --faded-ink: #b9ae9f;
+  --rubric: #e26a4c;
+  --gilt: #d1a94f;
+  --wash-1: #2b261f;
+  --wash-2: #332d24;
+  --night-plate: #2a3158;
+  --thread-1: #7c9ddb;
+  --thread-2: #5bb5a2;
+  --thread-3: #d0a04a;
+  --thread-4: #b89580;
+  --thread-5: #b492c8;
+  --thread-6: #d98aa8;
+  --thread-7: #8ea3b5;
+  --border: #3a342c;
+  --rule: #4a4237;
+  --muted: #a39889;
+  --chip: #2f2a23;
+}
+
+/* Dark appearance, when the reader matches their device. Same values as the block above. */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='system'] {
+    color-scheme: dark;
+
+    --ground: #1b1814;
+    --paper: #24201b;
+    --ink: #f1eadf;
+    --faded-ink: #b9ae9f;
+    --rubric: #e26a4c;
+    --gilt: #d1a94f;
+    --wash-1: #2b261f;
+    --wash-2: #332d24;
+    --night-plate: #2a3158;
+    --thread-1: #7c9ddb;
+    --thread-2: #5bb5a2;
+    --thread-3: #d0a04a;
+    --thread-4: #b89580;
+    --thread-5: #b492c8;
+    --thread-6: #d98aa8;
+    --thread-7: #8ea3b5;
+    --border: #3a342c;
+    --rule: #4a4237;
+    --muted: #a39889;
+    --chip: #2f2a23;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+}
+
+a {
+  color: var(--ink);
+}
+
+a:hover {
+  color: var(--rubric);
+}
+
+:focus-visible {
+  outline: 2px solid var(--rubric);
+  outline-offset: 2px;
+}
+
+input::placeholder {
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * Display settings. The server renders every form (both calendars, both ages, all honorifics,
+ * both scripts) and these rules show the one the reader chose. <html> always carries the five
+ * data attributes: the defaults from the server, replaced in the browser before first paint.
+ */
+
+html:not([data-dates='ah-ce']):not([data-dates='ce-ah']):not([data-dates='ah']) .date-ah,
+html:not([data-dates='ah-ce']):not([data-dates='ce-ah']):not([data-dates='ce']) .date-ce {
+  display: none;
+}
+
+.date {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 0.35em;
+}
+
+html[data-dates='ce-ah'] .date-ce {
+  order: -1;
+}
+
+/* The second form, when both are shown, is the aside: "3 Shawwāl 3 AH (625 CE)". */
+html[data-dates='ah-ce'] .date-ce::before,
+html[data-dates='ce-ah'] .date-ah::before {
+  content: '(';
+}
+
+html[data-dates='ah-ce'] .date-ce::after,
+html[data-dates='ce-ah'] .date-ah::after {
+  content: ')';
+}
+
+html:not([data-ages='lunar']) .age-lunar,
+html:not([data-ages='solar']) .age-solar {
+  display: none;
+}
+
+html:not([data-honorific='ligature']) .honorific-ligature,
+html:not([data-honorific='english']) .honorific-english,
+html:not([data-honorific='abbreviation']) .honorific-abbreviation {
+  display: none;
+}
+
+/* A name with no Arabic form always shows its transliteration. */
+html[data-names='arabic'] .name-latin:not([data-solo]),
+html[data-names='transliteration'] .name-arabic {
+  display: none;
+}
+
+html[data-names='both'] .name-arabic {
+  margin-inline-start: 0.4em;
+}
