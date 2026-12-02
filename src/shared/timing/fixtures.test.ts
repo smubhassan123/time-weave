@@ -6,13 +6,15 @@ import { compareText } from '@/shared/helpers';
 
 import { compileRules } from './compile';
 import { pointId } from './points';
-import { negateRational } from './rational';
-import { solveReference, toNumrangeBounds } from './reference';
-import type { ConsistentGroupResult, EndpointWindow } from './reference';
-import type { CompileInput } from './types';
+import { solveReference } from './reference';
+import { pointWindow, toNumrangeBounds } from './result';
+import type { CompileResult, ConsistentGroupResult } from './result';
+import { solve } from './solve';
+import type { CompileInput, CompileOutput } from './types';
 
 /**
- * M13's engine fixtures through the compiler and the reference solver (FU-24): consistency,
+ * M13's engine fixtures through the compiler and both solvers (FU-24), and again through a warm
+ * production solve after the fixture's edit: consistency,
  * windows and bound kinds, absent points, groups, difference bounds, and conflicts. Order
  * answers, entailments, cross-sections, membership, arrangements, and occupancy wait for the
  * queries of M18 and M19.
@@ -44,11 +46,13 @@ function compileInput(input: ScenarioInput): CompileInput {
 
 const idOf = (point: PointRef) => pointId(point.eventId, point.endpoint);
 
-function check(input: ScenarioInput, expected: Expected): void {
+type Solver = (compiled: CompileOutput) => CompileResult;
+
+function check(input: ScenarioInput, expected: Expected, run: Solver): void {
   const compiled = compileRules(compileInput(input));
   // (a) Every rule and participation of a fixture is usable.
   expect(compiled.issues).toEqual([]);
-  const result = solveReference(compiled);
+  const result = run(compiled);
 
   // (b) Consistency.
   expect(result.groups.every((group) => group.status === 'consistent')).toBe(expected.consistent);
@@ -116,26 +120,38 @@ function check(input: ScenarioInput, expected: Expected): void {
     const group = groupOf(from);
     const up = group.bound(idOf(from), idOf(to));
     const down = group.bound(idOf(to), idOf(from));
-    const actual: EndpointWindow = {
-      lower: down === null ? null : negateRational(down.value),
-      lowerInclusive: down !== null && down.strict === 0n,
-      upper: up === null ? null : up.value,
-      upperInclusive: up !== null && up.strict === 0n,
-    };
-    expect(toNumrangeBounds(actual)).toEqual(window);
+    expect(toNumrangeBounds(pointWindow(up, down))).toEqual(window);
   }
 }
 
-describe('the M13 fixtures through the reference solver', () => {
+const solvers: [string, Solver][] = [
+  ['reference', solveReference],
+  ['production', (compiled) => solve(compiled)],
+];
+
+describe.each(solvers)('the M13 fixtures through the %s solver', (_name, run) => {
   for (const fixture of fixtures) {
     it(`${fixture.id}: compiles and solves as expected`, () => {
-      check(fixture.input, fixture.expected);
+      check(fixture.input, fixture.expected, run);
     });
     const edited = editedInput(fixture);
     if (edited !== null && fixture.afterEdit !== undefined) {
       const { expected } = fixture.afterEdit;
       it(`${fixture.id}: ${fixture.afterEdit.title}`, () => {
-        check(edited, expected);
+        check(edited, expected, run);
+      });
+    }
+  }
+});
+
+describe('the M13 fixtures after an edit, solved warm from the solve before it', () => {
+  for (const fixture of fixtures) {
+    const edited = editedInput(fixture);
+    if (edited !== null && fixture.afterEdit !== undefined) {
+      const { expected } = fixture.afterEdit;
+      it(`${fixture.id}: ${fixture.afterEdit.title}`, () => {
+        const before = solve(compileRules(compileInput(fixture.input)));
+        check(edited, expected, (compiled) => solve(compiled, before));
       });
     }
   }
