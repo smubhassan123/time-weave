@@ -1,0 +1,126 @@
+import { buildGraph, shortestPaths } from './paths';
+import { ORIGIN } from './points';
+import { findPotential } from './potential';
+import { findConflict, groupPointIds, pointWindow, solveCompile } from './result';
+import type { CompileResult, ConsistentGroupResult, InconsistentGroupResult } from './result';
+import type { CompileOutput, Edge, Group, Point } from './types';
+import { addWeight, negateWeight, ZERO_WEIGHT } from './weight';
+import type { Weight } from './weight';
+
+/**
+ * The production solver (plan 8.4 steps 3 to 6). It gives the same answers as the reference
+ * solver (`solveReference`), but never builds an all-pairs closure:
+ *
+ * 1. A feasible potential comes from a Bellman-Ford pass from a synthetic super-source that
+ *    reaches every point of the group (`findPotential`). A negative cycle makes the group
+ *    inconsistent, and its rules shrink to an irreducible conflict with the shared deletion filter.
+ * 2. Windows come from two Dijkstra runs from `ORIGIN` over reduced weights, forward for the
+ *    upper bounds and backward for the lower bounds (`shortestPaths`).
+ * 3. `bound(from, to)` runs one Dijkstra from `from` on demand, and remembers it.
+ */
+
+/** A consistent group, with the feasible potential its answers were computed from. */
+export interface ConsistentSolveGroup extends ConsistentGroupResult {
+  /**
+   * `p(u) + w >= p(v)` for every edge `u -> v` of weight `w`, for every point of the group and
+   * `ORIGIN`, which is always zero. Orders and differences are answered from it (M18).
+   */
+  readonly potential: ReadonlyMap<string, Weight>;
+}
+
+export type SolveGroupResult = ConsistentSolveGroup | InconsistentGroupResult;
+
+export interface SolveResult extends CompileResult<SolveGroupResult> {
+  /** The potentials of every consistent group, to warm-start the next `solve`. */
+  readonly potential: ReadonlyMap<string, Weight>;
+}
+
+function nodesOf(edges: readonly Edge[]): Set<string> {
+  return new Set(edges.flatMap((edge) => [edge.from, edge.to]));
+}
+
+function isInconsistent(edges: readonly Edge[]): boolean {
+  return findPotential(nodesOf(edges), edges).status === 'negative_cycle';
+}
+
+/**
+ * Solves one group. `points` is every point of the compile; only this group's events are used.
+ * `warm` is a potential from before an edit: a point it lacks starts at zero, and it need not be
+ * feasible any more, so the repair only touches the edges the edit made too tight.
+ */
+export function solveGroup(
+  group: Group,
+  points: readonly Point[],
+  warm?: ReadonlyMap<string, Weight>,
+): SolveGroupResult {
+  const pointIds = groupPointIds(group, points);
+  // Every point takes part, even one with no edge, and the origin is part of every group.
+  const ids = [ORIGIN, ...pointIds];
+  const found = findPotential(ids, group.edges, warm);
+  if (found.status === 'negative_cycle') {
+    return {
+      groupId: group.id,
+      status: 'inconsistent',
+      conflictRuleIds: findConflict(
+        group.edges,
+        found.cycle.map((edge) => edge.ruleId),
+        isInconsistent,
+      ),
+    };
+  }
+
+  // Shifting every potential by the same amount keeps it feasible: pin the origin to zero.
+  const origin = negateWeight(found.potential.get(ORIGIN) ?? ZERO_WEIGHT);
+  const potential = new Map<string, Weight>();
+  for (const id of ids) {
+    potential.set(id, addWeight(found.potential.get(id) ?? ZERO_WEIGHT, origin));
+  }
+
+  const graph = buildGraph(group.edges);
+  const up = shortestPaths(graph, potential, ORIGIN, 'forward');
+  const down = shortestPaths(graph, potential, ORIGIN, 'backward');
+  const fromSources = new Map<string, Map<string, Weight>>();
+  return {
+    groupId: group.id,
+    status: 'consistent',
+    windows: new Map(
+      pointIds.map((id) => [id, pointWindow(up.get(id) ?? null, down.get(id) ?? null)]),
+    ),
+    bound: (from, to) => {
+      for (const id of [from, to]) {
+        if (!potential.has(id)) {
+          throw new RangeError(`${id} is not a point of group ${group.id}`);
+        }
+      }
+      const reached = fromSources.get(from) ?? shortestPaths(graph, potential, from, 'forward');
+      fromSources.set(from, reached);
+      return reached.get(to) ?? null;
+    },
+    potential,
+  };
+}
+
+/**
+ * Solves every group of a compile, with the same `pendingRuleIds` and `publishable` as the
+ * reference solver.
+ *
+ * Live checking: pass the result of the previous solve as `previous` after any edit, however
+ * large, and each group starts from the potentials of its points before the edit. Removing a
+ * rule keeps the potential feasible, and adding one lowers only the points it makes too tight, so
+ * a single edit costs one pass over the edges plus the repair, not a Bellman-Ford over the
+ * graph. Groups that merged or split are handled the same way, because the potentials are kept per
+ * point (each group's own `ORIGIN` pinned to zero). An inconsistent group has no potential, so
+ * its points start from zero again on the next solve.
+ */
+export function solve(compiled: CompileOutput, previous?: SolveResult): SolveResult {
+  const result = solveCompile(compiled, (group) =>
+    solveGroup(group, compiled.points, previous?.potential),
+  );
+  const potential = new Map<string, Weight>();
+  for (const group of result.groups) {
+    if (group.status === 'consistent') {
+      group.potential.forEach((value, id) => potential.set(id, value));
+    }
+  }
+  return { ...result, potential };
+}

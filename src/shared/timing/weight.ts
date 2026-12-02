@@ -7,7 +7,7 @@
  * subtraction is ever used.
  */
 
-import { addRational, compareRational, ZERO } from './rational';
+import { addRational, compareRational, negateRational, ZERO } from './rational';
 import type { Rational } from './rational';
 
 export interface Weight {
@@ -25,6 +25,11 @@ export function weight(value: Rational, strict: boolean): Weight {
 /** Walks two edges in a row: values add, and so do strict counts. */
 export function addWeight(a: Weight, b: Weight): Weight {
   return { value: addRational(a.value, b.value), strict: a.strict + b.strict };
+}
+
+/** The opposite weight, used to take a potential away when reweighting. */
+export function negateWeight(a: Weight): Weight {
+  return { value: negateRational(a.value), strict: -a.strict };
 }
 
 /** Compares by value first. On equal values, more strict steps is smaller. */

@@ -4,7 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { formatDecimal } from '@/shared/helpers';
 
 import { parseRational } from './rational';
-import { addWeight, compareWeight, isNegativeWeight, weight, ZERO_WEIGHT } from './weight';
+import {
+  addWeight,
+  compareWeight,
+  isNegativeWeight,
+  negateWeight,
+  weight,
+  ZERO_WEIGHT,
+} from './weight';
 import type { Weight } from './weight';
 
 const w = (value: string, strict: boolean): Weight => weight(parseRational(value), strict);
@@ -25,6 +32,17 @@ describe('weight', () => {
     expect(w('5', true).strict).toBe(1n);
     expect(w('5', false).strict).toBe(0n);
     expect(w('5', false).value).toEqual(parseRational('5'));
+  });
+});
+
+describe('negateWeight', () => {
+  it('cancels with the weight, and reverses the order', () => {
+    fc.assert(
+      fc.property(arbWeight, arbWeight, (a, b) => {
+        expect(addWeight(a, negateWeight(a))).toEqual(ZERO_WEIGHT);
+        expect(compareWeight(negateWeight(a), negateWeight(b))).toBe(compareWeight(b, a));
+      }),
+    );
   });
 });
 
