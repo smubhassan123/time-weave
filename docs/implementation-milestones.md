@@ -2,8 +2,9 @@
 
 **Source plan:** [`time-weave-plan.md`](../time-weave-plan.md). Section numbers (§) refer to it.
 **Rule:** each milestone is one pull request that can be reviewed and merged on its own, leaves `main` deployable, and keeps CI green.
-**Testing policy:** every PR ships **unit tests only**, written in Vitest against TypeScript code. There is no database test suite (no pgTAP and no Postgres integration tests): migrations, access rules, and SQL functions are checked by hand on the local Supabase stack against each milestone's acceptance criteria. No Playwright and no browser automation until the app is complete. Browser user flows are listed in [M43](#m43--browser-user-flow-test-catalogue) for a manual pass or a later Playwright suite.
-**UI designs:** the UI milestones (M24–M26, M30–M39) follow the existing UI designs for this plan. Each UI PR links the design screens it implements.
+**Testing policy:** every PR ships **unit tests only**, written in Vitest against TypeScript code. There is no database test suite (no pgTAP and no Postgres integration tests): migrations, access rules, and SQL functions are checked by hand on the local Supabase stack against each milestone's acceptance criteria. No Playwright and no browser automation until the app is complete. Browser user flows are listed in [M47](#m47--browser-user-flow-test-catalogue) for a manual pass or a later Playwright suite.
+**UI designs:** the locked designs in [`docs/design`](design/README.md) (v2, "Read first, then weave"). UI milestones name the boards they build (W = web, M = mobile); superseded v1 boards are not built. Each UI PR links its boards.
+**Plan dependency:** the designs rely on shared-event perspectives (plan §2.9: each participation has its own headline and account; sub-events) and the Tiptap rich-text story editor. Neither is on `main` in `time-weave-plan.md` yet. M5, M8, M26, and M35 assume them and should be checked against those sections once merged.
 
 ## Decisions carried into this plan
 
@@ -13,10 +14,11 @@
 | Timing engine | Pure TypeScript library with exact `BigInt` arithmetic and no I/O, so the same build runs in the author's browser and in publishing (§4.2). |
 | Dates and calendars | One standalone module, `src/lib/calendar`, with no dependencies and no imports from the rest of the app. It holds every calendar plug-in (Gregorian, Julian, Hijri), precision buckets, elapsed-year envelopes, and display labels. Lint rules ban date handling anywhere else. No third-party date library (JS `Date`, Luxon, date-fns, Temporal) fits the range, calendars, and uncertainty the plan needs. |
 | Users | One author signs in (with multi-factor sign-in, §13.4). Readers never sign in in MVP 1 and can read everything that is published. |
-| Reader progress | Kept in a first-party cookie using the same versioned schema as the MVP 2 reader tables (§12.2). |
-| Background jobs | None. Publishing runs inside the request (§4.1). Maintenance is a local `npm run cleanup` script that only the author runs (M40). |
-| Exports | Deferred until after M43 (P1). |
-| Reader accounts (MVP 2) | Deferred until after M43 (P2). |
+| Reader progress | "Continue reading", read marks, and display settings kept in a first-party cookie using the same versioned schema as the MVP 2 reader tables (§12.2). Bookmarks wait for MVP 2, as in the designs. |
+| Background jobs | None. Publishing runs inside the request (§4.1). Maintenance is a local `npm run cleanup` script that only the author runs (M44). |
+| Exports | Deferred until after M47 (P1); the share dialog's data download stays hidden until then. |
+| Reader accounts (MVP 2) | Deferred until after M47 (P2). |
+| Rich text | Tiptap for the event story and each participant's account (W6t, M8t), stored as validated JSON. |
 | Code quality | ESLint + Prettier with strict rules, a pre-commit hook, and CI that fails on any warning (M2). |
 
 ## Overview
@@ -51,31 +53,35 @@
 | M22 | Atomic publish, operations, and limits | 2 |
 | **Authoring tools (Phase 3)** | | |
 | M23 | Author sign-in and author API | 3 |
-| M24 | Author workspace shell and entity editor | 3 |
-| M25 | Event editor: dates, rules, participants, and sources | 3 |
-| M26 | Live checking, readiness, and publish screen | 3 |
-| M27 | JSON/CSV import | 3 |
-| **Comparison lanes and cross-section (Phase 4)** | | |
-| M28 | Public read API: releases, entities, events, comparison, order, unplaced | 4 |
-| M29 | Cross-section API | 4 |
-| M30 | Public site shell and entity picker | 4 |
-| M31 | Shared axis, lanes, lifespans, and period bands | 4 |
-| M32 | Timing marks, shared events, and merged mode | 4 |
-| M33 | Cross-section cursor and panel | 4 |
-| M34 | Unplaced order groups | 4 |
-| **Reading, sharing, and polish (Phase 5)** | | |
-| M35 | Event and entity pages, sources, explanations, archived links | 5 |
-| M36 | Reading paths | 5 |
-| M37 | Shareable comparison URLs and slug redirects | 5 |
-| M38 | Search across name forms | 5 |
-| M39 | Reader progress and bookmarks in cookies | 5 |
-| M40 | Attachments, imagery policy, and on-demand cleanup script | 5 |
+| M24 | Author workspace shell and person editor (W14) | 3 |
+| M25 | Event editor: what, when, and who (W6t) | 3 |
+| M26 | Stories, parts, and sub-events with Tiptap (W6t, M8t) | 3 |
+| M27 | Workspace screen: checking, readiness, publishing (W13) | 3 |
+| M28 | JSON/CSV import (W13) | 3 |
+| M29 | Reading path editor (W15) | 3 |
+| **Public read API (Phase 4)** | | |
+| M30 | Public read API | 4 |
+| M31 | Cross-section API | 4 |
+| **Public reading experience (Phases 4–5)** | | |
+| M32 | Design system and public shell, display settings (W12, M14) | 4 |
+| M33 | Home and "continue reading" (W1, M1) | 5 |
+| M34 | Read one life (W2, M2, M3) | 4 |
+| M35 | Read an event from someone's side; everyone in it (W8, M10, W2b, M2b) | 4 |
+| M36 | Weave canvas: threads and marks (W3, M5, Main) | 4 |
+| M37 | Weave canvas: moving, zooming, weaving in (W3, W4b, M5, M5b, M4) | 4 |
+| M38 | Reading line and life at a moment (W3, M5) | 4 |
+| M39 | Event opened from the weave (W4, M6) | 4 |
+| M40 | Person page and undated events (W7, M9, W9, M11) | 4 |
+| M41 | List view and search (W10, M12, W11, M13) | 4–5 |
+| M42 | Sharing, editions, and old links (W12, M14) | 5 |
+| M43 | Reading paths for readers | 5 |
+| M44 | Attachments, imagery policy, and on-demand cleanup script | 5 |
 | **Scale and launch (Phases 6–7)** | | |
-| M41 | Density and performance (M41a–M41d) | 6 |
-| M42 | Launch readiness (MVP 1) | 7 |
+| M45 | Density and performance (M45a–M45d) | 6 |
+| M46 | Launch readiness (MVP 1) | 7 |
 | **Testing** | | |
-| M43 | Browser user-flow test catalogue | — |
-| **After M43** | | |
+| M47 | Browser user-flow test catalogue | — |
+| **After M47** | | |
 | P1 | Exports (JSON/CSV) | 5 |
 | P2 | Reader accounts (MVP 2) | MVP 2 |
 
@@ -137,7 +143,7 @@
 **Scope**
 - Create the hosted Supabase project; `supabase init`, commit `config.toml`, link it. Record region and project ref in the README, never keys.
 - Auth: email sign-in on, public sign-ups off, TOTP multi-factor enabled (§13.4).
-- Extensions: `btree_gist`, `pgcrypto`, `unaccent`, `pg_trgm` (search, M38).
+- Extensions: `btree_gist`, `pgcrypto`, `unaccent`, `pg_trgm` (search, M41).
 - Private storage bucket `attachments`.
 - `.env.example` with the Supabase URL, anon key, and service-role key; a Zod env-config module.
 
@@ -166,7 +172,7 @@
 **Goal:** the workspace tables for authored content (§6.2, §6.4).
 
 **Scope**
-- `entities`, `entity_versions` (names payload, aliases, `is_ongoing`, `honorific_key`, `imagery_policy`), `events`, `event_versions` (`kind`, `display_class`, `place_id`), `participations`, `participation_versions` (`role_key`, `role_label`, `implied_rules_enabled`), `places`, `sources`, `source_links`, `reading_paths`, `reading_path_items`, `workspace_edits`.
+- `entities`, `entity_versions` (names payload, aliases, `is_ongoing`, `honorific_key`, `imagery_policy`), `events`, `event_versions` (`kind`, `display_class`, `place_id`, Arabic title, `story` as Tiptap JSON, `look`, `parent_event_id` for sub-events), `participations`, `participation_versions` (`role_key`, `role_label`, `implied_rules_enabled`, `headline`, `account` as Tiptap JSON), `places`, `sources`, `source_links`, `reading_paths`, `reading_path_items`, `workspace_edits`.
 - Readiness columns, `archived_at`, and `redirect_to_*` columns (§7.4, §7.7).
 - `authors (user_id)` and an `is_author()` function.
 - Version tables are append-only (triggers reject update and delete).
@@ -214,7 +220,7 @@
 
 ### M8 — Domain types and API schemas
 
-**Scope:** Zod schemas and types for entities (types, names, ongoing), events (kind, display class), participations, role properties (`exists_during | ends_in_event | begins_in_event | after_end | none`), sources, places, and reading paths. One payload schema per rule kind from §5.8, including age and "N calendar years after" with a required calendar and year-count form. Bounds, bound kinds, normalization state, and the public response shapes from §9.5.
+**Scope:** Zod schemas and types for entities (types, names, ongoing), events (kind, display class), participations, role properties (`exists_during | ends_in_event | begins_in_event | after_end | none`), sources, places, and reading paths (with a perspective per path and per step). Tiptap JSON schemas for stories and accounts. One payload schema per rule kind from §5.8, including age and "N calendar years after" with a required calendar and year-count form. Bounds, bound kinds, normalization state, and the public response shapes from §9.5.
 
 **Unit tests:** each rule kind accepts a valid example and rejects missing endpoints and non-finite constants; an age rule without a calendar is rejected (§5.9); "strictly during" is rejected; month or year elapsed gaps are rejected (§5.8); "X after Y" normalizes to `Y.end < X.start`.
 
@@ -327,7 +333,7 @@
 
 ### M19 — Explanations, rule checker, and duration ranges
 
-**Scope:** derivation chains for each finite bound, naming built-in rules (§8.6); conflict chains; a feasible-assignment checker; possible extent and definite core (§10.4) and their range serialization; a browser bundle of the engine for M26.
+**Scope:** derivation chains for each finite bound, naming built-in rules (§8.6); conflict chains; a feasible-assignment checker; possible extent and definite core (§10.4) and their range serialization; a browser bundle of the engine for live checking (M27).
 
 **Unit tests:** "ʿAlī was born before Badr" cites the participation and the built-in rule; conflict rules solved alone are inconsistent; the checker rejects a midpoint assignment for `0 <= X < Y <= 1`; every §10.4 extent/core case.
 
@@ -366,6 +372,8 @@
 
 ## Authoring tools (Phase 3)
 
+The author screens follow the designs marked "Build" in [`docs/design`](design/README.md): W13 (workspace), W14 (person editor), W6t and M8t (event and story editor with Tiptap), and W15 (path editor). W6 and M8 are reference only.
+
 ### M23 — Author sign-in and author API
 
 **Scope:** author sign-in with multi-factor; an author guard on every `/author/*` route; `POST /author/edits`, `GET /author/check`, `POST /author/releases`, `GET /author/operations/{id}`, `GET /author/releases` (§9.5).
@@ -375,160 +383,207 @@
 **Acceptance criteria**
 - [ ] On the preview deployment, only the author can reach author routes; there is no sign-up path.
 
-### M24 — Author workspace shell and entity editor
+### M24 — Author workspace shell and person editor (W14)
 
-**Scope:** the author workspace layout per the designs; the entity editor with names following the profile schema, type, summary, honorific, imagery policy, lifespan rules, the ongoing flag, and duplicate suggestions (§7.1).
+**Scope:** the author navigation from the designs (Overview, Entities, Events, Reading paths, Sources, Releases) with the consistency status and "Publish release" button in the header; the person/entity editor with name parts, Arabic script, honorific, image rules, birth and death rules, the ongoing flag, and duplicate warnings (§7.1).
 
-**Unit tests:** form-to-payload mapping; name validation messages; duplicate suggestions by similar names.
+**Unit tests:** form-to-payload mapping; name-part validation messages; duplicate suggestions by similar names.
 
 **Acceptance criteria**
-- [ ] The author can create and edit an entity, including its birth and death rules.
+- [ ] The author can create and edit a person, polity, or group, including lifespan rules.
 
-### M25 — Event editor: dates, rules, participants, and sources
+### M25 — Event editor: what, when, and who (W6t sections 1–3)
 
-**Scope:** content, kind, display class, place, date entry through the calendar module, before/after with endpoint help text, durations and gaps, age and year-count rules with the form choice (§5.9), participants with roles and the implied-rules toggle, sources, and a plain-language meaning for each rule. Shows every lane and reading path a shared event appears in.
+**Scope**
+- **What happened:** title, Arabic title, kind (a moment or lasted a while), "show it as" (event, period, phase, tenure, residence), place.
+- **"Is this already here?":** similar events shown first, with "Open that event" or "It's a different event", so shared events stay one event.
+- **When:** date entry in AH or CE at day, month, or year precision, "between" windows, duration ranges, and order rules (after, before, same time, at or before, meets, inside) through the calendar module, each with a plain-language "Means: …" line. "+ Add a timing rule" covers dates, order, gaps, durations, and ages.
+- **Who was there:** participants with roles and the implied-rules toggle.
+- Entry points: "New event", and on the weave (when the author is signed in) a long-press or button on a thread near where the event belongs.
 
-**Unit tests:** payload mapping for every rule kind; the "N years after" control requires a form and calendar; plain-language text for each rule kind.
+**Unit tests:** payload mapping for every rule kind; "Means: …" text for every rule kind, including the Hijri two-day allowance; the "N years after" control requires a form and calendar; similar-event matching.
 
 **Acceptance criteria**
 - [ ] Every M8 rule kind can be created, replaced, and removed from the UI.
 
-### M26 — Live checking, readiness, and publish screen
+### M26 — Stories, parts, and sub-events with Tiptap (W6t, M8t)
 
-**Scope:** the engine runs in the browser after each save (§7.2): consistent bounds, contradiction chains linked to their rules (including built-in rules), and pending interpretations. Readiness toggles; a publish screen with release notes, progress, and history.
+**Scope**
+- The Tiptap rich-text editor for the shared event story and for each participant's own account and headline, stored as validated Tiptap JSON (no raw HTML).
+- Media in the story, the event "look" (header theme), and sources per event, per participation, and per rule.
+- "Preview as" a participant, and "split into a sub-event" when one part needs its own date or order (a child event placed inside the parent with a containment rule).
+- The mobile story editor (M8t).
 
-**Unit tests:** status panel states; a contradiction link opens the right rule; the publish button is disabled while a contradiction exists among ready items.
+**Unit tests:** Tiptap JSON schema validation rejects unknown nodes and scripts; the renderer outputs the same text on server and client; splitting into a sub-event creates a child event and a containment rule; preview-as picks the right headline and account.
 
 **Acceptance criteria**
-- [ ] The author can resolve a seeded contradiction in the editor and publish.
+- [ ] A story written in the editor renders identically on the public event page.
 
-### M27 — JSON/CSV import
+### M27 — Workspace screen: checking, readiness, and publishing (W13)
 
-**Scope:** `POST /author/imports` and an import screen; files mirror the API schemas; records land as drafts; stable ids and slugs update rather than duplicate (§7.8).
+**Scope:** the engine runs in the browser after each save (§7.2). The workspace shows "Needs attention before publishing" (rule clashes linked to their rules, including built-in rules; ready rules pointing at drafts; pending dates that don't block), "Changed since release N", draft/ready toggles, the publish panel with notes and a full check, and release history. Saving is never blocked.
 
-**Unit tests:** valid files import; invalid rows report line-level errors without partial writes; re-importing the same file changes nothing; an updated file creates new versions.
+**Unit tests:** each attention item type renders with a working link; the publish button shows "fix N issues first" while blockers exist; release history order.
+
+**Acceptance criteria**
+- [ ] The author can resolve a seeded contradiction and publish.
+
+### M28 — JSON/CSV import (W13)
+
+**Scope:** `POST /author/imports` and the import panel; files mirror the API schemas; records land as drafts; stable ids and slugs update rather than duplicate; a summary such as "296 people added as drafts · 3 rows need fixing" (§7.8).
+
+**Unit tests:** valid files import; invalid rows report row-level errors without partial writes; re-importing the same file changes nothing; an updated file creates new versions.
 
 **Acceptance criteria**
 - [ ] Phase 3 exit gate: the starter dataset (§11.8) can be imported, checked, and published.
 
-## Comparison lanes and cross-section (Phase 4)
+### M29 — Reading path editor (W15)
 
-### M28 — Public read API: releases, entities, events, comparison, order, unplaced
+**Scope:** order events and lifespan endpoints, write notes, and choose the perspective (whose eyes) for the whole path and per step; readiness like other items (§2.7).
 
-**Scope:** `GET /releases/current`, `/r/{release}/entities/{id}`, `/events/{id}`, `/comparison`, `/order`, `/unplaced` (§9.5); release pinning; deduplicated events with separate participations; period bands; release-bound cursors; release-keyed cache headers.
-
-**Unit tests:** a shared event appears once with every participation; adding an entity to the selection leaves other bounds unchanged; fully unbounded events appear only in `/unplaced`; cursor tampering is rejected; no `displayDate` in timing.
+**Unit tests:** reordering keeps stable ids; a per-step perspective overrides the path perspective; path order adds no timing rules.
 
 **Acceptance criteria**
-- [ ] Routes work without a session and only read released data.
+- [ ] The author can build and publish "The road to Badr".
 
-### M29 — Cross-section API
+## Public read API (Phase 4)
 
-**Scope:** `/r/{release}/cross-section?entities=…&at=event:{id}|date:{value}` returning status, age range, roles, office, residence, and era per entity (§9.3), cached per release.
+### M30 — Public read API
 
-**Unit tests:** the Uḥud fixture response; a date cursor uses calendar windows; a span cursor uses possible/definite semantics.
+**Scope:** `GET /releases/current`, entity pages, a life's contents (chapters and events in time order or the author's telling), events read as a participant (their part, the shared story, others with headlines paged), comparison/weave data for a viewport, order, and unplaced groups (§9.5). Release pinning, release-bound cursors, and release-keyed cache headers. Only released data; no session needed.
+
+**Unit tests:** a shared event is one payload with every participation; reading as a participant returns their part first; participant lists page by headline only; adding a life leaves other bounds unchanged; fully unbounded events appear only as unplaced; cursor tampering is rejected; no `displayDate` in timing.
+
+**Acceptance criteria**
+- [ ] Every route works anonymously and reads only released data.
+
+### M31 — Cross-section API
+
+**Scope:** `/r/{release}/cross-section?entities=…&at=event:{id}|date:{value}` returning status, age range, roles, office, residence, and era per life, plus the nearest events above and below when nothing is on the line (§9.3), cached per release.
+
+**Unit tests:** the Uḥud fixture; date and span cursors; nearest-event lookup.
 
 **Acceptance criteria**
 - [ ] Responses match M18 results exactly.
 
-### M30 — Public site shell and entity picker
+## Public reading experience (Phases 4–5)
 
-**Scope:** public layout per the designs; no sign-in prompts anywhere for readers; an entity picker for persons, polities, and groups; display preferences (calendars, lunar/solar ages, honorific form, transliteration or original script); localizable UI strings (English at launch); right-to-left name isolation (§10.9).
+Each milestone builds the web (W) and mobile (M) boards named in its title. Superseded v1 boards are not built.
 
-**Unit tests:** components render without a session; preference toggles; bidirectional isolation wraps Arabic names.
+### M32 — Design system and public shell
 
-**Acceptance criteria**
-- [ ] Usable at phone and desktop widths on the preview deployment.
+**Scope:** the design tokens from `docs/design/README.md` (ground, paper, ink, rubric, gilt, washes, night plate, thread pigments), Newsreader, Inter, and Amiri fonts, bidi isolation for Arabic names, the public header and navigation, responsive layout for web and mobile, localizable strings (English at launch), and the display settings panel (W12, M14): calendars, lunar or solar ages, honorific form, Arabic script.
 
-### M31 — Shared axis, lanes, lifespans, and period bands
-
-**Scope:** one linear axis for every lane; AH/CE dual labels from the calendar module with the CE legend; lanes with lifespans (open-ended for ongoing entities), phases, tenures, and residences; period background bands, stacked when nested; optional age ruler (§10.1, §10.2).
-
-**Unit tests:** every lane shares one scale function; precision is preserved for far-past dates near the viewport origin; Hijri year labels show their CE span.
+**Unit tests:** token values match the design table; settings persist to the reader cookie and read back; Arabic names are wrapped in bidi isolation.
 
 **Acceptance criteria**
-- [ ] Lanes never use independent scales.
+- [ ] No sign-in prompt appears anywhere for readers.
 
-### M32 — Timing marks, shared events, and merged mode
+### M33 — Home and "continue reading" (W1, M1)
 
-**Scope:** a pure `markFor(resolvedEvent)` model and rendering for every §10.3 row; shared-event indicators with a role label per lane; merged mode with participant badges; selection highlighting every mark of an event; a table view of the same data.
+**Scope:** the home page: headline, "Continue reading" (from the reader cookie), "Start with a life" (people, empires, tribes), "How Time Weave works", featured weaves, and the author's tellings (reading paths). The reader-progress cookie: versioned with the MVP 2 schema (§12.2–§12.3), recording the last event read per life or path with its release id, read marks, and display settings, under the browser's size limit, with no tracking.
 
-**Unit tests:** `markFor` covers every §10.3 row; clipping adds a continuation flag, never a bound; open and inclusive endpoints differ in shape, not only color; the table matches the rendered events.
-
-**Acceptance criteria**
-- [ ] Overlapping bands never imply an order.
-
-### M33 — Cross-section cursor and panel
-
-**Scope:** cursor as a line or band; the panel listing status, age, roles, office, residence, and era per lane in words; the cursor stays attached to an event by id across releases (§10.7).
-
-**Unit tests:** panel text for every status value; an event cursor survives a release change.
+**Unit tests:** cookie codec round-trip; a corrupt or old-version cookie resets cleanly; progress resolves after a new release by id; "Continue reading" hides when there is no progress.
 
 **Acceptance criteria**
-- [ ] Phase 4 exit gate items that can be checked by unit tests pass.
+- [ ] A reader returns days later and "Continue reading" opens the same event.
+- [ ] No reader data reaches the database.
 
-### M34 — Unplaced order groups
+### M34 — Read one life (W2, M2, M3)
 
-**Scope:** branching order diagram for events with no calendar bounds; disconnected groups labeled "alignment unknown" (§10.6).
+**Scope:** a life read event by event as articles: Arabic and English title, dates in AH and CE, age range, place, "How do we know when?", the person's part first, then the shared story, sources, and "others in this moment". Contents rail (web) and contents screen (mobile) grouped into chapters with read marks, in time order or the author's telling. ‹ › buttons and arrow keys (swipe only as a shortcut), and "x of N" position.
 
-**Unit tests:** `A before B`, `A before C` gives two branches; equal rank never reads as simultaneous; inferred paths through unselected events are kept.
-
-**Acceptance criteria**
-- [ ] **First private milestone:** the author can see the curated history correctly.
-
-## Reading, sharing, and polish (Phase 5)
-
-### M35 — Event and entity pages, sources, explanations, archived links
-
-**Scope:** public event and entity pages with participants, roles, sources, and navigable explanations; a notice of the author's curation; archived items show a notice or redirect (§7.7).
-
-**Unit tests:** explanation steps link to the right events; an archived duplicate redirects; an archived item without a redirect shows a notice, not a 404.
+**Unit tests:** next/previous order for both orderings; read marks update; age text uses the chosen year type; keyboard navigation.
 
 **Acceptance criteria**
-- [ ] Every public page shows its sources.
+- [ ] Flow 1 from the designs works on web and mobile.
 
-### M36 — Reading paths
+### M35 — Read an event from someone's side, and everyone in it (W8, M10, W2b, M2b)
 
-**Scope:** an author editor for paths (ordered events or lifespan endpoints with narrative, readiness) and public path pages with resolved timing (§2.7).
+**Scope:** "Read as" switcher (any participant or Everyone; the date never changes), sub-events listed "within this event", the rest of the cast with roles and headlines loaded a page at a time, filter by part played, search within participants, "How we know", "Before or after?" comparisons with plain-language order answers, and "weave them in" from the list.
 
-**Unit tests:** path order is editorial and adds no timing; archived items in a path resolve.
-
-**Acceptance criteria**
-- [ ] A reader can step through a path from start to end.
-
-### M37 — Shareable comparison URLs and slug redirects
-
-**Scope:** URL state for entities, mode, cursor, zoom, calendars, year type, and optional release (§9.6); old slugs redirect; a retired release falls back to the latest with a notice; featured comparisons from the author.
-
-**Unit tests:** URL encode/decode round-trip; unknown parameters ignored safely; slug redirect mapping; release fallback.
+**Unit tests:** switching perspective never changes timing; paged participant loading; role filter counts; order answer text for before, after, same time, and unknown.
 
 **Acceptance criteria**
-- [ ] Opening a shared link reproduces the same comparison.
+- [ ] Flow 6 from the designs works on web and mobile.
 
-### M38 — Search across name forms
+### M36 — Weave canvas: threads and marks (W3, M5, Main)
 
-**Scope:** `/r/{release}/search` across every name form and alias, diacritic-insensitive and transliteration-tolerant (§11.2), with a search box in the site shell.
+**Scope:** the free canvas with time running top to bottom on web and mobile; one thread per life in its pigment; every mark from the `Main` board (known day, month or year, sometime-between, after or before, span, uncertain span, frayed life ends, continues, shared moment with a gilt stitch, period wash, undated, approximate, date being worked out); threads drift together at shared events; AH/CE time labels from the calendar module.
 
-**Unit tests:** the normalization function maps "Abū Bakr", "Abu Bakr", "al-Siddiq", and "ʿAbd Allāh ibn ʿUthmān" to matching keys; ranking is stable.
+**Unit tests:** a pure mark model maps every resolved timing state to its design mark; all threads share one time scale; uncertain dots stretch across their whole window and never show a midpoint; shared events produce one stitch joining every participant thread.
 
 **Acceptance criteria**
-- [ ] Each Abu Bakr form finds him on the preview deployment.
+- [ ] Every mark on the `Main` board renders from real engine output.
 
-### M39 — Reader progress and bookmarks in cookies
+### M37 — Weave canvas: moving, zooming, and weaving in (W3, W4b, M5, M5b, M4)
 
-**Scope:** one versioned first-party cookie using the MVP 2 schema (§12.2–§12.3): progress in reading paths with release id, last-seen comparison URL state, and bookmarks on events, entities, and paths (notes wait for MVP 2). "Continue where you left off". A size cap to stay under the browser cookie limit; functional use only, no tracking.
+**Scope:** scrolling by wheel, trackpad, keys, scrollbar, or thumb; continuous zoom with labels and Hijri month ticks when zoomed in (W4b, M5b); hover and keyboard-focus previews on web and the docked focus card on mobile; "spread them out"; a shared-only filter; "Compare with…" from an event or "shared the most" (M4); the weave opens scrolled to the event being read; clicking a name returns to reading that life. Every action has a visible button.
 
-**Unit tests:** codec round-trip; a corrupt or old-version cookie resets cleanly; the size cap drops the oldest bookmarks; progress still resolves after a new release; archived targets show "no longer available".
+**Unit tests:** zoom levels pick the right tick granularity; scroll position maps to time without float drift; "shared the most" ranking; focus order for keyboard users.
+
+**Acceptance criteria**
+- [ ] Flow 2 and flow 3 from the designs work on web and mobile.
+
+### M38 — Reading line and life at a moment (W3, M5)
+
+**Scope:** the fixed red reading line; dots crossing it light up; the panel showing who was alive, age ranges, offices, roles, and era in words; "nothing on the line" offers the nearest events above and below; "Earlier" and "Later" step one event at a time; "Jump" to a year such as "5 AH" or an event such as "Badr".
+
+**Unit tests:** jump parsing for years in AH, CE, and BCE and for event names; panel text for every status; Earlier/Later order; an uncertain event crossing the line is shown as "possibly".
+
+**Acceptance criteria**
+- [ ] Flow 4 from the designs works on web and mobile.
+
+### M39 — Event opened from the weave (W4, M6)
+
+**Scope:** the right pane on web and a full sheet on mobile; an event opened from a person's dot reads as that person; Earlier and Later step through events without closing the pane.
+
+**Unit tests:** opening from a thread sets the perspective; pane state is kept in the URL.
+
+**Acceptance criteria**
+- [ ] Opening Uḥud from ʿAlī's thread matches W4.
+
+### M40 — Person page and undated events (W7, M9, W9, M11)
+
+**Scope:** a person's page with name parts in every form, summary, life at a glance (birth and death windows, chapters, offices held), "shared most with", and where to begin; undated events drawn as a branching order with "date unknown", never as dates.
+
+**Unit tests:** life-at-a-glance text for exact, uncertain, and ongoing lifespans; `A before B`, `A before C` gives two branches; equal rank never reads as simultaneous.
+
+**Acceptance criteria**
+- [ ] Flow 7 from the designs works on web and mobile.
+
+### M41 — List view and search (W10, M12, W11, M13)
+
+**Scope:** the weave as an accessible table with the same timing text; search across name forms, accents, and Arabic script, with results grouped into lives, events, places, and paths, each with a next step (§11.2).
+
+**Unit tests:** the table matches the canvas data; the name normaliser maps "Abū Bakr", "Abu Bakr", "al-Ṣiddīq", and "أبو بكر" to the same person; result grouping and ranking.
+
+**Acceptance criteria**
+- [ ] **First private milestone:** with M30–M41, the author can see and read the curated history correctly.
+
+### M42 — Sharing, editions, and old links (W12, M14)
+
+**Scope:** "Share this view" with a link that keeps lives, zoom, reading line, open event, and perspective; "keep this exact edition" (release pinning, §9.1, §9.6) with fallback and notice when an edition is retired; notices for old-edition links and merged or archived events; slug redirects. The "Download the data behind this view" section stays hidden until exports ship (P1).
+
+**Unit tests:** URL state round-trip; unknown parameters ignored safely; slug redirect mapping; edition fallback; merged-event redirect notice.
+
+**Acceptance criteria**
+- [ ] Flow 8 from the designs works, apart from data download.
+
+### M43 — Reading paths for readers
+
+**Scope:** reading a path through the same read-one-life view in "the author's telling" order, with each step in the perspective chosen in W15; progress and "continue reading" per path through the reader cookie.
+
+**Unit tests:** a path step opens in its perspective; archived steps still resolve; path progress updates the cookie.
 
 **Acceptance criteria**
 - [ ] Phase 5 exit gate: a reader follows a path, leaves, and returns to the same event.
-- [ ] No reader data reaches the database.
 
-### M40 — Attachments, imagery policy, and on-demand cleanup script
+### M44 — Attachments, imagery policy, and on-demand cleanup script
 
 **Scope**
-- Upload to a temporary key, verify checksum and metadata, attach through an edit; classification for images on entities whose imagery policy forbids figurative images, checked at publish (§13.1); files served through release-pinned paths.
-- `npm run cleanup`: a local script only the author runs with the service-role key in their own `.env`. It is not deployed and never scheduled. It removes unattached temporary uploads past a retention period. It does a dry run by default; `--apply` deletes.
+- Media in event stories: upload to a temporary key, verify checksum and metadata, attach through an edit; classification for images on entities whose imagery policy forbids figurative images, checked at publish (§13.1, §11.7); files served through release-pinned paths.
+- `npm run cleanup`: a local script only the author runs with the service-role key in their own `.env`. It is not deployed and never scheduled. It removes unattached temporary uploads past a retention period. Dry run by default; `--apply` deletes.
 
 **Unit tests:** object keys ignore filenames; an unverified upload cannot be attached; a figurative image for a prophet blocks publish; cleanup never selects an attached or release-referenced file; a dry run deletes nothing.
 
@@ -537,19 +592,19 @@
 
 ## Scale and launch (Phases 6–7)
 
-### M41 — Density and performance
+### M45 — Density and performance
 
 Four PRs, each unit-tested:
 
-- **M41a Benchmarks and budgets:** datasets at the §8.4 planning sizes, including one dominant large group; latency and detail budgets.
-- **M41b Query tuning and dense views:** bounded pagination, lane virtualization, aggregation labeled "events that could fall in this period" (non-additive totals).
-- **M41c One possible arrangement (optional):** validated joint witness only; omitted if not ready (§8.7).
-- **M41d Layout stability:** selection and scroll anchors preserved by event id across releases.
+- **M45a Benchmarks and budgets:** datasets at the §8.4 planning sizes, including one dominant large group and an event with 300+ participants (Badr).
+- **M45b Dense weaves:** canvas virtualization, label packing, and aggregation labeled "events that could fall in this period".
+- **M45c One possible arrangement (optional):** validated joint witness only; omitted if not ready (§8.7).
+- **M45d Layout stability:** reading line, open event, and scroll position preserved by event id across releases.
 
 **Acceptance criteria**
 - [ ] Measured targets hold; dense views state omitted detail.
 
-### M42 — Launch readiness (MVP 1)
+### M46 — Launch readiness (MVP 1)
 
 **Scope:** backup and restore runbook with a restore check of a pinned release; release retention, with old-release pruning added to the cleanup script (still run by hand); monitoring of §13.3 metrics; rate limiting on public routes; documented limits; accessibility, right-to-left, and honorific reviews.
 
@@ -560,82 +615,92 @@ Four PRs, each unit-tested:
 
 ---
 
-## M43 — Browser user-flow test catalogue
+## M47 — Browser user-flow test catalogue
 
-**Goal:** the flows that must work in a real browser once MVP 1 is built, for a manual pass now and a Playwright suite later. Adds no browser-testing dependency.
+**Goal:** the flows that must work in a real browser once MVP 1 is built, for a manual pass now and a Playwright suite later. Adds no browser-testing dependency. Grouped by the nine flows on the `Flows` and `Flows-More` design boards; run each on web and on a phone-sized screen.
 
 **Deliverable:** this catalogue with expected results, plus a recorded manual run (date, build, pass/fail per flow).
 
-### Reader access
-1. Visit the site without signing in; every published entity, event, path, and comparison is readable with no sign-in prompt.
-2. Readers see no author controls; author URLs refuse them.
+### Flow 1 · Read one life (W1, W2, M1–M3)
+1. Visit without signing in; nothing asks you to sign in.
+2. On Home, pick a person; the Prophet ﷺ is offered first.
+3. The first event opens like an article with story, images, and sources.
+4. Next and Previous buttons and arrow keys turn the page; swiping does the same on mobile.
+5. Contents shows chapters, read marks, and lets you jump anywhere; switch between time order and the author's telling.
+6. Close the browser, come back later; "Continue reading" on Home opens the same event.
 
-### Author: sign-in, entities, and events
-3. The author signs in with multi-factor, reloads (still signed in), and signs out. There is no sign-up page.
-4. Create a person with birth and death rules; the lifespan appears in the editor with its bounds.
-5. Create a polity with founding and end, and a group marked ongoing; the group's band is open and labeled "continues".
-6. Enter a Hijri day date; the editor shows the Hijri date with its CE equivalent and the tolerance.
-7. Enter "3 AH"; the label reads "3 AH (624–625 CE)".
-8. Enter a Julian and a Gregorian date either side of 1582; CE labels follow the legend's convention.
-9. Enter a BCE date; it sorts before CE dates with correct labels.
-10. Enter "around 1250" with no tolerance; it shows an approximate badge, not a band.
-11. Enter a regnal or unsupported date; it saves as pending with the original text.
-12. Add "died at 63 lunar years"; the death window widens conservatively and the explanation names the envelope.
-13. Choose "N full years after" versus "in the Nth year after"; the resulting bounds differ.
-14. Add participants with roles to an event; implied rules appear in the explanation.
-15. Turn implied rules off for one participation; its constraint disappears.
-16. Add a source to an entity, an event, a participation, and a rule; each shows on public pages.
-17. Archive an event used by a rule; the editor lists what blocks it.
-18. Undo an edit; the earlier state returns as a new revision.
+### Flow 2 · Bring in another life (W2, W3, M2, M4, M5)
+7. An event names who else shared the moment.
+8. Weave one of them in with one tap, or from "shared the most".
+9. The weave opens scrolled to the event you were reading.
+10. Click any name to go back to reading that life alone.
 
-### Checking and publishing
-19. Save a contradictory rule; the save succeeds, the contradiction chain is shown with links, and publishing is disabled.
-20. Fix the contradiction; the status turns consistent and publishing is enabled.
-21. Mark an event as draft while a ready rule targets it; publishing is blocked with a clear message.
-22. Publish with release notes; the public site shows the new release.
-23. Click publish twice quickly, or publish from two tabs; exactly one release is created.
-24. A reader with the site open during a publish keeps seeing the earlier release until they reload.
-25. Import the starter dataset from JSON/CSV; records arrive as drafts. Re-import the same file; nothing duplicates.
+### Flow 3 · Explore the weave (W3, W4, W4b, M5, M5b, M6)
+11. Wheel, trackpad, keys, scrollbar, and thumb all move time; time runs top to bottom.
+12. Dots crossing the red reading line light up.
+13. Hover or keyboard focus shows a preview on web; the docked card shows it on mobile.
+14. Open an event: the right pane on web, a full sheet on mobile.
+15. Earlier and Later step one event at a time.
+16. Zoom into a crowded stretch; roles appear on labels and Hijri month ticks appear.
+17. "Spread them out" and the shared-only filter work and can be undone.
+18. Shared events draw threads together with a gilt stitch.
 
-### Comparison and cross-section
-26. Pick three persons and a polity; each gets a lane on one shared axis.
-27. AH labels show above and CE below, with the legend.
-28. The Hijra appears in three lanes with different role labels and the same timing.
-29. Switch to merged mode; the Hijra appears once with three participant badges.
-30. The Meccan and Medinan phases show as background bands; move the Hijra in the editor, republish, and both bands move.
-31. An event straddling a phase boundary reads "possibly in" either phase.
-32. Place the cross-section cursor at Uḥud; each person shows status, age range, and role in words.
-33. A combatant whose birth window overlaps the battle still shows "alive".
-34. Switch ages between lunar and solar.
-35. Place the cursor at a date and at a span ("during 3 AH"); results use the right semantics.
-36. Overlapping bands with an unknown order show "unknown"; a known order shows a connector while the bands stay in place.
-37. Select an event; every mark highlights and the panel lists participants, roles, and explanation.
-38. Events with no dates appear in the branching order diagram with "Date unknown".
-39. Pan and zoom; clipped bands show continuation markers, not new dates.
-40. Exact, uncertain, duration, period, and shared states are distinguishable without color.
+### Flow 4 · Life at a moment (W3, M5, M6)
+19. Stop anywhere; the reading line always marks a moment.
+20. The panel says who was alive, their age ranges, offices, and era, in words.
+21. A combatant at Uḥud whose birth window overlaps the battle still reads as alive.
+22. With nothing on the line, the nearest events above and below are one click away.
+23. Jump to "5 AH", to a CE or BCE year, and to "Badr".
+24. Switch ages between lunar and solar.
 
-### Reading, sharing, and progress
-41. Follow a reading path, leave part-way, return later; "continue where you left off" opens the same event.
-42. Bookmark an event, an entity, and a path; restart the browser; bookmarks remain. Remove one and clear all.
-43. Clearing cookies resets progress and bookmarks without errors.
-44. Share a comparison link; opening it reproduces entities, mode, cursor, zoom, and calendars.
-45. Open an old slug; it redirects to the current page.
-46. Open a link to an archived or merged event; a notice or redirect appears, never a missing page.
-47. Open a link pinned to a retired release; it falls back to the latest release with a notice.
-48. Search "Abu Bakr", "Abū Bakr", "al-Siddiq", and "ʿAbd Allāh ibn ʿUthmān"; each finds Abu Bakr.
-49. Explanation steps link through to the events they cite.
+### Flow 5 · Add an event, author only (W6t, M8t, W13)
+25. The author signs in with multi-factor, reloads (still signed in), and signs out. There is no sign-up page.
+26. Start a new event from the button, and from a thread on the weave.
+27. Typing a title that matches an existing event shows it first; choosing it keeps the shared event as one.
+28. Enter a Hijri month and year; the "Means: …" line shows the CE window with the two-day allowance.
+29. Enter "3 AH"; labels read "3 AH (624–625 CE)".
+30. Add a duration range and an order rule ("after Uḥud"); each shows a "Means: …" line.
+31. Add "died at 63 lunar years"; the window widens conservatively and the explanation names the rule.
+32. Enter an unsupported or regnal date; it saves as "date being worked out" with the original text.
+33. Add participants with roles; implied rules appear in the live check. Turn them off for one participation.
+34. Save a contradictory rule; the save succeeds, the live check names the rules that can't all be true.
+35. Save as draft, then mark ready.
 
-### Presentation and attachments
-50. Arabic names render correctly in left-to-right text; toggle transliteration and original script.
-51. Change the honorific display form; names update everywhere.
-52. Navigate the comparison and panels by keyboard only; the table view matches the chart.
-53. Use the site at phone width, with large text, and in light and dark appearance.
-54. Attach calligraphy to an event about a prophet; it publishes. Attach a figurative image; publishing is blocked.
+### Flow 6 · Read an event from someone's side (W4, W8, W2b, M2b, M10)
+36. Open ʿAlī's dot on Badr; his part, headline, and account come first, then the shared story.
+37. Switch "Read as" to another participant and to Everyone; the date never changes.
+38. The rest of the cast loads a page at a time; filter by part played and search names.
+39. The opening duels are listed within Badr and open as their own event.
+40. "Before or after?" says "after", "before", or "order not known", with the reason.
 
-### Scale (after M41)
-55. A dense view shows aggregate buckets labeled "events that could fall in this period".
-56. Selection and scroll position survive a republish.
-57. "One possible arrangement", if shipped, is clearly labeled illustrative.
+### Flow 7 · Get oriented (W7, M9, W9, M11)
+41. A person's page shows name parts in every form, summary, and where to begin.
+42. Life at a glance shows birth and death windows, chapters, and offices held; ongoing groups read "continues".
+43. Undated events appear as branches of known order, never as dates.
+
+### Flow 8 · Find, adjust, share (W10–W12, M12–M14)
+44. The list view shows the same weave as a readable table and works by keyboard.
+45. Search "al-Ṣiddīq", "Abū Bakr", "Abu Bakr", and "أبو بكر"; each finds the same person, with results grouped by kind.
+46. Change calendars, age type, honorific form, and Arabic script; every screen updates and the choice persists.
+47. Share a view; the link restores lives, zoom, reading line, open event, and perspective.
+48. Share with "keep this exact edition"; after a new release the link still shows that edition, and a retired edition falls back with a notice.
+49. Open a link to a merged or archived event; you get a notice or a redirect, never a dead end.
+
+### Flow 9 · Author: people, parts, paths, releases (W13–W15, W6t)
+50. Edit a person's name parts, honorific, image rules, and birth and death rules; duplicates are flagged.
+51. Write each participant's headline and account in the rich-text editor; "preview as" shows it as that person.
+52. Split a part into a sub-event; it gets its own timing inside the parent.
+53. Build a reading path, order its steps, write notes, and choose whose eyes for the path and for a step.
+54. The workspace lists clashes, ready rules pointing at drafts, and pending dates, each linked to its fix.
+55. Import a CSV; rows arrive as drafts, bad rows are listed, and re-importing doesn't duplicate.
+56. Publish with notes; publishing is blocked while clashes remain, then succeeds after fixing them.
+57. Publish twice quickly or from two tabs; exactly one release is created.
+58. A reader with the site open keeps seeing the earlier release until they reload.
+59. Attach calligraphy to a story about a prophet; it publishes. A figurative image blocks publishing.
+
+### Presentation
+60. Every timing state on the `Main` board is distinguishable without color.
+61. Use large text, light and dark appearance, and right-to-left names on web and mobile.
 
 **Acceptance criteria**
 - [ ] Every flow has written expected results before testing starts.
@@ -644,20 +709,20 @@ Four PRs, each unit-tested:
 
 ---
 
-## After M43 (deferred)
+## After M47 (deferred)
 
 ### P1 — Exports (JSON/CSV)
 
-**Scope:** `exports` table and storage; `/r/{release}/exports/{format}` producing release-pinned JSON and CSV per §13.2; `illustrative_*` fields kept separate; expired exports added to the cleanup script. How exports are generated (in the request or as a background job) is decided here.
+**Scope:** `exports` table and storage; `/r/{release}/exports/{format}` producing release-pinned JSON and CSV per §13.2; `illustrative_*` fields kept separate; the "Download the data behind this view" section of the share dialog (W12, M14) turned on; expired exports added to the cleanup script. How exports are generated is decided here.
 
 **Unit tests:** CSV has explicit bound and inclusivity columns and empty cells for unknown dates; JSON round-trips through M8 schemas; an export stays pinned to its release.
 
-**Flows to add to M43:** export a comparison as JSON and CSV and check the columns; publish while an export runs and confirm it matches its release.
+**Flows to add to M47:** download a view as CSV and JSON and check the columns; publish while a download runs and confirm it matches its edition.
 
 ### P2 — Reader accounts (MVP 2)
 
-**Scope:** reader sign-up on the existing auth setup; the `readers` and `reader_*` tables (§12.3); `/me/…` routes with no change to public routes; import of cookie progress on first sign-in; cross-device progress, bookmarks with notes, saved comparisons; account deletion removing all reader rows (§12.4).
+**Scope:** reader sign-up on the existing auth setup; the `readers` and `reader_*` tables (§12.3); `/me/…` routes with no change to public routes; import of cookie progress on first sign-in; cross-device progress, bookmarks with notes, saved comparisons; account deletion removing all reader rows (§12.4). The designs mark this as out of scope for MVP 1, so its screens are designed first.
 
 **Unit tests:** cookie-to-account import maps every record; deletion removes every reader row; public route responses are unchanged.
 
-**Flows to add to M43:** sign up, import local progress, continue on a second device, save and reopen a comparison, delete the account.
+**Flows to add to M47:** sign up, import local progress, continue on a second device, bookmark, save and reopen a comparison, delete the account.
