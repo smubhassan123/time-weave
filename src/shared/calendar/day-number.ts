@@ -1,3 +1,4 @@
+import { CalendarError } from './errors';
 import type { DayBucket } from './types';
 
 /**
@@ -38,7 +39,7 @@ export function isJulianLeapYear(year: number): boolean {
 export function daysInMonth(month: number, leapYear: boolean): number {
   const days = DAYS_IN_MONTH[month - 1];
   if (days === undefined) {
-    throw new RangeError(`Month out of range: ${String(month)}`);
+    throw new CalendarError(`Month out of range: ${String(month)}`);
   }
   return month === 2 && leapYear ? 29 : days;
 }
