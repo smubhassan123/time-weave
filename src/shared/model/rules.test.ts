@@ -333,6 +333,55 @@ describe('date rules', () => {
     expect(accepts(date({ sourceCalendar: null }))).toBe(false);
   });
 
+  describe('an instant', () => {
+    const instant = (fields: Record<string, unknown>) =>
+      date({
+        sourceCalendar: 'gregorian',
+        sourcePrecision: 'instant',
+        definition: original({
+          calendar: 'gregorian',
+          precision: 'instant',
+          year: 622,
+          month: 7,
+          day: 19,
+          secondOfDay: 43_200,
+          ...fields,
+        }),
+      });
+
+    it('needs a whole second of the day from 0 to 86399', () => {
+      expect(accepts(instant({}))).toBe(true);
+      expect(accepts(instant({ secondOfDay: 0 }))).toBe(true);
+      expect(accepts(instant({ secondOfDay: 86_399 }))).toBe(true);
+      expect(accepts(instant({ secondOfDay: undefined }))).toBe(false);
+      for (const secondOfDay of [-1, 86_400, 0.5, '43200', null]) {
+        expect(accepts(instant({ secondOfDay }))).toBe(false);
+      }
+    });
+
+    it('is not offered for the Hijri calendar, whose days are widened by a tolerance', () => {
+      expect(accepts(instant({ calendar: 'hijri' }))).toBe(false);
+      expect(accepts({ ...instant({ calendar: 'hijri' }), sourceCalendar: 'hijri' })).toBe(false);
+    });
+
+    it('is the only precision with a second of the day', () => {
+      expect(accepts(date({ definition: original({ secondOfDay: 0 }) }))).toBe(false);
+      expect(
+        accepts(
+          date({
+            sourcePrecision: 'year',
+            definition: original({
+              precision: 'year',
+              month: undefined,
+              day: undefined,
+              secondOfDay: 0,
+            }),
+          }),
+        ),
+      ).toBe(false);
+    });
+  });
+
   it('rejects an out-of-range month or day, and a month name', () => {
     expect(accepts(date({ definition: original({ month: 13 }) }))).toBe(false);
     expect(accepts(date({ definition: original({ day: 0 }) }))).toBe(false);

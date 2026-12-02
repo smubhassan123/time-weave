@@ -7,6 +7,9 @@ export const MIN_YEAR = -9999;
 /** The last supported year in every calendar (Hijri years run 1 to `MAX_YEAR`). */
 export const MAX_YEAR = 9999;
 
+/** Every axis day is exactly this many seconds (ADR 0003). */
+export const SECONDS_PER_DAY = 86_400;
+
 export type Precision = 'day' | 'month' | 'year';
 
 /**
@@ -44,10 +47,10 @@ export interface AxisWindow {
   readonly upperInclusive: boolean;
 }
 
-/**
- * What every calendar implements (plan section 5.2). M11 adds the elapsed-year envelope
- * (`minElapsed` and `maxElapsed`) here; it is deliberately absent until then.
- */
+/** Whether a calendar counts years of the sun (Gregorian, Julian) or of the moon (Hijri). */
+export type YearKind = 'solar' | 'lunar';
+
+/** What every calendar implements (plan sections 5.2 and 5.9). */
 export interface CalendarPlugin {
   readonly id: CalendarId;
   /** Versions this calendar's conversion rules; every normalized value records it. */
@@ -63,4 +66,17 @@ export interface CalendarPlugin {
   fromDay(day: number): DayBucket;
   /** The bucket in this calendar's own words, for example "5 March 1250 CE". */
   label(bucket: Bucket): string;
+  /** Whether its years are solar or lunar, for words such as "63 lunar years". */
+  readonly yearKind: YearKind;
+  /** The largest number of years the elapsed envelope accepts. */
+  readonly maxElapsedYears: number;
+  /**
+   * The fewest whole days that can pass from any day to the day on which `years` years have
+   * elapsed (its anniversary). A day with no anniversary, such as 29 February, counts either
+   * way. Hijri allows the sighting tolerance at both dates. Throws `CalendarError` unless
+   * `years` is a whole number from 0 to `maxElapsedYears`.
+   */
+  minElapsed(years: number): number;
+  /** The most whole days for `years` years: the matching upper bound of `minElapsed`. */
+  maxElapsed(years: number): number;
 }

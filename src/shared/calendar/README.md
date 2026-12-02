@@ -2,7 +2,7 @@
 
 Every date and calendar rule lives here (plan sections 5.1 to 5.7 and 5.12, [ADR 0003](../../../docs/adr/0003-coordinates-and-ranges.md)). The module imports nothing from the rest of the app, not even `src/shared/helpers`, and uses no `Date`, `Intl`, or date library. Import it only through its entry point, `@/shared/calendar`.
 
-Gregorian (proleptic), Julian, and Hijri live here (M9, M10). Elapsed-year envelopes and ages are M11.
+Gregorian (proleptic), Julian, and Hijri live here (M9, M10), with elapsed-year envelopes and ages (M11).
 
 ## The axis
 
@@ -18,16 +18,18 @@ A `Bucket` is a known year, month, or day: `{ precision: 'year', year }`, `{ pre
 
 `getCalendar(id)` returns the `CalendarPlugin` for `'gregorian'`, `'julian'`, or `'hijri'` (`isCalendarId(text)` checks a string). A plug-in has:
 
-| Member             | Meaning                                                                                                                                                                                                              |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`               | The calendar id.                                                                                                                                                                                                     |
-| `policyVersion`    | `gregorian-v1`, `julian-v1`, or `hijri-v1`. Bump it when the calendar's conversion rules change.                                                                                                                     |
-| `validate(bucket)` | `{ ok: true }` or `{ ok: false, reason }`. Rejects non-integers, month 0 or 13, day 0, days past the month's length (29 February in a non-leap year), and years outside the supported range.                         |
-| `toAxis(bucket)`   | The bucket as `[start, nextStart)`: lower inclusive, upper exclusive. A year gives the whole year, never 1 January. Hijri widens it by the day tolerance at both ends. Throws `CalendarError` for an invalid bucket. |
-| `fromDay(day)`     | The calendar date (a day bucket) of an axis day number. Hijri throws `CalendarError` before 1 Muḥarram 1 AH.                                                                                                         |
-| `label(bucket)`    | English label with the era always shown: "5 March 1250 CE", "March 1250 CE", "1250 CE", "44 BCE".                                                                                                                    |
+| Member                           | Meaning                                                                                                                                                                                                              |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                             | The calendar id.                                                                                                                                                                                                     |
+| `policyVersion`                  | `gregorian-v1`, `julian-v1`, or `hijri-v1`. Bump it when the calendar's conversion rules change.                                                                                                                     |
+| `validate(bucket)`               | `{ ok: true }` or `{ ok: false, reason }`. Rejects non-integers, month 0 or 13, day 0, days past the month's length (29 February in a non-leap year), and years outside the supported range.                         |
+| `toAxis(bucket)`                 | The bucket as `[start, nextStart)`: lower inclusive, upper exclusive. A year gives the whole year, never 1 January. Hijri widens it by the day tolerance at both ends. Throws `CalendarError` for an invalid bucket. |
+| `fromDay(day)`                   | The calendar date (a day bucket) of an axis day number. Hijri throws `CalendarError` before 1 Muḥarram 1 AH.                                                                                                         |
+| `label(bucket)`                  | English label with the era always shown: "5 March 1250 CE", "March 1250 CE", "1250 CE", "44 BCE".                                                                                                                    |
+| `yearKind`                       | `'solar'` (Gregorian, Julian) or `'lunar'` (Hijri), for words such as "63 lunar years".                                                                                                                              |
+| `minElapsed(n)`, `maxElapsed(n)` | The fewest and most whole days from any day to its n-th anniversary (see "Elapsed years and ages" below). `maxElapsedYears` is the largest `n` accepted.                                                             |
 
-The registry is one `Record<CalendarId, CalendarPlugin>` in `calendars.ts`; a new calendar is one entry there and its id in `CALENDAR_IDS`. M11 adds `minElapsed` and `maxElapsed` to the plug-in interface; there is no stub for the elapsed-year envelope until then.
+The registry is one `Record<CalendarId, CalendarPlugin>` in `calendars.ts`; a new calendar is one entry there and its id in `CALENDAR_IDS`.
 
 Gregorian and Julian differ only in their leap rule and day-number algorithm (`day-number.ts`, after Hinnant's `days_from_civil`, adapted to the Julian rule). The tests check them against an oracle of known day numbers from outside the module.
 
@@ -45,6 +47,35 @@ Gregorian and Julian differ only in their leap rule and day-number algorithm (`d
   - the flag on a non-Hijri date, or a tolerance without the flag, is `invalid`.
 
 Day numbers come from `hijriToDay` and `dayToHijri` (pure integer arithmetic, `floorDiv` from `day-number.ts`). The tests check them against a table of tabular dates worked out outside the module, plus properties (round trip, month lengths, leap years).
+
+## Elapsed years and ages (plan section 5.9)
+
+Ages and year counts ("died at 63 lunar years") relate two points that may both be uncertain, and a year is not a fixed number of days. The calendar gives each rule the narrowest constant bounds that are guaranteed to contain the truth, never narrower, and a few days wider at most.
+
+**Day envelope: `minElapsed(n)` and `maxElapsed(n)`.** Over every start day `d` of the calendar, the shortest and longest count of days from `d` to the day on which `n` years have elapsed (its n-th anniversary: same month and day, `n` years on). `n` is a whole number from 0 to `maxElapsedYears` (19,998 solar, 9,998 Hijri); anything else throws `CalendarError`. Both are whole days (safe integers).
+
+- **Closed form, no search over dates.** An anniversary keeps the month and day, so the days it spans are the days from the start of year `a` to the start of year `a + n` for some `a`: `toDay(a + n, 1, 1) - toDay(a, 1, 1)`, a run of `n` consecutive years. A start on 29 February whose anniversary year has no 29 February, or 30 Dhū al-Ḥijjah in a common Hijri year, has two readings, the last day of the month or the day after it; each reading is again the span of some run of `n` consecutive years (the first loses the leap day the run gains at its start, the second keeps it). So `minElapsed(n)` and `maxElapsed(n)` are the minimum and maximum of that difference over the `a` of one leap cycle (400 years Gregorian, 4 Julian, 30 Hijri): at most 400 steps, with nothing cached. Both bounds are reached by some start day, which the tests check against every start day of a cycle.
+- **Solar:** 365 or 366 days a year, from the leap rule. `minElapsed(0) = maxElapsed(0) = 0`. Four Julian years are always 1461 days; four Gregorian years are 1460 or 1461. For 63 Gregorian years the envelope is 23,009 to 23,011 days (63 x 365 = 22,995, plus 14 to 16 leap days; 14 when a skipped century year falls inside).
+- **Hijri:** 354 or 355 days a year, from the 30-year cycle, **widened for sighting**: each of the two dates may be off by `HIJRI_DAY_TOLERANCE`, so the span is `2 x HIJRI_DAY_TOLERANCE` (4) days shorter or longer: `minElapsed = max(0, arithmetic min - 4)`, `maxElapsed = arithmetic max + 4`. For 63 lunar years the arithmetic span is 22,325 to 22,326 days (63 x 354 = 22,302, plus 23 or 24 leap days), and the envelope is **22,321 to 22,330 days**. `maxElapsed(0)` is 4, not 0.
+
+**Axis envelope: `yearCountEnvelope(calendarId, form, years)`.** The bound on `later - earlier` in axis seconds, as an exclusive `AxisWindow` of canonical decimal strings. The engine's points are instants anywhere inside their days, so the days are converted outward.
+
+| Form  | Reading                                                             | Days `D` between the two days                 | Rule (plan 5.9)                                        |
+| ----- | ------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------ |
+| `age` | "aged N at E", "N full years after" (N = 0 allowed)                 | `minElapsed(N) <= D <= maxElapsed(N + 1) - 1` | `minElapsed(N) <= E.start - birth < maxElapsed(N + 1)` |
+| `era` | "in the Nth year counting from A", "in the Nth year after" (N >= 1) | `minElapsed(N - 1) <= D <= maxElapsed(N) - 1` | `minElapsed(N - 1) <= X - A < maxElapsed(N)`           |
+
+The day count is whole: the later day is on or after the n-th anniversary of the earlier and before the next, so `D < maxElapsed(n + 1)`, which is `D <= maxElapsed(n + 1) - 1`. Instants inside days `e` and `b` differ by more than `(e - b - 1)` days and less than `(e - b + 1)` days. With `D` in `[Dmin, Dmax]` the seconds lie in the open window `((Dmin - 1) x 86,400, (Dmax + 1) x 86,400)`, and both ends are exclusive. The envelope is therefore a day wider than the day range at each end, and `D` itself is within a few days of the truth.
+
+The two forms are one span shifted by a year: the Nth year of an era is age `N - 1`, so for the same N the era envelope is the age envelope of `N - 1`, and the two always differ. Gregorian, N = 3: age is days 1095 to 1460 (seconds from `1094 x 86,400` to `1461 x 86,400`, exclusive), era is days 730 to 1095 (seconds from `729 x 86,400` to `1096 x 86,400`). Gregorian 63 as an age: days 23,009 to 23,375, seconds from `23,008` to `23,376` days. Hijri 63 as an age: days 22,321 to 22,683, seconds from `22,320` to `22,684` days. Age 0 starts a day before 0: two instants on the same day can be in either order, so the later point may come first.
+
+**The 14.1 lunar-age row.** "Died at 63 lunar years" with a birth window `[L, U)`: the death window is `(L + envelope.lower, U + envelope.upper)`, both exclusive. The tests check, for every birth day in the window, that every exact death instant (both anniversary readings) is inside it, and that it is wider than their span by at most a few days: 4 at each end for solar, 7 for Hijri.
+
+**"About N years" is a label.** `aboutYearsLabel(calendarId, years)` gives "About 63 lunar years" (Hijri is lunar, Gregorian and Julian solar). It has no bounds; an author who wants one chooses an age or an era form, or a tolerance.
+
+**Back to years: `elapsedToYears(calendarId, window)`.** Takes an elapsed-time bound in axis seconds, either side may be `null`, and returns `{ minYears, maxYears, label }`, rounded **outward**. A bound allows the day differences from `floor(lower / 86,400)` to `ceil(upper / 86,400)`, whatever the inclusivity. An age `n` is possible when `[minElapsed(n), maxElapsed(n + 1) - 1]` meets that range, so `minYears` is the smallest such `n` and `maxYears` the largest, which gives 0 for an unbounded or negative lower side and `null` for an unbounded upper side. The label reads "63 lunar years" when equal, "between 23 and 26 solar years", "at least 23 solar years", or "an unknown number of solar years" with no limit. Reading the envelope of 63 back gives "between 62 and 64" years: 23,009 days is also the longest 62 years (23,010 days at the most), so the outward reading cannot say 63. It throws `CalendarError` for an invalid window, one wholly before 0 days, or one beyond `maxElapsedYears`.
+
+**An instant has a time of day.** A date at `instant` precision carries `secondOfDay` (a whole number from 0 to 86,399; the model requires it, and forbids it at every other precision). `exactInstantOnDay(calendarId, dayBucket, secondOfDay)` gives the singleton `[t, t]` of that second of that day. Hijri has no instant: its day is widened by the sighting tolerance, so the model rejects the combination and `exactInstantOnDay` throws.
 
 ## Interpreting author input
 
@@ -100,3 +131,7 @@ An exclusive upper bound on a bucket boundary shows as the last included bucket.
 - `intercalationToleranceDays` is the author's whole tolerance, replacing the default, not added to it.
 - Labels always show the era, even for years like 1250 CE.
 - `labelWindow` rounds outward and reads `(start of D, start of D+1]` as "In D".
+- Elapsed envelopes are in whole days (`minElapsed`, `maxElapsed`) from the leap cycle of each calendar, and the Hijri one adds `2 x HIJRI_DAY_TOLERANCE` at each end. The years of a start on 29 February (or 30 Dhū al-Ḥijjah) with no anniversary are read both ways. Hijri `maxElapsed(0)` is 4 days.
+- The axis envelope is `((Dmin - 1) x 86,400, (Dmax + 1) x 86,400)`, both ends exclusive, because both points are instants inside their days. The era form is the age form of `N - 1`.
+- `elapsedToYears` ignores the inclusivity of a bound (it only widens the result), and rejects a window wholly before 0 days rather than guess an age.
+- A date at `instant` precision has a `secondOfDay`; Hijri has no instant precision.

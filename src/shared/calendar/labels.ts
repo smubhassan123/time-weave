@@ -1,8 +1,10 @@
 import { compareAxisValues, floorDay, isDayStart, validateWindow } from './axis';
+import { getCalendar } from './calendars';
 import { ceBucketOf, ceEndDay, cePreviousBucket, ceStartDay } from './ce-display';
+import { assertElapsedYears } from './elapsed-days';
 import { CalendarError } from './errors';
 import { formatBucket } from './format-bucket';
-import type { AxisWindow, Bucket, Precision } from './types';
+import type { AxisWindow, Bucket, CalendarId, Precision } from './types';
 
 /** Where an axis value falls among the CE buckets of a display precision. */
 interface Placement {
@@ -68,4 +70,41 @@ export function labelWindow(window: AxisWindow, precision: Precision): string {
     return `In ${formatBucket(first.bucket)}`;
   }
   return `Sometime between ${formatBucket(first.bucket)} and ${formatBucket(lastBucket)}`;
+}
+
+/** "63 lunar years", "1 solar year". The calendar says whether years are lunar or solar. */
+function yearsWords(calendarId: CalendarId, years: number, plural = years !== 1): string {
+  const { yearKind, maxElapsedYears } = getCalendar(calendarId);
+  assertElapsedYears({ id: calendarId, maxYears: maxElapsedYears }, years);
+  return `${String(years)} ${yearKind} ${plural ? 'years' : 'year'}`;
+}
+
+/**
+ * "About 63 lunar years": the label for approximate wording (plan sections 5.9 and 5.12). It
+ * carries no bound. Throws `CalendarError` unless `years` is a whole number the calendar accepts.
+ */
+export function aboutYearsLabel(calendarId: CalendarId, years: number): string {
+  return `About ${yearsWords(calendarId, years)}`;
+}
+
+/**
+ * Completed years read back from an elapsed-time bound, rounded outward: "63 lunar years",
+ * "between 23 and 26 solar years", "at least 23 solar years" (no upper limit), or
+ * "an unknown number of solar years" (no limit at all).
+ */
+export function yearRangeLabel(
+  calendarId: CalendarId,
+  minYears: number,
+  maxYears: number | null,
+): string {
+  if (maxYears === null) {
+    return minYears === 0
+      ? `an unknown number of ${getCalendar(calendarId).yearKind} years`
+      : `at least ${yearsWords(calendarId, minYears)}`;
+  }
+  if (minYears === maxYears) {
+    return yearsWords(calendarId, minYears);
+  }
+  // A range is always plural, and its larger count ends the phrase: "between 0 and 1 solar years".
+  return `between ${String(minYears)} and ${yearsWords(calendarId, maxYears, true)}`;
 }
