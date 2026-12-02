@@ -8,9 +8,6 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## M25
 
 - **FU-21** (from M12 FU-13 / M20) New author roles go through the conventions' `customRoleSchema` when role creation is added. M20 has no role-creating operation, so this part of FU-13 moves here. → M25 (or whichever milestone first adds custom roles)
-- **FU-37** (from M24) The author nav (`src/client/author/author-routes.ts`) links to Events, Reading paths and Sources, which 404 until their milestones add the pages. Change a path only in that file. → M25 (Events), M31 (Reading paths), the Sources editor's milestone
-- **FU-40** (from M24) The person editor offers exact, between and before/after dates only; approximate and tolerance dates are not offered (`src/client/author/date-form.ts`). Offer them with FU-15. → M25
-- **FU-15** (from M10) The date rule's stored `original` has no intercalation-uncertain flag or day tolerance; add them when the editor offers the flag (calendar `normalizeDate` already supports them). → M25
 
 ## M27
 
@@ -24,6 +21,7 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## M31
 
+- **FU-37** (from M24) The author nav (`src/client/author/author-routes.ts`) links to Reading paths and Sources, which 404 until their milestones add the pages (Events arrived in M25). Change a path only in that file. → M31 (Reading paths), the Sources editor's milestone
 - **FU-19** (from M20) Featured comparisons are not edited through the workspace edit service yet; add their operations there (same one-transaction function). → M31
 
 ## M33

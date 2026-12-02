@@ -4,57 +4,19 @@ import Link from 'next/link';
 
 import { ArabicText } from '@/client/components/arabic-text';
 import { containsArabicScript, entityTypeConventions, nameTexts } from '@/shared/conventions';
-import { fillTemplate, plural } from '@/shared/helpers';
+import { fillTemplate } from '@/shared/helpers';
 import type { CheckResponse, SimilarEntityCandidate } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import styles from './aside.module.css';
 import { entityRoute } from './author-routes';
+import { CheckCard } from './check-card';
 import { findPossibleDuplicates } from './duplicates';
-import styles from './entity-aside.module.css';
 import type { EntityForm } from './entity-form';
 import { namesPayload } from './name-parts';
 
 const text = strings.author.entity.editor.aside;
 const stateText = strings.author.entity.list;
-
-/** The most findings listed in the aside; the rest are counted. */
-const MAX_LISTED = 5;
-
-function CheckCard({ check }: { readonly check: CheckResponse | null }) {
-  if (check === null) {
-    return (
-      <section className={styles.card}>
-        <p className={styles.body}>{text.check.notChecked}</p>
-      </section>
-    );
-  }
-  const findings =
-    check.status === 'contradiction'
-      ? check.contradictions.map((item) => item.message)
-      : check.problems.map((item) => item.message);
-  return (
-    <section className={styles.card} aria-label={strings.author.shell.check.label}>
-      <p className={check.status === 'consistent' ? styles.good : styles.warning}>
-        {text.check[check.status]}
-      </p>
-      {findings.length > 0 && (
-        <ul className={styles.findings}>
-          {findings.slice(0, MAX_LISTED).map((message, index) => (
-            <li key={index}>{message}</li>
-          ))}
-        </ul>
-      )}
-      {findings.length > MAX_LISTED && (
-        <p className={styles.note}>
-          {fillTemplate(text.check.more, { count: findings.length - MAX_LISTED })}
-        </p>
-      )}
-      {check.pendingRuleIds.length > 0 && (
-        <p className={styles.note}>{plural(check.pendingRuleIds.length, text.check.pending)}</p>
-      )}
-    </section>
-  );
-}
 
 /**
  * W14's aside: how the workspace checks out, every name form readers can find the entity by,
