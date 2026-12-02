@@ -3,10 +3,7 @@
 **Status:** locked for implementation, 2 December 2026.
 **Source of truth:** the Design canvas "Time Weave Screens" (https://claude.ai/artifact/UTArjR8XAtnHnd1CeVL4yV), page **v2 · Read first, then weave**. The files in [`canvas/`](canvas/) are an exact export of that canvas at lock time.
 
-These designs implement [`time-weave-plan.md`](../../time-weave-plan.md). Two parts of the plan they rely on are not on `main` yet:
-
-- **Shared events and perspectives** (plan section 2.9: one event, one participation per entity with its own headline and narrative) is on the branch `plan/shared-event-perspectives`.
-- **The rich-text story editor** (Tiptap) is described in the plan's rich-text section, which was still being drafted when these designs were locked.
+These designs implement [`time-weave-plan.md`](../../time-weave-plan.md), including [shared events and perspectives](../../time-weave-plan.md#29-shared-events-and-perspectives) (§2.9) and the Tiptap rich-text editor ([§7.9](../../time-weave-plan.md#79-rich-text-what-the-author-can-write) and [§7.10](../../time-weave-plan.md#710-rich-text-storage-checks-and-rendering)). The implementation order is in [`docs/milestones`](../milestones/README.md).
 
 ## How to read the files
 

@@ -2,7 +2,7 @@
 
 **Status:** revised implementation plan, November 2026. It replaces the earlier timeline-platform plan and is self-contained: nothing here depends on that document.
 **Product:** a public website where people learn history by comparing lives (and the arcs of empires and eras) side by side on one shared calendar.
-**First domain:** Islamic history. The engine and data model are domain-agnostic; Islamic history is the first *domain profile* (Section 11).
+**First domain:** Islamic history. The engine and data model are domain-agnostic; Islamic history is the first set of *domain conventions* (Section 11).
 **Authoring model:** one author curates all historical data and publishes releases. Readers browse published releases anonymously in MVP 1 and can create accounts in MVP 2. Multiple authors are a possible later evolution (Appendix A).
 **Terminology:** the product says “timing rules,” “event order,” and “possible dates.” “Simple Temporal Network” (STN) names the internal mathematical model only and never appears in the UI.
 
@@ -18,7 +18,7 @@
 8. [Timing engine](#8-timing-engine)
 9. [Public reading experience: queries and API](#9-public-reading-experience-queries-and-api)
 10. [Rendering](#10-rendering)
-11. [Domain profile: Islamic history](#11-domain-profile-islamic-history)
+11. [Domain conventions: Islamic history](#11-domain-conventions-islamic-history)
 12. [Reader accounts (MVP 2): designing for them now](#12-reader-accounts-mvp-2-designing-for-them-now)
 13. [Files, exports, and operations](#13-files-exports-and-operations)
 14. [Verification](#14-verification)
@@ -58,13 +58,13 @@ Underneath, a generic timing engine resolves *when* things happened from the aut
 - **Contradictions are proofreading, not rejection.** If the author's rules cannot all hold, the engine shows the exact conflicting rules and the author decides which to change. For example: “Abu Bakr died in 13 AH,” “ʿUmar became caliph after Abu Bakr died,” and “ʿUmar became caliph in 12 AH” admit no possible timeline; usually one is a typo. Saving is never blocked. Only *publishing* waits until the workspace is consistent (Section 7).
 - Public pages make clear that dates and roles are the author's curation, with the sources cited.
 
-### 1.4 Core platform and domain profiles
+### 1.4 Core platform and domain conventions
 
 | Layer | Contains | Changes when a new historical domain is added? |
 |---|---|---|
 | **Core** | Entities, events, participations, timing rules, engine, publication, rendering, reader features | No |
 | **Calendar plug-ins** | Conversion between a calendar and the engine axis; precision buckets; elapsed-year envelopes | Only if the domain needs a new calendar |
-| **Domain profile** | Entity types used, name schema, role vocabulary and implied rules, honorifics, era starter set, display calendars, imagery policy | A new profile |
+| **Domain conventions** | Entity types used, name schema, role vocabulary and implied rules, honorifics, era starter set, display calendars, imagery policy | A new set of conventions |
 | **Dataset** | The author's entities, events, rules, and sources | New data |
 
 The engine sees only numbers, strictness flags, and rule references. It never sees a calendar name, a role name, or any domain concept.
@@ -115,7 +115,7 @@ They are organized and supported by:
 
 ### 2.2 Lifespans
 
-Every entity owns exactly one **lifespan**: a duration event created automatically with the entity. Its two endpoints can be targeted by timing rules like any other event endpoint. The profile names them by entity type: *birth* and *death* for a person, *founding* and *end* for a polity, *emergence* and *end* for a group.
+Every entity owns exactly one **lifespan**: a duration event created automatically with the entity. Its two endpoints can be targeted by timing rules like any other event endpoint. The domain conventions name them by entity type: *birth* and *death* for a person, *founding* and *end* for a polity, *emergence* and *end* for a group.
 
 - A lifespan with no rules is unbounded. The engine may still bound it through the entity's participations (Section 2.4).
 - An entity may be marked **ongoing**, for example a group that still exists. Its lifespan then has no end point; it renders open-ended and is labeled “continues.” This differs from an unknown end, which is drawn as an open uncertainty band.
@@ -138,7 +138,7 @@ Whether an event falls *inside* a period is worked out by the engine, never tagg
 
 A participation is `(entity, event, role)` plus that entity's **perspective content**: an optional short *headline* (“Commanded the Muslim army”), an optional *narrative* body describing what this entity did in the event, its own sources, and an editorial ordering among the event's participants. An entity may have several roles in one event; each role is its own participation, and a perspective view shows them together in editorial order. Section 2.9 explains why participations, not per-person copies of the event, carry this content.
 
-Roles come from the domain profile's vocabulary; a free-text label is also allowed. Each role declares which **implied timing rules** it carries. The compiler generates them as named built-in rules, so explanations can show them, and the author may switch them off for an individual participation.
+Roles come from the domain conventions' vocabulary; a free-text label is also allowed. Each role declares which **implied timing rules** it carries. The compiler generates them as named built-in rules, so explanations can show them, and the author may switch them off for an individual participation.
 
 | Role property | Implied rules | Example roles |
 |---|---|---|
@@ -302,7 +302,7 @@ The timing engine is a pure, deterministic library with no I/O and exact arithme
 |---|---|---|
 | Authoring | Input validation, revisions, readiness flags, import | Assign convenient dates to undated events |
 | Calendar plug-ins / normalization | Calendars, precision buckets, elapsed-year envelopes, explicit assumptions | Turn an unknown reference frame or “circa” into unjustified hard bounds |
-| Compiler | Turn rules, roles, and lifespans into primitive constraints | Encode domain knowledge not declared by rules or the profile |
+| Compiler | Turn rules, roles, and lifespans into primitive constraints | Encode domain knowledge not declared by rules or the conventions |
 | Timing engine | Consistency, feasible bounds, difference bounds, order, explanations, witnesses | Decide label positions, lanes, or colors |
 | Release store / read API | Release pinning, manifests, indexes, pagination | Re-solve a different history for each viewport |
 | Renderer | Pixels, lanes, labels, selection, aggregation, cross-section display | Persist its coordinates as historical dates |
@@ -332,7 +332,7 @@ A calendar plug-in implements:
 
 **Launch plug-ins:** Gregorian (proleptic), Julian, and Hijri.
 
-**Display:** the reader chooses display calendars; the profile sets the default (AH / CE for Islamic history). CE labels follow the historians' convention of Julian dates before 15 October 1582 and Gregorian dates from then on; the legend says so. The internal axis is always proleptic Gregorian.
+**Display:** the reader chooses display calendars; the conventions set the default (AH / CE for Islamic history). CE labels follow the historians' convention of Julian dates before 15 October 1582 and Gregorian dates from then on; the legend says so. The internal axis is always proleptic Gregorian.
 
 ### 5.3 The Hijri calendar
 
@@ -513,7 +513,7 @@ A release pins exactly one version of every included entity, event, participatio
 entities: id, slug, entity_type, lifespan_event_id, created_at, archived_at,
           redirect_to_entity_id (set when archived as a duplicate)
 entity_versions: entity_id, revision, display_name,
-                 names (structured payload validated by the profile's name schema),
+                 names (structured payload validated by the conventions' name schema),
                  aliases, summary, body, is_ongoing, honorific_key,
                  imagery_policy, created_at
 ```
@@ -578,7 +578,7 @@ workspace_edits: id, created_at, summary, changed_records, readiness_changes
 ```text
 releases:
   id, number, parent_release_id, input_hash
-  profile_version, normalizer_version, compiler_version, solver_version
+  conventions_version, normalizer_version, compiler_version, solver_version
   notes, created_at, published_at
 
 release_items: release_id, item_type, item_id, revision
@@ -704,7 +704,7 @@ This is candidate retrieval only. Ordering, limits, exact filters, and a release
 
 ### 7.1 Editing experience
 
-- **Entity editor:** names following the profile's name schema, type, summary, honorific, imagery policy, lifespan rules (birth and death, or founding and end), and an “ongoing” flag.
+- **Entity editor:** names following the conventions' name schema, type, summary, honorific, imagery policy, lifespan rules (birth and death, or founding and end), and an “ongoing” flag.
 - **Event editor:** content, kind, display class, place, date, before/after, duration, participants with roles, and sources. Each rule shows a plain-language explanation of what it means. Each participant row expands to that participant's headline, narrative, and sources, and can be previewed as the event will read from that participant's perspective.
 - **Splitting a part into its own event:** participations have no timing of their own. When the author wants to give one participant's part a date or an order, the editor offers to create a sub-event with that participant, contained in the shared event (Section 2.9), and to move the relevant narrative into it.
 - Adding an existing event or entity references its ID; creating one allocates a new ID. Possible duplicates are suggested (similar names or titles), but merging is always an explicit action.
@@ -1258,9 +1258,9 @@ Event bodies and narratives render in the reading column of W2, M2, W8, and M10,
 - **Appearance.** Light and dark appearance, browser text size, and narrow screens apply to rich text exactly as to the rest of the page (Section 10.9).
 - **Exports** (Section 13.2) include each rich-text field both as its JSON and as plain text.
 
-## 11. Domain profile: Islamic history
+## 11. Domain conventions: Islamic history
 
-The profile is configuration plus data. The engine knows nothing in this section.
+The conventions are configuration plus data. The engine knows nothing in this section.
 
 ### 11.1 Entity types and lifespan names
 
@@ -1537,14 +1537,14 @@ This is the default order, not a schedule. Every phase has a completion gate. Ne
 
 ### Phase 3: authoring tools and import
 
-**Implement:** Sections 7.1, 7.2, 7.8, 7.9, the renderer and publishing checks in 7.10, and the profile configuration in Section 11.
+**Implement:** Sections 7.1, 7.2, 7.8, 7.9, the renderer and publishing checks in 7.10, and the conventions configuration in Section 11.
 
 - Entity and event editors with roles, per-participant headlines, narratives, and sources, a perspective preview, the split-into-sub-event action, and plain-language rule explanations.
 - The Tiptap editor (W6t, M8t) with per-field tool sets, Markdown shortcuts, the people and event pickers, honorific handling, quotations, paste cleanup, working-copy autosave, and the attention list.
 - The shared renderer package, used for “Preview as a reader” and “Preview as ʿAlī”, and the publish checks on mentions and links inside rich text.
 - Live checking with contradiction chains.
 - JSON/CSV import.
-- Profile configuration: name schema, roles, honorifics, eras, and imagery policy.
+- Conventions configuration: name schema, roles, honorifics, eras, and imagery policy.
 - Author authentication.
 
 **Exit gate:** the author enters or imports the starter dataset, resolves contradictions in the editor, and publishes a release.
@@ -1622,7 +1622,7 @@ This is the default order, not a schedule. Every phase has a completion gate. Ne
 | 8: timing engine | Phase 1 | Phases 5–6 |
 | 9: reading API | Phase 4 | Phases 5–6 |
 | 10: rendering | Phase 4 | Phase 6 |
-| 11: domain profile | Phase 0 (calendars) | Phase 3 |
+| 11: domain conventions | Phase 0 (calendars) | Phase 3 |
 | 12: reader accounts | Phase 5 (local progress) | MVP 2 |
 | 13: files, exports, operations | Phase 5 | Phase 7 |
 | 14: verification | Fixtures in Phase 0 | Every phase; full gate in Phase 7 |

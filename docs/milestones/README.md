@@ -8,7 +8,7 @@ Each milestone is one pull request that can be reviewed and merged on its own, l
 
 ## Architecture
 
-The app is one Next.js deployment on Vercel, backed by Supabase (PostgreSQL, Auth, Storage). Inside it, code is split into modules with one-way dependencies, enforced by ESLint import rules ([M2](m02-repo-scaffold.md)). The pure modules at the bottom have no I/O, so they run unchanged in the author's browser and on the server.
+The app is one Next.js deployment on Vercel, backed by Supabase (PostgreSQL, Auth, Storage). Inside it, code is split into modules with one-way dependencies, enforced by ESLint import rules ([M2](m02-repo-scaffold.md)). `src/` is split into `app` (Next.js routes), `client` (browser-only code), `server` (server-only code), and `shared` (pure code). `client` and `server` import only `shared`, never each other, and `shared` imports neither. The modules in `src/shared` have no I/O, so they run unchanged in the author's browser and on the server. [`AGENTS.md`](../../AGENTS.md) has the full import rules.
 
 ```mermaid
 flowchart TB
@@ -20,52 +20,65 @@ flowchart TB
         ReadAPI["Public read API<br/>/r/{release}/… anonymous, cached"]
         AuthorAPI["Author API<br/>/author/… author only"]
     end
-    subgraph Server["src/lib/server"]
+    subgraph Server["src/server"]
         Repo["Data access<br/>repositories, codecs"]
         Workspace["Workspace edits<br/>versions, undo, archive"]
         Release["Release builder<br/>and atomic publish"]
         Reads["Read services<br/>weave, perspectives, cross-section"]
     end
-    subgraph Pure["Pure libraries: browser and server"]
-        Timing["src/lib/timing<br/>timing engine"]
-        RichText["src/lib/richtext<br/>schemas, renderer"]
-        Domain["src/lib/domain<br/>schemas, types, fixtures"]
-        Profile["src/lib/profile<br/>Islamic history profile"]
-        Calendar["src/lib/calendar<br/>Gregorian, Julian, Hijri"]
-        Reader["src/lib/reader<br/>progress cookie"]
+    subgraph Client["src/client: browser only"]
+        ClientUI["src/client/components<br/>client components, Tiptap editor UI"]
+        Reader["src/client/reader<br/>progress cookie"]
     end
+    subgraph Shared["src/shared: pure, browser and server"]
+        Timing["src/shared/timing<br/>timing engine"]
+        Editor["src/shared/editor<br/>rich-text schemas, renderer"]
+        Model["src/shared/model<br/>schemas, types"]
+        Conventions["src/shared/conventions<br/>Islamic history conventions"]
+        Calendar["src/shared/calendar<br/>Gregorian, Julian, Hijri"]
+        Types["src/shared/types<br/>generated DB types, shared types"]
+    end
+    Fixtures["src/shared/fixtures<br/>acceptance fixtures, tests only"]
     DB[("Supabase<br/>Postgres, Auth, Storage")]
     Public --> ReadAPI
-    Public --> Reader
-    Public --> RichText
+    Public --> ClientUI
+    ClientUI --> Reader
+    ClientUI --> Editor
+    Public --> Editor
     Author --> AuthorAPI
     Author --> Timing
-    Author --> RichText
+    Author --> ClientUI
     ReadAPI --> Reads
     AuthorAPI --> Workspace
     AuthorAPI --> Release
     Release --> Timing
-    Release --> RichText
+    Release --> Editor
     Workspace --> Repo
     Release --> Repo
     Reads --> Repo
     Repo --> DB
+    Repo --> Types
     Timing --> Calendar
-    Timing --> Domain
-    RichText --> Domain
-    Domain --> Profile
-    Domain --> Calendar
+    Timing --> Model
+    Editor --> Model
+    Conventions --> Model
+    Fixtures --> Model
+    Fixtures --> Conventions
+    Model --> Calendar
 ```
 
 | Module | Path | Owns | Must not | Milestones |
 |---|---|---|---|---|
-| Calendar | `src/lib/calendar` | Every date and calendar rule: Gregorian, Julian, Hijri, precision windows, age envelopes, labels | Import anything else in the app; use `Date` or a date library | [M9](m09-calendar-core.md)–[M11](m11-calendar-envelopes.md) |
-| Domain | `src/lib/domain` | Validated shapes for entities, events, participations, rules, bounds, API responses; acceptance fixtures | Do I/O | [M8](m08-domain-schemas.md), [M13](m13-acceptance-fixtures.md) |
-| Profile | `src/lib/profile` | Islamic history configuration: name parts, roles and their implied rules, honorifics, eras, imagery policy | Be imported by the timing engine | [M12](m12-domain-profile.md) |
-| Timing engine | `src/lib/timing` | Consistency, possible-date windows, order, ages, cross-sections, explanations, exact arithmetic | Use floating point; know calendars, roles, or the database | [M14](m14-exact-arithmetic.md)–[M19](m19-explanations-checker.md) |
-| Rich text | `src/lib/richtext` | Per-field schemas, validation, derived search text, the one renderer for previews and public pages | Store names, honorifics, or URLs inside text | [M26](m26-rich-text-foundation.md) |
-| Reader state | `src/lib/reader` | The versioned reader cookie: continue reading, read marks, display settings | Send reader data to the database (MVP 1) | [M35](m35-home-continue-reading.md) |
-| Server | `src/lib/server` | Repositories, workspace edits, release builder, atomic publish, read services | Be imported by client components | [M7](m07-data-access-layer.md), [M20](m20-workspace-edit-service.md)–[M22](m22-atomic-publish.md), [M32](m32-public-read-api.md)–[M33](m33-cross-section-api.md) |
+| Calendar | `src/shared/calendar` | Every date and calendar rule: Gregorian, Julian, Hijri, precision windows, age envelopes, labels | Import anything else in the app; use `Date` or a date library | [M9](m09-calendar-core.md)–[M11](m11-calendar-envelopes.md) |
+| Model | `src/shared/model` | Validated shapes for entities, events, participations, rules, bounds, API responses | Do I/O; import the conventions | [M8](m08-domain-schemas.md) |
+| Conventions | `src/shared/conventions` | Islamic history configuration: name parts, roles and their implied rules, honorifics, eras, imagery policy | Be imported by the timing engine or the model | [M12](m12-conventions.md) |
+| Fixtures | `src/shared/fixtures` | The plan's worked examples and §14.1 correctness rows as data, with expected results | Be imported by anything except test files | [M13](m13-acceptance-fixtures.md) |
+| Timing engine | `src/shared/timing` | Consistency, possible-date windows, order, ages, cross-sections, explanations, exact arithmetic | Use floating point; know calendars, roles, or the database | [M14](m14-exact-arithmetic.md)–[M19](m19-explanations-checker.md) |
+| Editor | `src/shared/editor` | Rich-text (Tiptap/ProseMirror) per-field schemas and extensions, validation, derived search text, the one renderer for previews and public pages | Store names, honorifics, or URLs inside text | [M26](m26-rich-text-foundation.md) |
+| Types | `src/shared/types` | Generated database types and plain types used by both server and client | Contain runtime code | [M7](m07-data-access-layer.md) |
+| Client components | `src/client/components` | Every `'use client'` component, including the Tiptap editor UI and the weave canvas | Import `src/server` | [M27](m27-tiptap-editor.md), [M34](m34-design-system-shell.md)–[M46](m46-attachments-cleanup.md) |
+| Reader state | `src/client/reader` | The versioned reader cookie: continue reading, read marks, display settings | Send reader data to the database (MVP 1) | [M35](m35-home-continue-reading.md) |
+| Server | `src/server` | Repositories, workspace edits, release builder, atomic publish, read services | Be imported by `src/client` or client components | [M7](m07-data-access-layer.md), [M20](m20-workspace-edit-service.md)–[M22](m22-atomic-publish.md), [M32](m32-public-read-api.md)–[M33](m33-cross-section-api.md) |
 | Author app | `src/app/author` | Author sign-in, editors, Tiptap, workspace, import, path editor | Be reachable without the author role | [M23](m23-author-api.md)–[M31](m31-path-editor.md) |
 | Public app | `src/app/(public)` | Every reader screen from the designs, anonymous and release-pinned | Trigger solving or read workspace data | [M34](m34-design-system-shell.md)–[M46](m46-attachments-cleanup.md) |
 | Database | `supabase/` | Migrations, access rules, the release pointer, storage buckets | Allow anonymous access to tables | [M3](m03-supabase-setup.md), [M5](m05-migration-authored-content.md), [M6](m06-migration-releases-results.md) |
@@ -79,7 +92,7 @@ flowchart TB
 |---|---|
 | Stack (§17 open decision) | Next.js (App Router) + TypeScript on Vercel; Supabase for PostgreSQL, Auth, and Storage. Vercel's CDN caches public routes keyed by release (§9.1). |
 | Timing engine | Pure TypeScript library with exact `BigInt` arithmetic and no I/O, so the same build runs in the author's browser and in publishing (§4.2). |
-| Dates and calendars | One standalone module, `src/lib/calendar`, with no dependencies and no imports from the rest of the app. It holds every calendar plug-in (Gregorian, Julian, Hijri), precision buckets, elapsed-year envelopes, and display labels. Lint rules ban date handling anywhere else. No third-party date library (JS `Date`, Luxon, date-fns, Temporal) fits the range, calendars, and uncertainty the plan needs. |
+| Dates and calendars | One standalone module, `src/shared/calendar`, with no dependencies and no imports from the rest of the app. It holds every calendar plug-in (Gregorian, Julian, Hijri), precision buckets, elapsed-year envelopes, and display labels. Lint rules ban date handling anywhere else. No third-party date library (JS `Date`, Luxon, date-fns, Temporal) fits the range, calendars, and uncertainty the plan needs. |
 | Users | One author signs in (with multi-factor sign-in, §13.4). Readers never sign in in MVP 1 and can read everything that is published. |
 | Reader progress | "Continue reading", read marks, and display settings kept in a first-party cookie using the same versioned schema as the MVP 2 reader tables (§12.2). Bookmarks wait for MVP 2, as in the designs. |
 | Background jobs | None. Publishing runs inside the request (§4.1). Maintenance is a local `npm run cleanup` script that only the author runs ([M46](m46-attachments-cleanup.md)). |
@@ -107,12 +120,12 @@ flowchart TB
 
 | # | Milestone | Module | Depends on | What it does |
 |---|---|---|---|---|
-| M8 | [Domain types and API schemas](m08-domain-schemas.md) | domain | M2 | Validated shapes for entities, events, participations, every rule type, rich text, and API responses. |
+| M8 | [Model types and API schemas](m08-domain-schemas.md) | model | M2 | Validated shapes for entities, events, participations, every rule type, rich text, and API responses. |
 | M9 | [Calendar module: core, Gregorian, and Julian](m09-calendar-core.md) | calendar | M2 | The reusable calendar module: Gregorian, Julian, BCE, precision windows, and every date label. |
 | M10 | [Calendar module: Hijri plug-in](m10-calendar-hijri.md) | calendar | M9 | Arithmetic Hijri dates with the moon-sighting tolerance and AH/CE dual labels. |
 | M11 | [Calendar module: elapsed-year envelopes and ages](m11-calendar-envelopes.md) | calendar | M9, M10 | Safe bounds for ages and year counts such as "died at 63 lunar years". |
-| M12 | [Islamic history domain profile](m12-domain-profile.md) | profile | M8 | The Islamic history profile: name parts, roles and their implied rules, honorifics, eras, imagery policy. |
-| M13 | [Acceptance fixtures](m13-acceptance-fixtures.md) | domain | M8–M12 | The plan's worked examples and correctness table stored as data for every later test. |
+| M12 | [Islamic history conventions](m12-conventions.md) | conventions | M8 | The Islamic history conventions: name parts, roles and their implied rules, honorifics, eras, imagery policy. |
+| M13 | [Acceptance fixtures](m13-acceptance-fixtures.md) | fixtures | M8–M12 | The plan's worked examples and correctness table stored as data for every later test. |
 
 ### Timing engine (phase 1)
 
@@ -140,7 +153,7 @@ flowchart TB
 | M23 | [Author sign-in and author API](m23-author-api.md) | author | M20–M22 | Author sign-in with multi-factor and the author API routes. |
 | M24 | [Author workspace shell and person editor (W14)](m24-author-shell-person-editor.md) | author | M23, M12 | The author workspace shell and the person/polity/group editor (W14). |
 | M25 | [Event editor: what, when, and who (W6t sections 1–3)](m25-event-editor.md) | author | M24, M9–M11 | Event editor: what happened, "is this already here?", dates and rules with "Means: …" lines, participants (W6t). |
-| M26 | [Rich text, part 1: schema, checks, and shared renderer (§7.10)](m26-rich-text-foundation.md) | richtext | M8 | Rich-text schemas per field, search copies, and the shared renderer (three small PRs). |
+| M26 | [Rich text, part 1: schema, checks, and shared renderer (§7.10)](m26-rich-text-foundation.md) | editor | M8 | Rich-text schemas per field, search copies, and the shared renderer (three small PRs). |
 | M27 | [Rich text, part 2: the Tiptap editor (W6t, M8t)](m27-tiptap-editor.md) | author | M26, M25 | The Tiptap editor: pickers, honorifics, quotations, paste cleanup, autosave, mobile editor (W6t, M8t). |
 | M28 | [Participants' parts, perspectives, and sub-events (W6t section 3)](m28-participant-parts.md) | author | M27 | Per-participant headlines and narratives, "Preview as", and "Make a sub-event". |
 | M29 | [Workspace screen: checking, readiness, and publishing (W13)](m29-workspace-screen.md) | author | M22, M28 | Live checking, the attention list, draft/ready, publishing, and release history (W13). |

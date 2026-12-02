@@ -1,0 +1,159 @@
+# AGENTS.md
+
+Rules for coding agents working in this repo. Read it at the start of every session.
+
+Time Weave is a reading app for historical lives with uncertain dates. One author edits a private workspace; anonymous readers only see immutable, fully checked releases. Stack: Next.js (App Router) + TypeScript on Vercel, Supabase (Postgres, Auth, Storage), Tiptap, Vitest + fast-check, strict ESLint + Prettier.
+
+## Hard rules
+
+1. Work on one milestone at a time, and stay inside its scope ([§1](#1-find-your-task-in-the-docs)).
+2. Lower layers never import higher ones, and imports never form a cycle ([§2](#2-modules-and-imports)).
+3. Every date and calendar rule lives in `src/shared/calendar`. The timing engine never uses floating point.
+4. The Supabase client and secrets stay in `src/server` and `scripts/`. They never reach client code.
+5. Missing dates stay missing and unknown order stays unknown. Never invent bounds or show a midpoint as a date (plan §1.5).
+6. Write unit tests only: no Playwright, browser tests, or database test suite until M49.
+7. Format, lint, typecheck, and test must all pass with zero warnings. Never get to green by weakening config or suppressing rules.
+8. Nothing that runs in the background: no cron, queues, or workers.
+
+## 1. Find your task in the docs
+
+Read in this order, and stop once you have what you need:
+
+1. [`docs/milestones/README.md`](docs/milestones/README.md): architecture, decisions, and the milestone list with dependencies.
+2. **Your milestone file** (`docs/milestones/mNN-*.md`). Its scope, unit tests, and acceptance criteria are the contract for your PR.
+3. **The plan sections it cites.** `§5.8` means section 5.8 of [`time-weave-plan.md`](time-weave-plan.md). The plan runs to about 1,700 lines, so jump to the heading (`grep -n '^### 5.8' time-weave-plan.md`) rather than reading it all. §1.5 (Invariants) applies to every milestone.
+4. **Designs** (UI milestones only). [`docs/design/README.md`](docs/design/README.md) maps board codes to files in `docs/design/canvas/`: `W` boards are web and `M` boards are mobile. Names and dates in the boards are sample data.
+5. **ADRs** in `docs/adr/`, once M1 lands.
+
+When documents disagree, the one listed earlier wins: the person's latest instruction, then ADRs, then your milestone file, then the milestones README, then the plan, then the designs. Point out every conflict you find in the PR, even when this order settles it. Never read or build from `docs/archive/`.
+
+**Scope discipline**
+- Each milestone is one PR, except where the milestone file splits it (for example M26a, b, c). Keep `main` deployable.
+- Don't start a milestone until everything in its **Depends on** column is merged. Don't pull in work that belongs to a later milestone, and leave out anything the milestone doesn't list.
+- Where the docs are silent, choose the smallest reasonable option and record it in the PR.
+- When a PR changes a decision, update the docs that state it (milestone file, README, ADR) in the same PR.
+
+**Before M2 merges** there is no `package.json`, lint config, or `src/`. Until then, PRs are docs only, and the commands below don't exist yet.
+
+## 2. Modules and imports
+
+`src/` has four top-level folders, and imports between them only go one way:
+
+```
+src/app     → Next.js routes and pages (thin: compose server data and client components)
+src/client  → browser-only code
+src/server  → server-only code
+src/shared  → pure code that runs in both; imported by server and client
+```
+
+`app` may import `client`, `server`, and `shared`. `client` and `server` may import `shared` but never each other. `shared` imports none of the other three.
+
+The lint rules from M2 enforce the table below. If you change it, update `docs/milestones/README.md` and the ESLint config in the same PR.
+
+| Rank | Module | Path | May import from the app |
+|---|---|---|---|
+| 0 | Helpers | `src/shared/helpers` | nothing |
+| 0 | Calendar | `src/shared/calendar` | nothing |
+| 0 | Types | `src/shared/types` | nothing (types only, no runtime code) |
+| 1 | Model | `src/shared/model` | calendar, types, helpers |
+| 2 | Conventions | `src/shared/conventions` | model, calendar, helpers |
+| 2 | Timing engine | `src/shared/timing` | calendar, model (types only), helpers |
+| 2 | Editor | `src/shared/editor` | model, helpers |
+| 3 | Fixtures | `src/shared/fixtures` | model, conventions, calendar, helpers. Only `*.test.ts` files may import it. |
+| 3 | Server | `src/server` (incl. `src/server/helpers`) | `src/shared` |
+| 3 | Client | `src/client/components`, `src/client/reader`, `src/client/helpers` | `src/shared` |
+| 4 | App | `src/app/(public)`, `src/app/author` | everything above, but a `'use client'` file never imports `src/server` |
+| — | Scripts | `scripts/` | `src/shared`, `src/server`. App code never imports scripts. |
+| — | Database | `supabase/` | SQL only |
+
+A module imports only what its row lists. Modules at the same rank can't import each other unless the table allows it.
+
+- **No cycles at any level,** between modules or between files inside one module. If two files need each other, move the shared part into a third, lower file.
+- **Use the public entry point.** From another module, import `@/shared/<module>` (its `index.ts`), never a file inside it. Within a module, use relative imports, and internal files never import their own module's `index.ts`.
+- **`src/shared` is pure.** It has no I/O and doesn't touch `next/*`, Supabase, `fetch`, `process.env`, `window`, or `document`. The same code runs in the browser and on the server.
+- Every file in `src/server` begins with `import 'server-only'`. Every client component lives in `src/client` and begins with `'use client'`.
+- Public pages (`src/app/(public)`) never trigger solving or read workspace data. Every page under `src/app/author` requires the author role.
+
+### What each module is for
+
+The names are easy to mix up, so check here before deciding where code goes:
+
+- **Model** (`src/shared/model`): the generic shapes of the app (entities, events, participations, timing rules, sources, reading paths, API responses) as Zod schemas and the types inferred from them. It knows nothing specific to Islamic history.
+- **Types** (`src/shared/types`): the generated database types (`database.ts`, from `npm run db:types`) and any other plain types that both server and client need. No runtime code.
+- **Conventions** (`src/shared/conventions`): Islamic history configuration and reference data, written as code from plan §11. This covers the name schema and its validator, the starter roles and each one's timing property, honorific keys and display forms, entity-type start and end names, default display calendars, and the imagery policy. It is mostly lookup tables plus a few validators. It doesn't transform data, and it doesn't hold the author's records. The author's choices (which honorific a person gets, the eras themselves) are stored in the database. Where custom roles are stored is for the M1 database ADR to settle. Every release records a `conventions_version`, so bump it whenever this module's behaviour changes. In the plan, "domain" means a field of history, which is why the plan calls this "domain conventions".
+- **Editor** (`src/shared/editor`): everything about rich text that both sides need. That means the Tiptap/ProseMirror schema and extensions for each field, validation, derived search text, and the one renderer used for both previews and public pages. The React editor UI that uses it lives in `src/client/components`.
+- **Fixtures** (`src/shared/fixtures`): the plan's worked examples (§3) and §14.1 correctness rows stored as data, each with its expected result. They're for tests only.
+- **Helpers**: small generic utilities with no history knowledge at all. There are three places for them (see below).
+- **Server** (`src/server`): repositories, workspace edits, the release builder and publishing, and read services. Mappers, meaning code that converts data from one shape to another (database rows to model objects, `numrange` text to bounds), live here too.
+- **Client** (`src/client`): client components (Tiptap editor UI, weave canvas, display settings) and reader state (the progress cookie).
+
+### Helpers are leaf files
+
+Put a helper in the narrowest folder that fits:
+
+| Folder | For | Example |
+|---|---|---|
+| `src/server/helpers` | helpers only server code uses, which may rely on Node or Next.js server APIs | cache headers, rate-limit keys |
+| `src/client/helpers` | helpers only client code uses, which may rely on browser APIs | focus management, viewport size |
+| `src/shared/helpers` | generic, pure helpers that both server and client use | `assert-never.ts`, `group-by.ts` |
+
+If only server or only client code uses a helper, keep it on that side. It moves to `src/shared/helpers` once both sides (or a `src/shared` module) need it, and only if it is pure.
+
+- A helper file doesn't import anything from the app, and that includes other helpers. It may use TypeScript built-ins, its own side's runtime APIs, and, rarely, a small npm dependency that's already installed.
+- One generic function or tightly related group per file. Named exports only, with no side effects and no module-level state.
+- If a function knows about entities, events, roles, releases, or dates, it isn't a helper. It belongs in the module that owns that concept. Date logic always goes in `src/shared/calendar`.
+- A module's private leaf files follow the same rule, for example `src/shared/timing/internal/`.
+
+## 3. Stack practices
+
+**TypeScript**
+- Keep `strict`, `noUncheckedIndexedAccess`, and `exactOptionalPropertyTypes` on. Don't use `any` (use `unknown` and narrow it) or the non-null `!`.
+- Use `import type` for types, and close every `switch` over a union with an `assertNever` default.
+- Prefer plain functions and data to classes. Name files in kebab-case. Use the path aliases `@/shared/*`, `@/server/*`, and `@/client/*`.
+- Parse every boundary (request input, database rows, cookies, imports, Tiptap JSON) with the Zod schemas in `src/shared/model` before you trust its type.
+
+**Next.js (App Router)**
+- Use Server Components by default. Pages in `src/app` stay server components; anything that needs state, effects, or browser APIs is a small client component in `src/client/components`.
+- Fetch data on the server through `src/server`, never from client components.
+- Public read routes are pinned to a release (`/r/{release}/…`) and cached per release, so they must not depend on cookies or auth.
+- Only `NEXT_PUBLIC_*` variables reach the browser. List each new variable in `.env.example`.
+- Use default exports only where Next.js requires them (`page`, `layout`, `route`, and so on).
+- Every action has a visible button, and nothing works by gesture alone. Arabic names are bidi-isolated (plan §10.9).
+
+**Supabase**
+- Change the schema only through files in `supabase/migrations/`, applied to the local stack first. Never edit the hosted database by hand.
+- Anonymous users get no access to any table. Sign-ups are off, and the author is the only user who signs in.
+- After every migration, run `npm run db:types` and commit the output (`src/shared/types/database.ts`). Never hand-edit generated types.
+- Store times as `numeric` seconds from the epoch and ranges as `numrange` with explicit inclusivity (plan §6.6). Never store a guessed or display date.
+
+**Dates and arithmetic**
+- `Date`, `Intl.DateTimeFormat`, Temporal, and date libraries are banned outside `src/shared/calendar`. The one exception is audit timestamps in `src/server`.
+- `src/shared/timing` uses exact `BigInt`/rational arithmetic. `parseFloat`, `Number(...)`, and `Math.*` are banned there.
+
+**Rich text (Tiptap)**
+- Store it as schema-versioned ProseMirror JSON, with one schema per field allowing only the tools listed in plan §7.9.
+- Render it only through the shared renderer in `src/shared/editor`. Never put authored content through `dangerouslySetInnerHTML`.
+- Names, honorifics, and links are nodes (`entityMention`, `honorific`, `eventRef`), never plain text.
+
+## 4. Tests and checks
+
+- Use Vitest (and fast-check for property tests). Name test files `*.test.ts` and keep them next to the code.
+- For test data, use the acceptance fixtures in `src/shared/fixtures` (M13) instead of making up histories.
+- Test `src/shared` modules without mocks. Mock the Supabase client only in `src/server` tests.
+- Migrations and access rules are checked by hand against the milestone's acceptance criteria on the local Supabase stack. List what you checked in the PR.
+
+Run all of these before every push:
+
+```sh
+npm run format:check && npm run lint && npm run typecheck && npm run test
+```
+
+While you fix a failure, re-run only the failing tests, then run the full set once before you push. Don't add `eslint-disable`, `@ts-ignore`, or `@ts-expect-error`, and don't loosen config. If a rule really is wrong for one line, use the narrowest disable, add a comment saying why, and point it out in the PR. Don't leave dead code, commented-out code, or `console.log` behind.
+
+## 5. Git and PRs
+
+- Branch from an up-to-date `main`. Write small commits with imperative messages.
+- Start the PR title with the milestone: `M9: Calendar core, Gregorian and Julian`.
+- In the PR body, list each acceptance criterion as met or explain why it isn't. Also cover decisions you made that the docs don't, doc conflicts you found, and what you checked by hand.
+- Each new dependency needs a one-line reason in the PR. Prefer adding none.
+- Never commit secrets, `.env*` files (except `.env.example`), or the service-role key.

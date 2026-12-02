@@ -11,7 +11,7 @@
 **Goal:** the reusable date module that owns every calendar rule (§5.1–§5.7).
 
 **Scope**
-- `src/lib/calendar` with one public entry point and a README describing its API.
+- `src/shared/calendar` with one public entry point and a README describing its API.
 - The calendar plug-in interface from §5.2: validate at day, month, or year precision; convert a bucket to an axis interval with inclusivity; convert axis values to labels; elapsed-year envelope (filled in M11); policy version.
 - Gregorian (proleptic) and Julian plug-ins built on day-number algorithms; astronomical years; BCE/CE labels.
 - CE display convention: Julian before 15 October 1582, Gregorian after, with a legend string (§5.2).

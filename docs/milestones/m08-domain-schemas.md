@@ -1,10 +1,10 @@
-# M8 — Domain types and API schemas
+# M8 — Model types and API schemas
 
 [← M7](m07-data-access-layer.md) · [All milestones](README.md) · [M9 →](m09-calendar-core.md)
 
 | Module | Plan phase | Depends on |
 |---|---|---|
-| domain | 0 | M2 |
+| model | 0 | M2 |
 
 **Summary:** Validated shapes for entities, events, participations, every rule type, rich text, and API responses.
 
