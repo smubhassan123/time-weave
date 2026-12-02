@@ -65,18 +65,26 @@ create table authors (
 );
 create unique index authors_single_row on authors ((true));   -- exactly one author (Appendix A relaxes this)
 
+-- The authentication-level switch. Password-only since ADR 0006: aal1 or aal2.
+create function tw_author_aal_ok() returns boolean
+language sql stable set search_path = ''
+as $$
+  select coalesce((select auth.jwt()) ->> 'aal', '') in ('aal1', 'aal2');
+$$;
+revoke all on function tw_author_aal_ok() from public, anon, authenticated;
+
 create function is_author() returns boolean
 language sql stable security definer set search_path = ''
 as $$
   select exists (select 1 from public.authors a where a.user_id = (select auth.uid()))
-     and coalesce((select auth.jwt()) ->> 'aal', '') = 'aal2';
+     and public.tw_author_aal_ok();
 $$;
 revoke all on function is_author() from public, anon;
 grant execute on function is_author() to authenticated;
 ```
 
-- The author row is inserted by hand, once, by the person who owns the project (SQL on the local stack and on the hosted project). Nothing in the app can create an author, and no policy allows an insert into `authors`.
-- `is_author()` is true only for the author's session after the TOTP second factor (`aal2`). The database therefore enforces multi-factor sign-in, not only the route guard (plan §13.4). [ADR 0004](0004-access-model.md) explains how to get an `aal2` session for the hand checks.
+- The author row is inserted by hand, once, by the person who owns the project (`scripts/grant-author.sql`, run on the local stack and on the hosted project). Nothing in the app can create an author, and no policy allows an insert into `authors`.
+- `is_author()` is true for the one row in `authors` when the session is signed in with a password (`aal1`) or has also passed TOTP (`aal2`). Password-only authoring is the owner's decision of 2026-12-02 ([ADR 0006](0006-password-only-authoring.md)); the first migration (M5) created `tw_author_aal_ok()` requiring `aal2`, and migration `20261202163000_password_only_authoring.sql` replaced it. The route guard and the database both check the author, and the database still refuses every other user and the anon key.
 
 ```sql
 create table roles (

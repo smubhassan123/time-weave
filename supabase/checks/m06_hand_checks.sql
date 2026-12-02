@@ -230,22 +230,39 @@ select pg_temp.chk('non-author: insert operations rejected by RLS',
 select pg_temp.chk('non-author: insert site_state rejected',
   pg_temp.run_as('authenticated', current_setting('app.other_claims'), 'insert into site_state (singleton) values (true)'), 'ERR:42501');
 
--- Acceptance 5b: the author (aal2) can work; aal1 cannot; site_state is read-only ------------
+-- Acceptance 5b: the author can work at aal1 (password) and aal2 (ADR 0006); site_state is read-only --
 insert into auth.users (id, aud, role, email)
   select author_user, 'authenticated', 'authenticated', 'm6-author@example.test' from ids
   union all select other_user, 'authenticated', 'authenticated', 'm6-other@example.test' from ids;
 insert into authors (user_id) select author_user from ids;
 select set_config('app.author_claims', format('{"sub":"%s","role":"authenticated","aal":"aal2"}', author_user), false) from ids;
 select set_config('app.author_aal1', format('{"sub":"%s","role":"authenticated","aal":"aal1"}', author_user), false) from ids;
+select set_config('app.author_noaal', format('{"sub":"%s","role":"authenticated"}', author_user), false) from ids;
+select set_config('app.other_aal1', format('{"sub":"%s","role":"authenticated","aal":"aal1"}', other_user), false) from ids;
 
 select pg_temp.chk('author aal2: is_author() true',
   pg_temp.run_as('authenticated', current_setting('app.author_claims'), 'select public.is_author()::text'), 'OK:true');
-select pg_temp.chk('author aal1: is_author() false',
-  pg_temp.run_as('authenticated', current_setting('app.author_aal1'), 'select public.is_author()::text'), 'OK:false');
-select pg_temp.chk('author aal1: sees 0 timing_rules',
-  pg_temp.run_as('authenticated', current_setting('app.author_aal1'), 'select count(*) from timing_rules'), 'OK:0');
-select pg_temp.chk('author aal1: insert timing_rules refused',
-  pg_temp.run_as('authenticated', current_setting('app.author_aal1'), 'insert into timing_rules default values'), 'ERR:42501');
+select pg_temp.chk('author aal1 (password only): is_author() true',
+  pg_temp.run_as('authenticated', current_setting('app.author_aal1'), 'select public.is_author()::text'), 'OK:true');
+select pg_temp.chk('author aal1 (password only): sees timing_rules',
+  pg_temp.run_as('authenticated', current_setting('app.author_aal1'), 'select (count(*) > 0)::text from timing_rules'), 'OK:true');
+select pg_temp.chk('author aal1 (password only): can insert an asset',
+  pg_temp.run_as('authenticated', current_setting('app.author_aal1'),
+    $q$insert into assets (storage_key, media_type, byte_size) values ('tmp/author-aal1-upload','image/png',1)$q$), 'OK');
+select pg_temp.chk('author aal1 (password only): site_state update still refused',
+  pg_temp.run_as('authenticated', current_setting('app.author_aal1'), 'update site_state set updated_at = now()'), 'ERR:42501');
+select pg_temp.chk('author session without any aal claim: is_author() false',
+  pg_temp.run_as('authenticated', current_setting('app.author_noaal'), 'select public.is_author()::text'), 'OK:false');
+select pg_temp.chk('non-author at aal1: is_author() false',
+  pg_temp.run_as('authenticated', current_setting('app.other_aal1'), 'select public.is_author()::text'), 'OK:false');
+select pg_temp.chk('non-author at aal1: sees 0 timing_rules',
+  pg_temp.run_as('authenticated', current_setting('app.other_aal1'), 'select count(*) from timing_rules'), 'OK:0');
+select pg_temp.chk('non-author at aal1: insert timing_rules refused',
+  pg_temp.run_as('authenticated', current_setting('app.other_aal1'), 'insert into timing_rules default values'), 'ERR:42501');
+select pg_temp.chk('anon: cannot execute is_author()',
+  pg_temp.run_as('anon', null, 'select public.is_author()::text'), 'ERR:42501');
+select pg_temp.chk('authenticated: cannot execute tw_author_aal_ok() directly',
+  pg_temp.run_as('authenticated', current_setting('app.author_aal1'), 'select public.tw_author_aal_ok()::text'), 'ERR:42501');
 select pg_temp.chk('author aal2: sees all fixtures in ' || t,
   pg_temp.run_as('authenticated', current_setting('app.author_claims'), format('select (count(*) > 0)::text from public.%I', t)),
   'OK:true') from m6_tables;

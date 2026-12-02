@@ -19,7 +19,7 @@ The plan leaves nine decisions open in §17. The milestones README settles the s
 | Rich text | Tiptap (ProseMirror) for editing. Documents are stored as schema-versioned ProseMirror JSON and rendered only by the shared renderer in `src/shared/editor`. |
 | Validation | Zod schemas in `src/shared/model` parse every boundary: requests, database rows, cookies, imports, and Tiptap JSON. |
 | Tests and quality | Vitest and fast-check, ESLint and Prettier with zero warnings ([ADR 0005](0005-testing.md)). |
-| Users | One author, with TOTP multi-factor sign-in. Readers never sign in in MVP 1 ([ADR 0004](0004-access-model.md)). |
+| Users | One author, signing in with a password (TOTP multi-factor available but optional, [ADR 0006](0006-password-only-authoring.md)). Readers never sign in in MVP 1 ([ADR 0004](0004-access-model.md)). |
 | Reader progress | A first-party cookie with the same versioned schema as the MVP 2 reader tables (plan §12.2). The plan's wording "browser storage" (§1.2, §6.1) means this cookie: the milestones README and M35 name a cookie, and they take precedence over the plan. |
 | Background jobs | None: no cron, queue, worker, or outbox. Publishing runs inside the request. Maintenance is `npm run cleanup`, run by hand by the author. |
 | Exports | Deferred to P1. Its table is designed in ADR 0002 and built in P1. |

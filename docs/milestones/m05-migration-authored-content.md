@@ -15,7 +15,7 @@
 - Rich-text columns (§7.10): each body, narrative, and note is `jsonb` with a `*_schema_version`, plus derived plain text, normalized text for search, and the referenced entity, event, source, and asset ids. A rich-text working copy table for autosave (§7.9).
 - At most one current participation per `(entity_id, event_id, role_key)` (a partial unique index on `participations`). Sub-events are ordinary events placed inside their parent by a containment rule (§2.9); no participant arrays on events.
 - Readiness columns, `archived_at`, and `redirect_to_*` columns (§7.4, §7.7).
-- `authors (user_id)` (one row at most) and an `is_author()` function that also requires the multi-factor session ([ADR 0004](../adr/0004-access-model.md)).
+- `authors (user_id)` (one row at most) and an `is_author()` function that requires a signed-in session through `tw_author_aal_ok()`, which required the multi-factor session (`aal2`) when M5 shipped and has accepted a password session (`aal1`) since [ADR 0006](../adr/0006-password-only-authoring.md).
 - Version tables are append-only (triggers reject update and delete).
 - Indexes: participations by `entity_id` and by `(event_id, editorial_order, entity_id)` for paginated participant lists (§6.7); slugs.
 - Access: no anonymous access; the author has full access.

@@ -1,10 +1,10 @@
 # ADR 0004: Access model
 
-**Status:** Proposed (M1). Becomes Accepted when the author approves the PR.
+**Status:** Proposed (M1). Becomes Accepted when the author approves the PR. Amended 2026-12-02 by [ADR 0006](0006-password-only-authoring.md): a password session (`aal1`) is enough to edit, and TOTP is optional.
 
 ## Context
 
-Time Weave has one author who edits a private workspace, and anonymous readers who see only immutable, fully checked releases (plan §1.2, §4.1). The plan says the author needs multi-factor sign-in and that author routes are unreachable without the author role (§13.4). The M1 scope adds two rules: the database denies anonymous access to every table, and the service-role key exists only in server code and the local cleanup script. What the docs do not say is how the server reads released data (with the service role, or with a restricted role), and how the author's requests reach the database. The Supabase client also has to stay out of browser code (AGENTS.md, rule 4). This ADR settles all of it.
+Time Weave has one author who edits a private workspace, and anonymous readers who see only immutable, fully checked releases (plan §1.2, §4.1). The plan says the author needs multi-factor sign-in (§13.4; relaxed to password-only by [ADR 0006](0006-password-only-authoring.md)) and that author routes are unreachable without the author role. The M1 scope adds two rules: the database denies anonymous access to every table, and the service-role key exists only in server code and the local cleanup script. What the docs do not say is how the server reads released data (with the service role, or with a restricted role), and how the author's requests reach the database. The Supabase client also has to stay out of browser code (AGENTS.md, rule 4). This ADR settles all of it.
 
 ## Decision
 
@@ -14,7 +14,7 @@ Time Weave has one author who edits a private workspace, and anonymous readers w
 |---|---|---|
 | Anonymous reader | The public site, then the server | None, directly. The browser never talks to Supabase. The server reads released data for them (below). |
 | The anon key | Anyone who finds it | **Nothing.** No grants and no policies. |
-| The author | Signed in with email, password, and a TOTP code (`aal2`) | Full access to authored content, through row-level security (`is_author()`). |
+| The author | Signed in with email and password (`aal1`); a TOTP code (`aal2`) is optional and also accepted | Full access to authored content, through row-level security (`is_author()`). |
 | Any other signed-in user | Cannot exist in MVP 1 (sign-ups are off) | Nothing. `is_author()` is false, so no policy matches. |
 | The server | Next.js route handlers and server components in `src/server`, using the service-role key | Everything (it bypasses row-level security), so it is used only where listed below. |
 | The cleanup script | `npm run cleanup`, run by the author with the service-role key from their own `.env` | Everything. Not deployed, never scheduled (M46). |
@@ -45,15 +45,15 @@ Time Weave has one author who edits a private workspace, and anonymous readers w
 
 5. **Append-only and immutable rows are enforced by triggers** that also apply to the author and the service role ([ADR 0002](0002-database-schema.md)). Row-level security says who may write, and the triggers say what may change.
 6. **Storage.** The `attachments` bucket is private. No policy exists on `storage.objects` for `anon` or `authenticated`, so only the service role reaches it. Readers get files through release-pinned routes served by the app (plan §13.1).
-7. **Auth settings** (M3, in `supabase/config.toml` and on the hosted project): public sign-ups off, including the email provider's own switch. In `config.toml` that is `auth.enable_signup = false`, which also covers email. `auth.email.enabled` stays `true`: it turns the whole provider on or off, and turning it off would stop the author signing in with a password. (The CLI's older `auth.email.enable_signup` key means the same as `enabled` and is deprecated.) Anonymous sign-ins off. Email sign-in on, with TOTP multi-factor enrolled and verified. The author's user is created once by the project owner, and then the `authors` row is inserted by hand ([ADR 0002](0002-database-schema.md#access-and-roles)).
-8. **`is_author()`** is true only for the one row in `authors` and only when the session is `aal2`. The database itself therefore refuses an author session that skipped the second factor.
+7. **Auth settings** (M3, in `supabase/config.toml` and on the hosted project): public sign-ups off, including the email provider's own switch. In `config.toml` that is `auth.enable_signup = false`, which also covers email. `auth.email.enabled` stays `true`: it turns the whole provider on or off, and turning it off would stop the author signing in with a password. (The CLI's older `auth.email.enable_signup` key means the same as `enabled` and is deprecated.) Anonymous sign-ins off. Email sign-in on. TOTP multi-factor stays enabled as an optional extra and is not required. The author's user is created once by the project owner, and then the `authors` row is inserted with `scripts/grant-author.sql` ([ADR 0002](0002-database-schema.md#access-and-roles)).
+8. **`is_author()`** is true only for the one row in `authors`, and only for a signed-in session at `aal1` or `aal2` (through `tw_author_aal_ok()`). A password alone is enough; the database still refuses every other user and the anon key. (Until [ADR 0006](0006-password-only-authoring.md) the function required `aal2`.)
 
 ### How the author's requests work
 
 - **Author routes** (`/author/*` and the author API) run with a Supabase client bound to the signed-in session: the anon key plus the user's access token from the session cookie, created by a factory in `src/server` using `@supabase/ssr`. Every query runs as the `authenticated` role, so row-level security applies and `is_author()` decides.
 - Every author route also checks the session first, with one helper (`requireAuthor()` in `src/server`), and returns 401 or 403 before it does anything else (M23). The route guard gives a clear error, and the database is the backstop.
 - Publishing is an author route too. It writes release and result rows as the author, under the same policies, and it calls `advance_site_state` as the author.
-- **No Supabase client exists in the browser.** Sign-in, the TOTP challenge, and sign-out are route handlers or server actions that call Supabase from `src/server` and set the session cookie. The anon key is never a `NEXT_PUBLIC_*` variable. M4's mention of "browser client factories" is dropped for this reason (AGENTS.md rule 4 and M7's acceptance criterion).
+- **No Supabase client exists in the browser.** Sign-in (and the optional TOTP challenge) and sign-out are route handlers or server actions that call Supabase from `src/server` and set the session cookie. The anon key is never a `NEXT_PUBLIC_*` variable. M4's mention of "browser client factories" is dropped for this reason (AGENTS.md rule 4 and M7's acceptance criterion).
 - Author file uploads and downloads go through author routes that check the author first and then use the service-role client for Storage, because the bucket has no policy for the author's session.
 
 ### How the server reads released data
@@ -89,14 +89,14 @@ Readers never sign in in MVP 1. The public site, the public API, and every share
 
 ### Hand checks
 
-**Signing in as the author locally.** The local stack (`supabase start`) has the same auth settings as the hosted project. Create the author user once with the admin API (or the local Studio) using a password, insert that user's id into `authors` with SQL, then sign in with the password and enroll a TOTP factor with `POST /auth/v1/factors` (the response includes the secret). Generate codes with `oathtool --totp -b <secret>` or an authenticator app, then call the challenge and verify endpoints. The token returned by verify is `aal2`, and it is what the author's checks below use. Until a factor is verified the session is `aal1`, and `is_author()` is false by design.
+**Signing in as the author locally.** The local stack (`supabase start`) has the same auth settings as the hosted project. Create the author user once with the admin API (or the local Studio) using a password, then run `psql "$DB_URL" -v email=author@example.com -f scripts/grant-author.sql` to insert that user into `authors` (idempotent; see the README). Sign in with the password: that session is `aal1` and is enough to edit. TOTP is optional: if you enrol a factor with `POST /auth/v1/factors` and verify it, the session becomes `aal2` and works the same way.
 
 There is no database test suite ([ADR 0005](0005-testing.md)). The PR for each migration (M3, M5, M6, M22) lists these checks and the SQL or requests used. Locally, with `supabase start`:
 
 1. **Anon is refused.** For every table, `curl "$API_URL/rest/v1/<table>?select=*" -H "apikey: $ANON_KEY"` returns a permission error, and an insert and an update do too. Run a small loop over `information_schema.tables` so no table is missed.
 2. **A signed-in non-author is refused.** Create a second user with the admin API (local only), sign in, and check that reads return nothing and writes are refused.
-3. **The author at `aal1` is refused.** Sign in with the password only and check that `is_author()` is false.
-4. **The author at `aal2` succeeds.** Enroll TOTP (`POST /auth/v1/factors`), challenge and verify with a code from `oathtool` or an authenticator app, and use the resulting token. Reads and writes work, and the append-only and immutability triggers still refuse updates and deletes.
+3. **The author at `aal1` succeeds.** Sign in with the password only and check that `is_author()` is true. Reads and writes work, and the append-only and immutability triggers still refuse updates and deletes.
+4. **The author at `aal2` succeeds too** (optional). Enroll TOTP (`POST /auth/v1/factors`), challenge and verify with a code from `oathtool` or an authenticator app, and check the same.
 5. **Sign-up is refused.** `POST /auth/v1/signup` fails.
 6. **The bucket is private.** An anon request for an object fails, and so does a signed-in author's direct request. Only the service role succeeds.
 7. **The key stays server-side.** After `next build`, a text search of `.next/static` finds neither key.
@@ -104,6 +104,6 @@ There is no database test suite ([ADR 0005](0005-testing.md)). The PR for each m
 ## Consequences
 
 - M3 sets the auth configuration and creates the bucket. M4 provides a server-only Supabase client factory (session-bound and service-role) and no browser client, and its unit test checks that no `NEXT_PUBLIC_*` variable holds either key. M5 and M6 enable row-level security in each migration and list the hand checks above. M7's repositories take the clients from the factories and never create their own. M23 adds `requireAuthor()` and the sign-in route handlers. M32 and M33 implement the release-first rules, and M46 uses the service-role key in the cleanup script.
-- Because public reads use the service role, the guarantee that readers see only released data is held by the repositories and their tests, not by the database. This is the accepted trade-off of option A. The database still guarantees that the anon key reaches nothing and that only a multi-factor author session can write.
+- Because public reads use the service role, the guarantee that readers see only released data is held by the repositories and their tests, not by the database. This is the accepted trade-off of option A. The database still guarantees that the anon key reaches nothing and that only the author's signed-in session can write.
 - The application and the database both check the author. A mistake in one is caught by the other.
 - Documents changed by this ADR: M4 (no browser client).

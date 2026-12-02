@@ -9,6 +9,7 @@ Decisions that every later milestone depends on. When an ADR disagrees with a mi
 | [0003](0003-coordinates-and-ranges.md) | Time as exact seconds from a declared epoch (`numeric`), ranges as `numrange` with explicit inclusivity, and the codec contract. |
 | [0004](0004-access-model.md) | Anonymous access is denied in the database; how the server reads released data; how the author is identified. |
 | [0005](0005-testing.md) | Unit tests only, what is checked by hand, and what CI runs. |
+| [0006](0006-password-only-authoring.md) | A password session is enough to edit (amends the `aal2` rule in 0004), granting author rights by email, and how the database dependency starts with the app. |
 
 ## Format
 

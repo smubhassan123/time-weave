@@ -80,9 +80,10 @@ flowchart TB
 | Reader state | `src/client/reader` | The versioned reader cookie: continue reading, read marks, display settings | Send reader data to the database (MVP 1) | [M35](m35-home-continue-reading.md) |
 | Server | `src/server` | Repositories, workspace edits, release builder, atomic publish, read services | Be imported by `src/client` or client components | [M7](m07-data-access-layer.md), [M20](m20-workspace-edit-service.md)–[M22](m22-atomic-publish.md), [M32](m32-public-read-api.md)–[M33](m33-cross-section-api.md) |
 | Author app | `src/app/author` | Author sign-in, editors, Tiptap, workspace, import, path editor | Be reachable without the author role | [M23](m23-author-api.md)–[M31](m31-path-editor.md) |
+| Server start-up | `src/instrumentation.ts` | Runs once per server start: validates the server environment and checks the database ([ADR 0006](../adr/0006-password-only-authoring.md)). Counts as app code for imports | Run at build time; throw because the database is down | ADR 0006 |
 | Public app | `src/app/(public)` | Every reader screen from the designs, anonymous and release-pinned | Trigger solving or read workspace data | [M34](m34-design-system-shell.md)–[M46](m46-attachments-cleanup.md) |
 | Database | `supabase/` | Migrations, access rules, the release pointer, storage buckets | Allow anonymous access to tables | [M3](m03-supabase-setup.md), [M5](m05-migration-authored-content.md), [M6](m06-migration-releases-results.md) |
-| Scripts | `scripts/` | `npm run cleanup`, run by hand by the author only | Be deployed or scheduled | [M46](m46-attachments-cleanup.md), [M48](m48-launch-readiness.md) |
+| Scripts | `scripts/` | `npm run cleanup`, run by hand by the author only; `ensure-local-db.mjs` (the `predev` step) and `grant-author.sql` (ADR 0006) | Be deployed or scheduled | [M46](m46-attachments-cleanup.md), [M48](m48-launch-readiness.md) |
 
 **Two sides, one rule.** The author edits a private workspace; readers only ever see immutable, fully checked releases. Publishing solves everything once and moves a single pointer, so readers never trigger solving and never see half a release (§4.1, §7.5).
 
@@ -95,7 +96,7 @@ The decision records in [`docs/adr`](../adr/README.md) give the detail, and take
 | Stack (§17 open decision) | Next.js (App Router) + TypeScript on Vercel; Supabase for PostgreSQL, Auth, and Storage. Vercel's CDN caches public routes keyed by release (§9.1). |
 | Timing engine | Pure TypeScript library with exact `BigInt` arithmetic and no I/O, so the same build runs in the author's browser and in publishing (§4.2). |
 | Dates and calendars | One standalone module, `src/shared/calendar`, with no dependencies and no imports from the rest of the app. It holds every calendar plug-in (Gregorian, Julian, Hijri), precision buckets, elapsed-year envelopes, and display labels. Lint rules ban date handling anywhere else. No third-party date library (JS `Date`, Luxon, date-fns, Temporal) fits the range, calendars, and uncertainty the plan needs. |
-| Users | One author signs in (with multi-factor sign-in, §13.4). Readers never sign in in MVP 1 and can read everything that is published. |
+| Users | One author signs in with a password (TOTP is optional; [ADR 0006](../adr/0006-password-only-authoring.md) relaxes §13.4). Readers never sign in in MVP 1 and can read everything that is published. |
 | Reader progress | "Continue reading", read marks, and display settings kept in a first-party cookie using the same versioned schema as the MVP 2 reader tables (§12.2). Bookmarks wait for MVP 2, as in the designs. |
 | Background jobs | None. Publishing runs inside the request (§4.1). Maintenance is a local `npm run cleanup` script that only the author runs ([M46](m46-attachments-cleanup.md)). |
 | Exports | Deferred until after M49 ([P1](p1-exports.md)); the share dialog's data download stays hidden until then. |
@@ -112,7 +113,7 @@ The decision records in [`docs/adr`](../adr/README.md) give the detail, and take
 |---|---|---|---|---|
 | M1 | [Architecture and database schema decisions (ADRs)](m01-architecture-decisions.md) | docs | — | Write the decision records: stack, every table, date storage, access rules, testing policy, and defaults for the plan's open decisions. |
 | M2 | [Repository scaffold, ESLint + Prettier rules, and CI](m02-repo-scaffold.md) | tooling | M1 | Next.js and TypeScript app with strict ESLint and Prettier rules, a pre-commit hook, Vitest, and CI. |
-| M3 | [Supabase project and local stack](m03-supabase-setup.md) | database | M2 | Hosted and local Supabase, sign-ups off, multi-factor sign-in for the author, and the attachments bucket. |
+| M3 | [Supabase project and local stack](m03-supabase-setup.md) | database | M2 | Hosted and local Supabase, sign-ups off, optional multi-factor sign-in for the author, and the attachments bucket. |
 | M4 | [Vercel project, environments, and caching baseline](m04-vercel-setup.md) | platform | M3 | Vercel project with preview links per PR, environment variables, a health check, and release-keyed caching. |
 | M5 | [Migration: authored content and author access](m05-migration-authored-content.md) | database | M3 | Tables for entities, events, participations (with headlines and narratives), sources, paths, rich text, and author-only access. |
 | M6 | [Migration: timing rules, releases, results, and assets](m06-migration-releases-results.md) | database | M5 | Tables for timing rules, releases, the live-release pointer, solved results, operations, and assets. |
@@ -152,7 +153,7 @@ The decision records in [`docs/adr`](../adr/README.md) give the detail, and take
 
 | # | Milestone | Module | Depends on | What it does |
 |---|---|---|---|---|
-| M23 | [Author sign-in and author API](m23-author-api.md) | author | M20–M22 | Author sign-in with multi-factor and the author API routes. |
+| M23 | [Author sign-in and author API](m23-author-api.md) | author | M20–M22 | Author sign-in (password; TOTP optional) and the author API routes. |
 | M24 | [Author workspace shell and person editor (W14)](m24-author-shell-person-editor.md) | author | M23, M12 | The author workspace shell and the person/polity/group editor (W14). |
 | M25 | [Event editor: what, when, and who (W6t sections 1–3)](m25-event-editor.md) | author | M24, M9–M11 | Event editor: what happened, "is this already here?", dates and rules with "Means: …" lines, participants (W6t). |
 | M26 | [Rich text, part 1: schema, checks, and shared renderer (§7.10)](m26-rich-text-foundation.md) | editor | M8 | Rich-text schemas per field, search copies, and the shared renderer (three small PRs). |
