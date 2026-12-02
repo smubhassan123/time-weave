@@ -104,7 +104,7 @@ Starting the app brings its database up, and says so clearly when the database i
 ```sh
 npx supabase login
 npx supabase link --project-ref lwwzlnnbntvktfxqrlcj
-npx supabase db push --remote# applies new files in supabase/migrations
+npx supabase db push --remote  # applies new files in supabase/migrations
 ```
 
 The baseline migration is already applied on the hosted project (version `20261202140644`, recorded
