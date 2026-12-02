@@ -12,6 +12,8 @@ Builds the web (W) and mobile (M) boards named in the title from [`docs/design`]
 
 **Scope:** the home page: headline, "Continue reading" (from the reader cookie), "Start with a life" (people, empires, tribes), "How Time Weave works", featured weaves, and the author's tellings (reading paths). The reader-progress cookie: versioned with the MVP 2 schema (§12.2–§12.3), recording the last event read per life or path with its release id, read marks, and display settings, under the browser's size limit, with no tracking.
 
+Featured weaves are read from the released `featured_comparisons` ([ADR 0002](../adr/0002-database-schema.md#featured-comparisons)).
+
 **Unit tests:** cookie codec round-trip; a corrupt or old-version cookie resets cleanly; progress resolves after a new release by id; "Continue reading" hides when there is no progress.
 
 **Acceptance criteria**

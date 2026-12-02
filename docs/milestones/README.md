@@ -88,6 +88,8 @@ flowchart TB
 
 ## Decisions
 
+The decision records in [`docs/adr`](../adr/README.md) give the detail, and take precedence over this table where they differ.
+
 | Topic | Decision |
 |---|---|
 | Stack (§17 open decision) | Next.js (App Router) + TypeScript on Vercel; Supabase for PostgreSQL, Auth, and Storage. Vercel's CDN caches public routes keyed by release (§9.1). |
