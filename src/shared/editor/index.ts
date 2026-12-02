@@ -1,3 +1,6 @@
+export { deriveRichText } from './derive';
+export type { DeriveLookup, DerivedRichText, RichTextRefs } from './derive';
+export { RichTextReferenceError } from './errors';
 export { extensionsFor } from './extensions';
 export type { RichTextField } from './extensions';
 export { richTextSchemas } from './prosemirror-schemas';
