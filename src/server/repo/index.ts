@@ -24,6 +24,7 @@ import 'server-only';
  */
 
 import { createAssetRepo } from './assets';
+import { createAuthorRepo } from './authors';
 import type { Db } from './db';
 import { createEntityRepo } from './entities';
 import { createEventRepo } from './events';
@@ -44,6 +45,7 @@ import { createWorkspaceEditRepo } from './workspace-edits';
 export { createArtifactRepo } from './artifacts';
 export type { ArtifactRepo } from './artifacts';
 export { createAssetRepo } from './assets';
+export { createAuthorRepo } from './authors';
 export type { Db, TableInsert, TableName, TableRow } from './db';
 export { createEntityRepo } from './entities';
 export { RepoError } from './errors';
@@ -77,6 +79,7 @@ export type {
 export function createRepositories(db: Db) {
   return {
     assets: createAssetRepo(db),
+    authors: createAuthorRepo(db),
     entities: createEntityRepo(db),
     events: createEventRepo(db),
     featuredComparisons: createFeaturedComparisonRepo(db),
