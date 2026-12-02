@@ -1,0 +1,332 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { fakeSession } from '@/server/auth/testing/fake-session';
+import type { Visitor } from '@/server/auth/testing/fake-session';
+import { authorRepositories } from '@/server/author/testing/author-repositories';
+import { DEFAULT_PUBLISH_LIMITS } from '@/server/release';
+import { createMemoryRelease } from '@/server/release/testing/memory-release';
+import type { MemoryRelease } from '@/server/release/testing/memory-release';
+import { instant, occurrenceDateAt } from '@/server/release/testing/rules';
+import type * as Repo from '@/server/repo';
+import type * as Workspace from '@/server/workspace';
+import { WorkspaceEditError } from '@/server/workspace';
+import { beforeRule, entityVersion, eventVersion, id } from '@/server/workspace/testing/builders';
+import {
+  apiErrorBodySchema,
+  checkResponseSchema,
+  editResponseSchema,
+  publishOperationResponseSchema,
+  publishResponseSchema,
+  releasesResponseSchema,
+} from '@/shared/model';
+import type { WorkspaceEdit } from '@/shared/model';
+
+import { GET as getCheck } from './check/route';
+import { POST as postEdit } from './edits/route';
+import { GET as getOperation } from './operations/[id]/route';
+import { GET as getReleases, POST as postRelease, maxDuration } from './releases/route';
+
+// The session the routes see, the repositories they read, and the services below the routes
+// that need the database or the platform.
+const state = vi.hoisted(() => {
+  const empty: { db: unknown; repositories: unknown; artifacts: unknown } = {
+    db: undefined,
+    repositories: undefined,
+    artifacts: undefined,
+  };
+  return empty;
+});
+const saveEdit = vi.hoisted(() => vi.fn());
+const revalidateTag = vi.hoisted(() => vi.fn());
+
+vi.mock('@/server/supabase/session-client', () => ({
+  createSessionClient: () => Promise.resolve(state.db),
+}));
+vi.mock('@/server/repo', async (importOriginal) => ({
+  ...(await importOriginal<typeof Repo>()),
+  createRepositories: () => state.repositories,
+  createServiceRoleArtifactRepo: () => state.artifacts,
+}));
+vi.mock('@/server/workspace', async (importOriginal) => ({
+  ...(await importOriginal<typeof Workspace>()),
+  saveEdit: (...args: unknown[]) => saveEdit(...args) as unknown,
+}));
+vi.mock('@/server/env', () => ({
+  serverEnv: () => ({ supabaseUrl: 'http://x', supabaseAnonKey: 'a', supabaseServiceRoleKey: 's' }),
+}));
+vi.mock('next/cache', () => ({
+  revalidateTag: (...args: unknown[]) => revalidateTag(...args) as unknown,
+}));
+
+const [ABU_BAKR, ABU_BAKR_LIFE, HIJRA, BADR, DRAFT] = [
+  id(1),
+  id(2),
+  id(10),
+  id(11),
+  id(12),
+] as const;
+const EDIT: WorkspaceEdit = {
+  summary: 'Mark the Hijra ready',
+  operations: [{ op: 'set_readiness', type: 'event', id: HIJRA, readiness: 'ready' }],
+};
+const EDIT_ID = id(90);
+const SAVED = {
+  editId: EDIT_ID,
+  changedRecords: [],
+  readinessChanges: [{ type: 'event', id: HIJRA, from: 'draft', to: 'ready' }],
+} as const;
+
+function smallWorld(): MemoryRelease {
+  const world = createMemoryRelease();
+  world.entity(ABU_BAKR, ABU_BAKR_LIFE, { version: entityVersion(ABU_BAKR, 'Abu Bakr') });
+  world.event(HIJRA, eventVersion(HIJRA, 'The Hijra'));
+  world.event(BADR, eventVersion(BADR, 'The Battle of Badr'));
+  world.rule(id(20), beforeRule(HIJRA, BADR));
+  return world;
+}
+
+function signIn(visitor: Visitor, world: MemoryRelease = smallWorld()): MemoryRelease {
+  state.db = fakeSession(visitor).db;
+  state.repositories = authorRepositories(world);
+  state.artifacts = world.deps.artifacts;
+  return world;
+}
+
+const request = (method: string, body?: unknown) =>
+  new Request('http://localhost/author/x', {
+    method,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+const none = { params: Promise.resolve({}) };
+const withId = (value: string) => ({ params: Promise.resolve({ id: value }) });
+
+async function json(response: Response): Promise<unknown> {
+  return response.json();
+}
+
+beforeEach(() => {
+  saveEdit.mockReset();
+  revalidateTag.mockReset();
+});
+
+describe('every author route', () => {
+  const routes = [
+    ['POST /author/edits', () => postEdit(request('POST', EDIT), none)],
+    ['GET /author/check', () => getCheck(request('GET'), none)],
+    ['POST /author/releases', () => postRelease(request('POST', {}), none)],
+    ['GET /author/releases', () => getReleases(request('GET'), none)],
+    ['GET /author/operations/{id}', () => getOperation(request('GET'), withId(id(1)))],
+  ] as const;
+
+  it.each(routes)('%s rejects a visitor with no session as 401', async (_name, call) => {
+    const world = signIn('anonymous');
+    const response = await call();
+    expect(response.status).toBe(401);
+    expect(apiErrorBodySchema.parse(await json(response)).error.code).toBe('unauthorized');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(world.log).toEqual([]);
+    expect(saveEdit).not.toHaveBeenCalled();
+  });
+
+  it.each(routes)(
+    '%s rejects a signed-in user who is not the author as 403',
+    async (_name, call) => {
+      const world = signIn('other-user');
+      const response = await call();
+      expect(response.status).toBe(403);
+      expect(apiErrorBodySchema.parse(await json(response)).error.code).toBe('forbidden');
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(world.log).toEqual([]);
+      expect(world.operations).toEqual([]);
+      expect(saveEdit).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(routes)('%s answers the author, and is never stored', async (_name, call) => {
+    signIn('author');
+    saveEdit.mockResolvedValue(SAVED);
+    const response = await call();
+    expect(response.status).not.toBe(401);
+    expect(response.status).not.toBe(403);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+});
+
+describe('POST /author/edits', () => {
+  it('saves the batch and returns the saved edit with its check status', async () => {
+    signIn('author');
+    saveEdit.mockResolvedValue(SAVED);
+    const response = await postEdit(request('POST', EDIT), none);
+
+    expect(response.status).toBe(200);
+    const body = editResponseSchema.parse(await json(response));
+    expect(body).toEqual({
+      edit: SAVED,
+      check: { status: 'consistent', problems: [], contradictions: [], pendingRuleIds: [] },
+    });
+    expect(saveEdit).toHaveBeenCalledOnce();
+    const [deps, saved] = saveEdit.mock.calls[0] as [{ now: () => string }, WorkspaceEdit];
+    expect(saved).toEqual(EDIT);
+    expect(deps.now()).toMatch(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/);
+  });
+
+  it('saves an edit that makes the rules contradict, and says so', async () => {
+    const world = smallWorld();
+    world.rule(id(21), occurrenceDateAt(HIJRA, instant('0')));
+    world.rule(id(22), occurrenceDateAt(HIJRA, instant('100')));
+    signIn('author', world);
+    saveEdit.mockResolvedValue(SAVED);
+    const body = editResponseSchema.parse(await json(await postEdit(request('POST', EDIT), none)));
+    expect(body.edit.editId).toBe(EDIT_ID);
+    expect(body.check.status).toBe('contradiction');
+    expect(body.check.contradictions).toHaveLength(1);
+  });
+
+  it('reports the problems of an edit that leaves the workspace invalid', async () => {
+    const world = smallWorld();
+    world.event(DRAFT, eventVersion(DRAFT, 'The Truce'), { readiness: 'draft' });
+    world.rule(id(24), beforeRule(HIJRA, DRAFT));
+    signIn('author', world);
+    saveEdit.mockResolvedValue(SAVED);
+    const body = editResponseSchema.parse(await json(await postEdit(request('POST', EDIT), none)));
+    expect(body.check.status).toBe('invalid');
+    expect(body.check.problems[0]).toMatchObject({ code: 'draft' });
+  });
+
+  it('answers 422 with every problem when the service refuses the edit', async () => {
+    signIn('author');
+    saveEdit.mockRejectedValue(
+      new WorkspaceEditError('invalid', [{ type: 'event', id: HIJRA, reason: 'does not exist' }]),
+    );
+    const response = await postEdit(request('POST', EDIT), none);
+    expect(response.status).toBe(422);
+    expect(apiErrorBodySchema.parse(await json(response)).error.details).toEqual([
+      { path: `event:${HIJRA}`, message: 'does not exist' },
+    ]);
+  });
+
+  it('answers 400 when the body is not a workspace edit, and saves nothing', async () => {
+    signIn('author');
+    const response = await postEdit(request('POST', { summary: '', operations: [] }), none);
+    expect(response.status).toBe(400);
+    expect(saveEdit).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /author/check', () => {
+  it('answers with the workspace check', async () => {
+    signIn('author');
+    const response = await getCheck(request('GET'), none);
+    expect(checkResponseSchema.parse(await json(response))).toEqual({
+      status: 'consistent',
+      problems: [],
+      contradictions: [],
+      pendingRuleIds: [],
+    });
+  });
+
+  it('reports a contradiction and writes nothing', async () => {
+    const world = smallWorld();
+    world.rule(id(21), occurrenceDateAt(HIJRA, instant('0')));
+    world.rule(id(22), occurrenceDateAt(HIJRA, instant('100')));
+    signIn('author', world);
+    const body = checkResponseSchema.parse(await json(await getCheck(request('GET'), none)));
+    expect(body.status).toBe('contradiction');
+    expect(world.log).toEqual([]);
+  });
+});
+
+describe('publishing and its history', () => {
+  it('publishes, and the operation and the release list tell the same story', async () => {
+    const world = signIn('author');
+    const response = await postRelease(request('POST', { notes: 'First release' }), none);
+    expect(response.status).toBe(200);
+    const outcome = publishResponseSchema.parse(await json(response));
+    if (outcome.status !== 'published') {
+      throw new Error('expected a published release');
+    }
+    expect(outcome.number).toBe(1);
+    expect(world.siteState.current_release_id).toBe(outcome.releaseId);
+    expect(revalidateTag).toHaveBeenCalledWith('current-release', { expire: 0 });
+
+    const operation = publishOperationResponseSchema.parse(
+      await json(await getOperation(request('GET'), withId(outcome.operationId))),
+    );
+    expect(operation).toMatchObject({
+      id: outcome.operationId,
+      kind: 'publish',
+      status: 'succeeded',
+      failureReason: null,
+      releaseId: outcome.releaseId,
+      parentReleaseId: null,
+      notes: 'First release',
+    });
+    expect(operation.finishedAt).not.toBeNull();
+
+    await postRelease(request('POST', {}), none);
+    const list = releasesResponseSchema.parse(await json(await getReleases(request('GET'), none)));
+    expect(list.releases.map((release) => [release.number, release.notes])).toEqual([
+      [2, null],
+      [1, 'First release'],
+    ]);
+  });
+
+  it('answers a blocked publish as data, and the operation keeps the problems', async () => {
+    const world = smallWorld();
+    world.event(DRAFT, eventVersion(DRAFT, 'The Truce'), { readiness: 'draft' });
+    world.rule(id(24), beforeRule(HIJRA, DRAFT));
+    signIn('author', world);
+    const response = await postRelease(request('POST', {}), none);
+    expect(response.status).toBe(200);
+    const outcome = publishResponseSchema.parse(await json(response));
+    expect(outcome).toMatchObject({ status: 'blocked', reason: 'validation' });
+    expect(world.siteState.current_release_id).toBeNull();
+
+    const operation = publishOperationResponseSchema.parse(
+      await json(
+        await getOperation(
+          request('GET'),
+          withId('operationId' in outcome ? outcome.operationId : ''),
+        ),
+      ),
+    );
+    expect(operation).toMatchObject({ status: 'blocked', failureReason: 'validation' });
+    expect(operation.report).toHaveProperty('problems');
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+
+  it('answers a contradiction as a blocked publish with the contradictions', async () => {
+    const world = smallWorld();
+    world.rule(id(21), occurrenceDateAt(HIJRA, instant('0')));
+    world.rule(id(22), occurrenceDateAt(HIJRA, instant('100')));
+    signIn('author', world);
+    const outcome = publishResponseSchema.parse(
+      await json(await postRelease(request('POST', {}), none)),
+    );
+    expect(outcome).toMatchObject({ status: 'blocked', reason: 'contradiction' });
+  });
+
+  it('answers 400 for a body that is not a publish request', async () => {
+    signIn('author');
+    const response = await postRelease(request('POST', { notes: 5 }), none);
+    expect(response.status).toBe(400);
+  });
+
+  it('lists no releases before the first publish', async () => {
+    signIn('author');
+    expect(await json(await getReleases(request('GET'), none))).toEqual({ releases: [] });
+  });
+
+  it('answers 404 for a publish that does not exist and 400 for an id that is not one', async () => {
+    signIn('author');
+    const missing = await getOperation(request('GET'), withId(id(99)));
+    expect(missing.status).toBe(404);
+    expect(apiErrorBodySchema.parse(await json(missing)).error.code).toBe('not_found');
+    const malformed = await getOperation(request('GET'), withId('not-a-uuid'));
+    expect(malformed.status).toBe(400);
+  });
+
+  it('may run longer than the publish’s own runtime limit, so the platform does not cut it off', () => {
+    expect(maxDuration * 1000).toBeGreaterThan(DEFAULT_PUBLISH_LIMITS.maxRuntimeMs);
+  });
+});
