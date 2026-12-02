@@ -12,12 +12,9 @@ import {
 } from './day-number';
 import { CalendarError } from './errors';
 import { formatBucket } from './format-bucket';
-import { CALENDAR_IDS } from './types';
+import { hijri } from './hijri';
+import { CALENDAR_IDS, MAX_YEAR, MIN_YEAR } from './types';
 import type { Bucket, CalendarId, CalendarPlugin, DayBucket, ValidationResult } from './types';
-
-/** Supported astronomical years, in every calendar: -9999 (10000 BCE) to 9999 CE. */
-export const MIN_YEAR = -9999;
-export const MAX_YEAR = 9999;
 
 const OK: ValidationResult = { ok: true };
 
@@ -92,7 +89,7 @@ const julian = solarCalendar({
 });
 
 /** The registry. Adding a calendar means one entry here and its id in `CALENDAR_IDS`. */
-const CALENDARS: Record<CalendarId, CalendarPlugin> = { gregorian, julian };
+const CALENDARS: Record<CalendarId, CalendarPlugin> = { gregorian, julian, hijri };
 
 export function isCalendarId(id: string): id is CalendarId {
   return (CALENDAR_IDS as readonly string[]).includes(id);

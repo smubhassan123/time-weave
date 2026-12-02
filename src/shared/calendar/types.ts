@@ -1,6 +1,11 @@
-/** Calendars with a plug-in. Hijri joins in M10: add its id here and one registry entry. */
-export const CALENDAR_IDS = ['gregorian', 'julian'] as const;
+/** Calendars with a plug-in. Adding one means its id here and one registry entry. */
+export const CALENDAR_IDS = ['gregorian', 'julian', 'hijri'] as const;
 export type CalendarId = (typeof CALENDAR_IDS)[number];
+
+/** Supported astronomical years in the solar calendars: -9999 (10000 BCE) to 9999 CE. */
+export const MIN_YEAR = -9999;
+/** The last supported year in every calendar (Hijri years run 1 to `MAX_YEAR`). */
+export const MAX_YEAR = 9999;
 
 export type Precision = 'day' | 'month' | 'year';
 
@@ -49,7 +54,10 @@ export interface CalendarPlugin {
   readonly policyVersion: string;
   /** Rejects impossible years, months, and days at any precision. */
   validate(bucket: Bucket): ValidationResult;
-  /** The bucket as `[start, nextStart)` on the axis. Throws `CalendarError` if invalid. */
+  /**
+   * The bucket as `[start, nextStart)` on the axis. Throws `CalendarError` if invalid. Hijri
+   * widens it by its day tolerance at both ends: `[start - tolerance, nextStart + tolerance)`.
+   */
   toAxis(bucket: Bucket): AxisWindow;
   /** The calendar date of an axis day number (days since 1970-01-01, proleptic Gregorian). */
   fromDay(day: number): DayBucket;
