@@ -25,6 +25,7 @@ export type {
   PublishRequest,
   PublishWarning,
 } from './publish';
+export { timingRuleOfVersion } from './manifest';
 export { CURRENT_RELEASE_CACHE_TAG, purgeCurrentReleaseCache } from './purge';
 export type { ReleaseDeps, ReleaseRepos } from './deps';
 export { checkWorkspace } from './workspace-check';

@@ -1,0 +1,120 @@
+import { HIJRI_DAY_TOLERANCE, getCalendar, labelWindow } from '@/shared/calendar';
+import type { Bucket, Precision } from '@/shared/calendar';
+import { entityTypeConventions } from '@/shared/conventions';
+import { fillTemplate } from '@/shared/helpers';
+import type { DateOriginal, EntityType, TimingRule } from '@/shared/model';
+import { strings } from '@/shared/strings';
+
+const text = strings.author.entity.rules;
+
+/**
+ * A rule in plain words (plan 7.1): what it says, and what it means for the possible dates. The
+ * calendar module words every date, so a window never reads as one day or as a probability
+ * (plan 1.5). This covers the rules on a lifespan; M25 adds the kinds of an event's rules here.
+ */
+export interface RuleText {
+  /** "Born in 573 CE" */
+  readonly sentence: string;
+  /** "Means: In 573 CE." */
+  readonly means: string;
+}
+
+interface Parts {
+  readonly year: number;
+  readonly month?: number | undefined;
+  readonly day?: number | undefined;
+}
+
+function bucketOf({ year, month, day }: Parts): Bucket {
+  if (month === undefined) {
+    return { precision: 'year', year };
+  }
+  return day === undefined
+    ? { precision: 'month', year, month }
+    : { precision: 'day', year, month, day };
+}
+
+const FINENESS: Readonly<Record<Precision, number>> = { year: 0, month: 1, day: 2 };
+
+function finer(a: Precision, b: Precision): Precision {
+  return FINENESS[a] >= FINENESS[b] ? a : b;
+}
+
+/** The words of an original date, in its own calendar, and the precision to word its window at. */
+function describeOriginal(original: DateOriginal): { wording: string; precision: Precision } {
+  const calendar = getCalendar(original.calendar);
+  if (original.form === 'window') {
+    const from = bucketOf(original.from);
+    const to = bucketOf(original.to);
+    return {
+      wording: fillTemplate(text.between, {
+        from: calendar.label(from),
+        to: calendar.label(to),
+      }),
+      precision: finer(from.precision, to.precision),
+    };
+  }
+  const bucket = bucketOf(original);
+  const preposition = bucket.precision === 'day' ? text.onDay : text.inPeriod;
+  return {
+    wording: `${preposition} ${calendar.label(bucket)}`,
+    precision: bucket.precision,
+  };
+}
+
+function lifespanNames(entityType: EntityType) {
+  const { lifespan } = entityTypeConventions[entityType];
+  return {
+    start: { name: lifespan.start.label.toLowerCase(), verb: text.verbs[lifespan.start.key] },
+    end: { name: lifespan.end.label.toLowerCase(), verb: text.verbs[lifespan.end.key] },
+  };
+}
+
+/** The sentence and meaning of a rule on the lifespan event of an entity of this type. */
+export function ruleText(
+  rule: TimingRule,
+  entityType: EntityType,
+  lifespanEventId: string,
+): RuleText {
+  const names = lifespanNames(entityType);
+  if (rule.kind === 'endpoint_window' && rule.eventA.eventId === lifespanEventId) {
+    const { verb } = names[rule.eventA.endpoint];
+    const { original, bound } = rule.definition;
+    if (rule.normalizationState !== 'normalized' || original === null || bound === null) {
+      return {
+        sentence: `${verb}: ${rule.originalText ?? ''}`.trim(),
+        means: text.pendingMeans,
+      };
+    }
+    const { wording, precision } = describeOriginal(original);
+    const window = labelWindow(bound, precision);
+    const tolerance =
+      original.calendar === 'hijri'
+        ? ` ${fillTemplate(text.hijriTolerance, { days: HIJRI_DAY_TOLERANCE })}`
+        : '';
+    return {
+      sentence: `${verb} ${wording}`,
+      means: `${fillTemplate(text.means, { window })}${tolerance}`,
+    };
+  }
+  if (
+    (rule.kind === 'age' || rule.kind === 'elapsed_calendar_years') &&
+    rule.yearCountForm === 'age' &&
+    rule.eventA.eventId === lifespanEventId &&
+    rule.eventB.eventId === lifespanEventId
+  ) {
+    const kind = getCalendar(rule.sourceCalendar).yearKind === 'lunar' ? text.lunar : text.solar;
+    const values = {
+      verb: names.end.verb,
+      years: rule.definition.years,
+      kind,
+      start: names.start.name,
+      end: names.end.name,
+    };
+    return {
+      sentence: fillTemplate(text.age, values),
+      means: fillTemplate(text.ageMeans, values),
+    };
+  }
+  return { sentence: text.kept, means: text.keptMeans };
+}

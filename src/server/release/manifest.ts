@@ -90,7 +90,9 @@ function known<R extends { readonly archived_at: string | null }, V>(
 }
 
 /** The stored rule of a version row, or the reasons it does not match the model's schema. */
-function ruleOf(version: TableRow<'timing_rule_versions'>): TimingRule | string {
+export function timingRuleOfVersion(
+  version: TableRow<'timing_rule_versions'>,
+): TimingRule | string {
   const eventA =
     version.event_a_endpoint === null
       ? { eventId: version.event_a_id }
@@ -245,7 +247,7 @@ export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
     if (!liveEvents.has(entry.version.event_a_id)) {
       continue;
     }
-    const rule = ruleOf(entry.version);
+    const rule = timingRuleOfVersion(entry.version);
     if (typeof rule === 'string') {
       problems.push({
         code: 'invalid_data',

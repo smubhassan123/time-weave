@@ -14,6 +14,7 @@ vi.mock('next/navigation', () => ({
   redirect: (path: string): never => {
     throw new Error(`NEXT_REDIRECT ${path}`);
   },
+  usePathname: () => '/author/entities',
 }));
 vi.mock('@/server/supabase/session-client', () => ({ createSessionClient: vi.fn() }));
 
@@ -49,23 +50,37 @@ describe('the sign-in page', () => {
   });
 });
 
-describe('the workspace placeholder', () => {
+describe('the workspace', () => {
   beforeEach(() => {
     requireAuthor.mockReset();
+    requireAuthor.mockResolvedValue({ userId: 'u', db: {} });
   });
 
-  it('has a heading, the placeholder line, and a sign-out button', () => {
-    const html = renderToStaticMarkup(<WorkspacePage />);
+  it('keeps the overview a placeholder that points at the entities', async () => {
+    const html = renderToStaticMarkup(await WorkspacePage());
     expect(html).toContain(text.workspace.heading);
     expect(html).toContain(text.workspace.placeholder);
-    expect(html).toContain(text.workspace.signOut);
-    expect(html).toContain('<form');
+    expect(html).toContain('href="/author/entities"');
   });
 
-  it('renders for the author', async () => {
-    requireAuthor.mockResolvedValue({ userId: 'u', db: {} });
+  it('renders the shell for the author: navigation, check status, publish, and sign out', async () => {
     const layout = await WorkspaceLayout({ children: <p>Inside</p> });
-    expect(renderToStaticMarkup(layout)).toBe('<p>Inside</p>');
+    const html = renderToStaticMarkup(layout);
+    expect(html).toContain('<p>Inside</p>');
+    for (const label of Object.values(text.shell.nav)) {
+      expect(html).toContain(label);
+    }
+    expect(html).toContain(text.shell.check.checking);
+    expect(html).toContain(text.shell.publish.button);
+    expect(html).toContain(text.shell.signOut);
+  });
+
+  it('underlines the current page only', async () => {
+    const html = renderToStaticMarkup(await WorkspaceLayout({ children: null }));
+    const current = [...html.matchAll(/<a[^>]*aria-current="page"[^>]*>([^<]*)<\/a>/g)].map(
+      (match) => match[1],
+    );
+    expect(current).toEqual([text.shell.nav.entities]);
   });
 
   it.each(['unauthorized', 'forbidden'] as const)(
@@ -75,6 +90,7 @@ describe('the workspace placeholder', () => {
       await expect(WorkspaceLayout({ children: <p>Inside</p> })).rejects.toThrow(
         'NEXT_REDIRECT /author/sign-in',
       );
+      await expect(WorkspacePage()).rejects.toThrow('NEXT_REDIRECT /author/sign-in');
     },
   );
 });

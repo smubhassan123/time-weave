@@ -1,22 +1,23 @@
+import Link from 'next/link';
+
+import { authorRoutes } from '@/client/author/author-routes';
+import { requireAuthorPage } from '@/server/auth';
 import { strings } from '@/shared/strings';
 
-import styles from '../author-page.module.css';
-
-import { signOutAction } from './actions';
+import styles from './workspace-pages.module.css';
 
 const text = strings.author.workspace;
 
-/** A placeholder until the author shell arrives (M24). */
-export default function WorkspacePage() {
+/** The overview stays a placeholder until the workspace screen (W13, M29). */
+export default async function WorkspacePage() {
+  await requireAuthorPage();
   return (
-    <main className={styles.page}>
+    <main className={styles.main}>
       <h1 className={styles.title}>{text.heading}</h1>
       <p>{text.placeholder}</p>
-      <form action={signOutAction}>
-        <button type="submit" className={styles.button}>
-          {text.signOut}
-        </button>
-      </form>
+      <p>
+        <Link href={authorRoutes.entities}>{text.toEntities}</Link>
+      </p>
     </main>
   );
 }

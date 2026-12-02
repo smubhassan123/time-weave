@@ -8,6 +8,8 @@ export interface LifespanName {
 
 export interface EntityTypeConvention {
   label: string;
+  /** Whether the entity may still exist today, so its lifespan has no end (plan 2.1). */
+  canBeOngoing: boolean;
   lifespan: Record<Endpoint, LifespanName>;
 }
 
@@ -15,6 +17,7 @@ export interface EntityTypeConvention {
 export const entityTypeConventions = {
   person: {
     label: 'Person',
+    canBeOngoing: false,
     lifespan: {
       start: { key: 'birth', label: 'Birth' },
       end: { key: 'death', label: 'Death' },
@@ -22,6 +25,7 @@ export const entityTypeConventions = {
   },
   polity: {
     label: 'Polity',
+    canBeOngoing: true,
     lifespan: {
       start: { key: 'founding', label: 'Founding' },
       end: { key: 'end', label: 'End' },
@@ -29,6 +33,7 @@ export const entityTypeConventions = {
   },
   group: {
     label: 'Group',
+    canBeOngoing: true,
     lifespan: {
       start: { key: 'emergence', label: 'Emergence' },
       end: { key: 'end', label: 'End' },

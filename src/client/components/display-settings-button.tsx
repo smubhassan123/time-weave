@@ -6,6 +6,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { rovingIndex } from '@/client/helpers/roving-index';
 import { applyDisplaySettings } from '@/client/reader/apply-display-settings';
 import { readReaderCookie, saveDisplaySettings } from '@/client/reader/reader-cookie';
+import { containsArabicScript } from '@/shared/conventions';
 import {
   defaultDisplaySettings,
   displaySettingKeys,
@@ -38,10 +39,8 @@ const GROUPS = displaySettingKeys.map((key) => ({
   })),
 }));
 
-const ARABIC_SCRIPT = /\p{Script=Arabic}/u;
-
 function OptionLabel({ label }: { label: string }) {
-  return ARABIC_SCRIPT.test(label) ? <ArabicText>{label}</ArabicText> : label;
+  return containsArabicScript(label) ? <ArabicText>{label}</ArabicText> : label;
 }
 
 /**

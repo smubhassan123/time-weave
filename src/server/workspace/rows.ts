@@ -1,7 +1,8 @@
 import 'server-only';
 
 import type { TableInsert } from '@/server/repo';
-import { nameTexts, searchTextOf } from '@/server/rich-text-lookup';
+import { searchTextOf } from '@/server/rich-text-lookup';
+import { nameTexts } from '@/shared/conventions';
 import type { EntityNamesV1 } from '@/shared/conventions';
 import type {
   EntityVersion,

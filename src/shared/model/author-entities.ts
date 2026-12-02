@@ -1,0 +1,51 @@
+import { z } from 'zod';
+
+import { entityNamesSchema, entityVersionSchema } from './content';
+import { entityTypeSchema, idSchema, readinessSchema } from './primitives';
+import { timingRuleSchema } from './rules';
+
+/**
+ * What the author's entity pages (M24) read from the workspace: the list, and one entity with
+ * what its editor needs. `src/server/author` builds them, and the pages hand them to the client
+ * components, so the two sides share one shape.
+ */
+
+/** One row of the entity list. */
+export const entityListItemSchema = z.strictObject({
+  id: idSchema,
+  entityType: entityTypeSchema,
+  readiness: readinessSchema,
+  displayName: z.string(),
+});
+export type EntityListItem = z.infer<typeof entityListItemSchema>;
+
+/** An active timing rule with the sources its current revision cites. */
+export const authoredRuleSchema = z.strictObject({
+  ruleId: idSchema,
+  rule: timingRuleSchema,
+  sourceIds: z.array(idSchema),
+});
+export type AuthoredRule = z.infer<typeof authoredRuleSchema>;
+
+/** Another entity's names, for the duplicate warning (plan 7.1). */
+export const similarEntityCandidateSchema = entityListItemSchema.extend({
+  aliases: z.array(z.string()),
+  names: entityNamesSchema,
+});
+export type SimilarEntityCandidate = z.infer<typeof similarEntityCandidateSchema>;
+
+export const entityEditorDataSchema = z.strictObject({
+  id: idSchema,
+  entityType: entityTypeSchema,
+  readiness: readinessSchema,
+  lifespanEventId: idSchema,
+  /** The current version, as the editor starts from it. */
+  version: entityVersionSchema,
+  /** The sources the current version cites; a save keeps them. */
+  sourceIds: z.array(idSchema),
+  /** Every active rule that has the lifespan event as its first event. */
+  rules: z.array(authoredRuleSchema),
+  /** The other entities that are not archived. */
+  others: z.array(similarEntityCandidateSchema),
+});
+export type EntityEditorData = z.infer<typeof entityEditorDataSchema>;
