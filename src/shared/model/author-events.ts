@@ -1,0 +1,92 @@
+import { z } from 'zod';
+
+import { authoredRuleSchema } from './author-entities';
+import {
+  displayClassSchema,
+  eventKindSchema,
+  eventVersionSchema,
+  participationVersionSchema,
+  roleTimingPropertySchema,
+} from './content';
+import { entityTypeSchema, idSchema, readinessSchema, roleKeySchema } from './primitives';
+
+/**
+ * What the author's event pages (M25) read from the workspace: one row per event, and one event
+ * with what its editor needs. `src/server/author` builds them, and the pages hand them to the
+ * client components, so the two sides share one shape.
+ */
+
+/**
+ * One event that is not archived. A lifespan event belongs to its entity and says which one
+ * (`lifespanOf`), so a rule can point at "the birth of ʿAlī"; the events list leaves those out.
+ * `participantIds` are the entities that take part, for spotting a shared event that is about
+ * to be entered twice.
+ */
+export const eventListItemSchema = z.strictObject({
+  id: idSchema,
+  title: z.string(),
+  titleAr: z.string().nullable(),
+  kind: eventKindSchema,
+  displayClass: displayClassSchema,
+  readiness: readinessSchema,
+  lifespanOf: z.strictObject({ entityType: entityTypeSchema, name: z.string() }).nullable(),
+  participantIds: z.array(idSchema),
+});
+export type EventListItem = z.infer<typeof eventListItemSchema>;
+
+/** A role the participant row can pick. An archived role is offered only to those who have it. */
+export const roleOptionSchema = z.strictObject({
+  key: roleKeySchema,
+  label: z.string(),
+  timingProperty: roleTimingPropertySchema,
+  archived: z.boolean(),
+});
+export type RoleOption = z.infer<typeof roleOptionSchema>;
+
+export const placeOptionSchema = z.strictObject({ id: idSchema, name: z.string() });
+export type PlaceOption = z.infer<typeof placeOptionSchema>;
+
+export const entityOptionSchema = z.strictObject({
+  id: idSchema,
+  entityType: entityTypeSchema,
+  displayName: z.string(),
+});
+export type EntityOption = z.infer<typeof entityOptionSchema>;
+
+/** What the pickers of the event editor offer, for a new event and a saved one alike. */
+export const eventEditorOptionsSchema = z.strictObject({
+  roles: z.array(roleOptionSchema),
+  places: z.array(placeOptionSchema),
+  entities: z.array(entityOptionSchema),
+  /** Every event but the one being edited, lifespan events included. */
+  events: z.array(eventListItemSchema),
+});
+export type EventEditorOptions = z.infer<typeof eventEditorOptionsSchema>;
+
+/** An active participation with the sources its current revision cites. */
+export const authoredParticipationSchema = z.strictObject({
+  participationId: idSchema,
+  version: participationVersionSchema,
+  sourceIds: z.array(idSchema),
+});
+export type AuthoredParticipation = z.infer<typeof authoredParticipationSchema>;
+
+export const eventEditorDataSchema = z.strictObject({
+  id: idSchema,
+  readiness: readinessSchema,
+  /** The current version, as the editor starts from it. */
+  version: eventVersionSchema,
+  /** The sources the current version cites; a save keeps them. */
+  sourceIds: z.array(idSchema),
+  participations: z.array(authoredParticipationSchema),
+  /** Every active rule that has the event as its first or second event. */
+  rules: z.array(authoredRuleSchema),
+});
+export type EventEditorData = z.infer<typeof eventEditorDataSchema>;
+
+/** The event editor's page: the event (`null` for a new one) and what its pickers offer. */
+export const eventEditorPageSchema = z.strictObject({
+  data: eventEditorDataSchema.nullable(),
+  options: eventEditorOptionsSchema,
+});
+export type EventEditorPage = z.infer<typeof eventEditorPageSchema>;
