@@ -10,6 +10,44 @@ export {
 export type { BoundKind, EmptyNumrange, Numrange, NumrangeBounds } from './bounds';
 
 export {
+  checkResponseSchema,
+  checkStatusSchema,
+  contradictionSchema,
+  editResponseSchema,
+  itemRefSchema,
+  itemTypeSchema,
+  operationReportSchema,
+  problemCodeSchema,
+  publishFailureReasonSchema,
+  publishOperationResponseSchema,
+  publishRequestSchema,
+  publishResponseSchema,
+  publishWarningSchema,
+  releasesResponseSchema,
+  releaseSummarySchema,
+  ruleReferenceSchema,
+  validationProblemSchema,
+} from './author-api';
+export type {
+  CheckResponse,
+  CheckStatus,
+  Contradiction,
+  EditResponse,
+  ItemRef,
+  ItemType,
+  ProblemCode,
+  PublishFailureReason,
+  PublishOperationResponse,
+  PublishRequest,
+  PublishResponse,
+  PublishWarning,
+  ReleasesResponse,
+  ReleaseSummary,
+  RuleReference,
+  ValidationProblem,
+} from './author-api';
+
+export {
   displayClassSchema,
   entityNamesSchema,
   entityVersionSchema,

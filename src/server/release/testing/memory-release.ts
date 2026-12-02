@@ -137,7 +137,8 @@ export function createMemoryRelease(): MemoryRelease {
     { events: Omit<ResolvedEvent, 'component_result_id'>[]; explanations: ResultExplanation[] }
   >();
   let nextId = 0;
-  const newId = (prefix: string) => `${prefix}-${String((nextId += 1))}`;
+  // Ids look like the database's uuids, so what a service builds from them passes the model's schemas.
+  const newId = () => `00000000-0000-4000-9000-${String((nextId += 1)).padStart(12, '0')}`;
 
   const typed = <T extends TableName>(_table: T, rows: Row[]) => rows as unknown as TableRow<T>[];
   const insert = (table: string, row: Row) => {
@@ -298,7 +299,7 @@ export function createMemoryRelease(): MemoryRelease {
               ),
             ),
           write: (result, events, explanations) => {
-            const id = newId('result');
+            const id = newId();
             log.push(`result:${result.input_hash}`);
             insert('component_results', { id, ...result });
             written.set(id, { events: [...events], explanations: [...explanations] });
@@ -308,7 +309,7 @@ export function createMemoryRelease(): MemoryRelease {
         releases: {
           insertCandidate: (candidate) => {
             log.push('release');
-            const id = newId('release');
+            const id = newId();
             const release = {
               id,
               number: null,
@@ -356,7 +357,7 @@ export function createMemoryRelease(): MemoryRelease {
         now: () => clock.ms,
         operations: {
           start: (operation) => {
-            const id = newId('operation');
+            const id = newId();
             const row = {
               id,
               kind: operation.kind,
@@ -540,7 +541,7 @@ export function createMemoryRelease(): MemoryRelease {
         }),
       );
       const steps = items.map((item, position) => ({
-        itemId: newId('step'),
+        itemId: newId(),
         position,
         eventId: item.eventId,
         endpoint: null,

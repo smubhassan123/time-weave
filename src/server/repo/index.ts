@@ -42,7 +42,7 @@ import { createTimingRuleRepo } from './timing-rules';
 import { createWorkingCopyRepo } from './working-copies';
 import { createWorkspaceEditRepo } from './workspace-edits';
 
-export { createArtifactRepo } from './artifacts';
+export { createArtifactRepo, createServiceRoleArtifactRepo } from './artifacts';
 export type { ArtifactRepo } from './artifacts';
 export { createAssetRepo } from './assets';
 export { createAuthorRepo } from './authors';

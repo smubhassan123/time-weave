@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { isAuthApiError, isAuthSessionMissingError } from '@supabase/supabase-js';
+
 import { AppError } from '@/server/http/errors';
 import { createAuthorRepo } from '@/server/repo';
 import { createSessionClient } from '@/server/supabase/session-client';
@@ -22,7 +24,12 @@ export async function requireAuthor(): Promise<Author> {
   const db = await createSessionClient();
   const { data, error } = await db.auth.getUser();
   if (error !== null) {
-    throw new AppError('unauthorized', 'Sign in as the author to continue.');
+    // No session, or a token Supabase Auth refused, is the caller's to fix. Anything else (Auth
+    // unreachable) is a server failure, not a reason to send the author to sign in again.
+    if (isAuthSessionMissingError(error) || isAuthApiError(error)) {
+      throw new AppError('unauthorized', 'Sign in as the author to continue.');
+    }
+    throw error;
   }
   if (!(await createAuthorRepo(db).isAuthor())) {
     throw new AppError('forbidden', 'Only the author can do this.');

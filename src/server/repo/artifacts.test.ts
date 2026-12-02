@@ -1,7 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { createArtifactRepo } from './artifacts';
+import { createArtifactRepo, createServiceRoleArtifactRepo } from './artifacts';
 import type { Db } from './db';
+
+const serviceRole = vi.hoisted(() => {
+  const holder: { client: unknown } = { client: undefined };
+  return holder;
+});
+vi.mock('@/server/supabase/service-role-client', () => ({
+  serviceRoleClient: () => serviceRole.client,
+}));
 
 /** A client with only the part of Storage the repository uses, recording each upload. */
 function storageClient(error: { message: string } | null, stored = '{}') {
@@ -69,5 +77,12 @@ describe('artifact repository', () => {
     await expect(createArtifactRepo(broken.db).getJson('graphs/y.json')).rejects.toMatchObject({
       kind: 'invalid_data',
     });
+  });
+
+  it('createServiceRoleArtifactRepo writes through the service-role client', async () => {
+    const { db, uploads } = storageClient(null);
+    serviceRole.client = db;
+    await createServiceRoleArtifactRepo().putJson('graphs/y.json', {});
+    expect(uploads.map((upload) => upload.key)).toEqual(['graphs/y.json']);
   });
 });
