@@ -1,22 +1,26 @@
 import { describe, expect, it } from 'vitest';
 
+import { elapsedToYears } from '@/shared/calendar';
 import { editedInput, fixtures, roleProperties } from '@/shared/fixtures';
 import type { Expected, PointRef, ScenarioInput } from '@/shared/fixtures';
 import { compareText } from '@/shared/helpers';
 
 import { compileRules } from './compile';
 import { pointId } from './points';
+import { createQueries } from './queries';
 import { solveReference } from './reference';
-import { pointWindow, toNumrangeBounds } from './result';
+import { toNumrangeBounds } from './result';
 import type { CompileResult, ConsistentGroupResult } from './result';
 import { solve } from './solve';
+import type { SolveResult } from './solve';
 import type { CompileInput, CompileOutput } from './types';
 
 /**
  * M13's engine fixtures through the compiler and both solvers (FU-24), and again through a warm
- * production solve after the fixture's edit: consistency, windows and bound kinds, absent points, groups, difference bounds, and conflicts. Order
- * answers, entailments, cross-sections, membership, arrangements, and occupancy wait for the
- * queries of M18 and M19.
+ * production solve after the fixture's edit: consistency, windows and bound kinds, absent points,
+ * groups, and conflicts. Then through the M18 queries on the production solve: order answers,
+ * entailments, difference bounds, cross-sections, and period membership. Arrangements,
+ * occupancy, and the `because` causes wait for M19 (FU-26).
  */
 
 /** A participation has no id of its own, so it is named by what identifies it. */
@@ -114,13 +118,6 @@ function check(input: ScenarioInput, expected: Expected, run: Solver): void {
       sets.map((ids) => [...ids].sort(compareText).join(',')).sort(compareText);
     expect(partition(compiled.groups.map((g) => g.eventIds))).toEqual(partition(expected.groups));
   }
-  // (f) Difference bounds: the closure's tightest bounds on `to - from`.
-  for (const { from, to, window } of expected.differences ?? []) {
-    const group = groupOf(from);
-    const up = group.bound(idOf(from), idOf(to));
-    const down = group.bound(idOf(to), idOf(from));
-    expect(toNumrangeBounds(pointWindow(up, down))).toEqual(window);
-  }
 }
 
 const solvers: [string, Solver][] = [
@@ -151,6 +148,81 @@ describe('the M13 fixtures after an edit, solved warm from the solve before it',
       it(`${fixture.id}: ${fixture.afterEdit.title}`, () => {
         const before = solve(compileRules(compileInput(fixture.input)));
         check(edited, expected, (compiled) => solve(compiled, before));
+      });
+    }
+  }
+});
+
+/** The queries on one production solve of `input`, checked against what the fixture expects. */
+function checkQueries(
+  input: ScenarioInput,
+  expected: Expected,
+  run: (c: CompileOutput) => SolveResult,
+) {
+  if (!expected.consistent) {
+    return;
+  }
+  const compileIn = compileInput(input);
+  const compiled = compileRules(compileIn);
+  const queries = createQueries(compileIn, compiled, run(compiled));
+
+  for (const { a, b, answer } of expected.order ?? []) {
+    expect(queries.order(idOf(a), idOf(b))).toBe(answer);
+  }
+  for (const { a, b, strict, entailed } of expected.entailments ?? []) {
+    expect(queries.entails(idOf(a), idOf(b), strict)).toBe(entailed);
+    // Both entailments agree with the order answer.
+    const order = queries.order(idOf(a), idOf(b));
+    expect(order === 'before').toBe(queries.entails(idOf(a), idOf(b), true));
+    expect(order === 'same_time').toBe(
+      queries.entails(idOf(a), idOf(b), false) && queries.entails(idOf(b), idOf(a), false),
+    );
+  }
+  for (const { from, to, window } of expected.differences ?? []) {
+    expect(toNumrangeBounds(queries.difference(idOf(from), idOf(to)))).toEqual(window);
+  }
+  if (expected.crossSection !== undefined) {
+    const { cursorEventId, entries } = expected.crossSection;
+    const found = queries.crossSection(
+      { kind: 'event', eventId: cursorEventId },
+      entries.map((entry) => entry.entityId),
+    );
+    expect(found.map((entry) => entry.entityId)).toEqual(entries.map((entry) => entry.entityId));
+    entries.forEach((entry, index) => {
+      const got = found[index];
+      expect(got?.status).toBe(entry.status);
+      expect([...(got?.roles ?? [])].sort()).toEqual([...entry.roles].sort());
+      const age = got?.age === undefined || got.age === null ? null : toNumrangeBounds(got.age);
+      expect(age).toEqual(entry.age);
+      if (entry.ageSolarYears !== undefined && age !== null) {
+        const years = elapsedToYears('gregorian', age);
+        expect(years.minYears).toBe(entry.ageSolarYears.min);
+        expect(years.maxYears).toBe(entry.ageSolarYears.max);
+      }
+      if (entry.naiveStatus !== undefined) {
+        expect(got?.status).not.toBe(entry.naiveStatus);
+      }
+    });
+  }
+  for (const { eventId, periodEventId, answer } of expected.periodMembership ?? []) {
+    expect(queries.membership({ kind: 'event', eventId }, periodEventId)).toBe(answer);
+  }
+}
+
+describe('the M13 fixtures through the engine queries', () => {
+  for (const fixture of fixtures) {
+    it(`${fixture.id}: answers order, difference, cross-section, and membership as expected`, () => {
+      checkQueries(fixture.input, fixture.expected, (compiled) => solve(compiled));
+    });
+    const edited = editedInput(fixture);
+    if (edited !== null && fixture.afterEdit !== undefined) {
+      const { expected } = fixture.afterEdit;
+      it(`${fixture.id}: ${fixture.afterEdit.title}, queried`, () => {
+        checkQueries(edited, expected, (compiled) => solve(compiled));
+      });
+      it(`${fixture.id}: ${fixture.afterEdit.title}, queried after a warm solve`, () => {
+        const before = solve(compileRules(compileInput(fixture.input)));
+        checkQueries(edited, expected, (compiled) => solve(compiled, before));
       });
     }
   }

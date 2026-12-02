@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { boundKindSchema, numrangeBoundsSchema } from './bounds';
 import { displayClassSchema, eventKindSchema } from './content';
+import { orderAnswerSchema } from './engine-answers';
 import { entityTypeSchema, idSchema, nonBlankSchema, roleKeySchema } from './primitives';
 
 /**
@@ -66,7 +67,7 @@ export const comparisonResponseSchema = z.strictObject({
   events: z.array(comparisonEventSchema),
   participations: z.array(participationSummarySchema),
   periods: z.array(z.strictObject({ id: idSchema, eventId: idSchema })),
-  orderSummary: z.record(nonBlankSchema, nonBlankSchema),
+  orderSummary: z.record(nonBlankSchema, orderAnswerSchema),
   nextCursor: nonBlankSchema.nullable(),
 });
 export type ComparisonResponse = z.infer<typeof comparisonResponseSchema>;

@@ -1,4 +1,5 @@
 import { buildGraph, shortestPaths } from './paths';
+import type { Direction } from './paths';
 import { ORIGIN } from './points';
 import { findPotential } from './potential';
 import { findConflict, groupPointIds, pointWindow, solveCompile } from './result';
@@ -16,16 +17,24 @@ import type { Weight } from './weight';
  *    inconsistent, and its rules shrink to an irreducible conflict with the shared deletion filter.
  * 2. Windows come from two Dijkstra runs from `ORIGIN` over reduced weights, forward for the
  *    upper bounds and backward for the lower bounds (`shortestPaths`).
- * 3. `bound(from, to)` runs one Dijkstra from `from` on demand, and remembers it.
+ * 3. `distances(source, direction)` runs one Dijkstra from `source` on demand, and remembers it
+ *    (the two runs from `ORIGIN` are already known). `bound(from, to)` reads the forward run.
  */
 
 /** A consistent group, with the feasible potential its answers were computed from. */
 export interface ConsistentSolveGroup extends ConsistentGroupResult {
   /**
    * `p(u) + w >= p(v)` for every edge `u -> v` of weight `w`, for every point of the group and
-   * `ORIGIN`, which is always zero. Orders and differences are answered from it (M18).
+   * `ORIGIN`, which is always zero.
    */
   readonly potential: ReadonlyMap<string, Weight>;
+  /**
+   * The tightest bound from `source` to every point it reaches (`forward`: `t - source`), or from
+   * every point to `source` (`backward`: `source - t`), as one memoized single-source run. A point
+   * that is not reached is absent (unbounded). Throws a `RangeError` for a `source` that is not a
+   * point of the group or `ORIGIN`. The queries of M18 read every entity from these runs.
+   */
+  readonly distances: (source: string, direction: Direction) => ReadonlyMap<string, Weight>;
 }
 
 export type SolveGroupResult = ConsistentSolveGroup | InconsistentGroupResult;
@@ -79,7 +88,22 @@ export function solveGroup(
   const graph = buildGraph(group.edges);
   const up = shortestPaths(graph, potential, ORIGIN, 'forward');
   const down = shortestPaths(graph, potential, ORIGIN, 'backward');
-  const fromSources = new Map<string, Map<string, Weight>>();
+  const runs: Record<Direction, Map<string, ReadonlyMap<string, Weight>>> = {
+    forward: new Map([[ORIGIN, up]]),
+    backward: new Map([[ORIGIN, down]]),
+  };
+  const distances = (source: string, direction: Direction): ReadonlyMap<string, Weight> => {
+    if (!potential.has(source)) {
+      throw new RangeError(`${source} is not a point of group ${group.id}`);
+    }
+    const known = runs[direction].get(source);
+    if (known !== undefined) {
+      return known;
+    }
+    const reached = shortestPaths(graph, potential, source, direction);
+    runs[direction].set(source, reached);
+    return reached;
+  };
   return {
     groupId: group.id,
     status: 'consistent',
@@ -87,16 +111,13 @@ export function solveGroup(
       pointIds.map((id) => [id, pointWindow(up.get(id) ?? null, down.get(id) ?? null)]),
     ),
     bound: (from, to) => {
-      for (const id of [from, to]) {
-        if (!potential.has(id)) {
-          throw new RangeError(`${id} is not a point of group ${group.id}`);
-        }
+      if (!potential.has(to)) {
+        throw new RangeError(`${to} is not a point of group ${group.id}`);
       }
-      const reached = fromSources.get(from) ?? shortestPaths(graph, potential, from, 'forward');
-      fromSources.set(from, reached);
-      return reached.get(to) ?? null;
+      return distances(from, 'forward').get(to) ?? null;
     },
     potential,
+    distances,
   };
 }
 
