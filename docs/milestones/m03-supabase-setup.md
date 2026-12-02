@@ -10,8 +10,8 @@
 
 **Scope**
 - Create the hosted Supabase project; `supabase init`, commit `config.toml`, link it. Record region and project ref in the README, never keys.
-- Auth: email sign-in on, public sign-ups off, TOTP multi-factor enabled (§13.4).
-- Extensions: `btree_gist`, `pgcrypto`, `unaccent`, `pg_trgm` (search, M43).
+- Auth: email sign-in on, public sign-ups off (including the email provider's switch), anonymous sign-ins off, TOTP multi-factor enabled (§13.4). Settings follow [ADR 0004](../adr/0004-access-model.md).
+- Extensions: `pgcrypto` and `pg_trgm` (trigram search indexes, from M5). `btree_gist` and `unaccent` are not needed ([ADR 0002](../adr/0002-database-schema.md)).
 - Private storage bucket `attachments`.
 - `.env.example` with the Supabase URL, anon key, and service-role key; a Zod env-config module.
 
