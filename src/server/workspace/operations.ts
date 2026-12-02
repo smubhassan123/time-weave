@@ -16,6 +16,8 @@ import {
   writeVersion,
 } from './draft';
 import type { Draft } from './draft';
+import { checkEntity, deriveField } from './fields';
+import type { RichTextColumns } from './fields';
 import {
   entityVersionRow,
   eventVersionRow,
@@ -47,6 +49,12 @@ export async function createEntity(draft: Draft, op: Op<'create_entity'>): Promi
   await claimSlug(draft, 'event', eventId, lifespan.slug);
   await referAll(draft, 'source', op.sourceIds, 'a cited source');
   await referPlace(draft, eventId, lifespan.version.placeId);
+  const names = checkEntity(draft, version);
+  const body = await deriveField(draft, 'story', version.body, { type: 'entity', id: entityId });
+  const lifespanBody = await deriveField(draft, 'story', lifespan.version.body, {
+    type: 'event',
+    id: eventId,
+  });
   if (entity === null || event === null) {
     return;
   }
@@ -65,7 +73,7 @@ export async function createEntity(draft: Draft, op: Op<'create_entity'>): Promi
     id: entityId,
     revision: 1,
     change: 'created',
-    version: insert('entity_versions', entityVersionRow(draft.deps.richText, 1, version)),
+    version: insert('entity_versions', entityVersionRow(1, version, names, body)),
     sourceIds: op.sourceIds,
   });
   writeVersion(draft, {
@@ -73,7 +81,7 @@ export async function createEntity(draft: Draft, op: Op<'create_entity'>): Promi
     id: eventId,
     revision: 1,
     change: 'created',
-    version: insert('event_versions', eventVersionRow(draft.deps.richText, 1, lifespan.version)),
+    version: insert('event_versions', eventVersionRow(1, lifespan.version, lifespanBody)),
   });
 }
 
@@ -81,6 +89,8 @@ export async function saveEntity(draft: Draft, op: Op<'save_entity'>): Promise<v
   const id = op.version.entityId;
   const next = await startChange(draft, 'entity', id, 'revise');
   await referAll(draft, 'source', op.sourceIds, 'a cited source');
+  const names = checkEntity(draft, op.version);
+  const body = await deriveField(draft, 'story', op.version.body, { type: 'entity', id });
   if (next === null) {
     return;
   }
@@ -89,10 +99,7 @@ export async function saveEntity(draft: Draft, op: Op<'save_entity'>): Promise<v
     id,
     revision: next.revision,
     change: 'revised',
-    version: insert(
-      'entity_versions',
-      entityVersionRow(draft.deps.richText, next.revision, op.version),
-    ),
+    version: insert('entity_versions', entityVersionRow(next.revision, op.version, names, body)),
     sourceIds: op.sourceIds,
   });
 }
@@ -113,6 +120,7 @@ export async function createEvent(draft: Draft, op: Op<'create_event'>): Promise
   if (version.displayClass === 'lifespan') {
     reject(draft, 'invalid', 'event', id, 'only the lifespan event of an entity is a lifespan');
   }
+  const body = await deriveField(draft, 'story', version.body, { type: 'event', id });
   if (next === null) {
     return;
   }
@@ -122,7 +130,7 @@ export async function createEvent(draft: Draft, op: Op<'create_event'>): Promise
     id,
     revision: 1,
     change: 'created',
-    version: insert('event_versions', eventVersionRow(draft.deps.richText, 1, version)),
+    version: insert('event_versions', eventVersionRow(1, version, body)),
     sourceIds: op.sourceIds,
   });
 }
@@ -152,13 +160,14 @@ export async function saveEvent(draft: Draft, op: Op<'save_event'>): Promise<voi
         : 'only the lifespan event of an entity is a lifespan',
     );
   }
+  const body = await deriveField(draft, 'story', version.body, { type: 'event', id });
   const previous = await draft.deps.repos.events.listAssets(id, next.revision - 1);
   writeVersion(draft, {
     type: 'event',
     id,
     revision: next.revision,
     change: 'revised',
-    version: insert('event_versions', eventVersionRow(draft.deps.richText, next.revision, version)),
+    version: insert('event_versions', eventVersionRow(next.revision, version, body)),
     sourceIds: op.sourceIds,
     assets: previous.map((asset) => ({ ...asset, revision: next.revision })),
   });
@@ -211,6 +220,10 @@ export async function saveParticipation(draft: Draft, op: Op<'save_participation
   await refer(draft, 'entity', version.entityId, 'the entity of the participation');
   await refer(draft, 'event', version.eventId, 'the event of the participation');
   await referAll(draft, 'source', op.sourceIds, 'a cited source');
+  const narrative = await deriveField(draft, 'account', version.narrative, {
+    type: 'participation',
+    id,
+  });
   if (next === null) {
     return;
   }
@@ -247,7 +260,7 @@ export async function saveParticipation(draft: Draft, op: Op<'save_participation
     change: next.isNew ? 'created' : 'revised',
     version: insert(
       'participation_versions',
-      participationVersionRow(draft.deps.richText, id, next.revision, version),
+      participationVersionRow(id, next.revision, version, narrative),
     ),
     sourceIds: op.sourceIds,
   });
@@ -403,8 +416,10 @@ export async function saveReadingPath(draft: Draft, op: Op<'save_reading_path'>)
   if (version.perspectiveEntityId !== null) {
     await refer(draft, 'entity', version.perspectiveEntityId, 'the perspective of the path');
   }
+  const notes: (RichTextColumns | null)[] = [];
   for (const item of items) {
     await refer(draft, 'event', item.eventId, `the event of item ${item.itemId}`);
+    notes.push(await deriveField(draft, 'pathNote', item.narrative, { type: 'reading_path', id }));
     if (item.perspectiveEntityId !== null) {
       await refer(
         draft,
@@ -444,7 +459,7 @@ export async function saveReadingPath(draft: Draft, op: Op<'save_reading_path'>)
     revision: next.revision,
     change: next.isNew ? 'created' : 'revised',
     version: insert('reading_path_versions', readingPathVersionRow(id, next.revision, version)),
-    items: readingPathItemRows(draft.deps.richText, id, next.revision, items),
+    items: readingPathItemRows(id, next.revision, items, notes),
   });
 }
 

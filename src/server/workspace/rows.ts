@@ -1,8 +1,8 @@
 import 'server-only';
 
 import type { TableInsert } from '@/server/repo';
+import type { EntityNamesV1 } from '@/shared/conventions';
 import type {
-  AccountField,
   EntityVersion,
   EventVersion,
   ParticipationVersion,
@@ -10,12 +10,12 @@ import type {
   ReadingPathItem,
   ReadingPathVersion,
   SourceVersion,
-  StoryField,
   TimingRule,
 } from '@/shared/model';
 import type { Json } from '@/shared/types';
 
-import type { RichTextDeriver } from './deps';
+import { nameTexts, searchTextOf } from './fields';
+import type { RichTextColumns } from './fields';
 
 /**
  * From the model's version shapes to the rows of the version tables. The model is camelCase and
@@ -32,22 +32,18 @@ function json(value: unknown): NonNullable<Json> {
 }
 
 /** The five columns of a rich-text field (ADR 0002), all null for an empty field. */
-function richText(rt: RichTextDeriver, field: StoryField | AccountField | null) {
-  if (field === null) {
-    return { doc: null, schemaVersion: null, text: null, search: null, refs: null };
-  }
-  const derived = rt.derive(field);
+function columnsOf(field: RichTextColumns | null) {
   return {
-    doc: json(field.doc),
-    schemaVersion: field.schemaVersion,
-    text: derived.text,
-    search: derived.search,
-    refs: derived.refs,
+    doc: field?.doc ?? null,
+    schemaVersion: field?.schemaVersion ?? null,
+    text: field?.text ?? null,
+    search: field?.search ?? null,
+    refs: field?.refs ?? null,
   };
 }
 
-function bodyColumns(rt: RichTextDeriver, field: StoryField | null) {
-  const body = richText(rt, field);
+function bodyColumns(field: RichTextColumns | null) {
+  const body = columnsOf(field);
   return {
     body: body.doc,
     body_schema_version: body.schemaVersion,
@@ -57,8 +53,8 @@ function bodyColumns(rt: RichTextDeriver, field: StoryField | null) {
   };
 }
 
-function narrativeColumns(rt: RichTextDeriver, field: AccountField | null) {
-  const narrative = richText(rt, field);
+function narrativeColumns(field: RichTextColumns | null) {
+  const narrative = columnsOf(field);
   return {
     narrative: narrative.doc,
     narrative_schema_version: narrative.schemaVersion,
@@ -68,10 +64,15 @@ function narrativeColumns(rt: RichTextDeriver, field: AccountField | null) {
   };
 }
 
+/**
+ * The version rows take the derived columns of their rich-text fields as already worked out
+ * (`deriveField`), because deriving them reads the database and the mappers do not.
+ */
 export function entityVersionRow(
-  rt: RichTextDeriver,
   revision: number,
   version: EntityVersion,
+  names: EntityNamesV1 | null,
+  body: RichTextColumns | null,
 ): TableInsert<'entity_versions'> {
   return {
     entity_id: version.entityId,
@@ -79,9 +80,9 @@ export function entityVersionRow(
     display_name: version.displayName,
     names: json(version.names),
     aliases: version.aliases,
-    name_search: rt.normalize([version.displayName, ...version.aliases].join(' ')),
+    name_search: searchTextOf(nameTexts(version.displayName, version.aliases, names)),
     summary: version.summary,
-    ...bodyColumns(rt, version.body),
+    ...bodyColumns(body),
     is_ongoing: version.isOngoing,
     honorific_key: version.honorificKey,
     imagery_policy: version.imageryPolicy,
@@ -89,18 +90,20 @@ export function entityVersionRow(
 }
 
 export function eventVersionRow(
-  rt: RichTextDeriver,
   revision: number,
   version: EventVersion,
+  body: RichTextColumns | null,
 ): TableInsert<'event_versions'> {
   return {
     event_id: version.eventId,
     revision,
     title: version.title,
     title_ar: version.titleAr,
-    title_search: rt.normalize([version.title, version.titleAr ?? ''].join(' ').trim()),
+    title_search: searchTextOf(
+      version.titleAr === null ? [version.title] : [version.title, version.titleAr],
+    ),
     summary: version.summary,
-    ...bodyColumns(rt, version.body),
+    ...bodyColumns(body),
     kind: version.kind,
     display_class: version.displayClass,
     place_id: version.placeId,
@@ -109,10 +112,10 @@ export function eventVersionRow(
 }
 
 export function participationVersionRow(
-  rt: RichTextDeriver,
   participationId: string,
   revision: number,
   version: ParticipationVersion,
+  narrative: RichTextColumns | null,
 ): TableInsert<'participation_versions'> {
   return {
     participation_id: participationId,
@@ -122,7 +125,7 @@ export function participationVersionRow(
     role_key: version.roleKey,
     role_label: version.roleLabel,
     headline: version.headline,
-    ...narrativeColumns(rt, version.narrative),
+    ...narrativeColumns(narrative),
     editorial_order: version.editorialOrder,
     implied_rules_enabled: version.impliedRulesEnabled,
   };
@@ -174,20 +177,21 @@ export function readingPathVersionRow(
   };
 }
 
+/** `narratives[n]` holds the derived columns of the note of `items[n]`. */
 export function readingPathItemRows(
-  rt: RichTextDeriver,
   pathId: string,
   revision: number,
   items: readonly ReadingPathItem[],
+  narratives: readonly (RichTextColumns | null)[],
 ): TableInsert<'reading_path_items'>[] {
-  return items.map((item) => ({
+  return items.map((item, index) => ({
     path_id: pathId,
     revision,
     item_id: item.itemId,
     position: item.position,
     event_id: item.eventId,
     endpoint: item.endpoint,
-    ...narrativeColumns(rt, item.narrative),
+    ...narrativeColumns(narratives[index] ?? null),
     perspective_entity_id: item.perspectiveEntityId,
   }));
 }

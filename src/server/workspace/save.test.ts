@@ -1,19 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
+import { normalizeSearchText } from '@/shared/helpers';
 import type { Operation } from '@/shared/model';
 
 import { WorkspaceEditError } from './errors';
 import { saveEdit } from './save';
 import {
+  accountOf,
   ANY_TIME,
   beforeRule,
   createEntityOp,
   createEventOp,
   entityVersion,
   eventVersion,
+  honorificNode,
   id,
+  mentionNode,
   participationOp,
   saveRuleOp,
+  storyOf,
+  textNode,
 } from './testing/builders';
 import { ARCHIVED_ROLE, createMemoryWorkspace } from './testing/memory-workspace';
 
@@ -155,33 +161,203 @@ describe('saving an edit', () => {
     expect(ws.rows('rich_text_working_copies')).toMatchObject([{ target_id: BADR }]);
   });
 
-  it('stores the derived rich-text and search columns the injected deriver gives', async () => {
+  it('derives the rich-text and search columns with the shared editor functions', async () => {
     const { ws, edit } = setup();
     const entity = {
       ...entityVersion(PERSON),
       aliases: ['Atiq'],
-      body: {
-        schemaVersion: 1 as const,
-        doc: {
-          type: 'doc' as const,
-          content: [
-            { type: 'paragraph' as const, content: [{ type: 'text' as const, text: 'Hi' }] },
-          ],
-        },
-      },
+      names: { version: 1 as const, english: 'Abu Bakr', transliteration: 'Abū Bakr' },
+      body: storyOf(
+        textNode('Here is '),
+        mentionNode(PERSON),
+        honorificNode('companion'),
+        textNode(' of Mecca.'),
+      ),
     };
     await edit([{ ...createEntityOp(PERSON, LIFESPAN), version: entity }]);
 
     expect(ws.rows('entity_versions')).toMatchObject([
       {
-        name_search: 'abu bakr atiq',
+        name_search: normalizeSearchText('Abu Bakr Atiq Abū Bakr'),
         body_schema_version: 1,
-        body_text: 'text',
-        body_search: 'search',
-        body_refs: {},
+        body_text: 'Here is Abū Bakr may God be pleased with him of Mecca.',
+        body_search: expect.stringContaining('here is abu bakr may god be pleased') as string,
+        body_refs: { entities: [PERSON], events: [], sources: [], assets: [] },
       },
     ]);
-    expect(ws.rows('event_versions')).toMatchObject([{ body: null, body_text: null }]);
+    expect(ws.rows('event_versions')).toMatchObject([
+      { body: null, body_text: null, title_search: normalizeSearchText("Abu Bakr's life") },
+    ]);
+  });
+
+  it('indexes the title in both scripts, and derives an account and a path note', async () => {
+    const { ws, edit } = await withHistory();
+    await edit([
+      { op: 'save_event', version: { ...eventVersion(HIJRA), titleAr: 'الهجرة' }, sourceIds: [] },
+      {
+        ...participationOp(id(70), PERSON, HIJRA),
+        version: {
+          ...participationOp(id(70), PERSON, HIJRA).version,
+          narrative: accountOf(textNode('With '), mentionNode(PERSON)),
+        },
+      },
+      {
+        op: 'save_reading_path',
+        pathId: id(50),
+        slug: 'early',
+        version: { title: 'Early', summary: null, perspectiveEntityId: null },
+        items: [
+          {
+            itemId: id(60),
+            position: 0,
+            eventId: HIJRA,
+            endpoint: null,
+            narrative: accountOf(mentionNode(PERSON)),
+            perspectiveEntityId: null,
+          },
+        ],
+      },
+    ]);
+
+    expect(ws.rows('event_versions').find((row) => row.revision === 2)).toMatchObject({
+      title_search: normalizeSearchText('The Hijra الهجرة'),
+    });
+    expect(ws.rows('participation_versions')).toMatchObject([
+      { narrative_text: 'With Abu Bakr', narrative_refs: { entities: [PERSON] } },
+    ]);
+    expect(ws.rows('reading_path_items')).toMatchObject([
+      { narrative_text: 'Abu Bakr', narrative_schema_version: 1 },
+    ]);
+  });
+
+  it('reads a mention of a duplicate as the entity it redirects to', async () => {
+    const { ws, edit, refusal } = await withHistory();
+    const other = id(80);
+    await edit([createEntityOp(other, id(81), 'abu-bakr-2', 'Abu Bakr (duplicate)')]);
+    await edit([{ op: 'archive', type: 'entity', id: other, redirectTo: PERSON }]);
+    await edit([
+      {
+        op: 'save_event',
+        version: { ...eventVersion(HIJRA), body: storyOf(mentionNode(other)) },
+        sourceIds: [],
+      },
+    ]);
+    expect(ws.rows('event_versions').at(-1)).toMatchObject({ body_text: 'Abu Bakr' });
+
+    await edit([{ op: 'archive', type: 'entity', id: PERSON }]);
+    const archived = await refusal([
+      {
+        op: 'save_event',
+        version: { ...eventVersion(BADR), body: storyOf(mentionNode(PERSON)) },
+        sourceIds: [],
+      },
+    ]);
+    expect(archived.kind).toBe('invalid');
+    expect(archived.problems).toEqual([
+      { type: 'entity', id: PERSON, reason: 'a mentioned entity is archived' },
+    ]);
+  });
+
+  it('refuses a text that mentions something unknown, or is not a valid rich text', async () => {
+    const { ws, refusal } = await withHistory();
+    const applied = ws.applied.length;
+    const event = (body: ReturnType<typeof storyOf>): Operation => ({
+      op: 'save_event',
+      version: { ...eventVersion(HIJRA), body },
+      sourceIds: [],
+    });
+
+    const unknownEntity = await refusal([event(storyOf(mentionNode(id(99))))]);
+    expect(unknownEntity.kind).toBe('invalid');
+    expect(unknownEntity.problems).toEqual([
+      { type: 'entity', id: id(99), reason: 'a mentioned entity does not exist' },
+    ]);
+    const unknownHonorific = await refusal([event(storyOf(honorificNode('salawat')))]);
+    expect(unknownHonorific.problems[0]?.reason).toContain('unknown honorific "salawat"');
+    const missingSource = await refusal([
+      event(storyOf({ type: 'citation', attrs: { sourceId: id(98), locator: null } })),
+    ]);
+    expect(missingSource.problems).toEqual([
+      { type: 'source', id: id(98), reason: 'a source the story text cites does not exist' },
+    ]);
+    expect(ws.applied).toHaveLength(applied);
+  });
+
+  it('lets a text mention an entity created earlier in the same edit', async () => {
+    const { ws, edit } = setup();
+    await edit([
+      createEntityOp(PERSON, LIFESPAN),
+      {
+        ...createEventOp(HIJRA),
+        version: { ...eventVersion(HIJRA), body: storyOf(mentionNode(PERSON)) },
+      },
+    ]);
+    expect(ws.rows('event_versions').at(-1)).toMatchObject({ body_text: 'Abu Bakr' });
+  });
+
+  it('checks every entity write against the conventions', async () => {
+    const { ws, refusal } = setup();
+    const create = (version: ReturnType<typeof entityVersion>): Operation => ({
+      ...createEntityOp(PERSON, LIFESPAN),
+      version,
+    });
+    const base = entityVersion(PERSON);
+
+    const noEnglish = await refusal([create({ ...base, names: { version: 1 } })]);
+    expect(noEnglish.kind).toBe('invalid');
+    expect(noEnglish.problems).toEqual([
+      { type: 'entity', id: PERSON, reason: expect.stringContaining('names english') as string },
+    ]);
+    const unknownKey = await refusal([
+      create({ ...base, names: { version: 1, english: 'A', nickname: 'B' } }),
+    ]);
+    expect(unknownKey.problems[0]?.reason).toContain('names');
+    const honorificInName = await refusal([
+      create({ ...base, names: { version: 1, english: 'Abu Bakr (ra)' } }),
+    ]);
+    expect(honorificInName.problems[0]?.reason).toContain('honorific');
+    const badKey = await refusal([create({ ...base, honorificKey: 'salawat' })]);
+    expect(badKey.problems[0]?.reason).toContain('honorific key "salawat"');
+    const badPolicy = await refusal([create({ ...base, imageryPolicy: 'sometimes' })]);
+    expect(badPolicy.problems[0]?.reason).toContain('imagery policy "sometimes"');
+    const prophet = await refusal([
+      create({ ...base, honorificKey: 'the-prophet', imageryPolicy: 'allowed' }),
+    ]);
+    expect(prophet.problems).toEqual([
+      {
+        type: 'entity',
+        id: PERSON,
+        reason: 'Figurative images of a prophet can never be allowed',
+      },
+    ]);
+    expect(ws.applied).toHaveLength(0);
+  });
+
+  it('checks an entity that is saved again, too', async () => {
+    const { edit, refusal } = await withHistory();
+    await edit([
+      {
+        op: 'save_entity',
+        version: {
+          ...entityVersion(PERSON),
+          honorificKey: 'the-prophet',
+          imageryPolicy: 'default',
+        },
+        sourceIds: [],
+      },
+    ]);
+    const failure = await refusal([
+      {
+        op: 'save_entity',
+        version: {
+          ...entityVersion(PERSON),
+          honorificKey: 'the-prophet',
+          imageryPolicy: 'allowed',
+        },
+        sourceIds: [],
+      },
+    ]);
+    expect(failure.kind).toBe('invalid');
   });
 
   it('lets a rule point at an event created earlier in the same edit', async () => {

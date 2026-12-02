@@ -189,10 +189,6 @@ export function createMemoryWorkspace() {
 
   const deps: WorkspaceDeps = {
     repos,
-    richText: {
-      derive: () => ({ text: 'text', search: 'search', refs: {} }),
-      normalize: (text) => text.toLowerCase(),
-    },
     now: () => {
       clock += 1;
       return `2026-06-01T00:00:${String(clock).padStart(2, '0')}.000Z`;

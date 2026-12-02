@@ -2,7 +2,15 @@ import 'server-only';
 
 import { expect } from 'vitest';
 
-import type { EntityVersion, EventVersion, Operation, TimingRule } from '@/shared/model';
+import { accountFieldSchema, storyFieldSchema } from '@/shared/model';
+import type {
+  AccountField,
+  EntityVersion,
+  EventVersion,
+  Operation,
+  StoryField,
+  TimingRule,
+} from '@/shared/model';
 
 /** Matches any timestamp string, such as an `archived_at` the service set from its clock. */
 export const ANY_TIME = expect.any(String) as string;
@@ -16,7 +24,7 @@ export function entityVersion(entityId: string, displayName = 'Abu Bakr'): Entit
   return {
     entityId,
     displayName,
-    names: { version: 1 },
+    names: { version: 1, english: displayName },
     aliases: [],
     summary: null,
     body: null,
@@ -43,6 +51,20 @@ export function eventVersion(
     look: 'default',
   };
 }
+
+/** A story or an account of one paragraph, made of the given inline nodes (valid, or it throws). */
+const paragraphDoc = (inline: readonly unknown[]) => ({
+  schemaVersion: 1,
+  doc: { type: 'doc', content: [{ type: 'paragraph', content: inline }] },
+});
+export const storyOf = (...inline: unknown[]): StoryField =>
+  storyFieldSchema.parse(paragraphDoc(inline));
+export const accountOf = (...inline: unknown[]): AccountField =>
+  accountFieldSchema.parse(paragraphDoc(inline));
+
+export const textNode = (text: string) => ({ type: 'text', text });
+export const mentionNode = (entityId: string) => ({ type: 'entityMention', attrs: { entityId } });
+export const honorificNode = (key: string) => ({ type: 'honorific', attrs: { key } });
 
 /** A person and the event that is their lifespan, created together. */
 export function createEntityOp(

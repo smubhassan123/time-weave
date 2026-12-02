@@ -34,8 +34,8 @@ import { claimTriple } from './operations';
  *
  * - A revised record gets a new revision that copies the revision before the one the edit
  *   wrote, children included.
- * - A created record is archived, and an unarchived one is archived again (with the same
- *   checks as any archive: nothing is cascaded).
+ * - A created record is archived, and an unarchived one is archived again, with the redirect
+ *   it had (same checks as any archive: nothing is cascaded).
  * - An archived record is unarchived, and its redirect is cleared.
  * - Readiness flags go back to what they were.
  *
@@ -200,9 +200,12 @@ async function restore(draft: Draft, change: ChangedRecord): Promise<void> {
   });
 }
 
-/** Clears `archived_at` (and the redirect). It must be possible to point at the record again. */
+/**
+ * Clears `archived_at` and the redirect, and keeps the redirect in the log entry so that undoing
+ * this edit archives the record again with it. It must be possible to point at the record again.
+ */
 async function unarchive(draft: Draft, change: ChangedRecord): Promise<void> {
-  const { type, id, revision } = change;
+  const { type, id, revision, redirectTo } = change;
   const identity = await draft.access[type].identity(id);
   const current = await draft.access[type].current(id);
   if (identity !== null && 'role_key' in identity) {
@@ -233,13 +236,19 @@ async function unarchive(draft: Draft, change: ChangedRecord): Promise<void> {
   } else {
     draft.steps.push({ op: 'update', table: IDENTITY_TABLE[type], id, set: { archived_at: null } });
   }
-  draft.changes.push({ type, id, revision, change: 'unarchived' });
+  draft.changes.push({
+    type,
+    id,
+    revision,
+    change: 'unarchived',
+    ...(redirectTo === undefined ? {} : { redirectTo }),
+  });
 }
 
 async function archiveAgain(draft: Draft, change: ChangedRecord): Promise<void> {
-  const { type, id, revision } = change;
+  const { type, id, revision, redirectTo } = change;
   if (type === 'entity' || type === 'event') {
-    await archiveOne(draft, type, id, undefined);
+    await archiveOne(draft, type, id, redirectTo);
   } else {
     archiveStep(draft, type, id, revision);
   }

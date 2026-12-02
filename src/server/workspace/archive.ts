@@ -199,7 +199,13 @@ export async function archiveOne(
       },
     });
   }
-  draft.changes.push({ type, id, revision: current?.revision ?? 1, change: 'archived' });
+  draft.changes.push({
+    type,
+    id,
+    revision: current?.revision ?? 1,
+    change: 'archived',
+    ...(redirectTo === undefined ? {} : { redirectTo }),
+  });
 }
 
 /**

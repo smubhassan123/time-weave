@@ -133,7 +133,7 @@ describe('undo', () => {
     const result = await undo(archived.editId);
 
     expect(result.changedRecords).toEqual([
-      { type: 'event', id: BADR, revision: 1, change: 'unarchived' },
+      { type: 'event', id: BADR, revision: 1, change: 'unarchived', redirectTo: HIJRA },
     ]);
     expect(ws.rows('events').find((row) => row.id === BADR)).toMatchObject({
       archived_at: null,
@@ -184,6 +184,46 @@ describe('undo', () => {
     expect(ws.rows('entities')).toMatchObject([{ readiness: 'draft' }]);
     expect(ws.rows('events').find((row) => row.id === LIFESPAN)).toMatchObject({
       readiness: 'draft',
+    });
+  });
+});
+
+describe('undoing a duplicate archive', () => {
+  it('restores the redirect when the undo is undone', async () => {
+    const { ws, edit, undo } = await setup();
+    const duplicate = id(90);
+    await edit([createEventOp(duplicate, 'hijra-again', 'Hijra again')]);
+    const archived = await edit([
+      { op: 'archive', type: 'event', id: duplicate, redirectTo: HIJRA },
+    ]);
+    expect(archived.changedRecords).toEqual([
+      { type: 'event', id: duplicate, revision: 1, change: 'archived', redirectTo: HIJRA },
+    ]);
+    const event = () => ws.rows('events').find((row) => row.id === duplicate);
+
+    const undone = await undo(archived.editId);
+    expect(undone.changedRecords).toEqual([
+      { type: 'event', id: duplicate, revision: 1, change: 'unarchived', redirectTo: HIJRA },
+    ]);
+    expect(event()).toMatchObject({ archived_at: null, redirect_to_event_id: null });
+
+    const redone = await undo(undone.editId);
+    expect(event()).toMatchObject({ archived_at: ANY_TIME, redirect_to_event_id: HIJRA });
+    expect(redone.changedRecords).toEqual([
+      { type: 'event', id: duplicate, revision: 1, change: 'archived', redirectTo: HIJRA },
+    ]);
+  });
+
+  it('restores an entity redirect the same way', async () => {
+    const { ws, edit, undo } = await setup();
+    const other = id(91);
+    await edit([createEntityOp(other, id(92), 'abu-bakr-2', 'Abu Bakr 2')]);
+    const archived = await edit([{ op: 'archive', type: 'entity', id: other, redirectTo: PERSON }]);
+    const undone = await undo(archived.editId);
+    await undo(undone.editId);
+    expect(ws.rows('entities').find((row) => row.id === other)).toMatchObject({
+      archived_at: ANY_TIME,
+      redirect_to_entity_id: PERSON,
     });
   });
 });

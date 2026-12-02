@@ -209,6 +209,11 @@ export const changedRecordSchema = z.strictObject({
   id: idSchema,
   revision: z.int().min(1),
   change: changeKindSchema,
+  /**
+   * The entity or event an archive pointed readers at, on an `archived` entry (and carried onto
+   * the `unarchived` entry that undoes it), so redoing the archive restores the redirect.
+   */
+  redirectTo: idSchema.optional(),
 });
 export type ChangedRecord = z.infer<typeof changedRecordSchema>;
 

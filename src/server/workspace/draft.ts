@@ -129,6 +129,11 @@ export interface Draft {
   readonly referenced: Set<string>;
   /** The items this edit archives, so a redirect cannot point at one of them. */
   readonly archiving: Set<string>;
+  /**
+   * What a mention of an entity reads as in a rich text, by the id mentioned: the entities this
+   * edit writes, and those it mentions (an entity redirected to another reads as that one).
+   */
+  readonly names: Map<string, { transliteration: string; aliases: string[] }>;
   /** `table:slug` of the slugs this edit claims, and `entity:event:role` of the participations it makes. */
   readonly claimed: Set<string>;
   /** The kind of the first problem recorded. */
@@ -147,6 +152,7 @@ export function createDraft(deps: WorkspaceDeps): Draft {
     created: new Set(),
     referenced: new Set(),
     archiving: new Set(),
+    names: new Map(),
     claimed: new Set(),
     failure: null,
   };

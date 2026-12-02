@@ -164,6 +164,12 @@ describe('undo requests and the log entries', () => {
     expect(changedRecordSchema.parse(changed)).toEqual(changed);
     expect(changedRecordSchema.safeParse({ ...changed, change: 'deleted' }).success).toBe(false);
     expect(changedRecordSchema.safeParse({ ...changed, revision: 0 }).success).toBe(false);
+    const redirected = { type: 'event', id: uuid(5), revision: 1, change: 'archived' };
+    expect(changedRecordSchema.parse({ ...redirected, redirectTo: uuid(6) })).toEqual({
+      ...redirected,
+      redirectTo: uuid(6),
+    });
+    expect(changedRecordSchema.safeParse({ ...redirected, redirectTo: 'x' }).success).toBe(false);
     const flag = { type: 'entity', id: uuid(1), from: 'draft', to: 'ready' };
     expect(readinessChangeSchema.parse(flag)).toEqual(flag);
     expect(readinessChangeSchema.safeParse({ ...flag, type: 'timing_rule' }).success).toBe(false);

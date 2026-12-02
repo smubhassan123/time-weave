@@ -8,7 +8,7 @@ import 'server-only';
  */
 export { WorkspaceEditError } from './errors';
 export type { Problem, WorkspaceEditErrorKind } from './errors';
-export type { RichTextDeriver, WorkspaceDeps, WorkspaceRepos } from './deps';
+export type { WorkspaceDeps, WorkspaceRepos } from './deps';
 export type { EditResult } from './draft';
 export { saveEdit } from './save';
 export { undoEdit } from './undo';

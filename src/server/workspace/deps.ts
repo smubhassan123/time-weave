@@ -1,8 +1,6 @@
 import 'server-only';
 
 import type { Repositories } from '@/server/repo';
-import type { AccountField, StoryField } from '@/shared/model';
-import type { Json } from '@/shared/types';
 
 /** The repository methods the service uses, so a test can supply a smaller in-memory set. */
 type Methods<Name extends keyof Repositories, Method extends keyof Repositories[Name]> = Pick<
@@ -36,25 +34,8 @@ export interface WorkspaceRepos {
   readonly workspaceEdits: Methods<'workspaceEdits', 'get' | 'findUndoOf' | 'apply'>;
 }
 
-/**
- * The derived copies of rich text and names that a version stores (ADR 0002, plan 7.10). They
- * belong to the editor module (M26b), so the service takes them as a dependency and the route
- * that wires the service (M23) passes M26b's functions in.
- */
-export interface RichTextDeriver {
-  /** Plain text, normalized search text, and the ids the document refers to. */
-  derive(field: StoryField | AccountField): {
-    readonly text: string;
-    readonly search: string;
-    readonly refs: Json;
-  };
-  /** Lowercase, diacritics and the ʿ/ʾ letters removed: the form of `name_search` and `title_search`. */
-  normalize(text: string): string;
-}
-
 export interface WorkspaceDeps {
   readonly repos: WorkspaceRepos;
-  readonly richText: RichTextDeriver;
   /** The current time as an ISO string, for `archived_at` and the edit's `created_at`. */
   readonly now: () => string;
 }
