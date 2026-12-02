@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "authors": {
+            "assets": {
+                  Row: {
+                    "byte_size": number,"content_hash": string | null,"created_at": string,"id": string,"media_type": string,"original_filename": string | null,"status": string,"storage_key": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "byte_size": number,"content_hash"?: string | null,"created_at"?: string,"id"?: string,"media_type": string,"original_filename"?: string | null,"status"?: string,"storage_key": string
+                  }
+                  Update: {
+                    "byte_size"?: number,"content_hash"?: string | null,"created_at"?: string,"id"?: string,"media_type"?: string,"original_filename"?: string | null,"status"?: string,"storage_key"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"authors": {
                   Row: {
                     "created_at": string,"user_id": string
                   }
@@ -15,6 +29,40 @@ export type Database = {
                   }
                   Update: {
                     "created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"bound_explanations": {
+                  Row: {
+                    "artifact_key": string | null,"chain": Json | null,"component_result_id": string,"endpoint": string,"event_id": string,"id": string,"side": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "artifact_key"?: string | null,"chain"?: Json | null,"component_result_id": string,"endpoint": string,"event_id": string,"id"?: string,"side": string
+                  }
+                  Update: {
+                    "artifact_key"?: string | null,"chain"?: Json | null,"component_result_id"?: string,"endpoint"?: string,"event_id"?: string,"id"?: string,"side"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bound_explanations_component_result_id_event_id_fkey"
+      columns: ["component_result_id","event_id"]
+isOneToOne: false
+      referencedRelation: "resolved_events"
+      referencedColumns: ["component_result_id","event_id"]
+    }
+                  ]
+                },"component_results": {
+                  Row: {
+                    "compiler_version": string,"created_at": string,"edge_count": number,"graph_artifact_key": string,"id": string,"input_hash": string,"normalizer_version": string,"point_count": number,"solver_version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "compiler_version": string,"created_at"?: string,"edge_count": number,"graph_artifact_key": string,"id"?: string,"input_hash": string,"normalizer_version": string,"point_count": number,"solver_version": string
+                  }
+                  Update: {
+                    "compiler_version"?: string,"created_at"?: string,"edge_count"?: number,"graph_artifact_key"?: string,"id"?: string,"input_hash"?: string,"normalizer_version"?: string,"point_count"?: number,"solver_version"?: string
                   }
                   Relationships: [
                     
@@ -63,6 +111,32 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "entities"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"event_assets": {
+                  Row: {
+                    "asset_id": string,"caption": string | null,"classification": string | null,"event_id": string,"ordering": number,"revision": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_id": string,"caption"?: string | null,"classification"?: string | null,"event_id": string,"ordering"?: number,"revision": number
+                  }
+                  Update: {
+                    "asset_id"?: string,"caption"?: string | null,"classification"?: string | null,"event_id"?: string,"ordering"?: number,"revision"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_assets_asset_id_fkey"
+      columns: ["asset_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_assets_event_id_revision_fkey"
+      columns: ["event_id","revision"]
+isOneToOne: false
+      referencedRelation: "event_versions"
+      referencedColumns: ["event_id","revision"]
     }
                   ]
                 },"event_versions": {
@@ -150,6 +224,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"operations": {
+                  Row: {
+                    "failure_reason": string | null,"finished_at": string | null,"id": string,"kind": string,"notes": string | null,"parent_release_id": string | null,"release_id": string | null,"report": NonNullable<Json>,"started_at": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "failure_reason"?: string | null,"finished_at"?: string | null,"id"?: string,"kind": string,"notes"?: string | null,"parent_release_id"?: string | null,"release_id"?: string | null,"report"?: NonNullable<Json>,"started_at"?: string,"status"?: string
+                  }
+                  Update: {
+                    "failure_reason"?: string | null,"finished_at"?: string | null,"id"?: string,"kind"?: string,"notes"?: string | null,"parent_release_id"?: string | null,"release_id"?: string | null,"report"?: NonNullable<Json>,"started_at"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "operations_parent_release_id_fkey"
+      columns: ["parent_release_id"]
+isOneToOne: false
+      referencedRelation: "releases"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "operations_release_id_fkey"
+      columns: ["release_id"]
+isOneToOne: false
+      referencedRelation: "releases"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"participation_versions": {
                   Row: {
@@ -309,6 +409,118 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"release_components": {
+                  Row: {
+                    "component_result_id": string,"release_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "component_result_id": string,"release_id": string
+                  }
+                  Update: {
+                    "component_result_id"?: string,"release_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "release_components_component_result_id_fkey"
+      columns: ["component_result_id"]
+isOneToOne: false
+      referencedRelation: "component_results"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "release_components_release_id_fkey"
+      columns: ["release_id"]
+isOneToOne: false
+      referencedRelation: "releases"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"release_items": {
+                  Row: {
+                    "item_id": string,"item_type": string,"release_id": string,"revision": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "item_id": string,"item_type": string,"release_id": string,"revision": number
+                  }
+                  Update: {
+                    "item_id"?: string,"item_type"?: string,"release_id"?: string,"revision"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "release_items_release_id_fkey"
+      columns: ["release_id"]
+isOneToOne: false
+      referencedRelation: "releases"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"release_search_documents": {
+                  Row: {
+                    "body_search": string,"label": string,"name_search": string,"release_id": string,"target_id": string,"target_type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body_search"?: string,"label": string,"name_search": string,"release_id": string,"target_id": string,"target_type": string
+                  }
+                  Update: {
+                    "body_search"?: string,"label"?: string,"name_search"?: string,"release_id"?: string,"target_id"?: string,"target_type"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "release_search_documents_release_id_fkey"
+      columns: ["release_id"]
+isOneToOne: false
+      referencedRelation: "releases"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"releases": {
+                  Row: {
+                    "compiler_version": string,"conventions_version": string,"created_at": string,"id": string,"input_hash": string,"normalizer_version": string,"notes": string | null,"number": number | null,"parent_release_id": string | null,"published_at": string | null,"solver_version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "compiler_version": string,"conventions_version": string,"created_at"?: string,"id"?: string,"input_hash": string,"normalizer_version": string,"notes"?: string | null,"number"?: number | null,"parent_release_id"?: string | null,"published_at"?: string | null,"solver_version": string
+                  }
+                  Update: {
+                    "compiler_version"?: string,"conventions_version"?: string,"created_at"?: string,"id"?: string,"input_hash"?: string,"normalizer_version"?: string,"notes"?: string | null,"number"?: number | null,"parent_release_id"?: string | null,"published_at"?: string | null,"solver_version"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "releases_parent_release_id_fkey"
+      columns: ["parent_release_id"]
+isOneToOne: false
+      referencedRelation: "releases"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"resolved_events": {
+                  Row: {
+                    "component_result_id": string,"definite_core": unknown,"end_bound_kind": string,"end_window": unknown,"event_id": string,"possible_extent": unknown,"start_bound_kind": string,"start_window": unknown
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "component_result_id": string,"definite_core": unknown,"end_bound_kind": string,"end_window": unknown,"event_id": string,"possible_extent": unknown,"start_bound_kind": string,"start_window": unknown
+                  }
+                  Update: {
+                    "component_result_id"?: string,"definite_core"?: unknown,"end_bound_kind"?: string,"end_window"?: unknown,"event_id"?: string,"possible_extent"?: unknown,"start_bound_kind"?: string,"start_window"?: unknown
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "resolved_events_component_result_id_fkey"
+      columns: ["component_result_id"]
+isOneToOne: false
+      referencedRelation: "component_results"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "resolved_events_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"rich_text_working_copies": {
                   Row: {
                     "base_revision": number | null,"doc": NonNullable<Json>,"field": string,"schema_version": number,"target_id": string,"target_type": string,"updated_at": string
@@ -336,6 +548,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"site_state": {
+                  Row: {
+                    "current_release_id": string | null,"singleton": boolean,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "current_release_id"?: string | null,"singleton"?: boolean,"updated_at"?: string
+                  }
+                  Update: {
+                    "current_release_id"?: string | null,"singleton"?: boolean,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "site_state_current_release_id_fkey"
+      columns: ["current_release_id"]
+isOneToOne: false
+      referencedRelation: "releases"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"source_links": {
                   Row: {
@@ -391,6 +623,52 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"timing_rule_versions": {
+                  Row: {
+                    "created_at": string,"definition": NonNullable<Json>,"definition_schema_version": number,"event_a_endpoint": string | null,"event_a_id": string,"event_b_endpoint": string | null,"event_b_id": string | null,"kind": string,"normalization_policy_version": string | null,"normalization_state": string,"original_text": string | null,"revision": number,"rule_id": string,"source_calendar": string | null,"source_precision": string | null,"year_count_form": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"definition": NonNullable<Json>,"definition_schema_version": number,"event_a_endpoint"?: string | null,"event_a_id": string,"event_b_endpoint"?: string | null,"event_b_id"?: string | null,"kind": string,"normalization_policy_version"?: string | null,"normalization_state": string,"original_text"?: string | null,"revision": number,"rule_id": string,"source_calendar"?: string | null,"source_precision"?: string | null,"year_count_form"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"definition"?: NonNullable<Json>,"definition_schema_version"?: number,"event_a_endpoint"?: string | null,"event_a_id"?: string,"event_b_endpoint"?: string | null,"event_b_id"?: string | null,"kind"?: string,"normalization_policy_version"?: string | null,"normalization_state"?: string,"original_text"?: string | null,"revision"?: number,"rule_id"?: string,"source_calendar"?: string | null,"source_precision"?: string | null,"year_count_form"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "timing_rule_versions_event_a_id_fkey"
+      columns: ["event_a_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "timing_rule_versions_event_b_id_fkey"
+      columns: ["event_b_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "timing_rule_versions_rule_id_fkey"
+      columns: ["rule_id"]
+isOneToOne: false
+      referencedRelation: "timing_rules"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"timing_rules": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"id"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"workspace_edits": {
                   Row: {
                     "changed_records": NonNullable<Json>,"created_at": string,"id": string,"readiness_changes": NonNullable<Json>,"summary": string,"undoes_edit_id": string | null
@@ -422,6 +700,9 @@ isOneToOne: true
                            },
 "tw_author_aal_ok":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"tw_bound_kind":
+{ Args: { "r": unknown }; Returns: string
                            },
 "tw_numrange_finite":
 { Args: { "r": unknown }; Returns: boolean
