@@ -13,6 +13,11 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## M20
 
 - **FU-7** (from M8, PR #15) The M6 `timing_rule_versions` check requires endpoints for `containment`. The model treats containment as whole event in whole event (`eventA` and `eventB`, no endpoints). Relax the check so containment has `event_b` but no endpoints. → M20
+- **FU-10** (from M12) The model's `entityNamesSchema` only checks `version`. On every entity write, parse `names` with the conventions' `entityNamesV1Schema`, check `honorific_key` and `imagery_policy` with `honorificKeySchema` and `imageryPolicySchema`, and reject a prophet with figurative images (`imageryPolicyIssue`). New author roles go through `customRoleSchema`. → M20
+
+## M24
+
+- **FU-11** (from M12) The person editor's name-part fields, honorific and imagery choices and lifespan names come from `src/shared/conventions` (W14); don't hard-code them in the UI. → M24
 
 ## M32
 
