@@ -13,6 +13,18 @@ const REQUIRED = 'is missing or empty';
 
 const nonEmpty = z.string({ error: REQUIRED }).trim().min(1, { error: REQUIRED });
 
+/** An optional whole number of at least 1. A blank value counts as not set. */
+const optionalPositiveInteger = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z
+    .string()
+    .trim()
+    .regex(/^[1-9]\d*$/, { error: 'must be a positive integer' })
+    .transform(Number)
+    .pipe(z.number().max(Number.MAX_SAFE_INTEGER, { error: 'is too large' }))
+    .optional(),
+);
+
 const serverEnvSchema = z
   .object({
     SUPABASE_URL: nonEmpty.pipe(
@@ -20,11 +32,20 @@ const serverEnvSchema = z
     ),
     SUPABASE_ANON_KEY: nonEmpty,
     SUPABASE_SERVICE_ROLE_KEY: nonEmpty,
+    PUBLISH_MAX_GROUP_POINTS: optionalPositiveInteger,
+    PUBLISH_MAX_RUNTIME_MS: optionalPositiveInteger,
   })
   .transform((env) => ({
     supabaseUrl: env.SUPABASE_URL,
     supabaseAnonKey: env.SUPABASE_ANON_KEY,
     supabaseServiceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
+    // Left out when not set, so the publish defaults (src/server/release/limits.ts) apply.
+    ...(env.PUBLISH_MAX_GROUP_POINTS === undefined
+      ? {}
+      : { publishMaxGroupPoints: env.PUBLISH_MAX_GROUP_POINTS }),
+    ...(env.PUBLISH_MAX_RUNTIME_MS === undefined
+      ? {}
+      : { publishMaxRuntimeMs: env.PUBLISH_MAX_RUNTIME_MS }),
   }));
 
 export type ServerEnv = Readonly<z.output<typeof serverEnvSchema>>;

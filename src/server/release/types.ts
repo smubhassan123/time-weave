@@ -2,6 +2,8 @@ import 'server-only';
 
 import type { Derivation } from '@/shared/model';
 
+import type { BuildStats } from './stats';
+
 /** The kind of record a problem is about. Roles are not pinned in a release, so they are not here. */
 export type ItemType =
   | 'entity'
@@ -74,8 +76,8 @@ export interface BuildWarning {
 
 /**
  * What `buildRelease` returns. `blocked` means the author's data stops the release, so nothing
- * was written. A crash or a database failure is thrown, not returned (plan 7.5: a processing
- * failure is never reported as a historical contradiction).
+ * was written. A crash, a database failure, or a reached limit (`PublishLimitError`) is thrown,
+ * not returned (plan 7.5: a processing failure is never reported as a historical contradiction).
  */
 export type BuildOutcome =
   | {
@@ -84,6 +86,7 @@ export type BuildOutcome =
       readonly reusedResultIds: readonly string[];
       readonly newResultIds: readonly string[];
       readonly warnings: readonly BuildWarning[];
+      readonly stats: BuildStats;
     }
   | {
       readonly status: 'blocked';

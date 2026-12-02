@@ -31,6 +31,23 @@ describe('parseServerEnv', () => {
     expect(Object.isFrozen(env)).toBe(true);
   });
 
+  it('reads the optional publish limits, and leaves them out when not set or blank', () => {
+    expect(parseServerEnv(valid).publishMaxGroupPoints).toBeUndefined();
+    const env = parseServerEnv({
+      ...valid,
+      PUBLISH_MAX_GROUP_POINTS: ' 500 ',
+      PUBLISH_MAX_RUNTIME_MS: '',
+    });
+    expect(env.publishMaxGroupPoints).toBe(500);
+    expect(env.publishMaxRuntimeMs).toBeUndefined();
+  });
+
+  it.each(['0', '-5', '1.5', 'many', '1e3'])('rejects %s as a publish limit', (value) => {
+    expect(messageOf({ ...valid, PUBLISH_MAX_RUNTIME_MS: value })).toContain(
+      'PUBLISH_MAX_RUNTIME_MS must be a positive integer',
+    );
+  });
+
   it('accepts a hosted https URL and ignores unrelated variables', () => {
     const env = parseServerEnv({
       ...valid,

@@ -695,7 +695,10 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "is_author":
+            "advance_site_state":
+{ Args: { "p_operation_id": string; "p_release_id": string; "p_report": Json }; Returns: Json
+                           },
+"is_author":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "tw_apply_workspace_edit":

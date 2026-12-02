@@ -11,7 +11,7 @@ export type OperationRow = TableRow<'operations'>;
 export type NewOperation = Pick<TableInsert<'operations'>, 'kind' | 'parent_release_id' | 'notes'>;
 
 /** The `report` column is always a JSON object. */
-type JsonObject = Record<string, Json | undefined>;
+export type JsonObject = Record<string, Json | undefined>;
 
 type FailureReason = NonNullable<OperationRow['failure_reason']>;
 
