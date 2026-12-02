@@ -11,6 +11,7 @@ import {
   parseRational,
   RationalError,
   rationalFromDecimal,
+  scaleRational,
   ZERO,
 } from './rational';
 import type { Rational } from './rational';
@@ -236,6 +237,27 @@ describe('compareRational', () => {
         if (compareRational(a, b) <= 0 && compareRational(c, d) <= 0) {
           expect(compareRational(addRational(a, c), addRational(b, d))).toBeLessThanOrEqual(0);
         }
+      }),
+    );
+  });
+});
+
+describe('scaleRational', () => {
+  it('multiplies exactly and keeps the value normalized', () => {
+    expect(scaleRational(parseRational('1.5'), 60n)).toEqual(parseRational('90'));
+    expect(scaleRational(parseRational('0.001'), 86_400n)).toEqual(parseRational('86.4'));
+    expect(scaleRational(parseRational('-2.5'), 2n)).toEqual(parseRational('-5'));
+    expect(scaleRational(parseRational('7'), 0n)).toEqual(ZERO);
+  });
+
+  it('is repeated addition', () => {
+    fc.assert(
+      fc.property(rational, fc.integer({ min: 0, max: 20 }), (a, times) => {
+        let sum = ZERO;
+        for (let i = 0; i < times; i += 1) {
+          sum = addRational(sum, a);
+        }
+        expect(scaleRational(a, BigInt(times))).toEqual(sum);
       }),
     );
   });
