@@ -1,76 +1,83 @@
 # Implementation milestones
 
-**Source spec:** [`timeline-platform-plan.md`](../timeline-platform-plan.md) (the revised plan). Section numbers below (§) refer to it.
+**Source plan:** [`time-weave-plan.md`](../time-weave-plan.md). Section numbers (§) refer to it.
 **Rule:** each milestone is one pull request that can be reviewed and merged on its own, leaves `main` deployable, and keeps CI green.
-**Testing policy:** every PR ships **unit tests only**, written in Vitest against TypeScript code. There is no database test suite (no pgTAP or integration tests against Postgres): migrations, RLS, and SQL functions are checked by hand on the local Supabase stack against each milestone's acceptance criteria, and logic that can live in TypeScript does. No Playwright, no browser automation, and no end-to-end suite until the app is complete. Browser user flows are listed in [Milestone 33](#m33--browser-user-flow-test-catalogue) for manual testing or a later Playwright PR.
+**Testing policy:** every PR ships **unit tests only**, written in Vitest against TypeScript code. There is no database test suite (no pgTAP and no Postgres integration tests): migrations, access rules, and SQL functions are checked by hand on the local Supabase stack against each milestone's acceptance criteria. No Playwright and no browser automation until the app is complete. Browser user flows are listed in [M43](#m43--browser-user-flow-test-catalogue) for a manual pass or a later Playwright suite.
+**UI designs:** the UI milestones (M24–M26, M30–M39) follow the existing UI designs for this plan. Each UI PR links the design screens it implements.
 
-## Stack assumptions
+## Decisions carried into this plan
 
-These are proposed in M1 and confirmed in its review. Later milestones assume them.
-
-| Concern | Choice | Why |
-|---|---|---|
-| App + API | Next.js (App Router) + TypeScript, deployed on Vercel | One deployable for UI and API routes (§3); no separate worker for now |
-| System of record | Supabase PostgreSQL (`numeric`, `numrange`, GiST indexes) | §6 relies on Postgres range types |
-| Access (MVP) | Anyone can read everything without signing in. Editing needs sign-in through Supabase Auth, for a single editor account; public sign-ups are disabled. RLS allows anonymous reads of published data and writes only by the editor | MVP has one editor and public readers; reader accounts and multi-user spaces come later (P2) |
-| Reader state | First-party cookies hold each visitor's reading checkpoint and bookmarks; nothing about readers is stored on the server | No reader accounts in the MVP |
-| Dates and calendars | One standalone module, `src/lib/calendar`, with no dependencies. It owns every date and calendar rule: conversion, BCE, precision windows, parsing, and display labels. Everything else imports it | Reusable by the engine, API, UI, and scripts; no date library fits (§4.1) |
-| Object storage | Supabase Storage (bucket readable by anyone for attached files, editor-only uploads) | §11.1 attachments |
-| Timing engine | Pure TypeScript module (`src/lib/timing`), exact arithmetic on `BigInt` rationals | Runs in API routes; no floating point (§4.1) |
-| Background jobs | None for now. Edits are validated and published inside the request and recorded in an `operations` table; an edit over the configured size limit is rejected with a limit message. Maintenance runs on demand through a local `npm run cleanup` script (M31). The outbox and a job worker arrive with exports, after M33 | Nothing before exports needs work outside a request, and no scheduled jobs means nothing to run or monitor |
-| Validation | Zod schemas shared by API and client | §5.4 "typed API schemas and write-time validation are mandatory" |
-| Unit tests | Vitest + fast-check (property tests) | Matches the unit-only policy; SQL objects are verified by hand per milestone |
-| Code quality | ESLint (flat config, `typescript-eslint` strict + type-checked, Next.js, import ordering, boundary rules) + Prettier, enforced in CI and on commit | Consistent, clean code from the first PR |
-| CI | GitHub Actions: format check, lint, typecheck, Vitest | Every PR gated |
+| Topic | Decision |
+|---|---|
+| Stack (§17 open decision) | Next.js (App Router) + TypeScript on Vercel; Supabase for PostgreSQL, Auth, and Storage. Vercel's CDN caches public routes keyed by release (§9.1). |
+| Timing engine | Pure TypeScript library with exact `BigInt` arithmetic and no I/O, so the same build runs in the author's browser and in publishing (§4.2). |
+| Dates and calendars | One standalone module, `src/lib/calendar`, with no dependencies and no imports from the rest of the app. It holds every calendar plug-in (Gregorian, Julian, Hijri), precision buckets, elapsed-year envelopes, and display labels. Lint rules ban date handling anywhere else. No third-party date library (JS `Date`, Luxon, date-fns, Temporal) fits the range, calendars, and uncertainty the plan needs. |
+| Users | One author signs in (with multi-factor sign-in, §13.4). Readers never sign in in MVP 1 and can read everything that is published. |
+| Reader progress | Kept in a first-party cookie using the same versioned schema as the MVP 2 reader tables (§12.2). |
+| Background jobs | None. Publishing runs inside the request (§4.1). Maintenance is a local `npm run cleanup` script that only the author runs (M40). |
+| Exports | Deferred until after M43 (P1). |
+| Reader accounts (MVP 2) | Deferred until after M43 (P2). |
+| Code quality | ESLint + Prettier with strict rules, a pre-commit hook, and CI that fails on any warning (M2). |
 
 ## Overview
 
-| # | Milestone | Spec phase | Depends on |
-|---|---|---|---|
-| **Foundation** | | | |
-| M1 | Architecture and database schema decisions (ADRs) | 0 | — |
-| M2 | Repository scaffold, ESLint + Prettier rules, and CI | — | M1 |
-| M3 | Supabase project setup and local dev stack | 2 | M2 |
-| M4 | Vercel project setup and environment wiring | — | M3 |
-| M5 | Migration: default space, editor role, and public read access | 2 | M3 |
-| M6 | Migration: events, timelines, views | 2 | M5 |
-| M7 | Migration: timing rules, change sets, snapshots, results | 2 | M6 |
-| M8 | Generated DB types and data-access layer | 2 | M7 |
-| **Contracts (Phase 0)** | | | |
-| M9 | Domain types and API schemas | 0 | M2 |
-| M10 | Reusable calendar and date module | 0–1 | M2 |
-| M11 | Acceptance fixtures | 0 | M9, M10 |
-| **Timing engine (Phase 1)** | | | |
-| M12 | Exact arithmetic and strict weights | 1 | M2 |
-| M13 | Rule compiler and group discovery | 1 | M9, M12 |
-| M14 | Reference solver with strictness | 1 | M13 |
-| M15 | Explanations, witness, rule checker, order queries | 1 | M14 |
-| M16 | Possible extent, definite core, range serialization | 1 | M14 |
-| **Publication (Phase 2)** | | | |
-| M17 | Change-set service and component reuse | 2 | M8, M15, M16 |
-| M18 | Atomic publish function and rebase | 2 | M17 |
-| M19 | Operations and size limits | 2 | M18 |
-| **API (Phase 3)** | | | |
-| M20 | Editor sign-in and public read access | 3 | M5, M4 |
-| M21 | Change-set, operation, and event-timing endpoints | 3 | M19, M20 |
-| M22 | Timelines, memberships, and views endpoints | 3 | M21 |
-| M23 | View query, unplaced query, and order query | 3 | M22 |
-| **UI (Phase 4) — first usable milestone at M29** | | | |
-| M24 | App shell, public browsing, editor sign-in, timeline pages | 4 | M20, M22 |
-| M25 | Event and timing-rule editor | 4 | M21, M24 |
-| M26 | Calendar axis and lanes | 4 | M23, M24 |
-| M27 | Timing marks | 4 | M26 |
-| M28 | Merged mode, selection panel, explanations, accessible table | 4 | M27, M15 |
-| M29 | Unplaced order groups | 4 | M27 |
-| M30 | Reading checkpoints and bookmarks (cookies) | — | M28, M29 |
-| **Phase 5–7** | | | |
-| M31 | Attachments and on-demand cleanup script | 5 | M21 |
-| M32 | Scale, density, and hardening (split into M32a–M32d) | 6–7 | M29 |
-| **Testing** | | | |
-| M33 | Browser user-flow test catalogue | — | all |
-| **After M33** | | | |
-| P1 | Exports (JSON/CSV), outbox, and job worker | 5 | M33 |
-| P2 | Reader accounts and multi-user spaces | 3 | M33 |
+| # | Milestone | Plan phase |
+|---|---|---|
+| **Foundation** | | |
+| M1 | Architecture and database schema decisions (ADRs) | 0 |
+| M2 | Repository scaffold, ESLint + Prettier rules, and CI | — |
+| M3 | Supabase project and local stack | 2 |
+| M4 | Vercel project, environments, and caching baseline | — |
+| M5 | Migration: authored content and author access | 2 |
+| M6 | Migration: timing rules, releases, results, and assets | 2 |
+| M7 | Generated DB types and data-access layer | 2 |
+| **Contracts, calendars, and fixtures (Phase 0)** | | |
+| M8 | Domain types and API schemas | 0 |
+| M9 | Calendar module: core, Gregorian, and Julian | 0 |
+| M10 | Calendar module: Hijri plug-in | 0 |
+| M11 | Calendar module: elapsed-year envelopes and ages | 0 |
+| M12 | Islamic history domain profile | 0, 3 |
+| M13 | Acceptance fixtures | 0 |
+| **Timing engine (Phase 1)** | | |
+| M14 | Exact arithmetic and strict weights | 1 |
+| M15 | Rule compiler and group discovery | 1 |
+| M16 | Reference solver | 1 |
+| M17 | Production solver with potentials | 1 |
+| M18 | Order, difference bounds, cross-section, and period membership | 1 |
+| M19 | Explanations, rule checker, and duration ranges | 1 |
+| **Workspace and publishing (Phase 2)** | | |
+| M20 | Workspace edit service, revisions, undo, and archiving | 2 |
+| M21 | Release builder: manifest, validation, solve, and reuse | 2 |
+| M22 | Atomic publish, operations, and limits | 2 |
+| **Authoring tools (Phase 3)** | | |
+| M23 | Author sign-in and author API | 3 |
+| M24 | Author workspace shell and entity editor | 3 |
+| M25 | Event editor: dates, rules, participants, and sources | 3 |
+| M26 | Live checking, readiness, and publish screen | 3 |
+| M27 | JSON/CSV import | 3 |
+| **Comparison lanes and cross-section (Phase 4)** | | |
+| M28 | Public read API: releases, entities, events, comparison, order, unplaced | 4 |
+| M29 | Cross-section API | 4 |
+| M30 | Public site shell and entity picker | 4 |
+| M31 | Shared axis, lanes, lifespans, and period bands | 4 |
+| M32 | Timing marks, shared events, and merged mode | 4 |
+| M33 | Cross-section cursor and panel | 4 |
+| M34 | Unplaced order groups | 4 |
+| **Reading, sharing, and polish (Phase 5)** | | |
+| M35 | Event and entity pages, sources, explanations, archived links | 5 |
+| M36 | Reading paths | 5 |
+| M37 | Shareable comparison URLs and slug redirects | 5 |
+| M38 | Search across name forms | 5 |
+| M39 | Reader progress and bookmarks in cookies | 5 |
+| M40 | Attachments, imagery policy, and on-demand cleanup script | 5 |
+| **Scale and launch (Phases 6–7)** | | |
+| M41 | Density and performance (M41a–M41d) | 6 |
+| M42 | Launch readiness (MVP 1) | 7 |
+| **Testing** | | |
+| M43 | Browser user-flow test catalogue | — |
+| **After M43** | | |
+| P1 | Exports (JSON/CSV) | 5 |
+| P2 | Reader accounts (MVP 2) | MVP 2 |
 
 ---
 
@@ -78,680 +85,579 @@ These are proposed in M1 and confirmed in its review. Later milestones assume th
 
 ### M1 — Architecture and database schema decisions (ADRs)
 
-**Goal:** settle the decisions everything else depends on, in writing, before any migration exists. Documentation-only PR.
+**Goal:** settle the decisions everything else depends on before any code. Documentation-only PR.
 
 **Scope**
-- `docs/adr/0001-stack.md`: the stack table above, including the decision to run no background jobs or scheduled tasks before P1, and the on-demand cleanup script.
-- `docs/adr/0002-database-schema.md`: the complete table list with columns, types, keys, foreign keys, check constraints, and indexes, covering every artifact in §5.1, §5.4, §6.1, and §11.1, plus tables the spec implies but does not name:
-  - `history_spaces` with a single seeded row for the MVP. Every content table still carries `history_space_id`, so multi-user spaces (P2) need no schema rewrite.
-  - `editors (user_id)`: the account(s) allowed to edit. One row in the MVP, added by hand. `space_members` and roles are deferred to P2.
-  - `space_heads (space_id, published_snapshot_id, generation)` as the single publication pointer that §7.3 step 8 locks.
-  - `operations (id, space_id, kind, status, idempotency_key, error, result)` for §7.2 states and §9.2 `GET /operations/{id}`.
-  - `timing_rules (id, history_space_id)` as stable rule identity next to `timing_rule_versions`.
-  - `snapshot_timeline_versions` or equivalent so a snapshot can pin membership revisions (§9.1).
-- `docs/adr/0003-coordinates-and-ranges.md`: seconds from a declared epoch as `numeric`, decimal strings at the API boundary, `numrange` with explicit inclusivity, `null` only for unbounded, rejection of non-finite values (§4.1, §4.5, §6.2).
-- `docs/adr/0004-access-model.md`: anonymous `select` on published content and results; drafts (`change_sets`, `operations`, unpublished candidates) and every write limited to `is_editor()`; service role only in server code and the local cleanup script. Notes how P2 replaces `is_editor()` with per-space membership.
-- `docs/adr/0005-testing.md`: the unit-only policy from this document.
+- `docs/adr/0001-stack.md`: the decisions table above, and answers or defaults for every §17 open decision (Hijri variant and tolerance, transliteration scheme, honorific conventions, launch language English, release retention, analytics stance).
+- `docs/adr/0002-database-schema.md`: every table from §6.4, §12.3 (reader tables, designed now and built in P2), and §13.1, with columns, types, keys, foreign keys, checks, and indexes from §6.7. Adds `authors (user_id)` for the single author and readiness columns (`ready | draft`) on entities, events, and reading paths (§7.4).
+- `docs/adr/0003-coordinates-and-ranges.md`: seconds from a declared epoch as `numeric`, decimal strings in APIs, `numrange` with explicit inclusivity, `null` only for an unbounded side (§5.1, §5.11, §6.6).
+- `docs/adr/0004-access-model.md`: the database denies anonymous access to every table. The public read API runs on the server and reads only released data. Author routes require the author role. The service-role key exists only in server code and the local cleanup script.
+- `docs/adr/0005-testing.md`: the testing policy above.
 
 **Unit tests:** none (no code).
 
 **Acceptance criteria**
-- [ ] Every row in §5.1 maps to a named table, object-storage prefix, or "memory only".
-- [ ] Every table has a primary key, owning `history_space_id` (or a documented reason it has none), and an RLS policy sketch.
-- [ ] No column stores a guessed or display date; `timeline_memberships` has no date column (§5.2).
-- [ ] Open questions are listed explicitly with a default chosen for each.
-- [ ] Reviewed and approved by the project owner.
+- [ ] Every row of §6.1 maps to a table, an object-storage prefix, browser memory, or a cookie.
+- [ ] No column stores a guessed or display date.
+- [ ] Every §17 open decision has a chosen default or is marked as blocking a named milestone.
+- [ ] Approved by the author.
 
 ### M2 — Repository scaffold, ESLint + Prettier rules, and CI
 
-**Goal:** an empty but working Next.js app with the test and lint toolchain.
+**Goal:** an empty but working Next.js app with strict tooling.
 
 **Scope**
-- Next.js App Router + TypeScript (`strict`, plus `noUncheckedIndexedAccess`, `noImplicitOverride`, `exactOptionalPropertyTypes`), path aliases.
-- **Prettier:** committed `.prettierrc` (e.g. single quotes, trailing commas, 100-column width), `.prettierignore` (build output, generated DB types, lockfile), and `prettier-plugin-tailwindcss` if Tailwind is adopted.
-- **ESLint** (flat `eslint.config.mjs`), with `eslint-config-prettier` so formatting is left to Prettier:
-  - `typescript-eslint` `strict-type-checked` and `stylistic-type-checked` presets.
-  - `next/core-web-vitals`, `react-hooks`, `jsx-a11y` (accessibility matters for §10.7).
-  - `import` ordering and no cycles, no unused imports or variables, no default exports outside Next.js route files.
-  - `no-console` (allow `warn`/`error`), `eqeqeq`, `curly`, `no-floating-promises`, `switch-exhaustiveness-check`, `consistent-type-imports`.
-  - `no-restricted-imports` boundaries: `src/lib/timing` imports nothing from Next.js, Supabase, `src/app`, or `src/lib/server`; client components cannot import `src/lib/server`.
-  - `no-restricted-syntax` in `src/lib/timing` banning `parseFloat`, `Number(...)`, and `Math.*` so engine arithmetic stays exact (§4.1).
-  - `src/lib/calendar` may import nothing from the rest of the app. Outside it, `Date`, `Intl.DateTimeFormat`, and date libraries are banned except for audit timestamps in `src/lib/server`, so every calendar rule lives in one place.
-  - Zero warnings allowed in CI (`--max-warnings=0`).
-- npm scripts: `format`, `format:check`, `lint`, `lint:fix`, `typecheck`, `test`.
-- Pre-commit hook (Husky + lint-staged) running Prettier and ESLint `--fix` on staged files.
-- `.editorconfig` and a recommended-extensions file for VS Code (ESLint, Prettier, format on save).
-- Directory layout: `src/app` (routes), `src/lib/calendar` (date and calendar rules, imports nothing else in the app), `src/lib/timing` (engine, no framework imports), `src/lib/domain` (types/schemas), `src/lib/server` (DB and services), `supabase/` (later).
-- Vitest + fast-check configured; coverage reporter.
-- GitHub Actions workflow: install, `format:check`, `lint`, `typecheck`, `vitest run`.
-- `README.md` with setup commands.
+- Next.js App Router + TypeScript (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), path aliases.
+- **Prettier:** committed `.prettierrc` and `.prettierignore` (build output, generated DB types, lockfile).
+- **ESLint** (flat config) with `eslint-config-prettier`:
+  - `typescript-eslint` `strict-type-checked` and `stylistic-type-checked`;
+  - `next/core-web-vitals`, `react-hooks`, `jsx-a11y` (§10.9);
+  - import ordering, no cycles, no unused code, no default exports outside Next.js route files;
+  - `eqeqeq`, `curly`, `no-console` (warn/error allowed), `no-floating-promises`, `switch-exhaustiveness-check`, `consistent-type-imports`;
+  - import boundaries: `src/lib/calendar` imports nothing else in the app; `src/lib/timing` imports only `src/lib/calendar` types and nothing from Next.js, Supabase, or `src/app`; client components cannot import `src/lib/server`;
+  - exact arithmetic in `src/lib/timing`: `parseFloat`, `Number(...)`, and `Math.*` banned;
+  - dates in one place: `Date`, `Intl.DateTimeFormat`, and date libraries banned outside `src/lib/calendar`, except audit timestamps in `src/lib/server`;
+  - `--max-warnings=0`.
+- Scripts: `format`, `format:check`, `lint`, `lint:fix`, `typecheck`, `test`.
+- Husky + lint-staged pre-commit hook; `.editorconfig`; VS Code recommended extensions.
+- Layout: `src/app`, `src/lib/calendar`, `src/lib/timing`, `src/lib/domain`, `src/lib/profile`, `src/lib/server`, `src/components`, `supabase/`.
+- Vitest + fast-check with coverage; GitHub Actions running format check, lint, typecheck, and tests.
 
 **Unit tests**
-- A smoke test proving Vitest and fast-check run.
-- Lint-rule tests (ESLint `RuleTester` or linting small fixture files) proving the boundary and exact-arithmetic rules fire: an engine file importing `next` or using `parseFloat` fails lint.
+- Smoke test for Vitest and fast-check.
+- Lint fixture tests: an engine file importing `next` or using `parseFloat`, and a UI file calling `new Date()`, each fail lint.
 
 **Acceptance criteria**
-- [ ] `npm run format:check`, `npm run lint`, `npm run typecheck`, and `npm test` pass locally and in CI with zero warnings.
-- [ ] A deliberately misformatted or rule-breaking commit is fixed or blocked by the pre-commit hook, and fails CI if pushed with `--no-verify`.
+- [ ] All four checks pass locally and in CI with zero warnings.
+- [ ] The pre-commit hook fixes or blocks a misformatted or rule-breaking commit.
 - [ ] `npm run dev` serves a placeholder page.
-- [ ] CI runs on every pull request.
 
-### M3 — Supabase project setup and local dev stack
-
-**Goal:** a hosted Supabase project and a reproducible local one, with migrations tracked in the repo.
+### M3 — Supabase project and local stack
 
 **Scope**
-- Create the Supabase project (one project for now; staging/production split is decided in M32d). Record region and project ref in the README, not keys.
-- `supabase init`; commit `supabase/config.toml`; link the project.
-- Auth settings: email sign-in on, public sign-ups off (the editor account is created by hand).
-- Enable extensions needed later: `btree_gist`, `pgcrypto` (UUIDs).
-- First migration: extensions only.
-- Private storage bucket `attachments` declared in config/migration (no policies yet beyond deny-all).
-- `.env.example` with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+- Create the hosted Supabase project; `supabase init`, commit `config.toml`, link it. Record region and project ref in the README, never keys.
+- Auth: email sign-in on, public sign-ups off, TOTP multi-factor enabled (§13.4).
+- Extensions: `btree_gist`, `pgcrypto`, `unaccent`, `pg_trgm` (search, M38).
+- Private storage bucket `attachments`.
+- `.env.example` with the Supabase URL, anon key, and service-role key; a Zod env-config module.
 
-**Unit tests**
-- Vitest: an env-config module (Zod) that fails fast with a clear message when a required variable is missing or malformed.
+**Unit tests:** env-config fails fast with a clear message for a missing or malformed variable.
 
 **Acceptance criteria**
-- [ ] `supabase start` and `supabase db reset` work from a fresh clone.
-- [ ] `supabase db push` applied the extensions migration to the hosted project.
-- [ ] Extensions exist and the bucket is private (checked in Supabase Studio or `psql`).
-- [ ] No secret is committed.
-- [ ] The sign-up endpoint rejects new accounts.
+- [ ] `supabase start` and `supabase db reset` work from a fresh clone; the first migration is applied to the hosted project.
+- [ ] Sign-ups are rejected; the bucket is private; no secret is committed.
 
-### M4 — Vercel project setup and environment wiring
-
-**Goal:** every PR gets a preview deployment that can reach Supabase.
+### M4 — Vercel project, environments, and caching baseline
 
 **Scope**
-- Create the Vercel project linked to the GitHub repo; production branch `main`; preview deployments for PRs.
-- Environment variables for Production and Preview from `.env.example`.
-- Supabase server and browser client factories (`@supabase/ssr`), cookie handling in middleware.
-- `GET /api/health` returning app version and a trivial DB round-trip status (no data exposed).
+- Vercel project linked to the repo; `main` deploys to production; every PR gets a preview.
+- Environment variables for Production and Preview; the service-role key is server-only.
+- Supabase server and browser client factories (`@supabase/ssr`).
+- `GET /api/health` with app version and a DB round-trip status.
+- A cache-header helper: release-keyed routes cache for a long time, `/releases/current` for a short time (§9.1).
 
-**Unit tests**
-- Client factories choose the anon key in the browser and never expose the service-role key to client bundles (test the module's exported surface).
-- Health handler returns `ok` with a stubbed DB and `degraded` when the DB call fails.
+**Unit tests:** health handler `ok`/`degraded` with a stubbed DB; cache helper output for release-keyed and current-release routes; the browser client never sees the service-role key.
 
 **Acceptance criteria**
-- [ ] A PR preview URL serves the placeholder page and `/api/health` reports `ok`.
-- [ ] `main` deploys to production automatically.
-- [ ] The service-role key is configured only as a server-side variable.
+- [ ] A PR preview serves the placeholder page and `/api/health` reports `ok`.
 
-### M5 — Migration: default space, editor role, and public read access
+### M5 — Migration: authored content and author access
 
-**Goal:** the MVP access model: everyone reads, one editor writes (§11.3, simplified).
+**Goal:** the workspace tables for authored content (§6.2, §6.4).
 
 **Scope**
-- Tables: `history_spaces` with one seeded default space; `editors (user_id)`; `space_heads` (publication pointer, nullable until the first publish).
-- SQL function `is_editor()` checking `auth.uid()` against `editors`.
-- RLS: anyone (including `anon`) may read `history_spaces` and `space_heads`; only the service role can change `editors`; nobody can create another space yet.
-- README step for adding the editor: create the user in Supabase Auth, then insert their id into `editors`.
+- `entities`, `entity_versions` (names payload, aliases, `is_ongoing`, `honorific_key`, `imagery_policy`), `events`, `event_versions` (`kind`, `display_class`, `place_id`), `participations`, `participation_versions` (`role_key`, `role_label`, `implied_rules_enabled`), `places`, `sources`, `source_links`, `reading_paths`, `reading_path_items`, `workspace_edits`.
+- Readiness columns, `archived_at`, and `redirect_to_*` columns (§7.4, §7.7).
+- `authors (user_id)` and an `is_author()` function.
+- Version tables are append-only (triggers reject update and delete).
+- Indexes: participations by `entity_id` and `event_id`; slugs.
+- Access: no anonymous access; the author has full access.
 
-**Unit tests:** none; this PR is SQL only.
+**Unit tests:** none; SQL only.
 
-**Acceptance criteria** (checked by hand on the local stack, with the SQL used recorded in the PR description)
-- [ ] Migration applies cleanly on an empty DB and on the hosted project.
-- [ ] Exactly one space exists after migration.
-- [ ] An anonymous request can read the space and its pointer but cannot write.
-- [ ] A signed-in user who is not in `editors` cannot write; the editor can.
-- [ ] `editors` cannot be changed through the public API.
-
-### M6 — Migration: events, timelines, views
-
-**Goal:** authoritative identity and content tables (§5.2, §5.4).
-
-**Scope**
-- `events`, `event_versions` (immutable; `kind in ('momentary','duration')`), `timelines`, `timeline_versions`, `timeline_memberships (timeline_id, timeline_revision, event_id)` with contextual overrides and editorial order, `views`, `view_timelines`.
-- Indexes from §6.3: memberships by `(timeline_id, timeline_revision)` and by `event_id`.
-- Immutability: triggers reject `UPDATE`/`DELETE` on version tables.
-- RLS: anyone may `select`; only `is_editor()` may insert.
-
-**Unit tests:** none; this PR is SQL only.
-
-**Acceptance criteria** (checked by hand on the local stack)
-- [ ] Migration applies cleanly.
+**Acceptance criteria** (checked by hand on the local stack; SQL recorded in the PR)
+- [ ] Migration applies cleanly locally and on the hosted project.
+- [ ] Anonymous requests cannot read or write any table; a signed-in non-author cannot write; the author can.
 - [ ] Version rows cannot be updated or deleted.
-- [ ] Membership is unique on `(timeline_id, timeline_revision, event_id)`.
-- [ ] A membership cannot reference an event from another space (initially: same space only).
-- [ ] `timeline_memberships` has no date/time column.
-- [ ] Anonymous requests can read these tables but cannot write; only the editor can write.
-- [ ] Archiving is modeled as a new `event_versions` row with `is_archived`, not a delete.
+- [ ] Every entity requires a `lifespan_event_id` (enforced by a deferred constraint or trigger).
 
-### M7 — Migration: timing rules, change sets, snapshots, results
-
-**Goal:** the publication and derived-result tables (§5.3, §5.4, §6.1).
+### M6 — Migration: timing rules, releases, results, and assets
 
 **Scope**
-- `timing_rules`, `timing_rule_versions` (kind enum, `definition jsonb`, source fields, normalization state).
-- `change_sets` (idempotency key unique per space, expected parent snapshot, status).
-- `graph_snapshots`, `snapshot_events`, `snapshot_rules`, `snapshot_timeline_versions`, `snapshot_components`.
-- `component_results`, `resolved_events` exactly as §6.1, `bound_explanations`.
-- `operations`.
-- GiST indexes on `possible_extent` and `start_window`; rule lookup by both endpoint events (§6.3).
-- Check: `numeric` columns reject `NaN` and infinities.
-- RLS: published snapshots, results, explanations, and rule versions readable by anyone; `change_sets` and `operations` readable and writable only by the editor.
+- `timing_rules`, `timing_rule_versions` (kinds include age and elapsed calendar years, with `year_count_form`).
+- `releases`, `release_items`, `site_state` (one row), `release_components`, `component_results`, `resolved_events` exactly as §6.5, `bound_explanations`.
+- `operations` (publish status), `assets`, `event_assets`.
+- GiST indexes on `possible_extent` and `start_window`; release items by `(release_id, item_type, item_id)`; rule lookups in both endpoint directions (§6.7).
+- Checks: no `NaN` or infinite `numeric`; non-empty windows; valid bound kinds.
 
-**Unit tests:** none; this PR is SQL only.
+**Unit tests:** none; SQL only.
 
 **Acceptance criteria** (checked by hand on the local stack)
-- [ ] Every table in ADR 0002 now exists.
-- [ ] RLS is enabled on every table (`pg_tables.rowsecurity`).
-- [ ] An anonymous request cannot read `change_sets` or `operations`.
-- [ ] `numrange(100,100,'[]')` stores and overlaps a viewport containing 100 (§12.1 exact dates).
-- [ ] Empty `start_window`, `end_window`, or `possible_extent` is rejected, as are unknown bound kinds.
-- [ ] `component_results` is unique on `(space, input_hash, versions)`; `change_sets` idempotency keys are unique per space.
-- [ ] A `snapshot_components` row cannot reference a component from another space.
+- [ ] `numrange(100,100,'[]')` stores and overlaps a viewport containing 100.
+- [ ] Empty windows and unknown bound kinds are rejected.
+- [ ] `site_state` cannot hold more than one row.
+- [ ] Anonymous requests cannot read or write any of these tables.
 
-### M8 — Generated DB types and data-access layer
-
-**Goal:** a typed boundary between Postgres and the domain.
+### M7 — Generated DB types and data-access layer
 
 **Scope**
-- `npm run db:types` script wrapping `supabase gen types typescript`; committed types, regenerated in every PR that changes a migration.
-- Repository modules in `src/lib/server/repo/*` for spaces, events, timelines, rules, snapshots, results.
-- Codecs: `numrange` text ⇄ `Bound` objects, `numeric` ⇄ decimal strings.
+- `npm run db:types` wrapping `supabase gen types typescript`; committed types, regenerated whenever a migration changes.
+- Repositories in `src/lib/server/repo/*` for every table group.
+- Codecs: `numrange` text ⇄ bound objects, `numeric` ⇄ decimal strings.
 
-**Unit tests (Vitest)**
-- Range codec round-trips every inclusivity combination, singletons, and `null` bounds; rejects `empty` where forbidden.
-- Decimal codec rejects `NaN`, `Infinity`, exponent forms if disallowed, and preserves large values exactly.
-- Repositories build the expected queries against a mocked Supabase client.
+**Unit tests:** the range codec round-trips every inclusivity combination, singletons, and `null` sides; the decimal codec rejects `NaN` and `Infinity` and keeps large values exact; repositories build the expected queries against a mocked client.
 
 **Acceptance criteria**
-- [ ] Generated types match the migrations at the time of merge.
-- [ ] No module outside `src/lib/server` imports the Supabase client directly.
+- [ ] Nothing outside `src/lib/server` imports the Supabase client.
 
-## Contracts (Phase 0)
+## Contracts, calendars, and fixtures (Phase 0)
 
-### M9 — Domain types and API schemas
+### M8 — Domain types and API schemas
 
-**Goal:** one versioned vocabulary for rules and bounds (§4.2, §4.3, §4.5, §5.4).
+**Scope:** Zod schemas and types for entities (types, names, ongoing), events (kind, display class), participations, role properties (`exists_during | ends_in_event | begins_in_event | after_end | none`), sources, places, and reading paths. One payload schema per rule kind from §5.8, including age and "N calendar years after" with a required calendar and year-count form. Bounds, bound kinds, normalization state, and the public response shapes from §9.5.
+
+**Unit tests:** each rule kind accepts a valid example and rejects missing endpoints and non-finite constants; an age rule without a calendar is rejected (§5.9); "strictly during" is rejected; month or year elapsed gaps are rejected (§5.8); "X after Y" normalizes to `Y.end < X.start`.
+
+**Acceptance criteria**
+- [ ] Every §5.8 row has a schema or an explicit rejection.
+
+### M9 — Calendar module: core, Gregorian, and Julian
+
+**Goal:** the reusable date module that owns every calendar rule (§5.1–§5.7).
 
 **Scope**
-- Zod schemas and TS types: `EventKind`, `Endpoint`, `Bound`, `BoundKind`, `TimingStatus`, `NormalizationState`.
-- One payload schema per rule kind: occurrence window, endpoint window, endpoint order (strict/non-strict, endpoint choice), elapsed gap, duration, equality, containment. `definition_schema_version` field.
-- Elapsed units limited to seconds/minutes/hours/days; months/years rejected with a clear error (§4.3).
-- "Strictly during" rejected as unsupported (§4.3).
-- Response schemas for view query, event timing, order query (§9.2) — types only.
+- `src/lib/calendar` with one public entry point and a README describing its API.
+- The calendar plug-in interface from §5.2: validate at day, month, or year precision; convert a bucket to an axis interval with inclusivity; convert axis values to labels; elapsed-year envelope (filled in M11); policy version.
+- Gregorian (proleptic) and Julian plug-ins built on day-number algorithms; astronomical years; BCE/CE labels.
+- CE display convention: Julian before 15 October 1582, Gregorian after, with a legend string (§5.2).
+- Precision table from §5.4, approximate wording (§5.12), and unsupported input saved as pending text (§5.6).
+- Inclusive "ended on" converts to the exclusive end of the bucket (§5.7).
+- Label helpers: "In …", "Sometime between …", "Before/After …", and axis tick labels for any zoom level.
 
-**Unit tests**
-- Each rule kind accepts a valid example and rejects missing endpoints, wrong endpoint choices, and non-finite constants.
-- `Bound` rejects `Infinity`, epoch-zero placeholders are just numbers (no special meaning), `null` means unbounded.
-- "X after Y" normalizes to `Y.end < X.start`.
-- Month/year gaps and strictly-during are rejected.
+**Unit tests:** an oracle table of known day numbers from an independent source (Calendrical Calculations) covering BCE, year 0, leap years, and the 1582 switch; invalid dates rejected; year-only input gives the whole-year window; label output for each precision.
 
 **Acceptance criteria**
-- [ ] Every row of the §4.3 table has a schema or an explicit rejection.
-- [ ] Schemas are importable from both server and client code.
+- [ ] The module imports nothing from outside itself; its API is documented.
+- [ ] No path turns unknown or approximate input into hard bounds.
 
-### M10 — Reusable calendar and date module
+### M10 — Calendar module: Hijri plug-in
 
-**Goal:** every date and calendar rule in one standalone, independently verified module (§4.1), reused by the engine, API, UI, and scripts.
+**Scope:** the §5.3 policy: arithmetic variant (civil epoch, 16 July 622 Julian, the standard leap pattern), the day tolerance (default ±2 days, versioned), month and year spans widened by the tolerance, dual labels such as "3 AH (624–625 CE)", the "intercalation uncertain" flag (widen by a chosen tolerance or stay pending), and no Hijri numbering before 1 AH.
 
-**Scope**
-- `src/lib/calendar` with a single public entry point (`index.ts`) and a short README describing its API. No dependencies, no framework imports, nothing imported from the rest of the app, so it could later move into its own package unchanged.
-- Gregorian and Julian civil date ⇄ day number (Hinnant algorithms), astronomical years, BCE/CE formatting (year 0 = 1 BCE).
-- Precision buckets: day, month, year → half-open windows `[start, next)`; exact instant → `[t,t]`.
-- Known UTC offset for modern timestamps; date-only input requires a declared convention, else `normalization_state = pending`.
-- "Around 1250" → approximate label, no bounds. Unknown calendars/regnal/unsupported EDTF → saved as text, pending.
-- Inclusive "ends on 5 March" converts to the exclusive end of that day (§4.2).
-- Versioned policy id, e.g. `civil-axis-v1`.
-- Parsing of the editor's date input (precision, calendar, era) into a typed result, and display helpers used everywhere: "In 1250", "Sometime between …", "Before …", BCE/CE labels, and axis tick labels for any scale (used by M26).
-- Later milestones add date rules here, never inline in other modules (enforced by the M2 lint rule).
-
-**Unit tests**
-- Oracle table of known Julian Day Numbers (independent source, committed as fixture) across BCE, year 0, leap years (1900, 2000, Julian 1500), Gregorian switch dates.
-- Invalid dates rejected (Feb 30, Gregorian Feb 29 1900).
-- Property: conversion is monotonic; Julian↔Gregorian agree on the same day number.
-- Year-only input yields the whole year window, never a singleton (§12.1 precision).
-- Unsupported calendar yields pending with original text retained.
-- Display labels for each precision and for BCE years; parse → format round-trips for supported inputs.
+**Unit tests:** conversions against an independent oracle around the epoch, month boundaries, and leap years; a Hijri day widens by exactly the tolerance; "3 AH" spans two CE years; intercalation-uncertain never adjusts silently.
 
 **Acceptance criteria**
-- [ ] Oracle fixtures come from a source other than the implementation, documented in the test file.
-- [ ] No code path converts unknown input into numeric bounds.
-- [ ] The module has no imports from outside itself, and its public API is documented.
+- [ ] The §14.1 Hijri day, Hijri year, and calendar-oracle rows pass.
 
-### M11 — Acceptance fixtures
+### M11 — Calendar module: elapsed-year envelopes and ages
 
-**Goal:** the §2 worked example and §12.1 matrix as data that later milestones run against.
+**Scope:** `minElapsed(N)` and `maxElapsed(N)` for Gregorian, Julian, and Hijri (§5.9); age-form and era-form envelopes; "about N years" stays a label; conversion of elapsed-time bounds back to "between X and Y lunar/solar years".
 
-**Scope**
-- `fixtures/timing/*.json`: each with input events, rules, and expected outcome (consistent/inconsistent, expected bounds and bound kinds, expected order answers).
-- Cases: worked example, same-day order, strict contradiction, floating cycle, non-strict cycle, gap contradiction, containment grouping, open bounds, partial anchoring on a branch, rule replacement, rule removal splitting groups, entirely undated branches.
-- A fixture loader validated by M9 schemas.
-
-**Unit tests**
-- Every fixture parses against the schemas.
-- Every fixture names the §12.1 row it covers; a test fails if a matrix row has no fixture (except UI/DB rows, which are tagged with their milestone).
+**Unit tests:** envelopes are never narrower than brute-force exact arithmetic over many start dates; age and era forms produce different, documented envelopes; age display rounds conservatively outward.
 
 **Acceptance criteria**
-- [ ] Every accepted input type has an explicit expected meaning; every unsupported input has a saved/pending/rejected expectation (Phase 0 exit gate).
+- [ ] The §14.1 lunar-age and year-count-form rows pass.
+
+### M12 — Islamic history domain profile
+
+**Goal:** the profile as configuration and data (§11); nothing here reaches the engine.
+
+**Scope:** entity types and lifespan endpoint names; the name schema (ism, nasab, kunya, laqab, nisba, Arabic script, transliteration, English form) with a validator; the starter role vocabulary with role properties; honorific keys and display forms; starter eras; the imagery policy; default display calendars (AH/CE) and lunar ages.
+
+**Unit tests:** the name validator accepts the Abu Bakr example and rejects malformed payloads; every role declares a property; a new role without a property is rejected; honorifics never appear inside stored names.
+
+**Acceptance criteria**
+- [ ] The engine has no import from `src/lib/profile` (lint boundary).
+
+### M13 — Acceptance fixtures
+
+**Scope:** the §3 worked examples (the Hijra with three roles, Meccan and Medinan phases, the Uḥud cross-section) and every engine-level §14.1 row as data, each with expected bounds, order answers, and cross-section results.
+
+**Unit tests:** every fixture validates against M8 schemas; a test fails if an engine-level §14.1 row has no fixture.
+
+**Acceptance criteria**
+- [ ] Phase 0 exit gate: every accepted input has an explicit meaning; every unsupported input has a pending behavior.
 
 ## Timing engine (Phase 1)
 
-### M12 — Exact arithmetic and strict weights
+### M14 — Exact arithmetic and strict weights
 
-**Goal:** the numeric core that makes strictness exact (§4.4).
+**Scope:** `BigInt` rationals (parse, add, negate, compare, format); weights as a value plus a count of strict steps, compared lexicographically (§5.10).
 
-**Scope**
-- `Decimal`/`Rational` on `BigInt`: parse decimal strings, add, negate, compare, format.
-- `Weight = { value: Rational, strict: boolean } | +∞` with path addition (strict if any part strict) and ordering (`(v, strict) < (v, non-strict)`).
-
-**Unit tests**
-- Property tests: addition associative/commutative, comparison total and consistent with subtraction.
-- Strictness propagation: `(0,strict) + (0,non-strict) = (0,strict)`; zero-sum cycle with a strict edge is negative.
-- Parsing rejects `NaN`, `Infinity`, empty strings; round-trips large and fractional values.
+**Unit tests:** property tests for arithmetic laws; a zero-sum cycle with a strict edge is negative; parsing rejects `NaN`, `Infinity`, and empty strings.
 
 **Acceptance criteria**
-- [ ] No `number` arithmetic inside the engine (lint rule or grep test).
+- [ ] No floating-point arithmetic in the engine (lint rule from M2).
 
-### M13 — Rule compiler and group discovery
+### M15 — Rule compiler and group discovery
 
-**Goal:** user rules → primitive difference constraints; correct connected groups (§8.2).
+**Scope:** compile every rule kind into strict-aware edges; built-in named rules for momentary equality, duration positivity, lifespans (with ongoing entities having no end point), implied participation rules that can be switched off per participation (§2.4), and elapsed-year envelopes; grouping over all event-to-event constraints excluding the origin (§8.3).
 
-**Scope**
-- Compile each rule kind into `(from, to, Weight, sourceRuleVersionId)` edges; each user rule may yield several.
-- Built-in named rules: momentary `start = end`, duration `start < end`, duration min/max.
-- Date windows compile to edges against a per-group origin.
-- Union-find over all event-to-event constraints, excluding the calendar origin.
-
-**Unit tests**
-- Table tests for each §4.3 row: expected edges and strictness.
-- `lo <= B − A <= hi` yields `A→B: hi` and `B→A: −lo` with correct strictness.
-- Containment alone joins two events into one group (§12.1).
-- Two dated events with no relation are in separate groups.
-- Built-in rules carry distinguishable ids for explanations.
+**Unit tests:** table tests per §5.8 row; each role property produces exactly its §2.4 constraints; disabled implied rules produce none; containment alone joins a group; two unrelated dated events stay in separate groups; built-in rules carry distinct ids.
 
 **Acceptance criteria**
-- [ ] Every rule kind from M9 compiles or is rejected with a typed error.
+- [ ] Every M8 rule kind compiles or is rejected with a typed error.
 
-### M14 — Reference solver with strictness
+### M16 — Reference solver
 
-**Goal:** the small exact oracle solver (§8.1, §8.3 steps 1, 4, 5).
+**Scope:** strict-aware all-pairs closure per group; consistency over all points; endpoint windows and bound kinds; an incompatible rule set and no windows on inconsistency (§8.4 steps 1–2).
 
-**Scope**
-- Strictness-aware all-pairs closure per group with a per-group origin.
-- Consistency check over **all** points (no reachability shortcut).
-- Endpoint windows from distances to/from origin with inclusive/exclusive flags; bound kinds `exact | bounded | lower_only | upper_only | unbounded`.
-- On inconsistency: return the incompatible rule-version set and no windows.
-
-**Unit tests**
-- All engine-level §12.1 fixtures from M11 pass.
-- Property tests (fast-check): input-order independence; adding a constraint only narrows windows; redundant rules change nothing.
-- Closed integer oracle: for small random closed networks, compare against exhaustive enumeration.
-- Strict cases checked against hand-proven fixtures (not an integer grid, per §12.2).
+**Unit tests:** all engine fixtures from M13; property tests (order independence, monotonic narrowing, redundant-rule invariance); exhaustive enumeration as an oracle for small closed integer networks; hand-proven strict fixtures.
 
 **Acceptance criteria**
-- [ ] Phase 1 exit gate: undated cycles and same-day order pass; no windows after inconsistency.
+- [ ] Undated cycles and same-day order pass; no windows after an inconsistency.
 
-### M15 — Explanations, witness, rule checker, order queries
+### M17 — Production solver with potentials
 
-**Goal:** make every bound and conflict explainable, and answer pairwise order (§8.4, §8.5, §9.3).
+**Scope:** consistency from a synthetic super-source reaching every point, yielding a feasible potential function; shortest paths from and to the origin for bounds; strict-aware reweighting; incremental potential updates for live checking (§8.4 steps 3–6).
 
-**Scope**
-- Predecessor tracking → derivation chains of rule versions for each finite bound.
-- Conflict witness as an actual incompatible chain.
-- Feasible assignment generator (strict-aware) and an independent rule checker that verifies any assignment against all active rules.
-- Pairwise order for momentary events: `before | after | same_time | unknown`; endpoint relations for durations.
-
-**Unit tests**
-- Worked example: X's lower-bound explanation cites "A1 at day 0" and "A1 before X"; Y's cites "B1 at day 20" and "B1 before Y"; both upper bounds cite the shared meeting (§8.4).
-- X and Y order is `unknown`; after adding X-before-Y it is `before` even with overlapping windows.
-- Every generated witness passes the checker, including `0 <= X < Y <= 1` (§8.5).
-- The checker rejects a midpoint assignment that violates a strict rule.
-- Conflict witness rules, when solved alone, are inconsistent.
+**Unit tests:** equivalence with the reference solver on fixtures and random graphs, including one dominant large group; incremental results equal a full re-solve after random edit sequences.
 
 **Acceptance criteria**
-- [ ] Explanations reference immutable rule-version ids, not text.
+- [ ] Solves a synthetic 500-event, 50-entity dataset fast enough for live checking (budget set in this PR).
 
-### M16 — Possible extent, definite core, range serialization
+### M18 — Order, difference bounds, cross-section, and period membership
 
-**Goal:** the §10.3 formulas and storage-ready ranges.
+**Scope:** pairwise order (`before | after | same_time | unknown`); difference bounds; cross-section status and age at an event, instant, or span (§9.3); "possibly / definitely in a period" (§9.4).
 
-**Scope**
-- `possibleExtent` and `definiteCore` for durations with exact inclusivity rules; momentary uses the occurrence window.
-- Serialize results to `numrange` literals and API `Bound` JSON.
-
-**Unit tests**
-- `s_hi > e_lo` → empty core; equality → one-instant core only when flags allow; unbounded ends → no core, open extent.
-- Finite extent upper bound always exclusive; lower bound inclusive only if attainable.
-- Serialized ranges equal the §6.2 examples.
+**Unit tests:** Uḥud fixture statuses come from order, not windows; ages from difference bounds are tighter than subtracting windows; Ḥamzah's death falls inside Uḥud; burial after death raises no false contradiction; an event straddling the Meccan/Medinan boundary is "possibly in" both; ongoing entities use birth only.
 
 **Acceptance criteria**
-- [ ] Every case in §10.3 has a test.
+- [ ] All §14.1 cross-section and period rows pass.
 
-## Publication (Phase 2)
+### M19 — Explanations, rule checker, and duration ranges
 
-### M17 — Change-set service and component reuse
+**Scope:** derivation chains for each finite bound, naming built-in rules (§8.6); conflict chains; a feasible-assignment checker; possible extent and definite core (§10.4) and their range serialization; a browser bundle of the engine for M26.
 
-**Goal:** steps 1–7 of §7.3 as a service, independent of HTTP.
-
-**Scope**
-- Accept a change set (idempotency key, expected snapshot), check that the caller is the editor, validate.
-- Materialize candidate versions; find affected old groups; regroup over their union (merge on new cross-group edge, split on removal).
-- Normalize → compile → solve affected groups; reuse unchanged component results by input hash (hash excludes titles, bodies, memberships).
-- Membership-only and content-only edits skip solving (§7.4).
-
-**Unit tests** (in-memory repository fakes)
-- Content-only edit reuses every component result.
-- Replacing a date leaves exactly one active rule for it (§12.1 edit replacement).
-- Removing a bridge rule splits a group and recomputes both (§12.1 rule removal).
-- Adding a cross-group rule merges groups.
-- Same idempotency key returns the same operation.
-- An edit from anyone but the editor is rejected before any work.
+**Unit tests:** "ʿAlī was born before Badr" cites the participation and the built-in rule; conflict rules solved alone are inconsistent; the checker rejects a midpoint assignment for `0 <= X < Y <= 1`; every §10.4 extent/core case.
 
 **Acceptance criteria**
-- [ ] The service never writes to the publication pointer (that is M18).
+- [ ] Phase 1 exit gate met; explanations reference rule-version ids, not text.
 
-### M18 — Atomic publish function and rebase
+## Workspace and publishing (Phase 2)
 
-**Goal:** step 8–9 of §7.3; readers only ever see a complete snapshot.
+### M20 — Workspace edit service, revisions, undo, and archiving
 
-**Scope**
-- SQL function `publish_snapshot(space_id, expected_parent_id, candidate_id)` that locks `space_heads`, checks the parent, validates manifest completeness (one component per active event, no foreign-space component), and advances the pointer in one transaction.
-- Service handles `RebaseRequired` by rebuilding on the new parent and revalidating.
-- §7.2 state machine as a pure transition function.
+**Scope:** save a batch of edits as immutable versions plus one `workspace_edits` record; rule replacement leaves one active version; undo as a new revision; readiness flags; archiving checks participations, paths, and rules, never cascades, and sets redirects (§7.3, §7.4, §7.7). Saving is never blocked by contradictions.
 
-**Unit tests**
-- State machine allows only §7.2 transitions; rebase path revalidates instead of republishing stale validation.
+**Unit tests** (in-memory repository fakes): a contradictory edit still saves; replacement deactivates the old version; undo restores prior content as a new revision; archiving an event used by a rule is refused with a list; a duplicate archive sets a redirect.
 
 **Acceptance criteria**
-- [ ] Checked by hand on the local stack: a stale parent is rejected; an incomplete manifest is rejected; success advances the generation by one; failure leaves the pointer unchanged.
-- [ ] Phase 2 exit gate: no mixed snapshot, stale candidate cannot overwrite, failed edit leaves last valid history intact.
+- [ ] The service never touches releases.
 
-### M19 — Operations and size limits
+### M21 — Release builder: manifest, validation, solve, and reuse
 
-**Goal:** record the status of every edit and bound the work one request can do (§7.2, §11.4). No background processing.
+**Scope:** steps 2–6 of §7.5: manifest from ready items; draft exclusion with re-checking; reference validation; normalize, compile, and solve every group; reuse component results by input hash (excluding titles, bodies, and sources); write results and explanations.
 
-**Scope**
-- Each change set creates an `operations` row that moves through the §7.2 states inside the same request: validated, solved, and published (or invalid/failed) before the response returns.
-- Configurable limits on points, edges, and rules per affected group. An edit over the limit becomes `failed` with a limit reason, never guessed bounds (§1.2 rule 12), and the previous snapshot stays published.
-- Asynchronous operations for large edits are deferred; the `operations` table keeps the same shape so they can be added later without an API change.
-
-**Unit tests**
-- A successful edit leaves its operation `published` with the new snapshot id.
-- A contradictory edit leaves it `invalid` with the conflict rule ids.
-- A limit breach produces `failed` with a resource reason, distinct from `invalid`, and does not call the publish function.
-- An unexpected solver error produces `failed`, not `invalid`.
+**Unit tests:** a ready rule pointing at a draft event blocks with a clear message; a content-only change reuses every component result; removing a bridge rule splits a group; any contradiction or empty window stops the build.
 
 **Acceptance criteria**
-- [ ] On the preview deployment, a small edit publishes within one request and its operation shows `published`.
+- [ ] Nothing the builder writes is visible to readers until M22 moves the pointer.
 
-## API (Phase 3)
+### M22 — Atomic publish, operations, and limits
 
-### M20 — Editor sign-in and public read access
+**Scope:** a SQL function that advances `site_state` only when it still equals the candidate's parent (§7.5 step 7); `operations` status for publish requests; configurable limits on group size and publish runtime, reported rather than truncated (§13.3); a cache-purge hook for release-independent routes.
 
-**Scope**
-- Editor sign-in and sign-out through Supabase Auth (email magic link or password; sign-ups stay disabled), session middleware.
-- A `requireEditor()` guard used by every write route; read routes need no session or cookie.
-- No spaces API and no invites in the MVP; all requests use the default space.
+**Unit tests:** the §7.6 state machine; a limit breach fails the operation with a resource reason, distinct from a contradiction; a crash leaves the current release in place.
 
-**Unit tests:** write routes reject anonymous callers and signed-in non-editors; read routes succeed without a session; the guard accepts the editor; there is no sign-up route.
+**Acceptance criteria** (checked by hand on the local stack)
+- [ ] Two publishes from the same parent produce exactly one release.
+- [ ] Readers never observe a mixed release.
 
-**Acceptance criteria**
-- [ ] On the preview deployment, an anonymous visitor can call read endpoints and gets a clear error on write endpoints.
-- [ ] The editor can sign in, write, and sign out.
+## Authoring tools (Phase 3)
 
-### M21 — Change-set, operation, and event-timing endpoints
+### M23 — Author sign-in and author API
 
-**Scope:** `POST /change-sets`, `GET /operations/{id}`, `GET /events/{id}/timing?snapshot=` with bounds, bound kinds, status, and explanation ids (§9.2).
+**Scope:** author sign-in with multi-factor; an author guard on every `/author/*` route; `POST /author/edits`, `GET /author/check`, `POST /author/releases`, `GET /author/operations/{id}`, `GET /author/releases` (§9.5).
 
-**Unit tests:** request/response schemas; invalid edit returns the conflict chain and leaves the published snapshot id unchanged; idempotent resubmission; timing response contains no `displayDate`.
+**Unit tests:** every author route rejects anonymous and non-author callers; request and response shapes match M8; an edit returns its check status.
 
 **Acceptance criteria**
-- [ ] Response shapes match M9 schemas exactly.
+- [ ] On the preview deployment, only the author can reach author routes; there is no sign-up path.
 
-### M22 — Timelines, memberships, and views endpoints
+### M24 — Author workspace shell and entity editor
 
-**Scope:** `POST /timelines`, `POST /timelines/{id}/memberships` (existing or new event), `POST /views`, `GET /views/{id}`; membership changes create timeline revisions without solving. Writes are editor-only; saved views are created by the editor and readable by everyone (readers keep their own place with cookie bookmarks, M30).
+**Scope:** the author workspace layout per the designs; the entity editor with names following the profile schema, type, summary, honorific, imagery policy, lifespan rules, the ongoing flag, and duplicate suggestions (§7.1).
 
-**Unit tests:** adding an existing event references its id (no duplicate event); removing membership never touches rules; views store no dates; "latest" resolves to explicit revisions.
-
-**Acceptance criteria**
-- [ ] Two timelines can share one event id.
-
-### M23 — View query, unplaced query, and order query
-
-**Scope:** `POST /view-query` (lanes and merged modes), separate unplaced projection, `POST /order-query`; snapshot vector pinning, deduplication before pagination, opaque cursor bound to selection/revisions/snapshots/filters (§9.1, §9.4).
-
-**Unit tests:** cursor encode/decode and tamper rejection; deduplication of shared events; deterministic ordering with id tie-break; possible vs definite filters differ for an uncertain duration with empty core (§12.1 query occupancy); adding a timeline to the selection does not change existing bounds; fully unbounded events appear only in the unplaced projection.
+**Unit tests:** form-to-payload mapping; name validation messages; duplicate suggestions by similar names.
 
 **Acceptance criteria**
-- [ ] Phase 3 exit gate, checked by a unit test with repository fakes: two timelines, shared event, timing edit, consistent bounds in both.
+- [ ] The author can create and edit an entity, including its birth and death rules.
 
-## UI (Phase 4)
+### M25 — Event editor: dates, rules, participants, and sources
 
-### M24 — App shell, public browsing, editor sign-in, timeline pages
+**Scope:** content, kind, display class, place, date entry through the calendar module, before/after with endpoint help text, durations and gaps, age and year-count rules with the form choice (§5.9), participants with roles and the implied-rules toggle, sources, and a plain-language meaning for each rule. Shows every lane and reading path a shared event appears in.
 
-**Scope:** layout and navigation; timeline list and timeline pages readable without signing in; an editor sign-in page reachable from a small link (no sign-up); edit controls (create timeline, add an existing event to a timeline) shown only to the signed-in editor.
-
-**Unit tests:** component tests (Vitest + Testing Library, jsdom) for forms and validation messages; edit controls hidden without an editor session; no browser automation.
+**Unit tests:** payload mapping for every rule kind; the "N years after" control requires a form and calendar; plain-language text for each rule kind.
 
 **Acceptance criteria**
-- [ ] Usable on the preview deployment at phone and desktop widths.
-- [ ] An anonymous visitor never sees a sign-in prompt while reading.
+- [ ] Every M8 rule kind can be created, replaced, and removed from the UI.
 
-### M25 — Event and timing-rule editor
+### M26 — Live checking, readiness, and publish screen
 
-**Scope:** editor-only; event content, kind, Date (precision + calendar + convention, parsed and labeled by the M10 calendar module), Before/After with endpoint help text (§4.3), optional Duration and gap; citation; affected-timelines notice before save (§7.1); pending, invalid (conflict chain), and failed states.
+**Scope:** the engine runs in the browser after each save (§7.2): consistent bounds, contradiction chains linked to their rules (including built-in rules), and pending interpretations. Readiness toggles; a publish screen with release notes, progress, and history.
 
-**Unit tests:** form → change-set payload mapping for each rule kind; "before" help text explains end-to-start for durations; invalid response renders the chain and keeps last published timing.
+**Unit tests:** status panel states; a contradiction link opens the right rule; the publish button is disabled while a contradiction exists among ready items.
 
 **Acceptance criteria**
-- [ ] Every rule kind supported in M9 can be created and replaced from the UI.
+- [ ] The author can resolve a seeded contradiction in the editor and publish.
 
-### M26 — Calendar axis and lanes
+### M27 — JSON/CSV import
 
-**Scope:** shared linear axis for all lanes; date→pixel via exact origin subtraction then float (§4.1); tick generation across scales including BCE labels, using the M10 calendar module for all date maths and labels; lane ordering from the view.
+**Scope:** `POST /author/imports` and an import screen; files mirror the API schemas; records land as drafts; stable ids and slugs update rather than duplicate (§7.8).
 
-**Unit tests:** every lane gets the identical scale function; tick labels around 1 BCE/1 CE; no precision loss for far-past dates near a viewport origin; zoom/pan math.
+**Unit tests:** valid files import; invalid rows report line-level errors without partial writes; re-importing the same file changes nothing; an updated file creates new versions.
+
+**Acceptance criteria**
+- [ ] Phase 3 exit gate: the starter dataset (§11.8) can be imported, checked, and published.
+
+## Comparison lanes and cross-section (Phase 4)
+
+### M28 — Public read API: releases, entities, events, comparison, order, unplaced
+
+**Scope:** `GET /releases/current`, `/r/{release}/entities/{id}`, `/events/{id}`, `/comparison`, `/order`, `/unplaced` (§9.5); release pinning; deduplicated events with separate participations; period bands; release-bound cursors; release-keyed cache headers.
+
+**Unit tests:** a shared event appears once with every participation; adding an entity to the selection leaves other bounds unchanged; fully unbounded events appear only in `/unplaced`; cursor tampering is rejected; no `displayDate` in timing.
+
+**Acceptance criteria**
+- [ ] Routes work without a session and only read released data.
+
+### M29 — Cross-section API
+
+**Scope:** `/r/{release}/cross-section?entities=…&at=event:{id}|date:{value}` returning status, age range, roles, office, residence, and era per entity (§9.3), cached per release.
+
+**Unit tests:** the Uḥud fixture response; a date cursor uses calendar windows; a span cursor uses possible/definite semantics.
+
+**Acceptance criteria**
+- [ ] Responses match M18 results exactly.
+
+### M30 — Public site shell and entity picker
+
+**Scope:** public layout per the designs; no sign-in prompts anywhere for readers; an entity picker for persons, polities, and groups; display preferences (calendars, lunar/solar ages, honorific form, transliteration or original script); localizable UI strings (English at launch); right-to-left name isolation (§10.9).
+
+**Unit tests:** components render without a session; preference toggles; bidirectional isolation wraps Arabic names.
+
+**Acceptance criteria**
+- [ ] Usable at phone and desktop widths on the preview deployment.
+
+### M31 — Shared axis, lanes, lifespans, and period bands
+
+**Scope:** one linear axis for every lane; AH/CE dual labels from the calendar module with the CE legend; lanes with lifespans (open-ended for ongoing entities), phases, tenures, and residences; period background bands, stacked when nested; optional age ruler (§10.1, §10.2).
+
+**Unit tests:** every lane shares one scale function; precision is preserved for far-past dates near the viewport origin; Hijri year labels show their CE span.
 
 **Acceptance criteria**
 - [ ] Lanes never use independent scales.
 
-### M27 — Timing marks
+### M32 — Timing marks, shared events, and merged mode
 
-**Scope:** pure `markFor(resolvedEvent)` model plus SVG rendering for point, bucket, bounded band, open-ended bands, duration extent and core, unplaced redirect, approximate badge, pending indicator, continuation indicator at viewport edges (§10.1, §10.2).
+**Scope:** a pure `markFor(resolvedEvent)` model and rendering for every §10.3 row; shared-event indicators with a role label per lane; merged mode with participant badges; selection highlighting every mark of an event; a table view of the same data.
 
-**Unit tests:** `markFor` covers every row of §10.2; clipping produces a continuation flag, never a new bound; open vs inclusive endpoints produce distinct shapes, not just colors; accessible text present for each mark.
-
-**Acceptance criteria**
-- [ ] No mark encodes probability or a midpoint as a date.
-
-### M28 — Merged mode, selection panel, explanations, accessible table
-
-**Scope:** merged history with timeline badges on shared events; selection panel showing full band, bounding rules and explanations; pairwise order on selection; keyboard selection; table projection of the same data (§10.4, §10.7).
-
-**Unit tests:** shared event renders once in merged mode with all badges; selecting X shows its rules; order label reads "unknown" vs "before"; table rows equal rendered events.
+**Unit tests:** `markFor` covers every §10.3 row; clipping adds a continuation flag, never a bound; open and inclusive endpoints differ in shape, not only color; the table matches the rendered events.
 
 **Acceptance criteria**
-- [ ] Overlapping X/Y bands never show an implied order.
+- [ ] Overlapping bands never imply an order.
 
-### M29 — Unplaced order groups
+### M33 — Cross-section cursor and panel
 
-**Scope:** branching DAG layout (transitive reduction, layered ranks) for fully unbounded groups; disconnected groups separated and labeled "relative alignment unknown" (§10.5).
+**Scope:** cursor as a line or band; the panel listing status, age, roles, office, residence, and era per lane in words; the cursor stays attached to an event by id across releases (§10.7).
 
-**Unit tests:** `A before B`, `A before C` yields two branches; rank equality never labeled simultaneous; inferred path through a nonselected authorized event is retained.
+**Unit tests:** panel text for every status value; an event cursor survives a release change.
 
 **Acceptance criteria**
-- [ ] **First usable milestone:** users can create and compare timelines with correct handling of uncertainty.
+- [ ] Phase 4 exit gate items that can be checked by unit tests pass.
 
-### M30 — Reading checkpoints and bookmarks (cookies)
+### M34 — Unplaced order groups
 
-**Goal:** let anonymous readers pick up where they left off and keep bookmarks, with no account and nothing stored on the server.
+**Scope:** branching order diagram for events with no calendar bounds; disconnected groups labeled "alignment unknown" (§10.6).
+
+**Unit tests:** `A before B`, `A before C` gives two branches; equal rank never reads as simultaneous; inferred paths through unselected events are kept.
+
+**Acceptance criteria**
+- [ ] **First private milestone:** the author can see the curated history correctly.
+
+## Reading, sharing, and polish (Phase 5)
+
+### M35 — Event and entity pages, sources, explanations, archived links
+
+**Scope:** public event and entity pages with participants, roles, sources, and navigable explanations; a notice of the author's curation; archived items show a notice or redirect (§7.7).
+
+**Unit tests:** explanation steps link to the right events; an archived duplicate redirects; an archived item without a redirect shows a notice, not a 404.
+
+**Acceptance criteria**
+- [ ] Every public page shows its sources.
+
+### M36 — Reading paths
+
+**Scope:** an author editor for paths (ordered events or lifespan endpoints with narrative, readiness) and public path pages with resolved timing (§2.7).
+
+**Unit tests:** path order is editorial and adds no timing; archived items in a path resolve.
+
+**Acceptance criteria**
+- [ ] A reader can step through a path from start to end.
+
+### M37 — Shareable comparison URLs and slug redirects
+
+**Scope:** URL state for entities, mode, cursor, zoom, calendars, year type, and optional release (§9.6); old slugs redirect; a retired release falls back to the latest with a notice; featured comparisons from the author.
+
+**Unit tests:** URL encode/decode round-trip; unknown parameters ignored safely; slug redirect mapping; release fallback.
+
+**Acceptance criteria**
+- [ ] Opening a shared link reproduces the same comparison.
+
+### M38 — Search across name forms
+
+**Scope:** `/r/{release}/search` across every name form and alias, diacritic-insensitive and transliteration-tolerant (§11.2), with a search box in the site shell.
+
+**Unit tests:** the normalization function maps "Abū Bakr", "Abu Bakr", "al-Siddiq", and "ʿAbd Allāh ibn ʿUthmān" to matching keys; ranking is stable.
+
+**Acceptance criteria**
+- [ ] Each Abu Bakr form finds him on the preview deployment.
+
+### M39 — Reader progress and bookmarks in cookies
+
+**Scope:** one versioned first-party cookie using the MVP 2 schema (§12.2–§12.3): progress in reading paths with release id, last-seen comparison URL state, and bookmarks on events, entities, and paths (notes wait for MVP 2). "Continue where you left off". A size cap to stay under the browser cookie limit; functional use only, no tracking.
+
+**Unit tests:** codec round-trip; a corrupt or old-version cookie resets cleanly; the size cap drops the oldest bookmarks; progress still resolves after a new release; archived targets show "no longer available".
+
+**Acceptance criteria**
+- [ ] Phase 5 exit gate: a reader follows a path, leaves, and returns to the same event.
+- [ ] No reader data reaches the database.
+
+### M40 — Attachments, imagery policy, and on-demand cleanup script
 
 **Scope**
-- One first-party cookie (for example `tw_reader`), versioned, `SameSite=Lax`, one-year expiry, readable on the server for first render and in the browser.
-- **Checkpoint:** last timeline or view, visible date range (decimal strings, as the API uses), and selected event id, updated as the reader moves (debounced). A "Continue where you left off" prompt on return.
-- **Bookmarks:** a list of event ids with the timeline they were saved from, a bookmarks panel, remove and clear-all actions.
-- Size cap so the cookie stays under the 4 KB browser limit (for example 50 bookmarks, oldest dropped first with a notice).
-- Bookmarks to archived or missing events show "no longer available".
-- Functional cookie only: no analytics or tracking. P2 moves this data into reader accounts when they exist.
+- Upload to a temporary key, verify checksum and metadata, attach through an edit; classification for images on entities whose imagery policy forbids figurative images, checked at publish (§13.1); files served through release-pinned paths.
+- `npm run cleanup`: a local script only the author runs with the service-role key in their own `.env`. It is not deployed and never scheduled. It removes unattached temporary uploads past a retention period. It does a dry run by default; `--apply` deletes.
 
-**Unit tests**
-- Cookie codec round-trips checkpoints and bookmarks; a corrupt or old-version cookie resets cleanly instead of throwing.
-- The size cap drops the oldest bookmarks and keeps the encoded cookie under the limit.
-- Restoring a checkpoint whose timeline or event no longer exists falls back to the timeline list.
-- Missing bookmarked events are flagged, not removed silently.
+**Unit tests:** object keys ignore filenames; an unverified upload cannot be attached; a figurative image for a prophet blocks publish; cleanup never selects an attached or release-referenced file; a dry run deletes nothing.
 
 **Acceptance criteria**
-- [ ] On the preview deployment, an anonymous reader resumes at the same place after closing and reopening the browser.
-- [ ] No reader state is written to the database.
+- [ ] The §14.1 imagery-policy row passes.
 
-## Phase 5–7
+## Scale and launch (Phases 6–7)
 
-### M31 — Attachments and on-demand cleanup script
+### M41 — Density and performance
 
-**Scope**
-- Temp upload to Supabase Storage under an id-based key, checksum/metadata verification, attach through a change set (editor only); attached files readable by anyone, temp uploads readable only by the editor (§11.1).
-- `npm run cleanup`: a local script, not a cron job or public route. Only the project author runs it, from their own machine with the service-role key in a local `.env`; it is not deployed. It removes:
-  - temp uploads older than a retention period (default 24 hours) that were never attached;
-  - candidate snapshots, component results, and change sets that never published and are older than the retention period, but never anything referenced by a published snapshot or a saved view.
-- Dry run by default, printing what it would delete; `--apply` actually deletes; `--older-than` overrides the retention period. Logs a summary of counts and bytes.
-- Selection logic lives in pure functions so it can be unit tested; the script only wires them to Supabase.
+Four PRs, each unit-tested:
 
-**Unit tests**
-- Key generation ignores user filenames; an unverified upload cannot be attached.
-- Cleanup selection never picks an attached upload, a published or pinned snapshot, or a component result still referenced by one.
-- Cleanup selection picks only items older than the retention period.
-- Dry run performs no deletes; `--apply` deletes exactly the selected set.
-- The script refuses to run without a service-role key and when `NODE_ENV=production` is set in a deployed environment.
+- **M41a Benchmarks and budgets:** datasets at the §8.4 planning sizes, including one dominant large group; latency and detail budgets.
+- **M41b Query tuning and dense views:** bounded pagination, lane virtualization, aggregation labeled "events that could fall in this period" (non-additive totals).
+- **M41c One possible arrangement (optional):** validated joint witness only; omitted if not ready (§8.7).
+- **M41d Layout stability:** selection and scroll anchors preserved by event id across releases.
 
 **Acceptance criteria**
-- [ ] Anonymous visitors can open attached files but not temp uploads, and cannot upload.
-- [ ] Running the script on the local stack removes a seeded abandoned upload and draft, and leaves published history untouched.
-- [ ] Turning cleanup into a scheduled job is listed as later work, not built.
+- [ ] Measured targets hold; dense views state omitted detail.
 
-### M32 — Scale, density, and hardening
+### M42 — Launch readiness (MVP 1)
 
-Split into four PRs when reached; each keeps the unit-only rule.
+**Scope:** backup and restore runbook with a restore check of a pinned release; release retention, with old-release pruning added to the cleanup script (still run by hand); monitoring of §13.3 metrics; rate limiting on public routes; documented limits; accessibility, right-to-left, and honorific reviews.
 
-- **M32a Optimized solver:** faster calendar-bound path; unit tests assert equivalence with the reference solver on randomized and fixture graphs (§8.3).
-- **M32b Dense views:** aggregation buckets labeled "events that could fall in this period", lane virtualization, scroll/selection preservation by event id (§10.6). Unit tests on bucketing (non-additive totals) and anchor preservation.
-- **M32c One possible arrangement (optional):** witness-based layout mode labeled illustrative; unit tests that every arrangement passes the rule checker; omit if not ready (§8.5).
-- **M32d Production readiness:** staging vs production Supabase/Vercel split, resource limits, monitoring/metrics from §11.4, extending the on-demand cleanup script to cover everything §11.4 retention needs (still run by hand), backup/restore runbook. Unit tests on limit enforcement and retention rules.
+**Unit tests:** retention selection never prunes the current release or one inside the retention window; rate-limit helper.
 
 **Acceptance criteria**
-- [ ] Measured targets agreed on representative fixtures (§11.4); failed solver results never appear as valid history.
+- [ ] A restored environment reproduces a pinned release.
 
 ---
 
-## M33 — Browser user-flow test catalogue
+## M43 — Browser user-flow test catalogue
 
-**Goal:** the list of flows that must work in a real browser once the app is complete. Use it for a manual test pass, and later as the spec for a Playwright suite. This milestone **does not** add Playwright or any browser-testing dependency.
+**Goal:** the flows that must work in a real browser once MVP 1 is built, for a manual pass now and a Playwright suite later. Adds no browser-testing dependency.
 
-**Deliverable:** this catalogue kept up to date, plus a manual test run record (date, build, pass/fail per flow).
+**Deliverable:** this catalogue with expected results, plus a recorded manual run (date, build, pass/fail per flow).
 
-### Browsing, sign-in, and reader state
-1. Visit without signing in; every timeline, event, and saved view is readable and no sign-in prompt appears.
-2. An anonymous visitor sees no edit controls, and a direct write request fails with a clear message.
-3. The editor signs in, sees edit controls, reloads (still signed in), and signs out.
-4. There is no sign-up page, and a signed-in account that is not the editor cannot edit.
-5. Leave a timeline part-way through, close the tab, and come back; the app offers to continue at the same timeline, position, and selected event.
-6. Bookmark several events, restart the browser, and they are still listed; remove one and clear all.
-7. Bookmark an event the editor later archives; the bookmark shows it is no longer available instead of breaking.
-8. Clearing the browser's cookies resets the checkpoint and bookmarks without errors.
+### Reader access
+1. Visit the site without signing in; every published entity, event, path, and comparison is readable with no sign-in prompt.
+2. Readers see no author controls; author URLs refuse them.
 
-### Events and timing
-9. Create a momentary event with an exact date; it shows as a point marker with the date at stated precision.
-10. Create an event with a year-only date; it shows as a whole-year bucket labeled "In [year]", not 1 January.
-11. Create an event with a month-only and a day-only date; each shows the correct bucket.
-12. Enter a BCE date; labels show BCE correctly and the event sorts before CE events.
-13. Enter a Julian-calendar date; it converts and aligns with the equivalent Gregorian event.
-14. Enter "around 1250" with no tolerance; it shows an approximate badge, not a hard band.
-15. Enter an unsupported calendar or text date; it saves, shows "normalization pending", and keeps the original text.
-16. Create an undated event; it appears in the unplaced order panel labeled "Date unknown".
-17. Add "X before Y" between two undated events; the order panel shows the arrow.
-18. Add a rule anchoring one event of an undated branch; only logically implied bounds appear on the others.
-19. Create a duration event with uncertain start and end; possible extent and definite core both render, with a legend.
-20. Create a duration with an empty definite core; only the possible extent shows.
-21. Add a minimum/maximum gap and a duration bound; bounds narrow accordingly.
-22. Add a containment rule; the inner event's bounds fall within the outer event.
-23. Try to enter a gap in months or years; the UI explains it is not supported yet.
-24. Replace an event's exact date; the old date disappears everywhere and only the new one is active.
-25. Delete a rule that bridged two groups; both groups recompute independently.
+### Author: sign-in, entities, and events
+3. The author signs in with multi-factor, reloads (still signed in), and signs out. There is no sign-up page.
+4. Create a person with birth and death rules; the lifespan appears in the editor with its bounds.
+5. Create a polity with founding and end, and a group marked ongoing; the group's band is open and labeled "continues".
+6. Enter a Hijri day date; the editor shows the Hijri date with its CE equivalent and the tolerance.
+7. Enter "3 AH"; the label reads "3 AH (624–625 CE)".
+8. Enter a Julian and a Gregorian date either side of 1582; CE labels follow the legend's convention.
+9. Enter a BCE date; it sorts before CE dates with correct labels.
+10. Enter "around 1250" with no tolerance; it shows an approximate badge, not a band.
+11. Enter a regnal or unsupported date; it saves as pending with the original text.
+12. Add "died at 63 lunar years"; the death window widens conservatively and the explanation names the envelope.
+13. Choose "N full years after" versus "in the Nth year after"; the resulting bounds differ.
+14. Add participants with roles to an event; implied rules appear in the explanation.
+15. Turn implied rules off for one participation; its constraint disappears.
+16. Add a source to an entity, an event, a participation, and a rule; each shows on public pages.
+17. Archive an event used by a rule; the editor lists what blocks it.
+18. Undo an edit; the earlier state returns as a new revision.
 
-### Validation and conflicts
-26. Add a contradictory rule (exact same instant plus "A before B"); the save is rejected, the conflict chain is shown, and the published timeline is unchanged.
-27. Create a floating cycle (A before B before A) with no dates; it is rejected with the cycle explained.
-28. Gap contradiction (A at day 0, B at day 10, gap at least 20 days) is rejected.
-29. Two unknown instants in the same day with "A before B" are accepted.
-30. An edit that exceeds the size limit is rejected with a clear limit message; the previous timeline stays as it was.
-31. In two tabs signed in as the editor, make individually valid but jointly contradictory edits at the same time; only one publishes and the other tab is told to revise.
+### Checking and publishing
+19. Save a contradictory rule; the save succeeds, the contradiction chain is shown with links, and publishing is disabled.
+20. Fix the contradiction; the status turns consistent and publishing is enabled.
+21. Mark an event as draft while a ready rule targets it; publishing is blocked with a clear message.
+22. Publish with release notes; the public site shows the new release.
+23. Click publish twice quickly, or publish from two tabs; exactly one release is created.
+24. A reader with the site open during a publish keeps seeing the earlier release until they reload.
+25. Import the starter dataset from JSON/CSV; records arrive as drafts. Re-import the same file; nothing duplicates.
 
-### Timelines and comparison
-32. Create two timelines and add the same existing event to both; it is one event, not a duplicate.
-33. Editing the shared event's timing updates it in both timelines.
-34. Editing a timeline-specific title override changes only that timeline's label.
-35. Removing the event from one timeline leaves it in the other and keeps its rules.
-36. Save a view with both timelines in lanes mode; every lane uses the same calendar scale.
-37. Switch to merged mode; the shared event appears once with both timeline badges.
-38. Add or remove a timeline from the view; existing events' bounds do not change.
-39. Reproduce the §2 worked example; X and Y show their full bands and their order shows "unknown".
-40. Add "X before Y"; the order shows "before" while the bands still overlap and do not move.
-41. Select an event; the panel shows its band, the rules that bound it, and the explanation chain.
-42. An event constrained by an event outside the selected timelines still shows the correct bounds and explanation.
-43. Pan and zoom; bands clipped at the viewport edge show a continuation indicator, not a new date.
-44. Open and inclusive endpoints are distinguishable without color.
-45. Reload a saved view; the selection, mode, and lane order are restored.
+### Comparison and cross-section
+26. Pick three persons and a polity; each gets a lane on one shared axis.
+27. AH labels show above and CE below, with the legend.
+28. The Hijra appears in three lanes with different role labels and the same timing.
+29. Switch to merged mode; the Hijra appears once with three participant badges.
+30. The Meccan and Medinan phases show as background bands; move the Hijra in the editor, republish, and both bands move.
+31. An event straddling a phase boundary reads "possibly in" either phase.
+32. Place the cross-section cursor at Uḥud; each person shows status, age range, and role in words.
+33. A combatant whose birth window overlaps the battle still shows "alive".
+34. Switch ages between lunar and solar.
+35. Place the cursor at a date and at a span ("during 3 AH"); results use the right semantics.
+36. Overlapping bands with an unknown order show "unknown"; a known order shows a connector while the bands stay in place.
+37. Select an event; every mark highlights and the panel lists participants, roles, and explanation.
+38. Events with no dates appear in the branching order diagram with "Date unknown".
+39. Pan and zoom; clipped bands show continuation markers, not new dates.
+40. Exact, uncertain, duration, period, and shared states are distinguishable without color.
 
-### Accessibility and layout
-46. Navigate events and the selection panel with the keyboard only.
-47. The table projection lists the same events and bounds as the chart.
-48. Use the app at phone width and with large text; labels do not overlap critical controls.
-49. Light and dark appearance both keep every timing state distinguishable.
+### Reading, sharing, and progress
+41. Follow a reading path, leave part-way, return later; "continue where you left off" opens the same event.
+42. Bookmark an event, an entity, and a path; restart the browser; bookmarks remain. Remove one and clear all.
+43. Clearing cookies resets progress and bookmarks without errors.
+44. Share a comparison link; opening it reproduces entities, mode, cursor, zoom, and calendars.
+45. Open an old slug; it redirects to the current page.
+46. Open a link to an archived or merged event; a notice or redirect appears, never a missing page.
+47. Open a link pinned to a retired release; it falls back to the latest release with a notice.
+48. Search "Abu Bakr", "Abū Bakr", "al-Siddiq", and "ʿAbd Allāh ibn ʿUthmān"; each finds Abu Bakr.
+49. Explanation steps link through to the events they cite.
 
-### Attachments
-50. The editor uploads an image to an event; it displays and downloads for anonymous visitors too.
-51. An upload that was never attached cannot be opened by an anonymous visitor.
+### Presentation and attachments
+50. Arabic names render correctly in left-to-right text; toggle transliteration and original script.
+51. Change the honorific display form; names update everywhere.
+52. Navigate the comparison and panels by keyboard only; the table view matches the chart.
+53. Use the site at phone width, with large text, and in light and dark appearance.
+54. Attach calligraphy to an event about a prophet; it publishes. Attach a figurative image; publishing is blocked.
 
-### Scale (after M32)
-52. A dense view shows aggregate buckets labeled "events that could fall in this period".
-53. Selection and scroll position survive a timing edit.
-54. "One possible arrangement" mode, if shipped, is clearly labeled illustrative.
+### Scale (after M41)
+55. A dense view shows aggregate buckets labeled "events that could fall in this period".
+56. Selection and scroll position survive a republish.
+57. "One possible arrangement", if shipped, is clearly labeled illustrative.
 
 **Acceptance criteria**
-- [ ] Every flow has expected results written next to it before testing starts.
-- [ ] A complete manual pass is recorded against a production-like deployment.
-- [ ] Any Playwright suite added later maps one-to-one to these flow numbers.
+- [ ] Every flow has written expected results before testing starts.
+- [ ] A full manual pass is recorded against a production-like deployment.
+- [ ] A later Playwright suite maps one-to-one to these flow numbers.
 
 ---
 
-## After M33 (deferred)
+## After M43 (deferred)
 
-### P1 — Exports (JSON/CSV), outbox, and job worker
+### P1 — Exports (JSON/CSV)
 
-Deferred until the app is built and M33 has passed. Exports are the first feature that needs work outside a request, so the outbox and a job worker come with them.
+**Scope:** `exports` table and storage; `/r/{release}/exports/{format}` producing release-pinned JSON and CSV per §13.2; `illustrative_*` fields kept separate; expired exports added to the cleanup script. How exports are generated (in the request or as a background job) is decided here.
 
-**Scope**
-- `outbox` table written in the same transaction as `publish_snapshot` (§7.3 steps 8 and 10); `exports` table and private `exports` bucket.
-- `POST /exports` creating an operation; a worker writes snapshot-pinned JSON and CSV with an expiry; columns per §11.2; illustrative fields separately named.
-- How the worker is triggered (scheduled or on demand) is decided in this milestone; expired exports join the cleanup script until then.
+**Unit tests:** CSV has explicit bound and inclusivity columns and empty cells for unknown dates; JSON round-trips through M8 schemas; an export stays pinned to its release.
 
-**Unit tests:** CSV has explicit bound/inclusivity columns and empty cells for unknowns, never guessed scalars; JSON round-trips through M9 schemas; an export pins the requested snapshot even if a newer one is published; processing the same outbox row twice is a no-op.
+**Flows to add to M43:** export a comparison as JSON and CSV and check the columns; publish while an export runs and confirm it matches its release.
 
-**Acceptance criteria**
-- [ ] An export and the view it came from describe the same history.
+### P2 — Reader accounts (MVP 2)
 
-**Browser flows to add to the catalogue**
-- Export a view as JSON and CSV; files include bounds, inclusivity flags, snapshot ids, and empty cells for unknown dates.
-- Edit an event while an export runs; the export reflects the snapshot that was requested.
+**Scope:** reader sign-up on the existing auth setup; the `readers` and `reader_*` tables (§12.3); `/me/…` routes with no change to public routes; import of cookie progress on first sign-in; cross-device progress, bookmarks with notes, saved comparisons; account deletion removing all reader rows (§12.4).
 
-### P2 — Reader accounts and multi-user spaces
+**Unit tests:** cookie-to-account import maps every record; deletion removes every reader row; public route responses are unchanged.
 
-Deferred until after M33. The MVP has one editor and anonymous readers.
-
-**Scope**
-- Public sign-up and sign-in for readers.
-- History spaces that users create, `space_members` with `owner | editor | viewer` roles, invitations by email, and private spaces.
-- RLS rewritten from `is_editor()` to per-space membership; attachments and results follow the same rules (§11.3).
-- On a reader's first sign-in, copy their cookie checkpoint and bookmarks into their account.
-
-**Browser flows to add to the catalogue**
-- Sign up, sign in, sign out; the session persists across reloads.
-- Create a space; it appears only for its members.
-- Invite a second user as editor and as viewer; each sees the right controls.
-- A viewer cannot edit, and a direct edit attempt fails with a clear message.
-- A non-member cannot open a private space by URL, or its attachments.
-- Cookie bookmarks appear in the account after first sign-in.
+**Flows to add to M43:** sign up, import local progress, continue on a second device, save and reopen a comparison, delete the account.
