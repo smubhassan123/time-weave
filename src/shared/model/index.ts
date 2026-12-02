@@ -40,14 +40,35 @@ export type {
 } from './content';
 
 export {
+  changedRecordSchema,
+  changeKindSchema,
+  operationSchema,
+  readinessChangeSchema,
+  recordTypeSchema,
+  undoRequestSchema,
+  workspaceEditSchema,
+} from './edits';
+export type {
+  ChangedRecord,
+  ChangeKind,
+  Operation,
+  ReadinessChange,
+  RecordType,
+  UndoRequest,
+  WorkspaceEdit,
+} from './edits';
+
+export {
   endpointSchema,
   entityTypeSchema,
   idSchema,
   identifierSchema,
   nonBlankSchema,
+  readinessSchema,
   roleKeySchema,
+  slugSchema,
 } from './primitives';
-export type { Endpoint, EntityType } from './primitives';
+export type { Endpoint, EntityType, Readiness } from './primitives';
 
 export {
   comparisonResponseSchema,

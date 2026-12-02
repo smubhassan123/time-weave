@@ -698,6 +698,9 @@ isOneToOne: true
             "is_author":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"tw_apply_workspace_edit":
+{ Args: { "p_edit": Json }; Returns: string
+                           },
 "tw_author_aal_ok":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },

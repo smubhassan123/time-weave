@@ -368,7 +368,8 @@ create table rich_text_working_copies (
 );
 ```
 
-- `changed_records` lists each record touched as `{type, id, revision, change}`. Together with the version tables it is the full history, and undo is a new edit that writes new revisions (`undoes_edit_id` says which edit it reverses, and the unique constraint stops a second undo of the same edit). `workspace_edits` is append-only.
+- Every edit is written by one function call, `tw_apply_workspace_edit(p_edit jsonb)` (M20, security invoker, `authenticated` only). It takes the log row and the ordered rows the service planned, writes them in one transaction, and returns the log row's id. It can insert only into the authored-content, version, and attachment tables and update only the readiness, archive, and redirect columns of identity rows, so it cannot reach releases, results, or site state. This is how an identity row, its revision 1, and an entity's lifespan event are written in one transaction.
+- `changed_records` lists each record touched as `{type, id, revision, change}`, with `change` one of `created`, `revised`, `archived`, `unarchived`, or `restored`, and each record at most once per edit. An `archived` entry that set a redirect (a duplicate) also carries `redirectTo`, the entity or event readers are sent to; undoing the archive copies it onto the `unarchived` entry, so undoing that undo archives the record again with the same redirect. The derived columns of a version (`body_text`, `body_search`, `body_refs`, `name_search`, `title_search`, ...) are computed by the service with the shared editor functions (`deriveRichText`, `normalizeSearchText`), never copied from the client. `readiness_changes` lists `{type, id, from, to}`. Together with the version tables it is the full history, and undo is a new edit that writes new revisions (`undoes_edit_id` says which edit it reverses, and the unique constraint stops a second undo of the same edit). `workspace_edits` is append-only.
 - A working copy is the editor's autosave (plan §7.9). It is overwritten in place, deleted when a version is written, and never read by releases.
 
 ### Timing rules
@@ -401,11 +402,14 @@ create table timing_rule_versions (
   normalization_policy_version text,
   created_at                   timestamptz not null default now(),
   primary key (rule_id, revision),
-  check ((kind in ('occurrence_window','duration')
+  constraint timing_rule_versions_endpoints_by_kind check (
+         (kind in ('occurrence_window','duration')
             and event_a_endpoint is null and event_b_id is null and event_b_endpoint is null)
       or (kind = 'endpoint_window'
             and event_a_endpoint is not null and event_b_id is null and event_b_endpoint is null)
-      or (kind not in ('occurrence_window','duration','endpoint_window')
+      or (kind = 'containment'
+            and event_a_endpoint is null and event_b_id is not null and event_b_endpoint is null)
+      or (kind not in ('occurrence_window','duration','endpoint_window','containment')
             and event_a_endpoint is not null and event_b_id is not null and event_b_endpoint is not null)),
   check ((kind in ('age','elapsed_calendar_years')) = (year_count_form is not null)),
   check (kind not in ('age','elapsed_calendar_years') or source_calendar is not null),
@@ -415,6 +419,7 @@ create index timing_rule_versions_event_a on timing_rule_versions (event_a_id);
 create index timing_rule_versions_event_b on timing_rule_versions (event_b_id) where event_b_id is not null;
 ```
 
+- Containment is whole event in whole event (plan §5.8: `Y.start <= X.start and X.end <= Y.end`), so it has `event_b_id` and no endpoints. M6 first required endpoints for it; M20's migration replaced that check with the named one above.
 - A rule's *identity* never changes. Replacing a date or relation writes a new revision of the same rule, and the highest revision is the one active version (plan §7.1). Removing a rule sets `archived_at`.
 - The two endpoint indexes serve dependency discovery in both directions (plan §6.7). Both join the identity table to keep only active revisions.
 - Role-implied rules, momentary equality, duration positivity, and envelopes are not rows. The compiler generates them as named built-in rules (plan §8.2).

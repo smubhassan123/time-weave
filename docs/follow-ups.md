@@ -6,12 +6,17 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 - **FU-5** (from M8, PR #15) The docs define no values for an event timing's `status` and `basis`, or for the relations in `orderSummary`. M8 uses `status` = the five bound kinds, `basis` = `source | inferred`, and any non-blank text for an order relation. Fix the vocabulary where the engine produces it. → M18
 
-## M20
+## M21
 
-- **FU-7** (from M8, PR #15) The M6 `timing_rule_versions` check requires endpoints for `containment`. The model treats containment as whole event in whole event (`eventA` and `eventB`, no endpoints). Relax the check so containment has `event_b` but no endpoints. → M20
-- **FU-13** (from M12, PR #18) The model's `entityNamesSchema` only checks `version`. On every entity write, parse `names` with the conventions' `entityNamesV1Schema`, check `honorific_key` and `imagery_policy` with `honorificKeySchema` and `imageryPolicySchema`, and reject a prophet with figurative images (`imageryPolicyIssue`). New author roles go through `customRoleSchema`. → M20
+- **FU-17** (from M20) Reject a manifest where a lifespan event's readiness differs from its owner entity's, and any ready item that refers to an archived source or place (undoing a creation archives those without checks). → M21
+
+## M23
+
+- **FU-18** (from M20) The author edit route builds the service's deps from the session-bound repositories with `now: () => new Date().toISOString()` and maps `WorkspaceEditError` kinds to responses. → M23
 
 ## M24
+
+- **FU-21** (from M12 FU-13 / M20) New author roles go through the conventions' `customRoleSchema` when role creation is added. M20 has no role-creating operation, so this part of FU-13 moves here. → M24 (or whichever milestone first adds custom roles)
 
 - **FU-14** (from M12, PR #18) The person editor's name-part fields, honorific and imagery choices and lifespan names come from `src/shared/conventions` (W14); don't hard-code them in the UI. → M24
 
@@ -22,6 +27,10 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## M27
 
 - **FU-16** (from M26c) The renderer (`src/shared/editor/render.ts`) emits blocks without a direction and leaves Arabic typed as literal text un-isolated. Plan 7.9 "Mixed directions" (each block sets its direction from its content; Arabic phrases inside English text are isolated) is M27 scope: add it to the renderer so preview and public pages match, and update the v1 golden in `render.test.ts` in the same PR. → M27
+
+## M31
+
+- **FU-19** (from M20) Featured comparisons are not edited through the workspace edit service yet; add their operations there (same one-transaction function). → M31
 
 ## M32
 
@@ -35,6 +44,10 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## M36
 
 - **FU-2** (from M34, PR #16) The reading screen's "Aa" button (W2) and the weave's view options (M5) reuse `DisplaySettingsButton`; don't build a second panel. → M36, M38
+
+## M46
+
+- **FU-20** (from M20) Attaching and detaching event assets goes through the workspace edit service; until then a new event revision only copies the previous revision's assets forward. → M46
 
 ## Any
 

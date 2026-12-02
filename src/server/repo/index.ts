@@ -9,7 +9,10 @@ import 'server-only';
  *   append-only, so there is no update or delete for them.
  * - Creating a new identity (entity, event, participation, place, source, path, comparison,
  *   rule) needs its identity row and revision 1 in one transaction, because deferred checks
- *   run at commit. A single request cannot do that, so M20 adds a single-transaction RPC.
+ *   run at commit. A single request cannot do that, so `workspaceEdits.apply` (M20) writes a
+ *   whole edit through the `tw_apply_workspace_edit` function. The workspace edit service
+ *   (`src/server/workspace`) is its only caller; the single-row writes here stay for tests and
+ *   for the rows that need no second row (a new revision of an existing record).
  * - Component results are written in this order: `insertResult`, `insertResolvedEvents`,
  *   `insertExplanations`, then `linkComponents` (M21). Linking freezes a result's children.
  * - Lists read page after page of `PAGE_SIZE` rows, which must equal `max_rows` in
@@ -36,7 +39,7 @@ import { createWorkingCopyRepo } from './working-copies';
 import { createWorkspaceEditRepo } from './workspace-edits';
 
 export { createAssetRepo } from './assets';
-export type { Db } from './db';
+export type { Db, TableInsert, TableName, TableRow } from './db';
 export { createEntityRepo } from './entities';
 export { RepoError } from './errors';
 export type { RepoErrorKind } from './errors';
@@ -54,6 +57,14 @@ export { createSourceRepo } from './sources';
 export { createTimingRuleRepo } from './timing-rules';
 export { createWorkingCopyRepo } from './working-copies';
 export { createWorkspaceEditRepo } from './workspace-edits';
+export type {
+  DeleteWorkingCopiesStep,
+  InsertStep,
+  PlanInsertTable,
+  PlanStep,
+  UpdateStep,
+  WorkspaceEditPlan,
+} from './workspace-edits';
 
 /** Every repository over one client. Callers that need only some can use the factories. */
 export function createRepositories(db: Db) {

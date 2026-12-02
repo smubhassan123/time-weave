@@ -1,0 +1,227 @@
+import { z } from 'zod';
+
+import {
+  entityVersionSchema,
+  eventVersionSchema,
+  participationVersionSchema,
+  placeVersionSchema,
+  readingPathItemSchema,
+  readingPathVersionSchema,
+  sourceVersionSchema,
+} from './content';
+import {
+  entityTypeSchema,
+  idSchema,
+  nonBlankSchema,
+  readinessSchema,
+  roleKeySchema,
+  slugSchema,
+} from './primitives';
+import { timingRuleSchema } from './rules';
+
+/**
+ * A workspace edit (plan 7.3): the batch of operations the author saves at once, and the log
+ * entries it leaves behind. The service in `src/server/workspace` parses every edit with
+ * `workspaceEditSchema` and reads the log back with `changedRecordSchema` and
+ * `readinessChangeSchema` when it undoes one.
+ *
+ * Content operations carry the version shapes of `content.ts` and `rules.ts`, which already
+ * hold the id of the record they write (`entityId`, `eventId`), so an id is stated once.
+ * Operations that create a record use an id the client allocated, so one batch can create an
+ * event and a rule that points at it, and an import can keep its ids stable (plan 7.8).
+ */
+
+/** The records an edit can write, as the revision log names them. */
+export const recordTypeSchema = z.enum([
+  'entity',
+  'event',
+  'participation',
+  'timing_rule',
+  'source',
+  'place',
+  'reading_path',
+]);
+export type RecordType = z.infer<typeof recordTypeSchema>;
+
+const sourceIdsSchema = z
+  .array(idSchema)
+  .refine((ids) => new Set(ids).size === ids.length, { error: 'A source is cited once' });
+
+/** A lifespan event is created with its entity and shows as a lifespan (plan 2.2). */
+const lifespanVersionSchema = eventVersionSchema.refine(
+  (event) => event.displayClass === 'lifespan',
+  { error: 'A lifespan event has display class "lifespan"', path: ['displayClass'] },
+);
+
+const createEntitySchema = z.strictObject({
+  op: z.literal('create_entity'),
+  slug: slugSchema,
+  entityType: entityTypeSchema,
+  version: entityVersionSchema,
+  sourceIds: sourceIdsSchema,
+  lifespan: z.strictObject({ slug: slugSchema, version: lifespanVersionSchema }),
+});
+
+const saveEntitySchema = z.strictObject({
+  op: z.literal('save_entity'),
+  version: entityVersionSchema,
+  sourceIds: sourceIdsSchema,
+});
+
+const createEventSchema = z.strictObject({
+  op: z.literal('create_event'),
+  slug: slugSchema,
+  version: eventVersionSchema,
+  sourceIds: sourceIdsSchema,
+});
+
+const saveEventSchema = z.strictObject({
+  op: z.literal('save_event'),
+  version: eventVersionSchema,
+  sourceIds: sourceIdsSchema,
+});
+
+/** A new participation, or the next revision of one (same entity, event, and role). */
+const saveParticipationSchema = z.strictObject({
+  op: z.literal('save_participation'),
+  participationId: idSchema,
+  version: participationVersionSchema,
+  sourceIds: sourceIdsSchema,
+});
+
+/** The role is part of a participation's identity, so changing it makes a new participation. */
+const changeParticipationRoleSchema = z.strictObject({
+  op: z.literal('change_participation_role'),
+  participationId: idSchema,
+  newParticipationId: idSchema,
+  roleKey: roleKeySchema,
+});
+
+const removeParticipationSchema = z.strictObject({
+  op: z.literal('remove_participation'),
+  participationId: idSchema,
+});
+
+/** A new rule, or a replacement: the next revision of the same rule is the one active version. */
+const saveRuleSchema = z.strictObject({
+  op: z.literal('save_rule'),
+  ruleId: idSchema,
+  rule: timingRuleSchema,
+  sourceIds: sourceIdsSchema,
+});
+
+const removeRuleSchema = z.strictObject({ op: z.literal('remove_rule'), ruleId: idSchema });
+
+const saveSourceSchema = z.strictObject({
+  op: z.literal('save_source'),
+  sourceId: idSchema,
+  version: sourceVersionSchema,
+});
+
+const savePlaceSchema = z.strictObject({
+  op: z.literal('save_place'),
+  placeId: idSchema,
+  version: placeVersionSchema,
+});
+
+/** The slug is given when the path is created and never changes. */
+const saveReadingPathSchema = z
+  .strictObject({
+    op: z.literal('save_reading_path'),
+    pathId: idSchema,
+    slug: slugSchema.optional(),
+    version: readingPathVersionSchema,
+    items: z.array(readingPathItemSchema),
+  })
+  .refine((path) => new Set(path.items.map((item) => item.itemId)).size === path.items.length, {
+    error: 'Each item has its own id',
+    path: ['items'],
+  })
+  .refine((path) => new Set(path.items.map((item) => item.position)).size === path.items.length, {
+    error: 'Each item has its own position',
+    path: ['items'],
+  });
+
+/** Entities, events, and reading paths are ready or draft (plan 7.4). */
+const setReadinessSchema = z.strictObject({
+  op: z.literal('set_readiness'),
+  type: z.enum(['entity', 'event', 'reading_path']),
+  id: idSchema,
+  readiness: readinessSchema,
+});
+
+/** Archives an entity or event. `redirectTo` archives it as a duplicate of that item. */
+const archiveSchema = z.strictObject({
+  op: z.literal('archive'),
+  type: z.enum(['entity', 'event']),
+  id: idSchema,
+  redirectTo: idSchema.optional(),
+});
+
+export const operationSchema = z.discriminatedUnion('op', [
+  createEntitySchema,
+  saveEntitySchema,
+  createEventSchema,
+  saveEventSchema,
+  saveParticipationSchema,
+  changeParticipationRoleSchema,
+  removeParticipationSchema,
+  saveRuleSchema,
+  removeRuleSchema,
+  saveSourceSchema,
+  savePlaceSchema,
+  saveReadingPathSchema,
+  setReadinessSchema,
+  archiveSchema,
+]);
+export type Operation = z.infer<typeof operationSchema>;
+
+export const workspaceEditSchema = z.strictObject({
+  summary: nonBlankSchema,
+  operations: z.array(operationSchema).min(1),
+});
+export type WorkspaceEdit = z.infer<typeof workspaceEditSchema>;
+
+/** Undoing an edit. The summary defaults to "Undo: " and the summary of the edit. */
+export const undoRequestSchema = z.strictObject({
+  editId: idSchema,
+  summary: nonBlankSchema.optional(),
+});
+export type UndoRequest = z.infer<typeof undoRequestSchema>;
+
+// The log ---------------------------------------------------------------------------------------
+
+export const changeKindSchema = z.enum([
+  'created',
+  'revised',
+  'archived',
+  'unarchived',
+  'restored',
+]);
+export type ChangeKind = z.infer<typeof changeKindSchema>;
+
+/**
+ * One record an edit touched (`workspace_edits.changed_records`). `revision` is the version the
+ * edit wrote, or the unchanged current one for an archive or unarchive.
+ */
+export const changedRecordSchema = z.strictObject({
+  type: recordTypeSchema,
+  id: idSchema,
+  revision: z.int().min(1),
+  change: changeKindSchema,
+  /**
+   * The entity or event an archive pointed readers at, on an `archived` entry (and carried onto
+   * the `unarchived` entry that undoes it), so redoing the archive restores the redirect.
+   */
+  redirectTo: idSchema.optional(),
+});
+export type ChangedRecord = z.infer<typeof changedRecordSchema>;
+
+/** One readiness flag an edit changed (`workspace_edits.readiness_changes`). */
+export const readinessChangeSchema = z.strictObject({
+  type: z.enum(['entity', 'event', 'reading_path']),
+  id: idSchema,
+  from: readinessSchema,
+  to: readinessSchema,
+});
+export type ReadinessChange = z.infer<typeof readinessChangeSchema>;
