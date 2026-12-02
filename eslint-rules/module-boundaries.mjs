@@ -33,10 +33,10 @@ const ALLOWED = {
   'shared/other': [],
   'server/helpers': [],
   'client/helpers': [],
-  server: ALL_SHARED,
-  client: ALL_SHARED,
-  app: [...ALL_SHARED, 'server', 'client'],
-  scripts: [...ALL_SHARED, 'server'],
+  server: [...ALL_SHARED, 'server/helpers'],
+  client: [...ALL_SHARED, 'client/helpers'],
+  app: [...ALL_SHARED, 'server', 'server/helpers', 'client', 'client/helpers'],
+  scripts: [...ALL_SHARED, 'server', 'server/helpers'],
 };
 
 /** Imports that must be `import type` when they cross into the given module. */
