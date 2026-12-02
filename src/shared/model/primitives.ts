@@ -1,0 +1,22 @@
+import { z } from 'zod';
+
+/** Every record id is a database uuid. */
+export const idSchema = z.uuid();
+
+/** Plain text that is not empty or only spaces (the database's `btrim(x) <> ''` checks). */
+export const nonBlankSchema = z.string().refine((text) => text.trim() !== '', {
+  error: 'Expected text that is not blank',
+});
+
+/** A lowercase key such as an honorific key, an imagery policy, or a page look. */
+export const identifierSchema = z.string().regex(/^[a-z][a-z0-9_-]*$/);
+
+/** A role key such as `stayed-behind`. */
+export const roleKeySchema = z.string().regex(/^[a-z]+(-[a-z]+)*$/);
+
+/** The two points every event has (plan 5.7). */
+export const endpointSchema = z.enum(['start', 'end']);
+export type Endpoint = z.infer<typeof endpointSchema>;
+
+export const entityTypeSchema = z.enum(['person', 'polity', 'group']);
+export type EntityType = z.infer<typeof entityTypeSchema>;

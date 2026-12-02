@@ -2,9 +2,9 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { compareDecimal, parseDecimal } from '@/shared/helpers';
+import type { NumrangeBounds } from '@/shared/model';
 
 import { formatNumrange, NumrangeError, parseNonEmptyNumrange, parseNumrange } from './numrange';
-import type { NumrangeBounds } from './numrange';
 
 function bounds(
   lower: string | null,

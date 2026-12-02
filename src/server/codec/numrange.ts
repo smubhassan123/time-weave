@@ -1,6 +1,8 @@
 import 'server-only';
 
-import { canonicalizeDecimal, compareDecimal, parseDecimal } from '@/shared/helpers';
+import { canonicalizeDecimal } from '@/shared/helpers';
+import { numrangeBoundsSchema } from '@/shared/model';
+import type { EmptyNumrange, Numrange, NumrangeBounds } from '@/shared/model';
 
 /**
  * Mapper between PostgreSQL `numrange` text and the bound object of ADR 0003.
@@ -10,21 +12,6 @@ import { canonicalizeDecimal, compareDecimal, parseDecimal } from '@/shared/help
  * lowercase, or repair anything. The encoder writes the same grammar with no spaces.
  * Bounds are exact decimal strings and never pass through a JavaScript `number`.
  */
-
-/** A window with both flags kept. `null` means an unbounded side and nothing else. */
-export interface NumrangeBounds {
-  readonly lower: string | null;
-  readonly lowerInclusive: boolean;
-  readonly upper: string | null;
-  readonly upperInclusive: boolean;
-}
-
-/** The empty range. Valid only for `definite_core` (ADR 0003). */
-export interface EmptyNumrange {
-  readonly empty: true;
-}
-
-export type Numrange = NumrangeBounds | EmptyNumrange;
 
 /** Thrown for malformed range text or an invalid bound object. */
 export class NumrangeError extends Error {
@@ -51,29 +38,22 @@ function canonicalBound(text: string | null, side: 'lower' | 'upper'): string | 
   }
 }
 
-/** Checks the invariants of ADR 0003 and returns the bound object with canonical bounds. */
+/**
+ * Canonicalizes both sides, then checks the invariants of ADR 0003 with the model's schema
+ * (the one definition of them) and returns the bound object with canonical bounds.
+ */
 function validate(bounds: NumrangeBounds): NumrangeBounds {
-  const { lowerInclusive, upperInclusive } = bounds;
-  const lower = canonicalBound(bounds.lower, 'lower');
-  const upper = canonicalBound(bounds.upper, 'upper');
-  if (lower === null && lowerInclusive) {
-    throw new NumrangeError('An unbounded lower side cannot be inclusive');
+  const canonical = {
+    lower: canonicalBound(bounds.lower, 'lower'),
+    lowerInclusive: bounds.lowerInclusive,
+    upper: canonicalBound(bounds.upper, 'upper'),
+    upperInclusive: bounds.upperInclusive,
+  };
+  const result = numrangeBoundsSchema.safeParse(canonical);
+  if (!result.success) {
+    throw new NumrangeError(result.error.issues[0]?.message ?? 'Invalid bound object');
   }
-  if (upper === null && upperInclusive) {
-    throw new NumrangeError('An unbounded upper side cannot be inclusive');
-  }
-  if (lower !== null && upper !== null) {
-    const order = compareDecimal(parseDecimal(lower), parseDecimal(upper));
-    if (order > 0) {
-      throw new NumrangeError(`The lower bound ${lower} is greater than the upper bound ${upper}`);
-    }
-    if (order === 0 && !(lowerInclusive && upperInclusive)) {
-      throw new NumrangeError(
-        `A range with equal bounds ${lower} must be a singleton with both sides inclusive; otherwise it is empty`,
-      );
-    }
-  }
-  return { lower, lowerInclusive, upper, upperInclusive };
+  return result.data;
 }
 
 /** Reads PostgreSQL `numrange` text. Use {@link parseNonEmptyNumrange} where empty is invalid. */
