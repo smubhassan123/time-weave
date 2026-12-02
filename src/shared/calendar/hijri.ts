@@ -2,6 +2,8 @@ import { dayRangeWindow } from './axis';
 import { endDay, startDay } from './bucket';
 import { ceBucketOf } from './ce-display';
 import { floorDiv, mod } from './day-number';
+import { elapsedDays } from './elapsed-days';
+import type { YearLengths } from './elapsed-days';
 import { CalendarError } from './errors';
 import { formatBucket } from './format-bucket';
 import { MAX_YEAR } from './types';
@@ -25,6 +27,8 @@ export const HIJRI_DAY_TOLERANCE = 2;
 /** Axis day number of 1 Muharram 1 AH: 1970-01-01 is 492,148 days after Gregorian 622-07-19. */
 const HIJRI_EPOCH_DAY = -492_148;
 const DAYS_IN_COMMON_YEAR = 354;
+/** Hijri leap years repeat every 30 years. */
+const HIJRI_CYCLE_YEARS = 30;
 
 const MONTH_NAMES = [
   'Muḥarram',
@@ -65,6 +69,13 @@ function daysBeforeYear(year: number): number {
 export function hijriToDay(year: number, month: number, day: number): number {
   return HIJRI_EPOCH_DAY + daysBeforeYear(year) + daysBeforeMonth(month) + day - 1;
 }
+
+const YEAR_LENGTHS: YearLengths = {
+  id: 'hijri',
+  toDay: hijriToDay,
+  cycleYears: HIJRI_CYCLE_YEARS,
+  maxYears: MAX_YEAR - 1,
+};
 
 /** The Hijri date of an axis day. Throws `CalendarError` before 1 Muharram 1 AH. */
 export function dayToHijri(dayNumber: number): DayBucket {
@@ -155,6 +166,12 @@ export const hijri: CalendarPlugin = {
   toAxis,
   fromDay: dayToHijri,
   label: hijriLabel,
+  yearKind: 'lunar',
+  maxElapsedYears: YEAR_LENGTHS.maxYears,
+  // Each of the two dates may be off by the sighting tolerance, so the span is off by twice that.
+  minElapsed: (years) =>
+    Math.max(0, elapsedDays(YEAR_LENGTHS, years).min - 2 * HIJRI_DAY_TOLERANCE),
+  maxElapsed: (years) => elapsedDays(YEAR_LENGTHS, years).max + 2 * HIJRI_DAY_TOLERANCE,
 };
 
 /**

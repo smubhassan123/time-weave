@@ -10,6 +10,7 @@ import {
   isJulianLeapYear,
   julianToDay,
 } from './day-number';
+import { elapsedDays } from './elapsed-days';
 import { CalendarError } from './errors';
 import { formatBucket } from './format-bucket';
 import { hijri } from './hijri';
@@ -28,11 +29,19 @@ interface SolarRules {
   readonly isLeapYear: (year: number) => boolean;
   readonly toDay: ToDay;
   readonly fromDay: (day: number) => DayBucket;
+  /** Years after which the leap pattern repeats. */
+  readonly cycleYears: number;
 }
 
 /** Gregorian and Julian differ only in their leap rule and day-number algorithm. */
 function solarCalendar(rules: SolarRules): CalendarPlugin {
   const { toDay } = rules;
+  const lengths = {
+    id: rules.id,
+    toDay,
+    cycleYears: rules.cycleYears,
+    maxYears: MAX_YEAR - MIN_YEAR,
+  };
 
   function validate(bucket: Bucket): ValidationResult {
     if (!Number.isInteger(bucket.year) || bucket.year < MIN_YEAR || bucket.year > MAX_YEAR) {
@@ -69,6 +78,10 @@ function solarCalendar(rules: SolarRules): CalendarPlugin {
     },
     fromDay: rules.fromDay,
     label: formatBucket,
+    yearKind: 'solar',
+    maxElapsedYears: lengths.maxYears,
+    minElapsed: (years) => elapsedDays(lengths, years).min,
+    maxElapsed: (years) => elapsedDays(lengths, years).max,
   };
 }
 
@@ -78,6 +91,7 @@ const gregorian = solarCalendar({
   isLeapYear: isGregorianLeapYear,
   toDay: gregorianToDay,
   fromDay: dayToGregorian,
+  cycleYears: 400,
 });
 
 const julian = solarCalendar({
@@ -86,6 +100,7 @@ const julian = solarCalendar({
   isLeapYear: isJulianLeapYear,
   toDay: julianToDay,
   fromDay: dayToJulian,
+  cycleYears: 4,
 });
 
 /** The registry. Adding a calendar means one entry here and its id in `CALENDAR_IDS`. */

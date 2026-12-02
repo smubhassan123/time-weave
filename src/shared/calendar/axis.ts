@@ -1,10 +1,11 @@
 import { CalendarError } from './errors';
+import { SECONDS_PER_DAY } from './types';
 import type { AxisWindow, ValidationResult } from './types';
 
 /** The axis policy (ADR 0003): seconds since 1970-01-01, proleptic Gregorian, 86,400 s a day. */
 export const AXIS_POLICY_ID = 'civil-axis-v1';
 
-const SECONDS_PER_DAY = 86_400n;
+const DAY_SECONDS = BigInt(SECONDS_PER_DAY);
 const TEN = 10n;
 
 /** An exact decimal: `n / 10^scale`. Private to this module; callers pass strings. */
@@ -53,7 +54,7 @@ function toDayNumber(days: bigint): number {
 }
 
 function dayUnit(value: Scaled): bigint {
-  return SECONDS_PER_DAY * TEN ** BigInt(value.scale);
+  return DAY_SECONDS * TEN ** BigInt(value.scale);
 }
 
 /** The axis day that contains the value: the greatest day number whose start is <= the value. */
@@ -80,7 +81,7 @@ export function isDayStart(text: string): boolean {
 
 /** The axis value (canonical decimal string) of midnight at the start of a day number. */
 export function dayToAxisValue(day: number): string {
-  return (BigInt(day) * SECONDS_PER_DAY).toString();
+  return (BigInt(day) * DAY_SECONDS).toString();
 }
 
 /** `[startDay, endDay)` as a window: the shape of every calendar bucket. */

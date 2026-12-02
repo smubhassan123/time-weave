@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { SECONDS_PER_DAY } from '@/shared/calendar';
 import { assertNever } from '@/shared/helpers';
 
 import { compareDecimalStrings, decimalStringSchema, numrangeBoundsSchema } from './bounds';
@@ -85,6 +86,12 @@ const calendarDateSchema = z
     calendar: sourceCalendarSchema,
     precision: z.enum(['instant', 'day', 'month', 'year']),
     ...dateParts,
+    // The time of day of an instant: whole seconds after midnight of its day.
+    secondOfDay: z
+      .int()
+      .min(0)
+      .max(SECONDS_PER_DAY - 1)
+      .optional(),
   })
   .superRefine((date, ctx) => {
     const needs = PRECISION_PARTS[date.precision];
@@ -100,6 +107,23 @@ const calendarDateSchema = z
         code: 'custom',
         path: ['day'],
         message: `A date at ${date.precision} precision ${needs.day ? 'needs' : 'has no'} day`,
+      });
+    }
+    if ((date.secondOfDay !== undefined) !== (date.precision === 'instant')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['secondOfDay'],
+        message:
+          date.precision === 'instant'
+            ? 'An instant needs a second of the day'
+            : `A date at ${date.precision} precision has no second of the day`,
+      });
+    }
+    if (date.precision === 'instant' && date.calendar === 'hijri') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['precision'],
+        message: 'A Hijri day is widened by the sighting tolerance, so it has no exact instant',
       });
     }
     const issue = yearIssue(date.calendar, date.year);
