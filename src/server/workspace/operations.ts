@@ -1,0 +1,508 @@
+import 'server-only';
+
+import type { Operation } from '@/shared/model';
+
+import { archiveEntity, archiveEvent } from './archive';
+import {
+  archiveStep,
+  claimSlug,
+  insert,
+  keyOf,
+  readinessStep,
+  refer,
+  referAll,
+  reject,
+  startChange,
+  writeVersion,
+} from './draft';
+import type { Draft } from './draft';
+import {
+  entityVersionRow,
+  eventVersionRow,
+  participationVersionRow,
+  placeVersionRow,
+  readingPathItemRows,
+  readingPathVersionRow,
+  ruleEventIds,
+  sourceVersionRow,
+  timingRuleVersionRow,
+} from './rows';
+
+type Op<Name extends Operation['op']> = Extract<Operation, { op: Name }>;
+
+// Entities and events -------------------------------------------------------------------------
+
+/**
+ * An entity is created with its lifespan event, in the same edit: the database requires each
+ * to exist for the other (a deferred check), and the lifespan event always has the entity as
+ * its owner. New items start as drafts.
+ */
+export async function createEntity(draft: Draft, op: Op<'create_entity'>): Promise<void> {
+  const { version, lifespan } = op;
+  const entityId = version.entityId;
+  const eventId = lifespan.version.eventId;
+  const entity = await startChange(draft, 'entity', entityId, 'create');
+  const event = await startChange(draft, 'event', eventId, 'create');
+  await claimSlug(draft, 'entity', entityId, op.slug);
+  await claimSlug(draft, 'event', eventId, lifespan.slug);
+  await referAll(draft, 'source', op.sourceIds, 'a cited source');
+  await referPlace(draft, eventId, lifespan.version.placeId);
+  if (entity === null || event === null) {
+    return;
+  }
+  const { steps } = draft;
+  steps.push(
+    insert('events', { id: eventId, slug: lifespan.slug, owner_entity_id: entityId }),
+    insert('entities', {
+      id: entityId,
+      slug: op.slug,
+      entity_type: op.entityType,
+      lifespan_event_id: eventId,
+    }),
+  );
+  writeVersion(draft, {
+    type: 'entity',
+    id: entityId,
+    revision: 1,
+    change: 'created',
+    version: insert('entity_versions', entityVersionRow(draft.deps.richText, 1, version)),
+    sourceIds: op.sourceIds,
+  });
+  writeVersion(draft, {
+    type: 'event',
+    id: eventId,
+    revision: 1,
+    change: 'created',
+    version: insert('event_versions', eventVersionRow(draft.deps.richText, 1, lifespan.version)),
+  });
+}
+
+export async function saveEntity(draft: Draft, op: Op<'save_entity'>): Promise<void> {
+  const id = op.version.entityId;
+  const next = await startChange(draft, 'entity', id, 'revise');
+  await referAll(draft, 'source', op.sourceIds, 'a cited source');
+  if (next === null) {
+    return;
+  }
+  writeVersion(draft, {
+    type: 'entity',
+    id,
+    revision: next.revision,
+    change: 'revised',
+    version: insert(
+      'entity_versions',
+      entityVersionRow(draft.deps.richText, next.revision, op.version),
+    ),
+    sourceIds: op.sourceIds,
+  });
+}
+
+async function referPlace(draft: Draft, eventId: string, placeId: string | null): Promise<void> {
+  if (placeId !== null) {
+    await refer(draft, 'place', placeId, `the place of event ${eventId}`);
+  }
+}
+
+export async function createEvent(draft: Draft, op: Op<'create_event'>): Promise<void> {
+  const { version } = op;
+  const id = version.eventId;
+  const next = await startChange(draft, 'event', id, 'create');
+  await claimSlug(draft, 'event', id, op.slug);
+  await referAll(draft, 'source', op.sourceIds, 'a cited source');
+  await referPlace(draft, id, version.placeId);
+  if (version.displayClass === 'lifespan') {
+    reject(draft, 'invalid', 'event', id, 'only the lifespan event of an entity is a lifespan');
+  }
+  if (next === null) {
+    return;
+  }
+  draft.steps.push(insert('events', { id, slug: op.slug }));
+  writeVersion(draft, {
+    type: 'event',
+    id,
+    revision: 1,
+    change: 'created',
+    version: insert('event_versions', eventVersionRow(draft.deps.richText, 1, version)),
+    sourceIds: op.sourceIds,
+  });
+}
+
+/** An event's attachments are copied into each new revision unchanged (ADR 0002). */
+export async function saveEvent(draft: Draft, op: Op<'save_event'>): Promise<void> {
+  const { version } = op;
+  const id = version.eventId;
+  const next = await startChange(draft, 'event', id, 'revise');
+  await referAll(draft, 'source', op.sourceIds, 'a cited source');
+  await referPlace(draft, id, version.placeId);
+  if (next === null) {
+    return;
+  }
+  const isLifespan =
+    next.identity !== null &&
+    'owner_entity_id' in next.identity &&
+    next.identity.owner_entity_id !== null;
+  if ((version.displayClass === 'lifespan') !== isLifespan) {
+    reject(
+      draft,
+      'invalid',
+      'event',
+      id,
+      isLifespan
+        ? 'the lifespan event of an entity keeps display class "lifespan"'
+        : 'only the lifespan event of an entity is a lifespan',
+    );
+  }
+  const previous = await draft.deps.repos.events.listAssets(id, next.revision - 1);
+  writeVersion(draft, {
+    type: 'event',
+    id,
+    revision: next.revision,
+    change: 'revised',
+    version: insert('event_versions', eventVersionRow(draft.deps.richText, next.revision, version)),
+    sourceIds: op.sourceIds,
+    assets: previous.map((asset) => ({ ...asset, revision: next.revision })),
+  });
+}
+
+// Participations ------------------------------------------------------------------------------
+
+/** A role that exists, and (for a new participation) is not archived. */
+async function referRole(draft: Draft, id: string, roleKey: string, isNew: boolean): Promise<void> {
+  const role = await draft.deps.repos.roles.get(roleKey);
+  if (role === null) {
+    reject(draft, 'invalid', 'role', roleKey, `does not exist (participation ${id})`);
+  } else if (isNew && role.archived_at !== null) {
+    reject(draft, 'invalid', 'role', roleKey, `is archived, so ${id} cannot be given it`);
+  }
+}
+
+/** One active participation per entity, event, and role (a unique index in the database). */
+export async function claimTriple(
+  draft: Draft,
+  id: string,
+  entityId: string,
+  eventId: string,
+  roleKey: string,
+): Promise<void> {
+  const claim = `participation:${entityId}:${eventId}:${roleKey}`;
+  const active = await draft.deps.repos.participations.listByEntity(entityId);
+  const clash = active.find(
+    (other) =>
+      other.event_id === eventId &&
+      other.role_key === roleKey &&
+      other.id !== id &&
+      !draft.touched.has(keyOf('participation', other.id)),
+  );
+  if (clash !== undefined || draft.claimed.has(claim)) {
+    reject(
+      draft,
+      'conflict',
+      'participation',
+      id,
+      `the entity already has an active participation in this event with role "${roleKey}"`,
+    );
+  }
+  draft.claimed.add(claim);
+}
+
+export async function saveParticipation(draft: Draft, op: Op<'save_participation'>): Promise<void> {
+  const { participationId: id, version } = op;
+  const next = await startChange(draft, 'participation', id, 'either');
+  await refer(draft, 'entity', version.entityId, 'the entity of the participation');
+  await refer(draft, 'event', version.eventId, 'the event of the participation');
+  await referAll(draft, 'source', op.sourceIds, 'a cited source');
+  if (next === null) {
+    return;
+  }
+  await referRole(draft, id, version.roleKey, next.isNew);
+  if (next.isNew) {
+    await claimTriple(draft, id, version.entityId, version.eventId, version.roleKey);
+    draft.steps.push(
+      insert('participations', {
+        id,
+        entity_id: version.entityId,
+        event_id: version.eventId,
+        role_key: version.roleKey,
+      }),
+    );
+  } else if (
+    next.identity !== null &&
+    'role_key' in next.identity &&
+    (next.identity.entity_id !== version.entityId ||
+      next.identity.event_id !== version.eventId ||
+      next.identity.role_key !== version.roleKey)
+  ) {
+    reject(
+      draft,
+      'invalid',
+      'participation',
+      id,
+      'keeps its entity, event, and role; use change_participation_role to give it another role',
+    );
+  }
+  writeVersion(draft, {
+    type: 'participation',
+    id,
+    revision: next.revision,
+    change: next.isNew ? 'created' : 'revised',
+    version: insert(
+      'participation_versions',
+      participationVersionRow(draft.deps.richText, id, next.revision, version),
+    ),
+    sourceIds: op.sourceIds,
+  });
+}
+
+/**
+ * A role belongs to the participation's identity, so the new role is a new participation with
+ * the old one's content and sources, and the old one is archived (ADR 0002, Consequences).
+ */
+export async function changeParticipationRole(
+  draft: Draft,
+  op: Op<'change_participation_role'>,
+): Promise<void> {
+  const { participationId: oldId, newParticipationId: newId, roleKey } = op;
+  const old = await startChange(draft, 'participation', oldId, 'revise');
+  const created = await startChange(draft, 'participation', newId, 'create');
+  await referRole(draft, newId, roleKey, true);
+  if (
+    old === null ||
+    created === null ||
+    old.identity === null ||
+    old.current === null ||
+    !('role_key' in old.identity) ||
+    !('participation_id' in old.current)
+  ) {
+    return;
+  }
+  const { entity_id: entityId, event_id: eventId } = old.identity;
+  draft.referenced.add(keyOf('entity', entityId));
+  draft.referenced.add(keyOf('event', eventId));
+  if (old.identity.role_key === roleKey) {
+    reject(draft, 'invalid', 'participation', oldId, `already has the role "${roleKey}"`);
+  }
+  await claimTriple(draft, newId, entityId, eventId, roleKey);
+  const { created_at: _createdAt, ...content } = old.current;
+  const links = await draft.deps.repos.sources.listLinksForTarget(
+    'participation',
+    oldId,
+    old.current.revision,
+  );
+  archiveStep(draft, 'participation', oldId, old.current.revision);
+  draft.steps.push(
+    insert('participations', {
+      id: newId,
+      entity_id: entityId,
+      event_id: eventId,
+      role_key: roleKey,
+    }),
+  );
+  writeVersion(draft, {
+    type: 'participation',
+    id: newId,
+    revision: 1,
+    change: 'created',
+    version: insert('participation_versions', {
+      ...content,
+      participation_id: newId,
+      revision: 1,
+      role_key: roleKey,
+    }),
+    sourceIds: links.map((link) => link.source_id),
+  });
+}
+
+/** Removes only that participation (plan 7.7). It stays in the history. */
+export async function removeParticipation(
+  draft: Draft,
+  op: Op<'remove_participation'>,
+): Promise<void> {
+  await remove(draft, 'participation', op.participationId);
+}
+
+// Rules ---------------------------------------------------------------------------------------
+
+/** A rule is replaced by writing its next revision: the highest revision is the one active version. */
+export async function saveRule(draft: Draft, op: Op<'save_rule'>): Promise<void> {
+  const { ruleId: id, rule } = op;
+  const next = await startChange(draft, 'timing_rule', id, 'either');
+  await referAll(draft, 'event', ruleEventIds(rule), `an event of rule ${id}`);
+  await referAll(draft, 'source', op.sourceIds, 'a cited source');
+  if (next === null) {
+    return;
+  }
+  if (next.isNew) {
+    draft.steps.push(insert('timing_rules', { id }));
+  }
+  writeVersion(draft, {
+    type: 'timing_rule',
+    id,
+    revision: next.revision,
+    change: next.isNew ? 'created' : 'revised',
+    version: insert('timing_rule_versions', timingRuleVersionRow(id, next.revision, rule)),
+    sourceIds: op.sourceIds,
+  });
+}
+
+export async function removeRule(draft: Draft, op: Op<'remove_rule'>): Promise<void> {
+  await remove(draft, 'timing_rule', op.ruleId);
+}
+
+/** Sets `archived_at` on a participation or rule. Their versions stay. */
+async function remove(
+  draft: Draft,
+  type: 'participation' | 'timing_rule',
+  id: string,
+): Promise<void> {
+  const next = await startChange(draft, type, id, 'revise');
+  if (next !== null) {
+    archiveStep(draft, type, id, next.current?.revision ?? 1);
+  }
+}
+
+// Sources, places, and reading paths ------------------------------------------------------------
+
+export async function saveSource(draft: Draft, op: Op<'save_source'>): Promise<void> {
+  const next = await startChange(draft, 'source', op.sourceId, 'either');
+  if (next === null) {
+    return;
+  }
+  if (next.isNew) {
+    draft.steps.push(insert('sources', { id: op.sourceId }));
+  }
+  writeVersion(draft, {
+    type: 'source',
+    id: op.sourceId,
+    revision: next.revision,
+    change: next.isNew ? 'created' : 'revised',
+    version: insert('source_versions', sourceVersionRow(op.sourceId, next.revision, op.version)),
+  });
+}
+
+export async function savePlace(draft: Draft, op: Op<'save_place'>): Promise<void> {
+  const next = await startChange(draft, 'place', op.placeId, 'either');
+  if (next === null) {
+    return;
+  }
+  if (next.isNew) {
+    draft.steps.push(insert('places', { id: op.placeId }));
+  }
+  writeVersion(draft, {
+    type: 'place',
+    id: op.placeId,
+    revision: next.revision,
+    change: next.isNew ? 'created' : 'revised',
+    version: insert('place_versions', placeVersionRow(op.placeId, next.revision, op.version)),
+  });
+}
+
+/** The items of the new revision are written in full: the revision is the path as it now reads. */
+export async function saveReadingPath(draft: Draft, op: Op<'save_reading_path'>): Promise<void> {
+  const { pathId: id, version, items } = op;
+  const next = await startChange(draft, 'reading_path', id, 'either');
+  if (version.perspectiveEntityId !== null) {
+    await refer(draft, 'entity', version.perspectiveEntityId, 'the perspective of the path');
+  }
+  for (const item of items) {
+    await refer(draft, 'event', item.eventId, `the event of item ${item.itemId}`);
+    if (item.perspectiveEntityId !== null) {
+      await refer(
+        draft,
+        'entity',
+        item.perspectiveEntityId,
+        `the perspective of item ${item.itemId}`,
+      );
+    }
+  }
+  if (next === null) {
+    return;
+  }
+  if (next.isNew) {
+    if (op.slug === undefined) {
+      reject(draft, 'invalid', 'reading_path', id, 'a new reading path needs a slug');
+    } else {
+      await claimSlug(draft, 'reading_path', id, op.slug);
+      draft.steps.push(insert('reading_paths', { id, slug: op.slug }));
+    }
+  } else if (
+    op.slug !== undefined &&
+    next.identity !== null &&
+    'slug' in next.identity &&
+    next.identity.slug !== op.slug
+  ) {
+    reject(
+      draft,
+      'invalid',
+      'reading_path',
+      id,
+      'keeps its slug; it is given when the path is created',
+    );
+  }
+  writeVersion(draft, {
+    type: 'reading_path',
+    id,
+    revision: next.revision,
+    change: next.isNew ? 'created' : 'revised',
+    version: insert('reading_path_versions', readingPathVersionRow(id, next.revision, version)),
+    items: readingPathItemRows(draft.deps.richText, id, next.revision, items),
+  });
+}
+
+// Readiness and archiving ---------------------------------------------------------------------
+
+/**
+ * Readiness is workspace state on the identity row, logged in `readiness_changes`. A lifespan
+ * event follows its entity: setting the entity's flag sets the event's in the same edit, and
+ * setting the event's directly is refused. An item created in this edit has no flag to change
+ * yet, so it starts as a draft and is marked ready in a later edit.
+ */
+export async function setReadiness(draft: Draft, op: Op<'set_readiness'>): Promise<void> {
+  const { type, id, readiness } = op;
+  const { entities, events, readingPaths } = draft.deps.repos;
+  const found =
+    type === 'entity'
+      ? await entities.get(id)
+      : type === 'event'
+        ? await events.get(id)
+        : await readingPaths.get(id);
+  if (found === null) {
+    reject(
+      draft,
+      'not_found',
+      type,
+      id,
+      'does not exist (an item created in this edit is a draft)',
+    );
+    return;
+  }
+  if (found.archived_at !== null) {
+    reject(draft, 'refused', type, id, 'is archived');
+    return;
+  }
+  if (draft.readiness.some((change) => change.type === type && change.id === id)) {
+    reject(draft, 'invalid', type, id, 'has its readiness set twice in one edit');
+    return;
+  }
+  if ('owner_entity_id' in found && found.owner_entity_id !== null) {
+    reject(draft, 'refused', type, id, "follows its entity's readiness: set the entity's instead");
+    return;
+  }
+  if (found.readiness === readiness) {
+    return;
+  }
+  readinessStep(draft, type, id, found.readiness, readiness);
+  if ('lifespan_event_id' in found && typeof found.lifespan_event_id === 'string') {
+    const lifespan = await events.get(found.lifespan_event_id);
+    if (lifespan !== null && lifespan.readiness !== readiness) {
+      readinessStep(draft, 'event', lifespan.id, lifespan.readiness, readiness);
+    }
+  }
+}
+
+export async function archive(draft: Draft, op: Op<'archive'>): Promise<void> {
+  if (op.type === 'entity') {
+    await archiveEntity(draft, op.id, op.redirectTo);
+  } else {
+    await archiveEvent(draft, op.id, op.redirectTo);
+  }
+}

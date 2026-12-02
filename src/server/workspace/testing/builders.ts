@@ -1,0 +1,120 @@
+import 'server-only';
+
+import { expect } from 'vitest';
+
+import type { EntityVersion, EventVersion, Operation, TimingRule } from '@/shared/model';
+
+/** Matches any timestamp string, such as an `archived_at` the service set from its clock. */
+export const ANY_TIME = expect.any(String) as string;
+
+/** A valid uuid that is easy to tell apart: `id(7)` ends in 7. */
+export function id(n: number): string {
+  return `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+}
+
+export function entityVersion(entityId: string, displayName = 'Abu Bakr'): EntityVersion {
+  return {
+    entityId,
+    displayName,
+    names: { version: 1 },
+    aliases: [],
+    summary: null,
+    body: null,
+    isOngoing: false,
+    honorificKey: null,
+    imageryPolicy: 'default',
+  };
+}
+
+export function eventVersion(
+  eventId: string,
+  title = 'The Hijra',
+  displayClass: EventVersion['displayClass'] = 'event',
+): EventVersion {
+  return {
+    eventId,
+    title,
+    titleAr: null,
+    summary: null,
+    body: null,
+    kind: displayClass === 'event' ? 'momentary' : 'duration',
+    displayClass,
+    placeId: null,
+    look: 'default',
+  };
+}
+
+/** A person and the event that is their lifespan, created together. */
+export function createEntityOp(
+  entityId: string,
+  lifespanId: string,
+  slug = 'abu-bakr',
+  displayName = 'Abu Bakr',
+): Extract<Operation, { op: 'create_entity' }> {
+  return {
+    op: 'create_entity',
+    slug,
+    entityType: 'person',
+    version: entityVersion(entityId, displayName),
+    sourceIds: [],
+    lifespan: {
+      slug: `${slug}-lifespan`,
+      version: eventVersion(lifespanId, `${displayName}'s life`, 'lifespan'),
+    },
+  };
+}
+
+export function createEventOp(
+  eventId: string,
+  slug = 'the-hijra',
+  title = 'The Hijra',
+): Extract<Operation, { op: 'create_event' }> {
+  return { op: 'create_event', slug, version: eventVersion(eventId, title), sourceIds: [] };
+}
+
+/** "A ends before B starts": the rule relating two events that the author most often writes. */
+export function beforeRule(a: string, b: string, strict = true): TimingRule {
+  return {
+    kind: 'endpoint_order',
+    eventA: { eventId: a, endpoint: 'end' },
+    eventB: { eventId: b, endpoint: 'start' },
+    definition: { strict },
+    definitionSchemaVersion: 1,
+    originalText: null,
+    normalizationState: 'not_required',
+    normalizationPolicyVersion: null,
+    sourceCalendar: null,
+    sourcePrecision: null,
+    yearCountForm: null,
+  };
+}
+
+export function saveRuleOp(
+  ruleId: string,
+  rule: TimingRule,
+): Extract<Operation, { op: 'save_rule' }> {
+  return { op: 'save_rule', ruleId, rule, sourceIds: [] };
+}
+
+export function participationOp(
+  participationId: string,
+  entityId: string,
+  eventId: string,
+  roleKey = 'participant',
+): Extract<Operation, { op: 'save_participation' }> {
+  return {
+    op: 'save_participation',
+    participationId,
+    version: {
+      entityId,
+      eventId,
+      roleKey,
+      roleLabel: null,
+      headline: null,
+      narrative: null,
+      editorialOrder: 0,
+      impliedRulesEnabled: true,
+    },
+    sourceIds: [],
+  };
+}
