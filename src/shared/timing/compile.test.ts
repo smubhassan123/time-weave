@@ -1,11 +1,12 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import type { RoleTimingProperty, TimingRule } from '@/shared/model';
+import type { TimingRule } from '@/shared/model';
 
 import { COMPILER_VERSION, compileRules } from './compile';
 import { ORIGIN } from './points';
 import { formatRational } from './rational';
+import { input, ROLES } from './testing/input';
 import {
   after,
   ageAtEvent,
@@ -24,30 +25,6 @@ import {
   startsBefore,
 } from './testing/rules';
 import type { CompileInput, CompileOutput, Edge } from './types';
-
-const ROLES = new Map<string, RoleTimingProperty>([
-  ['exists', 'exists_during'],
-  ['ends', 'ends_in_event'],
-  ['begins', 'begins_in_event'],
-  ['after', 'after_end'],
-  ['none', 'none'],
-]);
-
-/** Two durations `e1` and `e2` and a momentary `m1`, plus whatever the test adds. */
-function input(extra: Partial<CompileInput> = {}): CompileInput {
-  return {
-    events: [
-      { id: 'e1', kind: 'duration' },
-      { id: 'e2', kind: 'duration' },
-      { id: 'm1', kind: 'momentary' },
-    ],
-    entities: [],
-    roles: ROLES,
-    participations: [],
-    rules: [],
-    ...extra,
-  };
-}
 
 const show = (edge: Edge): string =>
   `${edge.from} -> ${edge.to} ${edge.weight.strict === 1n ? '<' : '<='} ${formatRational(edge.weight.value)}`;

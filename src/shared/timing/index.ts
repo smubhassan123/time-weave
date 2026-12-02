@@ -15,6 +15,15 @@ export type { Weight } from './weight';
 export { COMPILER_VERSION, compileRules } from './compile';
 export { groupEvents } from './groups';
 export { ORIGIN, pointId } from './points';
+export { solveGroupReference, solveReference, toNumrangeBounds } from './reference';
+export type {
+  ConsistentGroupResult,
+  EndpointWindow,
+  GroupResult,
+  GroupSolution,
+  InconsistentGroupResult,
+  ReferenceResult,
+} from './reference';
 export type {
   CompileEntity,
   CompileEvent,

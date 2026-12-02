@@ -66,24 +66,41 @@ export const duration = (x: string, elapsed: ElapsedDefinition): TimingRule => (
 
 export const BOUND = { lower: '-100', lowerInclusive: true, upper: '-50', upperInclusive: false };
 
-const DATE = {
-  definitionSchemaVersion: 1,
-  originalText: '3 Rabi I 2 AH',
-  normalizationState: 'normalized',
-  normalizationPolicyVersion: 'civil-axis-v1',
-  sourceCalendar: 'hijri',
-  sourcePrecision: 'day',
-  yearCountForm: null,
-  definition: {
-    original: { form: 'date', calendar: 'hijri', precision: 'day', year: 2, month: 3, day: 3 },
-    bound: BOUND,
-    approximate: false,
-  },
-} as const;
+export interface DateBound {
+  readonly lower: string;
+  readonly lowerInclusive: boolean;
+  readonly upper: string;
+  readonly upperInclusive: boolean;
+}
+
+/** A normalized date rule whose window is `bound`; the original text is only a label here. */
+const dateRule = (bound: DateBound) =>
+  ({
+    definitionSchemaVersion: 1,
+    originalText: '3 Rabi I 2 AH',
+    normalizationState: 'normalized',
+    normalizationPolicyVersion: 'civil-axis-v1',
+    sourceCalendar: 'hijri',
+    sourcePrecision: 'day',
+    yearCountForm: null,
+    definition: {
+      original: { form: 'date', calendar: 'hijri', precision: 'day', year: 2, month: 3, day: 3 },
+      bound,
+      approximate: false,
+    },
+  }) as const;
+
+/** The exact instant `value` (a canonical decimal string): `[value, value]`. */
+export const instant = (value: string): DateBound => ({
+  lower: value,
+  lowerInclusive: true,
+  upper: value,
+  upperInclusive: true,
+});
 
 /** A date that is not normalized: unsupported input, or approximate wording with no tolerance. */
 const UNBOUNDED_DATE = {
-  ...DATE,
+  ...dateRule(BOUND),
   originalText: 'around 3 Rabi I',
   normalizationState: 'not_required',
   normalizationPolicyVersion: null,
@@ -92,17 +109,21 @@ const UNBOUNDED_DATE = {
   definition: { original: null, bound: null, approximate: true },
 } as const;
 
-export const endpointDate = (x: Ref): TimingRule => ({
+export const endpointDateAt = (x: Ref, bound: DateBound): TimingRule => ({
   kind: 'endpoint_window',
   eventA: x,
-  ...DATE,
+  ...dateRule(bound),
 });
 
-export const occurrenceDate = (eventId: string): TimingRule => ({
+export const occurrenceDateAt = (eventId: string, bound: DateBound): TimingRule => ({
   kind: 'occurrence_window',
   eventA: { eventId },
-  ...DATE,
+  ...dateRule(bound),
 });
+
+export const endpointDate = (x: Ref): TimingRule => endpointDateAt(x, BOUND);
+
+export const occurrenceDate = (eventId: string): TimingRule => occurrenceDateAt(eventId, BOUND);
 
 export const approximateDate = (eventId: string): TimingRule => ({
   kind: 'occurrence_window',
