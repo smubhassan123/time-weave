@@ -29,6 +29,12 @@ describe('entity types', () => {
     expect(entityTypeConventions.polity.lifespan.start.label).toBe('Founding');
     expect(entityTypeConventions.group.lifespan.start.label).toBe('Emergence');
   });
+
+  it('let only polities and groups still exist today', () => {
+    expect(entityTypeConventions.person.canBeOngoing).toBe(false);
+    expect(entityTypeConventions.polity.canBeOngoing).toBe(true);
+    expect(entityTypeConventions.group.canBeOngoing).toBe(true);
+  });
 });
 
 describe('honorifics', () => {

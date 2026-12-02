@@ -5,22 +5,22 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## M13
 
 
-## M24
-
-- **FU-30** (from M23) The browser's API utility parses author responses with the schemas in `src/shared/model/author-api.ts`. A publish that is blocked or failed is still a 200 answer (`status` says how it ended), so the utility reads `POST /author/releases` as data, not as an error; only `src/shared/model/api-error.ts` bodies are errors. → M24
-- **FU-31** (from M23) `src/app/author/(workspace)/layout.tsx` is the page guard, but Next.js does not re-run a layout when the visitor moves between pages that share it. Each page the shell adds should call `requireAuthorPage()` (or read its data through `requireAuthor()`) itself. → M24
-
-- **FU-21** (from M12 FU-13 / M20) New author roles go through the conventions' `customRoleSchema` when role creation is added. M20 has no role-creating operation, so this part of FU-13 moves here. → M24 (or whichever milestone first adds custom roles)
-
-- **FU-14** (from M12, PR #18) The person editor's name-part fields, honorific and imagery choices and lifespan names come from `src/shared/conventions` (W14); don't hard-code them in the UI. → M24
-
 ## M25
 
+- **FU-21** (from M12 FU-13 / M20) New author roles go through the conventions' `customRoleSchema` when role creation is added. M20 has no role-creating operation, so this part of FU-13 moves here. → M25 (or whichever milestone first adds custom roles)
+- **FU-37** (from M24) The author nav (`src/client/author/author-routes.ts`) links to Events, Reading paths and Sources, which 404 until their milestones add the pages. Change a path only in that file. → M25 (Events), M31 (Reading paths), the Sources editor's milestone
+- **FU-40** (from M24) The person editor offers exact, between and before/after dates only; approximate and tolerance dates are not offered (`src/client/author/date-form.ts`). Offer them with FU-15. → M25
 - **FU-15** (from M10) The date rule's stored `original` has no intercalation-uncertain flag or day tolerance; add them when the editor offers the flag (calendar `normalizeDate` already supports them). → M25
 
 ## M27
 
 - **FU-16** (from M26c) The renderer (`src/shared/editor/render.ts`) emits blocks without a direction and leaves Arabic typed as literal text un-isolated. Plan 7.9 "Mixed directions" (each block sets its direction from its content; Arabic phrases inside English text are isolated) is M27 scope: add it to the renderer so preview and public pages match, and update the v1 golden in `render.test.ts` in the same PR. → M27
+
+## M29
+
+- **FU-38** (from M24) The Releases nav entry goes to `/author/release-history`, which 404s until the release-history page exists (`/author/releases` is the publish API route). → M29
+- **FU-39** (from M24) The person editor has no "Archive or merge into…" button; the editor's aside (`entity-aside.tsx`) leaves it out until the workspace screen's archive and merge flow exists. → M29
+- **FU-41** (from M24) The editor's aside shows the consistency check's findings but not each entity's resulting bounds (the window its lifespan rules solve to). Add it when the screen reads the solved bounds. → M29
 
 ## M31
 
@@ -53,6 +53,10 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 - **FU-20** (from M20) Attaching and detaching event assets goes through the workspace edit service; until then a new event revision only copies the previous revision's assets forward. → M46
 
 ## Any
+
+- **FU-42** (from M24) Renaming an entity does not rename its lifespan event ("Life of X"); the title is set at creation only. Decide whether a rename should also save the lifespan event. → the milestone that edits lifespan events
+- **FU-43** (from M24) Nothing stops new code calling `fetch` directly instead of `apiFetch` (`src/client/api/api-fetch.ts`). Add a lint rule when a second caller appears. → next change to the browser API utility
+- **FU-44** (from M24) `useApiAction` (`src/client/api/use-api-action.ts`) has no render test because Vitest runs in the node environment without jsdom. Cover it when a DOM test environment is added. → first milestone that adds one
 
 - **FU-32** (from M23) `checkWorkspace` (and so every edit's response) runs without the publish limits (`maxGroupPoints`, `maxRuntimeMs`). A very large group runs long inside the request, and a limit would surface as a 500 after the edit was saved. Apply `publishLimits` to the check and answer a reached limit as a check result, not an error. → the milestone that first measures real workspace sizes
 - **FU-17** (from M26a, PR #19) The model's field schemas (`storyFieldSchema` and friends, used by `content.ts` for version rows) accept only the current `RICH_TEXT_SCHEMA_VERSION`. The milestone that bumps it to 2 makes reads of stored rows accept every registered version (`parseRichTextField`) and adds a v2 entry to `RICH_TEXT_DOC_SCHEMAS` beside v1. → first milestone that adds a rich-text node type

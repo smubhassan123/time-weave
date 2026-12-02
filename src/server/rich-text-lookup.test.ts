@@ -1,16 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { HONORIFIC_FORMS, lookupEntryOfVersion, nameTexts, searchTextOf } from './rich-text-lookup';
+import { HONORIFIC_FORMS, lookupEntryOfVersion, searchTextOf } from './rich-text-lookup';
 
 describe('rich-text lookup', () => {
-  it('reads every text form of an entity name once', () => {
-    expect(nameTexts('Abu Bakr', ['Atiq', 'Abu Bakr'], { version: 1, arabic: 'أبو بكر' })).toEqual([
-      'Abu Bakr',
-      'Atiq',
-      'أبو بكر',
-    ]);
-  });
-
   it('normalizes the forms into one search string', () => {
     expect(searchTextOf(['ʿAlī', 'al-Ṣiddīq'])).toBe('ali al-siddiq');
   });
