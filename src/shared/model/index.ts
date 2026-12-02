@@ -94,6 +94,8 @@ export {
   participationSummarySchema,
   timingBasisSchema,
 } from './public-api';
+export { apiErrorBodySchema, apiErrorCodeSchema, apiErrorDetailSchema } from './api-error';
+export type { ApiErrorBody, ApiErrorCode, ApiErrorDetail } from './api-error';
 export type {
   ComparisonResponse,
   CurrentReleaseResponse,
