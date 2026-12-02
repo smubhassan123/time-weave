@@ -20,11 +20,11 @@ const JULIAN_EPOCH_SHIFT = 719_470;
 const GREGORIAN_ERA_DAYS = 146_097;
 const JULIAN_ERA_DAYS = 1461;
 
-function floorDiv(a: number, b: number): number {
+export function floorDiv(a: number, b: number): number {
   return Math.floor(a / b);
 }
 
-function mod(a: number, b: number): number {
+export function mod(a: number, b: number): number {
   return a - b * floorDiv(a, b);
 }
 

@@ -2,13 +2,14 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { compareAxisValues, validateWindow } from './axis';
-import { getCalendar, isCalendarId, MAX_YEAR, MIN_YEAR } from './calendars';
+import { getCalendar, isCalendarId } from './calendars';
 import { daysInMonth } from './day-number';
 import { CalendarError } from './errors';
-import { CALENDAR_IDS } from './types';
+import { CALENDAR_IDS, MAX_YEAR, MIN_YEAR } from './types';
 import type { Bucket, CalendarId } from './types';
 
-const calendarId = fc.constantFrom<CalendarId>(...CALENDAR_IDS);
+/** The solar calendars; Hijri has its own rules and tests (`hijri.test.ts`). */
+const calendarId = fc.constantFrom<CalendarId>('gregorian', 'julian');
 const year = fc.integer({ min: MIN_YEAR, max: MAX_YEAR });
 const month = fc.integer({ min: 1, max: 12 });
 
@@ -41,7 +42,7 @@ describe('registry', () => {
 
   it('recognizes only registered ids', () => {
     expect(isCalendarId('julian')).toBe(true);
-    expect(isCalendarId('hijri')).toBe(false);
+    expect(isCalendarId('hijri')).toBe(true);
     expect(isCalendarId('toString')).toBe(false);
     expect(isCalendarId('')).toBe(false);
   });

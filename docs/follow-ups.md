@@ -2,10 +2,6 @@
 
 Open items only, grouped by the milestone that should do them. Format and rules: `.claude/skills/build-feature-milestone/SKILL.md` ("Follow-ups file").
 
-## M10
-
-- **FU-11** (from M9, PR #14) Hijri plug-in: add `'hijri'` to `CALENDAR_IDS` and one registry entry in `calendars.ts`. `normalizeDate` returns `invalid` (not `pending`) for an impossible date; keep that for Hijri. The §14.1 "Calendar oracle" Hijri-epoch rows are M10's. → M10
-
 ## M11
 
 - **FU-12** (from M9, PR #14) Add `minElapsed(N)` / `maxElapsed(N)` to `CalendarPlugin`; M9 left no stub. → M11
@@ -18,6 +14,10 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## M20
 
 - **FU-7** (from M8, PR #15) The M6 `timing_rule_versions` check requires endpoints for `containment`. The model treats containment as whole event in whole event (`eventA` and `eventB`, no endpoints). Relax the check so containment has `event_b` but no endpoints. → M20
+
+## M25
+
+- **FU-13** (from M10) The date rule's stored `original` has no intercalation-uncertain flag or day tolerance; add them when the editor offers the flag (calendar `normalizeDate` already supports them). → M25
 
 ## M32
 

@@ -212,7 +212,7 @@ describe('normalizeDate: approximate, unsupported, and unknown input', () => {
     expect(
       normalizeDate({
         kind: 'date',
-        date: { calendar: 'hijri', year: 3 },
+        date: { calendar: 'persian', year: 3 },
         approximate: true,
         text,
       }),
