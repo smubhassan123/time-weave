@@ -62,7 +62,7 @@ The lint rules from M2 enforce the table below, in `eslint-rules/module-boundari
 | 3 | Fixtures | `src/shared/fixtures` | model, conventions, calendar, helpers. Only `*.test.ts` files may import it. |
 | 3 | Server | `src/server` (incl. `src/server/helpers`) | `src/shared` |
 | 3 | Client | `src/client/components`, `src/client/reader`, `src/client/helpers` | `src/shared` |
-| 4 | App | `src/app/(public)`, `src/app/author` | everything above, but a `'use client'` file never imports `src/server` |
+| 4 | App | `src/app/(public)`, `src/app/author`, `src/instrumentation.ts` | everything above, but a `'use client'` file never imports `src/server` |
 | — | Scripts | `scripts/` | `src/shared`, `src/server`. App code never imports scripts. |
 | — | Database | `supabase/` | SQL only |
 
@@ -123,7 +123,8 @@ If only server or only client code uses a helper, keep it on that side. It moves
 
 **Supabase**
 - Change the schema only through files in `supabase/migrations/`, applied to the local stack first. Never edit the hosted database by hand.
-- Anonymous users get no access to any table. Sign-ups are off, and the author is the only user who signs in.
+- `npm run dev` starts and migrates the local stack first (`predev`, `scripts/ensure-local-db.mjs`; skip with `SKIP_LOCAL_DB=1`), and every server start validates the environment and logs whether the database answers (`src/instrumentation.ts`). Hosted migrations are applied by `.github/workflows/db-migrate.yml` once its secrets exist ([ADR 0006](docs/adr/0006-password-only-authoring.md)).
+- Anonymous users get no access to any table. Sign-ups are off, and the author is the only user who signs in, with a password (TOTP is optional, [ADR 0006](docs/adr/0006-password-only-authoring.md)).
 - After every migration, run `npm run db:types` and commit the output (`src/shared/types/database.ts`). Never hand-edit generated types.
 - Store times as `numeric` seconds from the epoch and ranges as `numrange` with explicit inclusivity (plan §6.6). Never store a guessed or display date.
 

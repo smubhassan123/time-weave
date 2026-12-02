@@ -82,6 +82,10 @@ export function moduleOf(rel) {
   if (parts[0] !== 'src') {
     return null;
   }
+  // The server start-up hook sits at the root of src and is app code: it may import the server.
+  if (parts.length === 2 && /^instrumentation\.(ts|tsx|mts)$/.test(parts[1] ?? '')) {
+    return 'app';
+  }
   switch (parts[1]) {
     case 'shared':
       return SHARED_MODULES.includes(parts[2] ?? '') ? `shared/${parts[2]}` : 'shared/other';

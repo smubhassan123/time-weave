@@ -341,6 +341,19 @@ describe('module table', () => {
     );
   });
 
+  it('treats src/instrumentation.ts as app code', async () => {
+    await expectClean(
+      "export async function register(): Promise<void> {\n  await import('@/server/startup/database-ready');\n}\n",
+      'src/instrumentation.ts',
+    );
+    await expectViolation(
+      "import { run } from '../scripts/cleanup';\n\nexport const exported = run;\n",
+      'src/instrumentation.ts',
+      BOUNDARIES,
+      'forbidden',
+    );
+  });
+
   it('bans app importing scripts and scripts importing app', async () => {
     await expectViolation(
       "import { run } from '../../../scripts/cleanup';\n\nexport const exported = run;\n",

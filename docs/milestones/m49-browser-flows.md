@@ -45,7 +45,7 @@
 24. Switch ages between lunar and solar.
 
 ## Flow 5 · Add an event, author only (W6t, M8t, W13)
-25. The author signs in with multi-factor, reloads (still signed in), and signs out. There is no sign-up page.
+25. The author signs in with a password, reloads (still signed in), and signs out. There is no sign-up page.
 26. Start a new event from the button, and from a thread on the weave.
 27. Typing a title that matches an existing event shows it first; choosing it keeps the shared event as one.
 28. Enter a Hijri month and year; the "Means: …" line shows the CE window with the two-day allowance.
