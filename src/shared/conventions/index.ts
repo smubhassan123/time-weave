@@ -1,3 +1,5 @@
+export { entityConventionIssues } from './entity-checks';
+export type { ConventionFields, EntityConventionIssue } from './entity-checks';
 export { defaultDisplayCalendars, displayDefaults } from './display';
 export { entityTypeConventions } from './entity-types';
 export type { EntityTypeConvention, LifespanName } from './entity-types';

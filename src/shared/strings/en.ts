@@ -463,8 +463,6 @@ export const en = {
           lifespanOwned: 'It is the lifespan event of an entity; change it through the entity.',
           nameRequired: 'A new entity needs a name in names.english.',
           namePart: 'A {type} has no “{part}” name part.',
-          cannotBeOngoing: 'A {type} cannot be ongoing.',
-          imagery: 'The imagery policy is not allowed with this honorific.',
           titleRequired: 'A new event needs a title.',
           sourceRequired: 'A new source needs a kind and a title.',
           unknownRecord: '“{ref}” is not {kind} in the file or the workspace.',

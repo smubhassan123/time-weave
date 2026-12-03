@@ -3,11 +3,8 @@ import 'server-only';
 import { canonicalJson } from '@/server/helpers/canonical-hash';
 import { createEntityOperation, lifespanSlugOf, slugOf } from '@/shared/authoring';
 import {
+  entityConventionIssues,
   entityNamesV1Schema,
-  entityTypeConventions,
-  honorificKeySchema,
-  imageryPolicyIssue,
-  imageryPolicySchema,
   nameTexts,
   personNameParts,
 } from '@/shared/conventions';
@@ -21,8 +18,6 @@ import {
   sourceVersionSchema,
 } from '@/shared/model';
 import type {
-  EntityType,
-  EntityVersion,
   ImportCounts,
   ImportFlag,
   ImportKind,
@@ -34,7 +29,7 @@ import type {
 import { strings } from '@/shared/strings';
 
 import { markdownToAccount, markdownToStory } from './markdown';
-import type { NameLookup, Unresolved } from './markdown';
+import type { Converted, NameLookup, Unresolved } from './markdown';
 import type { ImportRecords, Row } from './read-file';
 import { ruleOfRecord } from './rule-record';
 import type { World } from './world';
@@ -49,6 +44,14 @@ export interface Plan {
   readonly unchanged: ImportCounts;
   readonly errors: readonly ImportRowError[];
   readonly flagged: readonly ImportFlag[];
+  /** The row each written record came from, by `type:id` (the keys of a refused edit's problems). */
+  readonly origins: ReadonlyMap<string, Where>;
+}
+
+/** A row of the file. */
+export interface Where {
+  readonly section: ImportSection;
+  readonly row: number;
 }
 
 const emptyCounts = (): ImportCounts => ({
@@ -100,6 +103,7 @@ interface State {
   readonly updated: ImportCounts;
   readonly unchanged: ImportCounts;
   readonly operations: Record<ImportSection, Operation[]>;
+  readonly origins: Map<string, Where>;
   /** The sources a record may cite. */
   readonly sourceIds: Set<string>;
   readonly entities: Directory<EntityState>;
@@ -184,18 +188,102 @@ function flag(
   }
 }
 
-/** Records the outcome of one record: written as new, written as changed, or already as the file says. */
-function settle(
-  state: State,
-  section: ImportSection,
-  kind: ImportKind,
-  outcome: 'added' | 'updated' | 'unchanged',
-  operation: Operation | null,
-): void {
-  state[outcome][kind] += 1;
-  if (operation !== null) {
-    state.operations[section].push(operation);
+/** What the workspace holds of a record, or what the file would make of it. */
+interface Version<T> {
+  /** `null` for a stored version that cannot be read, which is never the same as the file's. */
+  readonly version: T | null;
+  /** Left out for a record that cites no sources. */
+  readonly sourceIds?: readonly string[];
+}
+
+/** The records an operation writes, as `type:id`: the keys a refused edit's problems name. */
+function writtenBy(operation: Operation): string[] {
+  if (operation.op === 'create_entity') {
+    return [`entity:${operation.version.entityId}`, `event:${operation.lifespan.version.eventId}`];
   }
+  if (operation.op === 'save_entity') {
+    return [`entity:${operation.version.entityId}`];
+  }
+  if (operation.op === 'create_event' || operation.op === 'save_event') {
+    return [`event:${operation.version.eventId}`];
+  }
+  if (operation.op === 'save_participation') {
+    return [`participation:${operation.participationId}`];
+  }
+  if (operation.op === 'save_rule') {
+    return [`timing_rule:${operation.ruleId}`];
+  }
+  return operation.op === 'save_source' ? [`source:${operation.sourceId}`] : [];
+}
+
+/**
+ * Settles one record of the file against the workspace: new when the workspace holds nothing,
+ * unchanged when it holds what the file says (the version, and the sources when the record has
+ * them), updated otherwise. Only a new or updated record is written: the add or update
+ * operation is kept, and remembered with its row, in case the edit is refused.
+ */
+function settle<T>(
+  state: State,
+  where: Where,
+  kind: ImportKind,
+  held: Version<T> | undefined,
+  next: Version<T> & { readonly version: T },
+  operations: { readonly add: Operation; readonly update: Operation },
+): void {
+  const same =
+    held !== undefined &&
+    held.version !== null &&
+    canonicalJson(held.version) === canonicalJson(next.version) &&
+    sameSources(held.sourceIds ?? [], next.sourceIds ?? []);
+  const outcome = held === undefined ? 'added' : same ? 'unchanged' : 'updated';
+  state[outcome][kind] += 1;
+  if (outcome !== 'unchanged') {
+    const operation = outcome === 'added' ? operations.add : operations.update;
+    state.operations[where.section].push(operation);
+    for (const key of writtenBy(operation)) {
+      state.origins.set(key, where);
+    }
+  }
+}
+
+/**
+ * What a row's id and slug name, when they name one record of `dir` or none. `known` is
+ * undefined for a new record. A row whose id and slug name different records, or whose id is
+ * not that of the record its slug names, is reported and gives null.
+ */
+function matchRecord<T extends { readonly id: string }>(
+  state: State,
+  where: Where,
+  found: {
+    readonly byId: T | undefined;
+    readonly bySlug: T | undefined;
+    readonly id: string | undefined;
+  },
+): { readonly known: T | undefined } | null {
+  const known = found.byId ?? found.bySlug;
+  if (
+    (found.byId !== undefined && found.bySlug !== undefined && found.byId.id !== found.bySlug.id) ||
+    (known !== undefined && found.id !== undefined && found.id !== known.id)
+  ) {
+    fail(state, where.section, where.row, 'slug', text.idAndSlugDiffer);
+    return null;
+  }
+  return { known };
+}
+
+/** A story or an account of a record: the file's Markdown when it has any, else what the record has. */
+function richText<F>(
+  state: State,
+  at: Where & { readonly title: string; readonly target: WorkspaceTarget | null },
+  column: string,
+  markdown: string | null | undefined,
+  current: F | null,
+  convert: (markdown: string, lookup: NameLookup) => Converted<F>,
+  nameLookup: NameLookup,
+): F | null {
+  const read = markdown === undefined ? null : convert(markdown ?? '', nameLookup);
+  flag(state, at, column, read?.unresolved ?? []);
+  return read === null ? current : read.value;
 }
 
 // Sources ------------------------------------------------------------------------------------
@@ -232,21 +320,24 @@ function planSources(state: State, rows: ImportRecords['sources']) {
     });
     if (!version.success) {
       failIssues(state, 'sources', row, version.error.issues);
-    } else if (existing === undefined) {
-      settle(state, 'sources', 'source', 'added', {
-        op: 'save_source',
-        sourceId: record.sourceId,
-        version: version.data,
-      });
-    } else if (canonicalJson(version.data) === canonicalJson(existing.version)) {
-      settle(state, 'sources', 'source', 'unchanged', null);
-    } else {
-      settle(state, 'sources', 'source', 'updated', {
-        op: 'save_source',
-        sourceId: record.sourceId,
-        version: version.data,
-      });
+      continue;
     }
+    const operation: Operation = {
+      op: 'save_source',
+      sourceId: record.sourceId,
+      version: version.data,
+    };
+    settle(
+      state,
+      { section: 'sources', row },
+      'source',
+      existing,
+      { version: version.data },
+      {
+        add: operation,
+        update: operation,
+      },
+    );
   }
 }
 
@@ -271,18 +362,21 @@ function openEntity(
   state: State,
   { row, record }: ImportRecords['entities'][number],
 ): EntityDraft | null {
-  const { world } = state;
-  const byId = world.entities.find((entity) => entity.id === record.entityId);
-  const bySlug = world.entities.find((entity) => entity.slug === record.slug);
-  const existing = byId ?? bySlug;
-  const id = existing?.id ?? record.entityId ?? state.newId();
-  if (
-    (byId !== undefined && bySlug !== undefined && byId.id !== bySlug.id) ||
-    (existing !== undefined && record.entityId !== undefined && record.entityId !== existing.id)
-  ) {
-    fail(state, 'entities', row, 'slug', text.idAndSlugDiffer);
+  const { entities } = state.world;
+  const matched = matchRecord(
+    state,
+    { section: 'entities', row },
+    {
+      byId: entities.find((entity) => entity.id === record.entityId),
+      bySlug: entities.find((entity) => entity.slug === record.slug),
+      id: record.entityId,
+    },
+  );
+  if (matched === null) {
     return null;
   }
+  const existing = matched.known;
+  const id = existing?.id ?? record.entityId ?? state.newId();
   if (repeated(state, 'entities', row, id)) {
     return null;
   }
@@ -369,47 +463,18 @@ function nameLookupOf(state: State): NameLookup {
   };
 }
 
-/** What the conventions refuse that the model's schema does not: an honorific, an imagery policy, an ongoing life. */
-function conventionIssues(
-  version: EntityVersion,
-  entityType: EntityType,
-): { readonly column: string; readonly message: string }[] {
-  const issues: { column: string; message: string }[] = [];
-  const honorific =
-    version.honorificKey === null ? null : honorificKeySchema.safeParse(version.honorificKey);
-  if (honorific?.success === false) {
-    issues.push({ column: 'honorificKey', message: honorific.error.issues[0]?.message ?? '' });
-  }
-  const policy = imageryPolicySchema.safeParse(version.imageryPolicy);
-  if (!policy.success) {
-    issues.push({ column: 'imageryPolicy', message: policy.error.issues[0]?.message ?? '' });
-  } else if (
-    imageryPolicyIssue(honorific?.success === true ? honorific.data : null, policy.data) !== null
-  ) {
-    issues.push({ column: 'imageryPolicy', message: text.imagery });
-  }
-  if (version.isOngoing && !entityTypeConventions[entityType].canBeOngoing) {
-    issues.push({
-      column: 'isOngoing',
-      message: fillTemplate(text.cannotBeOngoing, { type: entityType }),
-    });
-  }
-  return issues;
-}
-
 function finishEntity(state: State, draft: EntityDraft, nameLookup: NameLookup): void {
   const { row, record, id, existing, names } = draft;
   const current = existing?.version;
   const title = names.english;
-  const story =
-    record.body === undefined
-      ? { value: current?.body ?? null, unresolved: [] }
-      : markdownToStory(record.body ?? '', nameLookup);
-  flag(
+  const body = richText(
     state,
     { section: 'entities', row, title, target: { type: 'entity', id } },
     'body',
-    story.unresolved,
+    record.body,
+    current?.body ?? null,
+    markdownToStory,
+    nameLookup,
   );
 
   const version = entityVersionSchema.safeParse({
@@ -418,7 +483,7 @@ function finishEntity(state: State, draft: EntityDraft, nameLookup: NameLookup):
     names,
     aliases: given(record.aliases, current?.aliases ?? []),
     summary: given(record.summary, current?.summary ?? null),
-    body: story.value,
+    body,
     isOngoing: given(record.isOngoing, current?.isOngoing ?? false),
     honorificKey: given(record.honorificKey, current?.honorificKey ?? null),
     imageryPolicy: given(record.imageryPolicy, current?.imageryPolicy ?? 'default'),
@@ -427,37 +492,28 @@ function finishEntity(state: State, draft: EntityDraft, nameLookup: NameLookup):
     failIssues(state, 'entities', row, version.error.issues);
     return;
   }
-  for (const { column, message } of conventionIssues(version.data, record.entityType)) {
+  for (const { column, message } of entityConventionIssues(version.data, record.entityType)) {
     fail(state, 'entities', row, column, message);
   }
   const sourceIds = sourcesOf(state, 'entities', row, record.sourceIds, existing?.sourceIds ?? []);
 
-  if (existing === undefined) {
-    settle(
-      state,
-      'entities',
-      record.entityType,
-      'added',
-      createEntityOperation({
+  settle(
+    state,
+    { section: 'entities', row },
+    record.entityType,
+    existing,
+    { version: version.data, sourceIds },
+    {
+      add: createEntityOperation({
         slug: draft.slug,
         entityType: record.entityType,
         version: version.data,
         sourceIds,
         lifespanEventId: draft.lifespanEventId,
       }),
-    );
-  } else if (
-    canonicalJson(version.data) === canonicalJson(existing.version) &&
-    sameSources(sourceIds, existing.sourceIds)
-  ) {
-    settle(state, 'entities', record.entityType, 'unchanged', null);
-  } else {
-    settle(state, 'entities', record.entityType, 'updated', {
-      op: 'save_entity',
-      version: version.data,
-      sourceIds,
-    });
-  }
+      update: { op: 'save_entity', version: version.data, sourceIds },
+    },
+  );
 }
 
 function planEntities(state: State, rows: ImportRecords['entities']): NameLookup {
@@ -498,16 +554,19 @@ function planEntities(state: State, rows: ImportRecords['entities']): NameLookup
 function planEvents(state: State, rows: ImportRecords['events'], nameLookup: NameLookup): void {
   const held = new Map(state.world.events.map((event) => [event.id, event]));
   for (const { row, record } of rows) {
-    const byId = record.eventId === undefined ? undefined : state.events.byId.get(record.eventId);
-    const bySlug = record.slug === undefined ? undefined : state.events.bySlug.get(record.slug);
-    const known = byId ?? bySlug;
-    if (
-      (byId !== undefined && bySlug !== undefined && byId.id !== bySlug.id) ||
-      (known !== undefined && record.eventId !== undefined && record.eventId !== known.id)
-    ) {
-      fail(state, 'events', row, 'slug', text.idAndSlugDiffer);
+    const matched = matchRecord(
+      state,
+      { section: 'events', row },
+      {
+        byId: record.eventId === undefined ? undefined : state.events.byId.get(record.eventId),
+        bySlug: record.slug === undefined ? undefined : state.events.bySlug.get(record.slug),
+        id: record.eventId,
+      },
+    );
+    if (matched === null) {
       continue;
     }
+    const { known } = matched;
     if (known?.ownerEntityId !== undefined && known.ownerEntityId !== null) {
       fail(state, 'events', row, null, text.lifespanOwned);
       continue;
@@ -536,22 +595,21 @@ function planEvents(state: State, rows: ImportRecords['events'], nameLookup: Nam
       fail(state, 'events', row, 'displayClass', text.lifespanDisplay);
       continue;
     }
-    const story =
-      record.body === undefined
-        ? { value: current?.body ?? null, unresolved: [] }
-        : markdownToStory(record.body ?? '', nameLookup);
-    flag(
+    const body = richText(
       state,
       { section: 'events', row, title, target: { type: 'event', id } },
       'body',
-      story.unresolved,
+      record.body,
+      current?.body ?? null,
+      markdownToStory,
+      nameLookup,
     );
     const version = eventVersionSchema.safeParse({
       eventId: id,
       title,
       titleAr: given(record.titleAr, current?.titleAr ?? null),
       summary: given(record.summary, current?.summary ?? null),
-      body: story.value,
+      body,
       kind,
       displayClass,
       placeId: current?.placeId ?? null,
@@ -566,25 +624,17 @@ function planEvents(state: State, rows: ImportRecords['events'], nameLookup: Nam
     const event: EventState = { id, archived: false, title, ownerEntityId: null };
     state.events.byId.set(id, event);
     state.events.bySlug.set(slug, event);
-    if (existing === undefined) {
-      settle(state, 'events', 'event', 'added', {
-        op: 'create_event',
-        slug,
-        version: version.data,
-        sourceIds,
-      });
-    } else if (
-      canonicalJson(version.data) === canonicalJson(existing.version) &&
-      sameSources(sourceIds, existing.sourceIds)
-    ) {
-      settle(state, 'events', 'event', 'unchanged', null);
-    } else {
-      settle(state, 'events', 'event', 'updated', {
-        op: 'save_event',
-        version: version.data,
-        sourceIds,
-      });
-    }
+    settle(
+      state,
+      { section: 'events', row },
+      'event',
+      existing,
+      { version: version.data, sourceIds },
+      {
+        add: { op: 'create_event', slug, version: version.data, sourceIds },
+        update: { op: 'save_event', version: version.data, sourceIds },
+      },
+    );
   }
 }
 
@@ -654,18 +704,22 @@ function planParticipations(
       event.ownerEntityId === null
         ? { type: 'event', id: event.id }
         : { type: 'entity', id: event.ownerEntityId };
-    const account =
-      record.narrative === undefined
-        ? { value: current?.narrative ?? null, unresolved: [] }
-        : markdownToAccount(record.narrative ?? '', nameLookup);
-    flag(state, { section: 'participations', row, title, target }, 'narrative', account.unresolved);
+    const narrative = richText(
+      state,
+      { section: 'participations', row, title, target },
+      'narrative',
+      record.narrative,
+      current?.narrative ?? null,
+      markdownToAccount,
+      nameLookup,
+    );
     const version = participationVersionSchema.safeParse({
       entityId: entity.id,
       eventId: event.id,
       roleKey: record.roleKey,
       roleLabel: given(record.roleLabel, current?.roleLabel ?? null),
       headline: given(record.headline, current?.headline ?? null),
-      narrative: account.value,
+      narrative,
       editorialOrder: given(record.editorialOrder, current?.editorialOrder ?? orderAfter(event.id)),
       impliedRulesEnabled: given(record.impliedRulesEnabled, current?.impliedRulesEnabled ?? true),
     });
@@ -686,16 +740,14 @@ function planParticipations(
       version: version.data,
       sourceIds,
     };
-    if (existing === undefined) {
-      settle(state, 'participations', 'participation', 'added', operation);
-    } else if (
-      canonicalJson(version.data) === canonicalJson(existing.version) &&
-      sameSources(sourceIds, existing.sourceIds)
-    ) {
-      settle(state, 'participations', 'participation', 'unchanged', null);
-    } else {
-      settle(state, 'participations', 'participation', 'updated', operation);
-    }
+    settle(
+      state,
+      { section: 'participations', row },
+      'participation',
+      existing,
+      { version: version.data, sourceIds },
+      { add: operation, update: operation },
+    );
   }
 }
 
@@ -728,17 +780,14 @@ function planRules(state: State, rows: ImportRecords['rules']): void {
       rule: made.rule,
       sourceIds,
     };
-    if (existing === undefined) {
-      settle(state, 'rules', 'rule', 'added', operation);
-    } else if (
-      existing.rule !== null &&
-      canonicalJson(made.rule) === canonicalJson(existing.rule) &&
-      sameSources(sourceIds, existing.sourceIds)
-    ) {
-      settle(state, 'rules', 'rule', 'unchanged', null);
-    } else {
-      settle(state, 'rules', 'rule', 'updated', operation);
-    }
+    settle(
+      state,
+      { section: 'rules', row },
+      'rule',
+      existing && { version: existing.rule, sourceIds: existing.sourceIds },
+      { version: made.rule, sourceIds },
+      { add: operation, update: operation },
+    );
   }
 }
 
@@ -790,6 +839,7 @@ export function planImport(records: ImportRecords, world: World, newId: () => st
     updated: emptyCounts(),
     unchanged: emptyCounts(),
     operations: { sources: [], entities: [], events: [], participations: [], rules: [] },
+    origins: new Map(),
     sourceIds: new Set(),
     entities: directory(),
     events: directory(),
@@ -818,5 +868,6 @@ export function planImport(records: ImportRecords, world: World, newId: () => st
     unchanged: state.unchanged,
     errors: state.errors,
     flagged: state.flagged,
+    origins: state.origins,
   };
 }

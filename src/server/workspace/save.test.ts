@@ -333,6 +333,32 @@ describe('saving an edit', () => {
     expect(ws.applied).toHaveLength(0);
   });
 
+  it('refuses an ongoing life for a type that cannot be ongoing, new or saved again', async () => {
+    const { edit, refusal } = await withHistory();
+    const ongoing = { ...entityVersion(PERSON), isOngoing: true };
+    const created = await refusal([
+      {
+        ...createEntityOp(id(60), id(61), 'omar', 'Omar'),
+        version: { ...ongoing, entityId: id(60) },
+      },
+    ]);
+    expect(created.problems).toEqual([
+      { type: 'entity', id: id(60), reason: 'a person cannot be ongoing' },
+    ]);
+    const saved = await refusal([{ op: 'save_entity', version: ongoing, sourceIds: [] }]);
+    expect(saved.problems).toEqual([
+      { type: 'entity', id: PERSON, reason: 'a person cannot be ongoing' },
+    ]);
+    // A type that can be ongoing may be.
+    await edit([
+      {
+        ...createEntityOp(id(62), id(63), 'quraysh', 'Quraysh'),
+        entityType: 'polity',
+        version: { ...ongoing, entityId: id(62) },
+      },
+    ]);
+  });
+
   it('checks an entity that is saved again, too', async () => {
     const { edit, refusal } = await withHistory();
     await edit([

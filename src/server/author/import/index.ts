@@ -3,6 +3,7 @@ import 'server-only';
 import { createRepositories } from '@/server/repo';
 import type { Repositories } from '@/server/repo';
 import type { SessionClient } from '@/server/supabase/session-client';
+import { WorkspaceEditError } from '@/server/workspace';
 import { fillTemplate } from '@/shared/helpers';
 import { importResponseSchema } from '@/shared/model';
 import type { ImportRequest, ImportResponse, ImportRowError } from '@/shared/model';
@@ -11,6 +12,7 @@ import { strings } from '@/shared/strings';
 import { saveEditFrom } from '../edit';
 
 import { planImport } from './plan';
+import type { Plan } from './plan';
 import { readImportFile } from './read-file';
 import { loadWorld } from './world';
 
@@ -30,11 +32,25 @@ const rejected = (request: ImportRequest, errors: readonly ImportRowError[]): Im
   });
 
 /**
+ * The rows a refused edit is about. The workspace names each problem by record, so each is put
+ * back on the row that produced that record; one about a record no row made (a source an
+ * update cites that was archived since, say) is about the file, and says which record.
+ */
+function refusedRows(plan: Plan, error: WorkspaceEditError): ImportRowError[] {
+  return error.problems.map(({ type, id, reason }) => {
+    const where = plan.origins.get(`${type}:${id}`);
+    return where === undefined
+      ? { section: null, row: null, column: null, message: `${type} ${id}: ${reason}` }
+      : { section: where.section, row: where.row, column: null, message: reason };
+  });
+}
+
+/**
  * `POST /author/imports` (plan 7.8): reads the file, works out what it changes against the
  * workspace, and saves the changes as one workspace edit, so they are written together or not at
  * all and go through the checks every edit goes through. A file with any row error writes
- * nothing, and a file that says what the workspace already says writes nothing either.
- * `newId` allocates the id of each new record.
+ * nothing; so does an edit the workspace refuses, and its problems come back on their rows. A
+ * file that says what the workspace already says writes nothing either. `newId` allocates the id of each new record.
  */
 export async function importFrom(
   repos: Repositories,
@@ -62,7 +78,15 @@ export async function importFrom(
   const saved = await saveEditFrom(repos, {
     summary: fillTemplate(strings.author.workspace.import.summary, { file: request.fileName }),
     operations: [...plan.operations],
+  }).catch((error: unknown) => {
+    if (error instanceof WorkspaceEditError) {
+      return error;
+    }
+    throw error;
   });
+  if (saved instanceof WorkspaceEditError) {
+    return rejected(request, refusedRows(plan, saved));
+  }
   return importResponseSchema.parse({
     ...response,
     status: 'imported',

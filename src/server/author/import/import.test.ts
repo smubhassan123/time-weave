@@ -290,6 +290,63 @@ describe('a file with a bad row', () => {
     expect(workspace.applied).toEqual([]);
   });
 
+  it('reports a person who is ongoing, and a convention the model does not check', async () => {
+    const { workspace, run } = setup();
+    const response = await run(
+      json({
+        entities: [
+          {
+            slug: 'x',
+            entityType: 'person',
+            names: { english: 'X' },
+            isOngoing: true,
+            honorificKey: 'the-prophet',
+            imageryPolicy: 'allowed',
+          },
+        ],
+      }),
+    );
+    expect(response.status).toBe('rejected');
+    expect(response.errors.map(({ column }) => column)).toEqual(['imageryPolicy', 'isOngoing']);
+    expect(workspace.applied).toEqual([]);
+  });
+
+  it('puts a refusal by the workspace back on the rows that made the refused records', async () => {
+    const { workspace, repos } = setup();
+    const quraysh = { slug: 'quraysh', entityType: 'group', names: { english: 'Quraysh' } };
+    const first = await importFrom(repos, json({ entities: [quraysh] }), sequentialIds());
+    expect(first.status).toBe('imported');
+    const before = workspace.applied.length;
+
+    // A reader that has not yet seen Quraysh, as when someone else imports it in between.
+    const stale = {
+      ...repos,
+      entities: { ...repos.entities, list: () => Promise.resolve([]) },
+      events: { ...repos.events, list: () => Promise.resolve([]) },
+    } as typeof repos;
+    const laterIds = sequentialIds();
+    for (let used = 0; used < 10; used += 1) {
+      laterIds();
+    }
+    const second = await importFrom(
+      stale,
+      json({
+        entities: [{ slug: 'fresh', entityType: 'group', names: { english: 'Fresh' } }, quraysh],
+      }),
+      laterIds,
+    );
+
+    expect(second.status).toBe('rejected');
+    expect(second.errors).not.toHaveLength(0);
+    // Only Quraysh is refused, so only its row is named: not Fresh, and not the file.
+    expect(second.errors.map(({ section, row }) => `${String(section)}:${String(row)}`)).toEqual(
+      second.errors.map(() => 'entities:2'),
+    );
+    expect(total(second.added)).toBe(0);
+    expect(second.editId).toBeNull();
+    expect(workspace.applied).toHaveLength(before);
+  });
+
   it('reports a CSV row by its row in the sheet, with the header as row 1', async () => {
     const { run } = setup();
     const response = await run(

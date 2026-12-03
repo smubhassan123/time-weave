@@ -105,14 +105,17 @@ export function ImportPanel() {
       return;
     }
     // A character is at most four bytes, so a bigger file cannot fit and is not read at all.
-    const contents =
-      file.size > IMPORT_LIMITS.maxTextLength * 4 ? null : await file.text().catch(() => null);
-    if (contents === null || contents.length > IMPORT_LIMITS.maxTextLength) {
-      setNote(
-        contents === null && file.size <= IMPORT_LIMITS.maxTextLength * 4
-          ? text.unreadable
-          : text.tooLarge,
-      );
+    if (file.size > IMPORT_LIMITS.maxTextLength * 4) {
+      setNote(text.tooLarge);
+      return;
+    }
+    const contents = await file.text().catch(() => null);
+    if (contents === null) {
+      setNote(text.unreadable);
+      return;
+    }
+    if (contents.length > IMPORT_LIMITS.maxTextLength) {
+      setNote(text.tooLarge);
       return;
     }
     setNote(null);

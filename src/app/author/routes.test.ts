@@ -280,12 +280,17 @@ describe('POST /author/imports', () => {
     expect(saveEdit).not.toHaveBeenCalled();
   });
 
-  it('answers 422 when the edit it built is refused, and 400 for a request that is not a file', async () => {
+  it('answers a refused edit as a report on the row, and 400 for a request that is not a file', async () => {
     signIn('author');
     saveEdit.mockRejectedValue(
       new WorkspaceEditError('invalid', [{ type: 'source', id: id(40), reason: 'refused' }]),
     );
-    expect((await postImport(request('POST', IMPORT), none)).status).toBe(422);
+    const refused = await postImport(request('POST', IMPORT), none);
+    expect(refused.status).toBe(200);
+    expect(importResponseSchema.parse(await json(refused))).toMatchObject({
+      status: 'rejected',
+      errors: [{ section: 'sources', row: 1, column: null, message: 'refused' }],
+    });
     saveEdit.mockReset();
     expect((await postImport(request('POST', { ...IMPORT, format: 'xml' }), none)).status).toBe(
       400,
