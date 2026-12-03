@@ -13,7 +13,7 @@ import { driftKeys, pathOf, xAt } from './drift';
 import type { Key, Pull } from './drift';
 import { extentOf, markOf, occupancyOf } from './marks';
 import type { Mark } from './marks';
-import { FIT_HEIGHT, createScale, zoomToFit } from './scale';
+import { FIT_HEIGHT, WINDOW_HEIGHT, createScale, zoomToFit } from './scale';
 import type { TimeScale } from './scale';
 
 /**
@@ -290,6 +290,27 @@ export function placeTicks(scale: TimeScale): PlacedTick[] {
 export function defaultZoom(comparison: ComparisonResponse): number {
   const { first, last } = createScale(0, finiteValues(comparison.events));
   return zoomToFit(first, last, FIT_HEIGHT);
+}
+
+/**
+ * The zoom level a weave first shows: the one the link names, else the one that fits the window
+ * it names, else the default. The page and the weave both ask, so the share summary and the
+ * canvas agree before the reader has changed anything.
+ */
+export function initialZoom(
+  link: {
+    readonly zoom: number | null;
+    readonly from: string | null;
+    readonly to: string | null;
+  },
+  comparison: ComparisonResponse,
+): number {
+  return (
+    link.zoom ??
+    (link.from !== null && link.to !== null
+      ? zoomToFit(link.from, link.to, WINDOW_HEIGHT)
+      : defaultZoom(comparison))
+  );
 }
 
 export interface LayoutOptions {

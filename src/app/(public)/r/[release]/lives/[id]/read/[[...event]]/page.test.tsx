@@ -7,6 +7,9 @@ import type { ReadingEvent } from '@/shared/model';
 import ReadLifePage, { generateMetadata } from './page';
 
 const mocks = vi.hoisted(() => ({ contents: vi.fn(), event: vi.fn() }));
+vi.mock('../../../../open-link', async () => ({
+  openLink: (await import('../../../../testing/open-link')).openAsWritten,
+}));
 vi.mock('@/server/public/read-life', () => ({
   getLifeContents: mocks.contents,
   getEventReading: mocks.event,
@@ -169,7 +172,7 @@ const reading: ReadingEvent = {
 
 const render = async (
   params: { release?: string; id?: string; event?: string[] },
-  search: { order?: string; as?: string } = {},
+  search: { order?: string; as?: string; dates?: string; notice?: string } = {},
 ) =>
   renderToStaticMarkup(
     await ReadLifePage({
@@ -388,6 +391,12 @@ describe('the reading page', () => {
     expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${HIJRA}?order=telling"`);
     await expect(render({}, { order: 'telling' })).rejects.toThrow(
       `REDIRECT /r/4/lives/${LIFE}/read/${HIJRA}?order=telling`,
+    );
+  });
+
+  it('keeps the rest of the query when it opens the life at its start', async () => {
+    await expect(render({}, { as: LIFE, dates: 'ce', notice: 'edition' })).rejects.toThrow(
+      `REDIRECT /r/4/lives/${LIFE}/read/${HIJRA}?as=${LIFE}&dates=ce&notice=edition`,
     );
   });
 

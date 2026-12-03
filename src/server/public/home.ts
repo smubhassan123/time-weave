@@ -3,7 +3,13 @@ import 'server-only';
 import type { EntityRecord, ReleasedParticipation } from '@/server/repo/public-content';
 import type { PublishedRelease } from '@/server/repo/public-release';
 import { compareText } from '@/shared/helpers';
-import { MAX_SELECTED_ENTITIES, comparisonModeSchema, hrefs } from '@/shared/model';
+import {
+  MAX_SELECTED_ENTITIES,
+  comparisonModeSchema,
+  datesSettingOf,
+  displayCalendarSchema,
+  hrefs,
+} from '@/shared/model';
 import type { ContinueIndex, EntityType, NumrangeBounds } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
@@ -181,6 +187,10 @@ export async function getHome(deps: PublicDeps, release: PublishedRelease): Prom
         entities: linked,
         mode,
         ...windowOf(comparison.view_window),
+        // The calendars the author listed come along, unless they are the default pair.
+        dates: datesSettingOf(
+          displayCalendarSchema.array().catch([]).parse(comparison.display_calendars),
+        ),
       }),
       count: linked.length,
       kind: linked.every((id) => typeOf.get(id) === 'polity') ? 'polities' : 'lives',

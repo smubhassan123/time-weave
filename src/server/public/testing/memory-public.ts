@@ -16,6 +16,7 @@ import type {
   ReleasedParticipation,
   ReleasedPath,
 } from '@/server/repo/public-content';
+import type { PublicLinksRepo } from '@/server/repo/public-links';
 import type { PublicRepos } from '@/server/repo/public-reads';
 import { getPublishedRelease } from '@/server/repo/public-release';
 import type { PublishedRelease } from '@/server/repo/public-release';
@@ -302,6 +303,7 @@ async function publishScenario(world: MemoryRelease, content: ContentWorld): Pro
         : Promise.reject(new Error(`release ${String(number)} is not published`)),
     currentRelease: () => Promise.resolve(release),
     content: memoryContent(content, world, narrativeRequests, participantLimits),
+    links: memoryLinks(content),
     timing: memoryTiming(world),
     artifacts: { getJson: (key) => Promise.resolve(world.artifacts.get(key)) },
   };
@@ -409,6 +411,27 @@ export async function createScenarioFrom(input: WorldInput): Promise<Scenario> {
       eventRow(event.id, event.version.title, event.version.kind, event.version.displayClass),
     ),
   });
+}
+
+/** Every person and event of the scenario is in the release, none is archived, and slugs name people. */
+function memoryLinks({ people, events }: ContentWorld): PublicLinksRepo {
+  const has = (type: 'entity' | 'event', itemId: string) =>
+    type === 'entity'
+      ? people.some((person) => person.id === itemId)
+      : events.some((event) => event.id === itemId);
+  return {
+    pinnedAmong: (_release, type, ids) =>
+      Promise.resolve(new Set(ids.filter((itemId) => has(type, itemId)))),
+    trail: (_release, type, ref) => {
+      const found =
+        type === 'entity'
+          ? people.find((person) => ('id' in ref ? person.id === ref.id : person.slug === ref.slug))
+          : events.find((event) => 'id' in ref && event.id === ref.id);
+      const id = found === undefined ? null : (found.id as string);
+      return Promise.resolve(id === null ? null : { id, archived: false, pinned: id });
+    },
+    lastTitle: () => Promise.resolve(null),
+  };
 }
 
 function memoryTiming(world: MemoryRelease): PublicTimingRepo {
@@ -785,6 +808,7 @@ function memoryContent(
           title: 'The first two caliphs',
           entity_ids: [ABU_BAKR, ALI],
           mode: 'lanes',
+          display_calendars: ['hijri', 'ce'],
           view_window: null,
         },
       ]),
