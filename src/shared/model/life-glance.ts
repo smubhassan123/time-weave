@@ -22,6 +22,7 @@ export interface GlanceChapter {
 
 export type GlanceRow =
   | {
+      /** The start and the end of the lifespan; the page words them for the kind of entity. */
       readonly kind: 'born' | 'died';
       /** The date in both calendars, or `null` when the release has no date for it. */
       readonly when: DateWords | null;

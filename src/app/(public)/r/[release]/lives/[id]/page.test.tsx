@@ -52,7 +52,7 @@ const person: Person = {
     },
   ],
   sharedMost: [{ id: OTHER, name: 'ʿUmar', arabic: 'عمر', honorific: undefined, shared: 4 }],
-  undated: { total: 3, named: [{ id: FIRST, title: 'Frees Bilāl' }] },
+  undated: { total: 3, named: [{ id: FIRST, title: 'Frees Bilāl', readable: true }] },
   paths: [{ id: PATH, title: 'From Mecca to Medina', steps: 11 }],
   sources: [
     {

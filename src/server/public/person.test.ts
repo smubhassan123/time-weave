@@ -6,7 +6,7 @@ import { honorifics } from '@/shared/conventions';
 import { fixtures } from '@/shared/fixtures';
 import type { ParticipationVersion } from '@/shared/model';
 
-import { SHARED_MOST_SHOWN, UNDATED_NAMED, getPerson } from './person';
+import { SHARED_MOST_SHOWN, UNDATED_NAMED, getPerson, livedWordsOf } from './person';
 import {
   ALI,
   BADR,
@@ -217,5 +217,41 @@ describe('a person page over dated lives', () => {
       [ALI_ID, 2],
       [PROPHET_ID, 1],
     ]);
+  });
+});
+
+describe('the length of a life in words', () => {
+  const days = (count: number) => ({
+    lower: String(count * 86400),
+    lowerInclusive: true,
+    upper: String(count * 86400),
+    upperInclusive: true,
+  });
+
+  it('fills the count and the kind of year for a life of one year, which is singular', () => {
+    expect(livedWordsOf(days(400))).toEqual({
+      lunar: 'Lived about 1 lunar year',
+      solar: 'Lived about 1 solar year',
+    });
+  });
+
+  it('is plural for more years, and says "at least" with no upper limit', () => {
+    expect(livedWordsOf(days(36500))).toEqual({
+      lunar: 'Lived about 102 to 103 lunar years',
+      solar: 'Lived about 99 solar years',
+    });
+    const open = {
+      lower: String(400 * 86400),
+      lowerInclusive: true,
+      upper: null,
+      upperInclusive: false,
+    };
+    expect(livedWordsOf(open)?.solar).toBe('Lived at least 1 solar year');
+  });
+
+  it('has no words for a length nothing bounds', () => {
+    expect(
+      livedWordsOf({ lower: null, lowerInclusive: false, upper: null, upperInclusive: false }),
+    ).toBeNull();
   });
 });

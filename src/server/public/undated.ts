@@ -7,6 +7,7 @@ import { branchingOrder } from '@/shared/model';
 import type { OrderEdge } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
+import { chapterClasses } from './entities';
 import { getUnplaced } from './unplaced';
 import { namesOf } from './views';
 
@@ -14,6 +15,8 @@ import { namesOf } from './views';
 export interface UndatedEvent {
   readonly id: string;
   readonly title: string;
+  /** In the life's reading list. A phase or an office is counted but is not read as an event. */
+  readonly readable: boolean;
 }
 
 /**
@@ -35,7 +38,11 @@ export async function undatedEventsOf(
     events: unplaced.groups
       .flatMap((group) => group.events)
       .filter((event) => own.has(event.id))
-      .map(({ id, title }) => ({ id, title }))
+      .map(({ id, title, displayClass }) => ({
+        id,
+        title,
+        readable: !chapterClasses.has(displayClass),
+      }))
       .sort((a, b) => compareText(a.title, b.title) || compareText(a.id, b.id)),
     order: unplaced.groups.flatMap((group) => group.order),
   };

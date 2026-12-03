@@ -98,6 +98,7 @@ describe('life at a glance', () => {
   it('marks a date that is a range with a dashed marker and words, and a day with neither', () => {
     const html = renderToStaticMarkup(
       <PersonGlance
+        type="person"
         rows={[
           { kind: 'born', when: when('Sometime between 572 CE and 574 CE'), range: true },
           { kind: 'chapter', id: A, title: 'The Meccan years', when: when('610–622 CE') },
@@ -122,6 +123,7 @@ describe('life at a glance', () => {
   it('says the date is unknown where the release has none, and never a made-up one', () => {
     const html = renderToStaticMarkup(
       <PersonGlance
+        type="person"
         rows={[
           { kind: 'born', when: null, range: false },
           { kind: 'died', when: null, range: false },
@@ -137,18 +139,20 @@ describe('life at a glance', () => {
   it('ends a life that goes on with "continues", which is not an unknown end', () => {
     const html = renderToStaticMarkup(
       <PersonGlance
+        type="person"
         rows={[{ kind: 'born', when: when('570 CE'), range: false }, { kind: 'continues' }]}
         lived={null}
       />,
     );
     expect(html).toContain(strings.person.glance.continues);
-    expect(html).not.toContain(strings.person.glance.died);
+    expect(html).not.toContain('Died');
     expect(html).not.toContain(strings.person.glance.unknown);
   });
 
   it('has the length of the life in both kinds of year for the display setting to choose', () => {
     const html = renderToStaticMarkup(
       <PersonGlance
+        type="person"
         rows={[]}
         lived={{
           lunar: 'Lived about 61 to 63 lunar years',
@@ -158,6 +162,52 @@ describe('life at a glance', () => {
     );
     expect(html).toContain('<span class="age-lunar">Lived about 61 to 63 lunar years</span>');
     expect(html).toContain('<span class="age-solar">Lived about 59 to 61 solar years</span>');
+  });
+});
+
+describe('life at a glance for each kind of entity', () => {
+  const when = (ce: string) => ({ ah: ce, ce });
+
+  it('words a polity as founded and ended', () => {
+    const html = renderToStaticMarkup(
+      <PersonGlance
+        type="polity"
+        rows={[
+          { kind: 'born', when: when('661 CE'), range: false },
+          { kind: 'died', when: when('750 CE'), range: false },
+        ]}
+        lived={null}
+      />,
+    );
+    expect(html).toContain('Founded');
+    expect(html).toContain('Ended');
+    expect(html).not.toMatch(/Born|Died/);
+  });
+
+  it('words an ongoing group as emerged and continues, and a person as born and died', () => {
+    const group = renderToStaticMarkup(
+      <PersonGlance
+        type="group"
+        rows={[{ kind: 'born', when: when('610 CE'), range: false }, { kind: 'continues' }]}
+        lived={null}
+      />,
+    );
+    expect(group).toContain('Emerged');
+    expect(group).toContain(strings.person.glance.continues);
+    expect(group).toContain(strings.person.glance.continuesNote);
+    expect(group).not.toMatch(/Born|Died|Ended/);
+    expect(strings.person.glance.continuesNote).not.toMatch(/\blife\b/i);
+    const person = renderToStaticMarkup(
+      <PersonGlance
+        type="person"
+        rows={[
+          { kind: 'born', when: when('570 CE'), range: false },
+          { kind: 'died', when: when('632 CE'), range: false },
+        ]}
+        lived={null}
+      />,
+    );
+    expect(person).toMatch(/Born[\s\S]*Died/);
   });
 });
 
@@ -250,7 +300,12 @@ describe('the sections of a person page', () => {
 });
 
 describe('undated events as a branching order', () => {
-  const node = (id: string, title: string, after: string[] = []) => ({ id, title, after });
+  const node = (id: string, title: string, after: string[] = [], readable = true) => ({
+    id,
+    title,
+    after,
+    readable,
+  });
   /** `A before B` and `A before C`: two branches. */
   const branching = [
     [
@@ -310,13 +365,26 @@ describe('undated events as a branching order', () => {
     expect(html).not.toContain(strings.undated.separate);
   });
 
+  it('counts a phase or an office but does not link its card, which is not an event to read', () => {
+    const plain = renderToStaticMarkup(
+      <UndatedOrder
+        release={4}
+        lifeId={LIFE}
+        branches={[]}
+        alone={[{ id: A, title: 'Ali in Medina', readable: false }]}
+      />,
+    );
+    expect(plain).toContain('Ali in Medina');
+    expect(plain).not.toContain('<a ');
+  });
+
   it('lists events tied to nothing under "not yet tied to anything dated"', () => {
     const alone = renderToStaticMarkup(
       <UndatedOrder
         release={4}
         lifeId={LIFE}
         branches={[]}
-        alone={[{ id: A, title: 'Builds a place of prayer' }]}
+        alone={[{ id: A, title: 'Builds a place of prayer', readable: true }]}
       />,
     );
     expect(alone).toContain(strings.undated.alone.heading);

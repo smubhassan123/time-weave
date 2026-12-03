@@ -384,13 +384,6 @@ export const en = {
           gregorian: 'Solar years (Gregorian)',
         },
         ageYears: 'Age in full years',
-        verbs: {
-          birth: 'Born',
-          death: 'Died',
-          founding: 'Founded',
-          end: 'Ended',
-          emergence: 'Emerged',
-        },
         onDay: 'on',
         inPeriod: 'in',
         between: 'sometime between {from} and {to}',
@@ -749,6 +742,14 @@ export const en = {
       tip: 'Tip: the ← and → keys turn the page.',
     },
   },
+  // How the start and end of a lifespan are worded for each kind of entity (plan 11.1).
+  lifespanVerbs: {
+    birth: 'Born',
+    death: 'Died',
+    founding: 'Founded',
+    end: 'Ended',
+    emergence: 'Emerged',
+  },
   lives: {
     heading: 'All lives',
     intro: 'Every person, empire and tribe in this release. Open one to see who they were.',
@@ -791,10 +792,8 @@ export const en = {
     },
     glance: {
       heading: 'Life at a glance',
-      born: 'Born',
-      died: 'Died',
       continues: 'Continues',
-      continuesNote: 'This life is still going on.',
+      continuesNote: 'It has not ended.',
       unknown: 'Date unknown',
       rangeNote: 'A dashed marker means the sources give a range, not a day.',
       rangeLabel: 'Sources give a range, not a day',
@@ -803,7 +802,10 @@ export const en = {
         kinds: { lunar: 'lunar', solar: 'solar' },
         exact: { one: 'Lived about 1 {kind} year', other: 'Lived about {count} {kind} years' },
         range: 'Lived about {min} to {max} {kind} years',
-        atLeast: 'Lived at least {min} {kind} years',
+        atLeast: {
+          one: 'Lived at least 1 {kind} year',
+          other: 'Lived at least {count} {kind} years',
+        },
       },
     },
     undated: {

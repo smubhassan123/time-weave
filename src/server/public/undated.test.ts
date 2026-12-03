@@ -61,13 +61,9 @@ describe('the undated events of a life', () => {
 });
 
 describe('undated events tied to nothing', () => {
-  const [EVE, EVE_LIFE, FIRST, SECOND, LONE] = [8001, 8002, 8003, 8004, 8005].map(id) as [
-    string,
-    string,
-    string,
-    string,
-    string,
-  ];
+  const [EVE, EVE_LIFE, FIRST, SECOND, LONE, PHASE] = [8001, 8002, 8003, 8004, 8005, 8006].map(
+    id,
+  ) as [string, string, string, string, string, string];
   const takesPart = (eventId: string): ParticipationVersion => ({
     entityId: EVE,
     eventId,
@@ -87,8 +83,9 @@ describe('undated events tied to nothing', () => {
         { id: FIRST, version: eventVersion(FIRST, 'First') },
         { id: SECOND, version: eventVersion(SECOND, 'Second') },
         { id: LONE, version: eventVersion(LONE, 'Alone') },
+        { id: PHASE, version: eventVersion(PHASE, 'Eve in Medina', 'phase') },
       ],
-      participations: [takesPart(FIRST), takesPart(SECOND), takesPart(LONE)],
+      participations: [takesPart(FIRST), takesPart(SECOND), takesPart(LONE), takesPart(PHASE)],
       rules: [{ id: id(8010), rule: beforeRule(FIRST, SECOND) }],
     });
   });
@@ -98,7 +95,11 @@ describe('undated events tied to nothing', () => {
     expect(eve.branches.map((ranks) => ranks.map((rank) => rank.map((node) => node.id)))).toEqual([
       [[FIRST], [SECOND]],
     ]);
-    expect(eve.alone).toEqual([{ id: LONE, title: 'Alone' }]);
-    expect(eve.total).toBe(3);
+    // A phase is counted with the rest, but it is not an event to read, so its card has no link.
+    expect(eve.alone).toEqual([
+      { id: LONE, title: 'Alone', readable: true },
+      { id: PHASE, title: 'Eve in Medina', readable: false },
+    ]);
+    expect(eve.total).toBe(4);
   });
 });

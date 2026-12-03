@@ -11,6 +11,8 @@ const text = strings.undated;
 export interface UndatedItem {
   readonly id: string;
   readonly title: string;
+  /** Whether the life's reading list has the event: a phase or an office is not read, so no link. */
+  readonly readable: boolean;
 }
 
 export interface UndatedNodeItem extends UndatedItem {
@@ -37,8 +39,8 @@ function Card({
   event: UndatedItem;
   after?: readonly string[];
 }) {
-  return (
-    <Link href={hrefs.lifeReading(release, lifeId, event.id)} className={styles.card}>
+  const content = (
+    <>
       <span className={styles.tag}>{text.dateUnknown}</span>
       <span className={styles.title}>{event.title}</span>
       {after.length === 0 ? null : (
@@ -46,7 +48,14 @@ function Card({
           {fillTemplate(text.after, { titles: after.join(', ') })}
         </span>
       )}
+    </>
+  );
+  return event.readable ? (
+    <Link href={hrefs.lifeReading(release, lifeId, event.id)} className={styles.card}>
+      {content}
     </Link>
+  ) : (
+    <div className={styles.card}>{content}</div>
   );
 }
 

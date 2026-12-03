@@ -8,7 +8,7 @@ import { entityNamesV1Schema, personNameParts } from '@/shared/conventions';
 import type { PersonNamePart } from '@/shared/conventions';
 import { compareText, fillTemplate, plural } from '@/shared/helpers';
 import { lifeAtAGlance, readingOrder } from '@/shared/model';
-import type { EntityType, GlanceRow, Source } from '@/shared/model';
+import type { EntityType, GlanceRow, NumrangeBounds, Source } from '@/shared/model';
 import { strings } from '@/shared/strings';
 import { pointId, toNumrangeBounds } from '@/shared/timing';
 
@@ -104,11 +104,22 @@ function livedText(
   const { minYears, maxYears } = years;
   const values = { kind: words.kinds[kind] };
   if (maxYears === null) {
-    return minYears === 0 ? null : fillTemplate(words.atLeast, { ...values, min: minYears });
+    return minYears === 0 ? null : fillTemplate(plural(minYears, words.atLeast), values);
   }
   return minYears === maxYears
     ? fillTemplate(plural(minYears, words.exact), values)
     : fillTemplate(words.range, { ...values, min: minYears, max: maxYears });
+}
+
+/** How long a life lasted, from the engine's bound on its length in axis seconds. */
+export function livedWordsOf(length: NumrangeBounds): LivedWords | null {
+  const words = {
+    lunar: livedText(ageYears(length, 'lunar'), 'lunar'),
+    solar: livedText(ageYears(length, 'solar'), 'solar'),
+  };
+  return words.lunar === null || words.solar === null
+    ? null
+    : { lunar: words.lunar, solar: words.solar };
 }
 
 async function livedOf(
@@ -126,12 +137,7 @@ async function livedOf(
   if (!hasPoint(start) || !hasPoint(end)) {
     return null;
   }
-  const length = toNumrangeBounds(queries.difference(start, end));
-  const [lunar, solar] = [ageYears(length, 'lunar'), ageYears(length, 'solar')];
-  const words = { lunar: livedText(lunar, 'lunar'), solar: livedText(solar, 'solar') };
-  return words.lunar === null || words.solar === null
-    ? null
-    : { lunar: words.lunar, solar: words.solar };
+  return livedWordsOf(toNumrangeBounds(queries.difference(start, end)));
 }
 
 /** One person, entity, or polity page of a release, or a `not_found` for a life that is not in it. */

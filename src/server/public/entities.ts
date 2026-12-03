@@ -45,7 +45,8 @@ async function eventsOf(
   return { rows, resolved };
 }
 
-const chapterClasses = new Set(['phase', 'tenure']);
+/** The display classes whose events are the chapters of a life, not events to read in it. */
+export const chapterClasses: ReadonlySet<string> = new Set(['phase', 'tenure']);
 
 /**
  * `GET /r/{release}/entities/{id}` (plan 9.5): the entity's summary and names, its lifespan,

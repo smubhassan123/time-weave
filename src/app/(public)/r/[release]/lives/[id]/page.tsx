@@ -75,7 +75,7 @@ export default async function PersonPage({
       </div>
       <aside className={styles.aside}>
         <div className={styles.glance}>
-          <PersonGlance rows={person.glance} lived={person.lived} />
+          <PersonGlance type={person.type} rows={person.glance} lived={person.lived} />
         </div>
         <div className={styles.undated}>
           <PersonUndated

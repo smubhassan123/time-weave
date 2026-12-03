@@ -25,14 +25,14 @@ const undated: Undated = {
   total: 4,
   branches: [
     [
-      [{ id: ACCEPTS, title: 'Accepts Islam', after: [] }],
+      [{ id: ACCEPTS, title: 'Accepts Islam', after: [], readable: true }],
       [
-        { id: BILAL, title: 'Frees Bilāl', after: ['Accepts Islam'] },
-        { id: AMIR, title: 'Frees ʿĀmir', after: ['Accepts Islam'] },
+        { id: BILAL, title: 'Frees Bilāl', after: ['Accepts Islam'], readable: true },
+        { id: AMIR, title: 'Frees ʿĀmir', after: ['Accepts Islam'], readable: true },
       ],
     ],
   ],
-  alone: [{ id: MOSQUE, title: 'Builds a place of prayer' }],
+  alone: [{ id: MOSQUE, title: 'Builds a place of prayer', readable: false }],
 };
 
 const render = async (params: { release?: string; id?: string } = {}) =>
@@ -61,9 +61,12 @@ describe('the page of undated events', () => {
 
   it('draws the branches and the event tied to nothing, each linked to its place in the life', async () => {
     const html = await render();
-    for (const event of [ACCEPTS, BILAL, AMIR, MOSQUE]) {
+    for (const event of [ACCEPTS, BILAL, AMIR]) {
       expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${event}"`);
     }
+    // The event tied to nothing is a phase here: counted, shown, but not an event to read.
+    expect(html).toContain('Builds a place of prayer');
+    expect(html).not.toContain(`/read/${MOSQUE}`);
     expect(html).toContain('Order between these is not known');
     expect(html).toContain('Not yet tied to anything dated');
     expect(html).not.toMatch(/same time|simultaneous/i);
