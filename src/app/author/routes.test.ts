@@ -18,6 +18,7 @@ import {
   publishOperationResponseSchema,
   publishResponseSchema,
   releasesResponseSchema,
+  workingCopySavedSchema,
 } from '@/shared/model';
 import type { WorkspaceEdit } from '@/shared/model';
 
@@ -25,6 +26,7 @@ import { GET as getCheck } from './check/route';
 import { POST as postEdit } from './edits/route';
 import { GET as getOperation } from './operations/[id]/route';
 import { GET as getReleases, POST as postRelease, maxDuration } from './releases/route';
+import { PUT as putWorkingCopy } from './working-copies/route';
 
 // The session the routes see, the repositories they read, and the services below the routes
 // that need the database or the platform.
@@ -69,6 +71,19 @@ const EDIT: WorkspaceEdit = {
   summary: 'Mark the Hijra ready',
   operations: [{ op: 'set_readiness', type: 'event', id: HIJRA, readiness: 'ready' }],
 };
+const WORKING_COPY = {
+  targetType: 'event',
+  targetId: HIJRA,
+  field: 'body',
+  baseRevision: 1,
+  value: {
+    schemaVersion: 1,
+    doc: {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Draft' }] }],
+    },
+  },
+};
 const EDIT_ID = id(90);
 const SAVED = {
   editId: EDIT_ID,
@@ -112,6 +127,7 @@ beforeEach(() => {
 describe('every author route', () => {
   const routes = [
     ['POST /author/edits', () => postEdit(request('POST', EDIT), none)],
+    ['PUT /author/working-copies', () => putWorkingCopy(request('PUT', WORKING_COPY), none)],
     ['GET /author/check', () => getCheck(request('GET'), none)],
     ['POST /author/releases', () => postRelease(request('POST', {}), none)],
     ['GET /author/releases', () => getReleases(request('GET'), none)],
@@ -210,6 +226,56 @@ describe('POST /author/edits', () => {
     const response = await postEdit(request('POST', { summary: '', operations: [] }), none);
     expect(response.status).toBe(400);
     expect(saveEdit).not.toHaveBeenCalled();
+  });
+});
+
+describe('PUT /author/working-copies', () => {
+  const save = vi.fn((copy: { updated_at: string }) => Promise.resolve(copy));
+
+  beforeEach(() => {
+    save.mockClear();
+    signIn('author');
+    state.repositories = { workingCopies: { save } };
+  });
+
+  it('keeps the text of the field, started from its revision, and writes no version', async () => {
+    const response = await putWorkingCopy(request('PUT', WORKING_COPY), none);
+    expect(response.status).toBe(200);
+    const { updatedAt } = workingCopySavedSchema.parse(await json(response));
+    expect(updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/);
+    expect(save).toHaveBeenCalledWith({
+      target_type: 'event',
+      target_id: HIJRA,
+      field: 'body',
+      doc: WORKING_COPY.value.doc,
+      schema_version: 1,
+      base_revision: 1,
+      updated_at: updatedAt,
+    });
+    expect(saveEdit).not.toHaveBeenCalled();
+  });
+
+  it('answers 400 and keeps nothing for a document the field does not allow', async () => {
+    const heading = {
+      type: 'heading',
+      attrs: { level: 2 },
+      content: [{ type: 'text', text: 'x' }],
+    };
+    const asNarrative = {
+      ...WORKING_COPY,
+      targetType: 'participation',
+      field: 'narrative',
+      value: { schemaVersion: 1, doc: { type: 'doc', content: [heading] } },
+    };
+    for (const body of [
+      asNarrative,
+      { ...WORKING_COPY, value: { schemaVersion: 1, doc: { type: 'doc', content: [] } } },
+      { ...WORKING_COPY, field: 'summary' },
+    ]) {
+      const response = await putWorkingCopy(request('PUT', body), none);
+      expect(response.status).toBe(400);
+    }
+    expect(save).not.toHaveBeenCalled();
   });
 });
 

@@ -9,6 +9,8 @@ export { checkAuthorWorkspace } from './check';
 export { listAuthorEntities, listAuthorEntityCandidates, loadAuthorEntityEditor } from './entities';
 export { listAuthorEvents, loadAuthorEventEditor } from './events';
 export { saveAuthorEdit } from './edit';
+export { listAuthorSourceOptions } from './source-options';
+export { saveAuthorWorkingCopy } from './working-copies';
 export { getPublishOperation } from './operations';
 export { publishAsAuthor } from './publish';
 export { listPublishedReleases } from './releases';

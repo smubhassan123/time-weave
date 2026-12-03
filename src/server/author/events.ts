@@ -26,11 +26,14 @@ import type {
   ParticipationVersion,
 } from '@/shared/model';
 
-import { readEntities } from './entities';
+import { loadBodyDraft } from './body-draft';
+import { candidateOf, readEntities } from './entities';
 import type { EntityEntry, EntityPageRepos } from './entities';
+import { listSourceOptionsFrom } from './source-options';
 
 /** The repository methods the event pages read. A test can supply a smaller set. */
 export interface EventPageRepos extends EntityPageRepos {
+  readonly sources: Pick<Repositories['sources'], 'listLinksForTarget' | 'list' | 'getCurrentMany'>;
   readonly events: Pick<Repositories['events'], 'list' | 'getCurrentMany'>;
   readonly participations: Pick<
     Repositories['participations'],
@@ -199,12 +202,9 @@ async function readOptions(
     places: wanted
       .map((row) => ({ id: row.id, name: names.get(row.id) ?? '' }))
       .sort((a, b) => compareText(normalizeSearchText(a.name), normalizeSearchText(b.name))),
-    entities: entities.map(({ row, version }) => ({
-      id: row.id,
-      entityType: row.entity_type,
-      displayName: version.display_name,
-    })),
+    entities: entities.map(candidateOf),
     events: items.filter((item) => item.id !== eventId),
+    sources: await listSourceOptionsFrom(repos),
   });
 }
 
@@ -320,6 +320,8 @@ export async function loadEventEditor(
       id,
       readiness: readinessSchema.parse(row.readiness),
       version: eventVersionOfRow(version),
+      revision: version.revision,
+      bodyDraft: await loadBodyDraft(repos, 'event', id, version.revision),
       sourceIds: links.map((link) => link.source_id),
       participations: await loadParticipations(repos, id),
       rules: await loadRules(repos, id),
