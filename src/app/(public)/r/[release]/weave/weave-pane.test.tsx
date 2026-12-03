@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import canvasStyles from '@/client/components/weave/weave-canvas.module.css';
 import { WeaveView } from '@/client/components/weave/weave-view';
 import type { WeaveViewProps } from '@/client/components/weave/weave-view';
 import { getCrossSection } from '@/server/public/cross-section';
@@ -77,7 +78,35 @@ beforeEach(() => {
   root = createRoot(container);
 });
 
+let rect: { mockRestore: () => void } | null = null;
+/**
+ * jsdom lays nothing out, so the line never moves. This lays the weave out as a browser would:
+ * the scroller at the top of the screen, the line fixed at its top edge (so every event can
+ * reach it), and the canvas pushed up by how far the scroller is scrolled; and a scroll to a place does scroll there.
+ */
+const layOut = () => {
+  rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const scrolled = this.closest(`.${canvasStyles.scroller ?? ''}`)?.scrollTop ?? 0;
+    const top = this.classList.contains(canvasStyles.plane ?? '') ? -scrolled : 0;
+    return new DOMRect(0, top, 0, 0);
+  });
+  scrollTo.mockImplementation(function (this: HTMLElement, options: ScrollToOptions) {
+    Object.defineProperty(this, 'scrollTop', {
+      value: options.top ?? 0,
+      writable: true,
+      configurable: true,
+    });
+    act(() => {
+      this.dispatchEvent(new Event('scroll'));
+    });
+  });
+};
+
 afterEach(() => {
+  rect?.mockRestore();
+  rect = null;
   act(() => {
     root.unmount();
   });
@@ -479,11 +508,18 @@ describe('on a phone', () => {
   });
 });
 
-/** Time passes for the debounce of the reading line and for the answers it asks for. */
-const settled = () =>
+const wait = (ms: number) =>
   act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await new Promise((resolve) => setTimeout(resolve, ms));
   });
+/**
+ * Time passes for the line to be measured after a scroll (React renders what a frame set when the
+ * wait ends), then for its debounce and for the answers it asks for.
+ */
+const settled = async () => {
+  await wait(50);
+  await wait(300);
+};
 
 const panel = () => container.querySelector('[aria-label="At the reading line"]');
 const typeInto = (input: HTMLInputElement, value: string) => {
@@ -556,19 +592,23 @@ describe('the reading line and life at a moment', () => {
   });
 
   it('steps Earlier and Later from the line, one event at a time, scrolling there', async () => {
+    layOut();
     await mount();
     await settled();
     expect(button('Move the reading line to the event before').hasAttribute('disabled')).toBe(true);
     await click(button('Move the reading line to the event after'));
     expect(scrollTo).toHaveBeenCalledTimes(1);
+    await settled();
     expect(state()).toMatchObject({ cursor: { kind: 'event', eventId: HIJRA } });
   });
 
   it('moves to an event of the list when it is picked', async () => {
+    layOut();
     await mount();
     await settled();
     await click(button('↓The Hijra22 Shawwāl 1389 AH1 January 1970 CE · Below the line'));
     expect(scrollTo).toHaveBeenCalled();
+    await settled();
     expect(state()).toMatchObject({ cursor: { kind: 'event', eventId: HIJRA } });
   });
 
@@ -581,11 +621,26 @@ describe('the reading line and life at a moment', () => {
 
 describe('Jump', () => {
   it('goes to an event of the weave by name, and says where the line is', async () => {
+    layOut();
     await mount();
     await jump('badr');
     expect(jumpNote()).toBe('The reading line is at The Battle of Badr.');
     expect(scrollTo).toHaveBeenCalled();
     expect(state()).toMatchObject({ cursor: { kind: 'event', eventId: BADR } });
+  });
+
+  it('writes where the line is in the address once it has left the event it was put on', async () => {
+    layOut();
+    await mount();
+    await jump('badr');
+    expect(state()).toMatchObject({ cursor: { kind: 'event', eventId: BADR } });
+    const scroller = container.querySelector('[aria-label^="Weave of lives"]');
+    Object.defineProperty(scroller, 'scrollTop', { value: 400, configurable: true });
+    act(() => {
+      scroller?.dispatchEvent(new Event('scroll'));
+    });
+    await settled();
+    expect(state().cursor?.kind).toBe('instant');
   });
 
   it('goes to a year, as the span of the year, for AH, CE, and BCE', async () => {

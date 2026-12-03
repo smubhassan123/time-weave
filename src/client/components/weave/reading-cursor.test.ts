@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { layoutWeave } from './layout';
-import { lineYear, readingAt } from './reading-cursor';
+import { addressCursor, lineYear, readingAt } from './reading-cursor';
 import type { Moment } from './reading-cursor';
 import { between, comparison, day, event, exact, id } from './testing/builders';
 
@@ -57,5 +57,24 @@ describe('readingAt', () => {
 describe('lineYear', () => {
   it('names the year of the line in both calendars', () => {
     expect(lineYear(scale, at(0))).toEqual({ ah: '1 AH', ce: '622 CE' });
+  });
+});
+
+describe('addressCursor', () => {
+  const instant = { kind: 'instant', at: day(1200) } as const;
+  const span = { kind: 'span', from: day(1000), to: day(1365) } as const;
+
+  it('is the event the line settled on', () => {
+    expect(addressCursor({ kind: 'event', eventId: id(10) }, id(11))).toEqual({ eventId: id(10) });
+  });
+
+  it('is the date or span the line settled at, not the event it was once put on', () => {
+    expect(addressCursor(instant, id(10))).toEqual({ date: day(1200) });
+    expect(addressCursor(span, id(10))).toEqual({ date: `${day(1000)}..${day(1365)}` });
+  });
+
+  it('is the event the weave opened at until the line has settled', () => {
+    expect(addressCursor(null, id(10))).toEqual({ eventId: id(10) });
+    expect(addressCursor(null, null)).toEqual({});
   });
 });

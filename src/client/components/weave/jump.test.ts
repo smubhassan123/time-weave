@@ -14,7 +14,7 @@ const events: readonly JumpEvent[] = [
 ];
 
 const year = (input: string) => {
-  const target = parseJump(input, events);
+  const target = parseJump(input, events, 'ah');
   return target.kind === 'year'
     ? { label: target.label, years: labelDateYears(target.window) }
     : target;
@@ -27,8 +27,11 @@ describe('parseJump: years', () => {
     expect(year('AH 5')).toEqual(year('5 AH'));
   });
 
-  it('reads a bare number as a year AH', () => {
+  it('reads a bare number as a year of the era it is given', () => {
     expect(year('5')).toEqual(year('5 AH'));
+    expect(parseJump('625', events, 'ce')).toMatchObject({ kind: 'year', label: '625 CE' });
+    expect(parseJump('625', events, 'ah')).toMatchObject({ kind: 'year', label: '625 AH' });
+    expect(parseJump('625 AH', events, 'ce')).toMatchObject({ label: '625 AH' });
   });
 
   it('reads a year CE, or AD', () => {
@@ -42,28 +45,28 @@ describe('parseJump: years', () => {
   });
 
   it('does not read a year that is out of range or has no such calendar', () => {
-    expect(parseJump('0 CE', events)).toEqual({ kind: 'none' });
-    expect(parseJump('99999 AH', events)).toEqual({ kind: 'none' });
-    expect(parseJump('5 AM', events)).toEqual({ kind: 'none' });
+    expect(parseJump('0 CE', events, 'ah')).toEqual({ kind: 'none' });
+    expect(parseJump('99999 AH', events, 'ah')).toEqual({ kind: 'none' });
+    expect(parseJump('5 AM', events, 'ah')).toEqual({ kind: 'none' });
   });
 });
 
 describe('parseJump: event names', () => {
   it('finds an event by part of its name, without case', () => {
-    expect(parseJump('battle of badr', events)).toEqual({
+    expect(parseJump('battle of badr', events, 'ah')).toEqual({
       kind: 'event',
       eventId: 'badr',
       title: 'The Battle of Badr',
     });
-    expect(parseJump('Badr', events)).toMatchObject({ eventId: 'badr-after' });
-    expect(parseJump('  hijra ', events)).toMatchObject({ eventId: 'hijra' });
+    expect(parseJump('Badr', events, 'ah')).toMatchObject({ eventId: 'badr-after' });
+    expect(parseJump('  hijra ', events, 'ah')).toMatchObject({ eventId: 'hijra' });
   });
 
   it('finds a name typed without its marks, and a name with them', () => {
-    expect(parseJump('Uhud', events)).toMatchObject({ eventId: 'uhud' });
-    expect(parseJump('Uḥud', events)).toMatchObject({ eventId: 'uhud' });
-    expect(parseJump('Ali', events)).toMatchObject({ eventId: 'ali' });
-    expect(parseJump('ʿAlī', events)).toMatchObject({ eventId: 'ali' });
+    expect(parseJump('Uhud', events, 'ah')).toMatchObject({ eventId: 'uhud' });
+    expect(parseJump('Uḥud', events, 'ah')).toMatchObject({ eventId: 'uhud' });
+    expect(parseJump('Ali', events, 'ah')).toMatchObject({ eventId: 'ali' });
+    expect(parseJump('ʿAlī', events, 'ah')).toMatchObject({ eventId: 'ali' });
   });
 
   it('prefers the same words, then a title that starts with them, then a word of it, then any part', () => {
@@ -73,11 +76,11 @@ describe('parseJump: event names', () => {
       { eventId: 'start', title: 'Pilgrim and guide' },
       { eventId: 'whole', title: 'Pilgrim' },
     ];
-    expect(parseJump('pilgrim', more)).toMatchObject({ eventId: 'whole' });
-    expect(parseJump('pilgrim', more.slice(0, 3))).toMatchObject({ eventId: 'start' });
-    expect(parseJump('pilgrim', more.slice(0, 2))).toMatchObject({ eventId: 'word' });
-    expect(parseJump('pilgrim', more.slice(0, 1))).toMatchObject({ eventId: 'part' });
-    expect(parseJump('ilgrim', more)).toMatchObject({ eventId: 'part' });
+    expect(parseJump('pilgrim', more, 'ah')).toMatchObject({ eventId: 'whole' });
+    expect(parseJump('pilgrim', more.slice(0, 3), 'ah')).toMatchObject({ eventId: 'start' });
+    expect(parseJump('pilgrim', more.slice(0, 2), 'ah')).toMatchObject({ eventId: 'word' });
+    expect(parseJump('pilgrim', more.slice(0, 1), 'ah')).toMatchObject({ eventId: 'part' });
+    expect(parseJump('ilgrim', more, 'ah')).toMatchObject({ eventId: 'part' });
   });
 
   it('takes the earliest of equally good matches, which is the order the events are given in', () => {
@@ -85,14 +88,14 @@ describe('parseJump: event names', () => {
       { eventId: 'first', title: 'The Battle of Badr' },
       { eventId: 'second', title: 'The Battle of Badr' },
     ];
-    expect(parseJump('Badr', twice)).toMatchObject({ eventId: 'first' });
-    expect(parseJump('Badr', [...twice].reverse())).toMatchObject({ eventId: 'second' });
+    expect(parseJump('Badr', twice, 'ah')).toMatchObject({ eventId: 'first' });
+    expect(parseJump('Badr', [...twice].reverse(), 'ah')).toMatchObject({ eventId: 'second' });
   });
 
   it('is nothing for words no event has, and for nothing', () => {
-    expect(parseJump('Karbala', events)).toEqual({ kind: 'none' });
-    expect(parseJump('   ', events)).toEqual({ kind: 'none' });
-    expect(parseJump('Badr', [])).toEqual({ kind: 'none' });
+    expect(parseJump('Karbala', events, 'ah')).toEqual({ kind: 'none' });
+    expect(parseJump('   ', events, 'ah')).toEqual({ kind: 'none' });
+    expect(parseJump('Badr', [], 'ah')).toEqual({ kind: 'none' });
   });
 });
 

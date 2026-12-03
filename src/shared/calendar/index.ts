@@ -24,6 +24,7 @@ export type { AxisTick } from './ticks';
 export { CALENDAR_IDS, MAX_YEAR, MIN_YEAR, SECONDS_PER_DAY } from './types';
 export { NORMALIZER_VERSION } from './version';
 export { readYear } from './year-window';
+export type { BareEra } from './year-window';
 export type { NamedYear } from './year-window';
 export type {
   AxisWindow,

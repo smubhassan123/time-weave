@@ -32,15 +32,15 @@ export function useCrossSection(
     () => null,
   );
   const [answers, setAnswers] = useState<ReadonlyMap<string, CrossSectionResponse>>(new Map());
-  const [failed, setFailed] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  // A moment that could not be read is not asked again until the reader retries.
+  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
 
   const list = lives.join(',');
   const text = at === null ? null : crossSectionAtText(at);
   const key = text === null || ages === null ? null : `${list}|${text}|${ages}`;
 
   useEffect(() => {
-    if (key === null || text === null || ages === null || answers.has(key)) {
+    if (key === null || text === null || ages === null || answers.has(key) || failed.has(key)) {
       return;
     }
     let current = true;
@@ -51,17 +51,16 @@ export function useCrossSection(
       if (result.ok) {
         setAnswers((kept) => new Map(kept).set(key, result.data));
       } else {
-        setFailed(key);
+        setFailed((kept) => new Set(kept).add(key));
       }
     });
     return () => {
       current = false;
     };
-  }, [release, list, text, ages, key, answers, attempt]);
+  }, [release, list, text, ages, key, answers, failed]);
 
   const retry = useCallback(() => {
-    setFailed(null);
-    setAttempt((count) => count + 1);
+    setFailed(new Set());
   }, []);
 
   if (key === null) {
@@ -71,5 +70,5 @@ export function useCrossSection(
   if (data !== undefined) {
     return { status: 'ready', data };
   }
-  return failed === key ? { status: 'failed', retry } : { status: 'loading' };
+  return failed.has(key) ? { status: 'failed', retry } : { status: 'loading' };
 }

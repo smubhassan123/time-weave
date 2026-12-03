@@ -1,5 +1,5 @@
 import { readYear } from '@/shared/calendar';
-import type { AxisWindow } from '@/shared/calendar';
+import type { AxisWindow, BareEra } from '@/shared/calendar';
 
 /** What the reader asked to jump to: a year of a calendar, an event of the weave, or nothing known. */
 export type JumpTarget =
@@ -44,12 +44,16 @@ function rank(title: string, wanted: string): number | null {
 
 /**
  * Reads what a reader typed in "Jump to…" (plan 9.3): a year ("5 AH", "625 CE", "44 BCE"; a bare
- * number is a year AH, see `readYear`), or else the name of an event in the weave. Of the events
+ * number is a year of `bareEra`, see `readYear`), or else the name of an event in the weave. Of the events
  * that answer, the best match wins, and the earliest of equals (`events` is in time order). Words
  * that are neither are `none`: nothing is guessed.
  */
-export function parseJump(input: string, events: readonly JumpEvent[]): JumpTarget {
-  const year = readYear(input);
+export function parseJump(
+  input: string,
+  events: readonly JumpEvent[],
+  bareEra: BareEra,
+): JumpTarget {
+  const year = readYear(input, bareEra);
   if (year !== null) {
     return { kind: 'year', ...year };
   }

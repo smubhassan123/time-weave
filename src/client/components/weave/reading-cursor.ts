@@ -1,4 +1,5 @@
 import { exactInstant, labelDateYears, startOfDay } from '@/shared/calendar';
+import { crossSectionAtText } from '@/shared/model';
 import type { CrossSectionAt } from '@/shared/model';
 
 import type { Words } from './date-words';
@@ -58,4 +59,23 @@ export function readingAt(view: {
 /** The year the line is on, for the small label on it: "5 AH", "626 CE". */
 export function lineYear(scale: TimeScale, y: number): Words | null {
   return labelDateYears(exactInstant(startOfDay(timeAt(scale, y))));
+}
+
+/**
+ * Where the weave says the reading line is, in the address and in the links that leave the weave:
+ * the event the line settled on, else the date or span it settled at (`date` is the text after
+ * `cursor=date:`). Before the line has settled (nothing measured yet) it is the event the weave
+ * opened at, so a link made at once still says where the view began. An event the line was put on
+ * and has left is no longer the cursor.
+ */
+export function addressCursor(
+  settled: CrossSectionAt | null,
+  opened: string | null,
+): { readonly eventId?: string; readonly date?: string } {
+  if (settled === null) {
+    return opened === null ? {} : { eventId: opened };
+  }
+  return settled.kind === 'event'
+    ? { eventId: settled.eventId }
+    : { date: crossSectionAtText(settled).slice('date:'.length) };
 }

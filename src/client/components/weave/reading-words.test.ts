@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import type { CrossSectionAt, CrossSectionResponse } from '@/shared/model';
 
-import { cursorWords, eraWords, lifeLines, statusWords, yearsSinceDeath } from './reading-words';
+import {
+  cursorWords,
+  eraWords,
+  firstEra,
+  lifeLines,
+  statusWords,
+  yearsSinceDeath,
+} from './reading-words';
 import { between, comparison, day, event, id } from './testing/builders';
 
 type Entry = CrossSectionResponse['entries'][number];
@@ -284,5 +291,16 @@ describe('cursorWords', () => {
 
   it('has no words of its own for an event, whose title and date are the mark’s', () => {
     expect(cursorWords({ kind: 'event', eventId: id(1) })).toBeNull();
+  });
+});
+
+describe('firstEra', () => {
+  it('is the calendar the dates setting shows first', () => {
+    expect(['ah-ce', 'ah', 'ce-ah', 'ce'].map((dates) => firstEra(dates as 'ce'))).toEqual([
+      'ah',
+      'ah',
+      'ce',
+      'ce',
+    ]);
   });
 });

@@ -8,6 +8,7 @@ import { useIsAuthor } from '@/client/api/use-is-author';
 import { newEventWithRoute } from '@/client/author/author-routes';
 import { useDebounced } from '@/client/helpers/use-debounced';
 import { useMediaQuery } from '@/client/helpers/use-media-query';
+import { currentSettings } from '@/client/reader/current-settings';
 import { fillTemplate, plural } from '@/shared/helpers';
 import {
   EVERYONE,
@@ -28,11 +29,11 @@ import { parseJump } from './jump';
 import { PIGMENTS, initialZoom, layoutWeave } from './layout';
 import type { PlacedMark } from './layout';
 import { measureLine } from './line-geometry';
-import { lineYear, readingAt } from './reading-cursor';
+import { addressCursor, lineYear, readingAt } from './reading-cursor';
 import type { Moment } from './reading-cursor';
 import { eventAtLine, eventsOnLine, nearestEvents, stepTarget } from './reading-line';
 import { ReadingPanel } from './reading-panel';
-import { lifeLines } from './reading-words';
+import { firstEra, lifeLines } from './reading-words';
 import { WINDOW_HEIGHT, viewSpan } from './scale';
 import { useCrossSection } from './use-cross-section';
 import { WeaveCanvas } from './weave-canvas';
@@ -206,11 +207,15 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
             : [{ lane, words: line.words }];
         });
 
-  /** The event to open a life's reading at: the one being read, when that life took part in it. */
+  /** Where the line is, for the address and the links that leave the weave. */
+  const where = addressCursor(settledAt, cursor);
+  /** The event to open a life's reading at: the one the line is on, when that life took part in it. */
   const readingEventOf = (life: string): string | undefined =>
-    cursor !== null &&
-    comparison.participations.some((part) => part.entityId === life && part.eventId === cursor)
-      ? cursor
+    where.eventId !== undefined &&
+    comparison.participations.some(
+      (part) => part.entityId === life && part.eventId === where.eventId,
+    )
+      ? where.eventId
       : undefined;
   const lifeViews = lives.map((life): WeaveLifeView => ({
     ...life,
@@ -222,7 +227,7 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
             entities: ids.filter((id) => id !== life.id),
             mode,
             zoom,
-            ...(cursor === null ? {} : { eventId: cursor }),
+            ...where,
             sharedOnly,
           }),
   }));
@@ -243,11 +248,8 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
         entities: ids,
         mode,
         zoom,
-        ...(cursor === null ? {} : { eventId: cursor }),
-        // With no event being read, the address says where the line is (and a link keeps it).
-        ...(cursor !== null || settledAt === null || settledAt.kind === 'event'
-          ? {}
-          : { date: crossSectionAtText(settledAt).slice('date:'.length) }),
+        // The address says where the line is now, so a link opens there.
+        ...addressCursor(settledAt, cursor),
         sharedOnly,
         ...(openEventId === null ? {} : { open: openEventId }),
         ...(perspectiveId === null ? {} : { as: perspectiveId }),
@@ -403,7 +405,7 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
 
   /** "Jump to…": a year puts the line on its first day, an event of the weave on the event. */
   const jump = () => {
-    const target = parseJump(jumpText, eventMarks(order));
+    const target = parseJump(jumpText, eventMarks(order), firstEra(currentSettings().dates));
     if (target.kind === 'event') {
       const mark = order.find((candidate) => candidate.eventId === target.eventId);
       if (mark !== undefined) {
@@ -442,7 +444,7 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
   const zoomName = plural(span.count, text.controls.zoom[span.unit]);
   const addHref = hrefs.compare(release, {
     entities: ids,
-    ...(cursor === null ? {} : { eventId: cursor }),
+    ...(where.eventId === undefined ? {} : { eventId: where.eventId }),
     zoom,
   });
   const previous = stepOf(-1);

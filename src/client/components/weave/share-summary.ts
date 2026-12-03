@@ -3,7 +3,7 @@ import { weaveQuerySchema } from '@/shared/model';
 import type { DisplaySettings } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { cursorWords } from './reading-words';
+import { cursorWords, firstEra } from './reading-words';
 import { WINDOW_HEIGHT, viewSpan } from './scale';
 
 const text = strings.share.weave;
@@ -44,9 +44,7 @@ export function weaveSummary(view: {
       ? (view.eventTitles[cursor.eventId] ?? null)
       : words === null
         ? null
-        : view.dates.startsWith('ce')
-          ? words.ce
-          : words.ah;
+        : words[firstEra(view.dates)];
   return [
     namesList(view.names),
     fillTemplate(text.view, { span: plural(span.count, strings.weave.controls.zoom[span.unit]) }),

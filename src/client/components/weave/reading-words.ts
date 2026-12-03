@@ -1,11 +1,12 @@
 import { ageLabel, ageYears, exactInstant, labelDateYears, labelDates } from '@/shared/calendar';
-import type { AxisWindow } from '@/shared/calendar';
+import type { AxisWindow, BareEra } from '@/shared/calendar';
 import { assertNever, fillTemplate } from '@/shared/helpers';
 import type {
   ComparisonResponse,
   CrossSectionAt,
   CrossSectionKnown,
   CrossSectionResponse,
+  DisplaySettings,
 } from '@/shared/model';
 import { strings } from '@/shared/strings';
 import { addRational, formatRational, negateRational, parseRational } from '@/shared/timing';
@@ -224,3 +225,7 @@ export function cursorWords(at: CrossSectionAt): Words | null {
       return assertNever(at);
   }
 }
+
+/** The calendar the reader's dates setting shows first: the one a bare year is read in. */
+export const firstEra = (dates: DisplaySettings['dates']): BareEra =>
+  dates.startsWith('ce') ? 'ce' : 'ah';
