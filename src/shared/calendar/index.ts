@@ -7,11 +7,18 @@ export type { YearCountForm, YearRange } from './elapsed';
 export { CalendarError } from './errors';
 export { HIJRI_DAY_TOLERANCE, hijriDualLabel } from './hijri';
 export { exactInstantOnDay } from './instant';
-export { aboutYearsLabel, labelDateYears, labelDates, labelWindow, labelYears } from './labels';
+export {
+  aboutYearsLabel,
+  labelDateYears,
+  labelDates,
+  labelHijriWindow,
+  labelWindow,
+  labelYears,
+} from './labels';
 export type { DateWords } from './labels';
 export { endedOn, labelNormalizedDate, normalizeDate } from './normalize';
 export type { DateFields, DateInput, NormalizedDate } from './normalize';
-export { axisTicks } from './ticks';
+export { axisTicks, hijriTicks } from './ticks';
 export type { AxisTick } from './ticks';
 export { CALENDAR_IDS, MAX_YEAR, MIN_YEAR, SECONDS_PER_DAY } from './types';
 export { NORMALIZER_VERSION } from './version';
