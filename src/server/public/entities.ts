@@ -13,7 +13,13 @@ import { compareInTime, extentWithin, isUnplaced, timeKeyOf } from './extent';
 import { renderStored } from './rich-text';
 import { loadQueries } from './stored-graph';
 import type { StoredQueries } from './stored-graph';
-import { loadTimings, sourceOf, summariesOfParticipations, summaryOf } from './views';
+import {
+  chapterClasses,
+  loadTimings,
+  sourceOf,
+  summariesOfParticipations,
+  summaryOf,
+} from './views';
 
 async function findEntity(
   deps: PublicDeps,
@@ -44,8 +50,6 @@ async function eventsOf(
   );
   return { rows, resolved };
 }
-
-const chapterClasses = new Set(['phase', 'tenure']);
 
 /**
  * `GET /r/{release}/entities/{id}` (plan 9.5): the entity's summary and names, its lifespan,

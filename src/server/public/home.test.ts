@@ -65,11 +65,11 @@ describe('the home page data', () => {
     const { tabs } = await home();
     expect(tabs.map((tab) => tab.type)).toEqual(['person']);
     // Ali takes part in four events but one is his own chapter, so he has three to read, the
-    // count of his contents; Carol has four, Abu Bakr two, Dave none.
+    // count of his contents; Carol has four, Abu Bakr three, Dave none.
     expect(tabs[0]?.lives.map((life) => [life.name, life.events])).toEqual([
       ['Carol', 4],
+      ['Abu Bakr', 3],
       ['Ali', 3],
-      ['Abu Bakr', 2],
       ['Dave', 0],
     ]);
   });

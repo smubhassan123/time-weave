@@ -1,14 +1,15 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ReadingContents, ReadingEvent } from '@/server/public/reading';
+import type { ReadingContents } from '@/server/public/reading';
+import type { ReadingEvent } from '@/shared/model';
 
-import ReadLifePage from './page';
+import ReadLifePage, { generateMetadata } from './page';
 
 const mocks = vi.hoisted(() => ({ contents: vi.fn(), event: vi.fn() }));
 vi.mock('@/server/public/read-life', () => ({
   getLifeContents: mocks.contents,
-  getLifeEvent: mocks.event,
+  getEventReading: mocks.event,
 }));
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -54,6 +55,26 @@ const contents: ReadingContents = {
   unplaced: [{ id: UNDATED, chapterId: null, title: 'A saying', years: null }],
 };
 
+const entity = (id: string, name: string, arabic: string | null) => ({
+  id,
+  type: 'person' as const,
+  name,
+  arabic,
+  honorificKey: null,
+});
+const ALI = entity(LIFE, 'ʿAlī', 'علي');
+const ABU_BAKR = entity(OTHER, 'Abu Bakr', 'أبو بكر');
+const DUELS = '00000000-0000-4000-8000-0000000000d2';
+const SOURCE = {
+  id: '00000000-0000-4000-8000-0000000000d1',
+  kind: 'book' as const,
+  title: 'al-Sīrah',
+  author: 'Ibn Hishām',
+  locator: 'p. 5',
+  url: null,
+  note: null,
+};
+
 const reading: ReadingEvent = {
   release: 4,
   event: {
@@ -74,18 +95,9 @@ const reading: ReadingEvent = {
       explanationId: null,
     },
     explanations: [],
-    sources: [
-      {
-        id: '00000000-0000-4000-8000-0000000000d1',
-        kind: 'book',
-        title: 'al-Sīrah',
-        author: 'Ibn Hishām',
-        locator: 'p. 5',
-        url: null,
-        note: null,
-      },
-    ],
+    sources: [SOURCE],
   },
+  perspective: ALI,
   parts: [
     {
       entityId: LIFE,
@@ -94,23 +106,70 @@ const reading: ReadingEvent = {
       roleLabel: 'Held the line',
       headline: 'Stood firm at the centre',
       narrativeHtml: '<p>He stood firm.</p>',
-      sources: [],
+      sources: [{ ...SOURCE, id: '00000000-0000-4000-8000-0000000000d3', title: 'Lecture' }],
     },
   ],
   dates: { ah: 'Ramaḍān 2 AH', ce: 'March 624 CE' },
   age: { lunar: 'Age 52 to 54', solar: 'Age 50 to 52' },
-  datingRules: 2,
-  others: {
+  claims: [
+    {
+      kind: 'date',
+      dates: { ah: 'Ramaḍān 2 AH', ce: 'March 624 CE' },
+      basis: 'The sources date this event directly. Based on 2 dating rules.',
+    },
+    {
+      kind: 'text',
+      text: 'ʿAlī was alive and present',
+      basis: 'Took part as Combatant, and taking part means being alive during the event.',
+    },
+    { kind: 'age', age: { lunar: 'Age 52 to 54', solar: 'Age 50 to 52' }, basis: 'Worked out.' },
+  ],
+  readAs: [ALI, ABU_BAKR],
+  within: [
+    {
+      id: DUELS,
+      title: 'The opening single combats',
+      years: { ah: '2 AH', ce: '624 CE' },
+      people: [ABU_BAKR],
+      participants: 3,
+      takenPartIn: true,
+    },
+  ],
+  comparisons: [
+    {
+      id: HIJRA,
+      title: 'The Hijra',
+      answer: 'after',
+      words: { head: 'Before Battle of Badr.', detail: 'The Hijra begins before it.' },
+    },
+    {
+      id: UHUD,
+      title: 'Battle of Uḥud',
+      answer: 'unknown',
+      words: { head: 'Battle of Uḥud: order not known.', detail: 'No rule decides it.' },
+    },
+  ],
+  participants: {
+    items: [
+      { entityId: OTHER, eventId: BADR, role: 'companion', roleLabel: 'Companion', headline: null },
+    ],
+    entities: [ABU_BAKR],
     total: 9,
-    shown: [
-      { id: OTHER, name: 'Abu Bakr', arabic: 'أبو بكر', honorific: undefined, role: 'Companion' },
+    nextCursor: 'next',
+  },
+  composition: {
+    people: 8,
+    groups: 1,
+    roles: [
+      { role: 'companion', roleLabel: 'Companion', count: 5 },
+      { role: 'combatant', roleLabel: 'Combatant', count: 4 },
     ],
   },
 };
 
 const render = async (
   params: { release?: string; id?: string; event?: string[] },
-  search: { order?: string } = {},
+  search: { order?: string; as?: string } = {},
 ) =>
   renderToStaticMarkup(
     await ReadLifePage({
@@ -128,14 +187,14 @@ describe('the reading page', () => {
   it('shows an event as an article, with its own part before the shared story', async () => {
     const html = await render({ event: [BADR] });
     expect(mocks.contents).toHaveBeenCalledWith(4, LIFE, 'time');
-    expect(mocks.event).toHaveBeenCalledWith(4, LIFE, BADR);
+    expect(mocks.event).toHaveBeenCalledWith(4, BADR, LIFE, LIFE);
     expect(html).toContain('<h1');
     expect(html).toContain('Battle of Badr');
     expect(html).toContain('The Medinan years · event 2 of 4');
     expect(html.indexOf('Their part · Held the line')).toBeGreaterThan(-1);
     expect(html.indexOf('He stood firm.')).toBeLessThan(html.indexOf('They met at the wells'));
     expect(html.indexOf('They met at the wells')).toBeLessThan(html.indexOf('Ibn Hishām'));
-    expect(html.indexOf('Ibn Hishām')).toBeLessThan(html.indexOf('9 others shared this moment'));
+    expect(html.indexOf('Ibn Hishām')).toBeLessThan(html.indexOf('Others at Battle of Badr'));
   });
 
   it('shows the dates in both calendars, and the age in both year types for CSS to choose', async () => {
@@ -146,6 +205,14 @@ describe('the reading page', () => {
     expect(html).toContain('<span class="age-solar">Age 50 to 52</span>');
     expect(html).toContain('How do we know when?');
     expect(html).toContain('The sources date this event directly. Based on 2 dating rules.');
+  });
+
+  it('numbers the claims behind the date, the part, and the age', async () => {
+    const html = await render({ event: [BADR] });
+    expect(html).toContain('How we know');
+    expect(html).toContain('ʿAlī was alive and present');
+    expect(html).toContain('taking part means being alive during the event.');
+    expect(html.match(/claimNumber/g)).toHaveLength(3);
   });
 
   it('isolates the Arabic title and place, and sets a drop cap on the story', async () => {
@@ -179,7 +246,116 @@ describe('the reading page', () => {
   it('weaves another life in through the weave link of the release', async () => {
     const html = await render({ event: [BADR] });
     expect(html).toContain(`href="/r/4/weave?entities=${LIFE},${OTHER}&amp;mode=lanes"`);
-    expect(html).toContain('and 8 more');
+    expect(html).toContain('Show 8 more');
+    expect(html).toContain('Showing 1 of 9');
+  });
+
+  it('reads as the life by default, as someone else when asked, and as everyone for `everyone`', async () => {
+    await render({ event: [BADR] });
+    expect(mocks.event).toHaveBeenLastCalledWith(4, BADR, LIFE, LIFE);
+    await render({ event: [BADR] }, { as: OTHER });
+    expect(mocks.event).toHaveBeenLastCalledWith(4, BADR, OTHER, LIFE);
+    await render({ event: [BADR] }, { as: 'everyone' });
+    expect(mocks.event).toHaveBeenLastCalledWith(4, BADR, null, LIFE);
+    // Anything else is the default.
+    await render({ event: [BADR] }, { as: 'not-an-id' });
+    expect(mocks.event).toHaveBeenLastCalledWith(4, BADR, LIFE, LIFE);
+  });
+
+  it('offers the other readings as links on this page, and marks the one in view', async () => {
+    const html = await render({ event: [BADR] });
+    expect(html).toContain('aria-label="Read this event as"');
+    expect(html).toMatch(/aria-current="true"[^>]*>(<span[^>]*>ʿAlī<\/span>)/);
+    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${BADR}?as=${OTHER}"`);
+    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${BADR}?as=everyone"`);
+    expect(html).toContain(`href="/r/4/events/${BADR}/people?life=${LIFE}"`);
+    expect(html).toContain('Someone else…');
+    expect(html).toContain('Everyone');
+  });
+
+  it('does not carry who it is read as to the other events of the life', async () => {
+    const html = await render({ event: [BADR] }, { as: OTHER });
+    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${HIJRA}"`);
+    expect(html).not.toContain(`/read/${HIJRA}?as=`);
+    expect(html).not.toContain(`/read/${UHUD}?as=`);
+  });
+
+  it('lists the events inside this one, opening the life’s own reading of one it takes part in', async () => {
+    const html = await render({ event: [BADR] });
+    expect(html).toContain('Within this event');
+    expect(html).toContain('The opening single combats');
+    expect(html).toContain('its own event, placed inside Battle of Badr');
+    expect(html).toContain('Open ›');
+    expect(html).toContain('and 2 more');
+    // ʿAlī leads and takes part, so it stays in his reading.
+    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${DUELS}"`);
+  });
+
+  it('opens a sub-event the perspective takes no part in as the event on its own', async () => {
+    mocks.event.mockResolvedValue({
+      ...reading,
+      within: reading.within.map((sub) => ({ ...sub, takenPartIn: false })),
+    });
+    expect(await render({ event: [BADR] })).toContain(`href="/r/4/events/${DUELS}"`);
+  });
+
+  it('has the sources of the part apart from the sources of the event', async () => {
+    const html = await render({ event: [BADR] });
+    expect(html.indexOf('Sources for their part')).toBeGreaterThan(-1);
+    expect(html.indexOf('Sources for their part')).toBeLessThan(html.indexOf('Lecture'));
+    expect(html.indexOf('Lecture')).toBeLessThan(html.indexOf('Sources for the event'));
+    expect(html.indexOf('Sources for the event')).toBeLessThan(html.indexOf('al-Sīrah'));
+  });
+
+  it('compares the event with its neighbours, in plain words and never as a guess', async () => {
+    const html = await render({ event: [BADR] });
+    expect(html).toContain('Before or after?');
+    expect(html).toContain('Compare Battle of Badr with');
+    expect(html).toContain('Before Battle of Badr.');
+    // The first tab is shown; the answer for the other is a tab away.
+    expect(html).not.toContain('order not known');
+  });
+
+  it('shows no one’s part, and no comparison, when read as everyone', async () => {
+    mocks.event.mockResolvedValue({
+      ...reading,
+      perspective: null,
+      parts: [],
+      age: null,
+      comparisons: [],
+      claims: reading.claims.slice(0, 1),
+    });
+    const html = await render({ event: [BADR] }, { as: 'everyone' });
+    expect(html).not.toContain('Their part');
+    expect(html).not.toContain('Before or after?');
+    expect(html).toContain('Everyone at Battle of Badr');
+    expect(html).toContain('aria-label="Read this event as"');
+  });
+
+  it('keeps the time, the title and the story the same as someone else', async () => {
+    mocks.event.mockResolvedValue({ ...reading, perspective: ABU_BAKR, parts: [] });
+    const html = await render({ event: [BADR] }, { as: OTHER });
+    for (const same of ['Battle of Badr', 'They met at the wells', 'Ramaḍān 2 AH', 'Ibn Hishām']) {
+      expect(html).toContain(same);
+    }
+  });
+
+  it('titles the page with the event and the life', async () => {
+    const params = Promise.resolve({ release: '4', id: LIFE, event: [BADR] });
+    expect(await generateMetadata({ params, searchParams: Promise.resolve({}) })).toEqual({
+      title: 'Battle of Badr · The life of ʿAlī',
+    });
+    // An event the life does not have opens at its first, which is what the page shows.
+    const unknown = Promise.resolve({
+      release: '4',
+      id: LIFE,
+      event: ['00000000-0000-4000-8000-0000000000ff'],
+    });
+    expect(await generateMetadata({ params: unknown, searchParams: Promise.resolve({}) })).toEqual({
+      title: 'The Hijra · The life of ʿAlī',
+    });
+    mocks.contents.mockResolvedValue(null);
+    expect(await generateMetadata({ params, searchParams: Promise.resolve({}) })).toEqual({});
   });
 
   it('opens the life at its first event when no event is named', async () => {

@@ -6,20 +6,24 @@ import { ageYears, labelDateYears, labelDates } from '@/shared/calendar';
 import type { DateWords } from '@/shared/calendar';
 import { fillTemplate } from '@/shared/helpers';
 import type {
+  AgeWords,
   ContentsOrder,
   ContentsResponse,
   EventResponse,
   NumrangeBounds,
-  ParticipationDetail,
+  ReadingEvent,
   ReadingStep,
 } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { getComparisons } from './comparisons';
 import { getCrossSection } from './cross-section';
 import type { PublicDeps } from './deps';
 import { getContents } from './entities';
 import { getEvent } from './events';
-import { extentOfTiming, namesOf } from './views';
+import { howWeKnowClaims } from './how-we-know';
+import { getSubEvents } from './sub-events';
+import { extentOfTiming, namesOf, participantEntityOf } from './views';
 
 /**
  * What the reading pages of a life show (W2, M2, M3), put together from the public read services
@@ -95,12 +99,6 @@ export async function getReadingContents(
   };
 }
 
-/** The age in whole years at an event, in each year type, as words: "Age 52 to 54". */
-export interface AgeWords {
-  readonly lunar: string;
-  readonly solar: string;
-}
-
 function ageText(years: ReturnType<typeof ageYears>): string | null {
   if (years === null) {
     return null;
@@ -129,31 +127,8 @@ export function ageWordsOf(age: NumrangeBounds | null): AgeWords | null {
   return lunar === null || solar === null ? null : { lunar, solar };
 }
 
-/** Someone who shared the event: the name in both scripts and the part they played. */
-export interface ReadingOther extends Names {
-  readonly id: string;
-  readonly role: string;
-}
-
-/** How many of the others are shown before "and N more". */
-export const OTHERS_SHOWN = 8;
-
-export interface ReadingEvent {
-  readonly release: number;
-  readonly event: EventResponse['event'];
-  /** The life's own parts in the event, led by the narrative. Empty when it took no part. */
-  readonly parts: readonly ParticipationDetail[];
-  /** The event's dates in both calendars; `null` for an event with no calendar bound. */
-  readonly dates: DateWords | null;
-  readonly age: AgeWords | null;
-  /** The dating rules of the author that the event's bounds rest on. */
-  readonly datingRules: number;
-  readonly others: {
-    /** Every other participation in the event (the life's own are not counted). */
-    readonly total: number;
-    readonly shown: readonly ReadingOther[];
-  };
-}
+/** How many of the cast, besides who leads, the "Read as" switcher offers by name. */
+const OFFERED_FROM_CAST = 2;
 
 /** The distinct rules of the author (not built-in ones) in the explanations' derivations. */
 function datingRulesOf(explanations: EventResponse['event']['explanations']): number {
@@ -162,45 +137,86 @@ function datingRulesOf(explanations: EventResponse['event']['explanations']): nu
 }
 
 /**
- * One event of a life, read as that life (plan 2.9): its own part first, then the shared event,
- * then the first of the others. The age is the engine's bound on the event's start minus the
- * life's birth, so an unknown birth or date gives none.
+ * One event read from someone's side (plan 2.9; W8, M10): that entity's own part first, then the
+ * shared event, then the first of the others. The event's timing, title and sources are the same
+ * for every perspective, so only the parts, the age, and the claims about the entity change.
+ * `perspective` is the entity read as (`undefined`: everyone), and `life` the life in view, if any.
+ * The age is the engine's bound on the event's start minus the entity's birth, so an unknown
+ * birth or date gives none.
  */
 export async function getReadingEvent(
   deps: PublicDeps,
   release: PublishedRelease,
-  lifeId: string,
   eventId: string,
+  options: { readonly perspective: string | undefined; readonly life: string | undefined },
 ): Promise<ReadingEvent> {
-  const [response, crossSection] = await Promise.all([
-    getEvent(deps, release, eventId, lifeId),
-    getCrossSection(deps, release, {
-      entities: [lifeId],
-      at: { kind: 'event', eventId },
-      ages: 'lunar',
-    }),
-  ]);
+  const { content } = deps.repos;
+  const response = await getEvent(deps, release, eventId, options.perspective);
   const { event, participants } = response;
-  const shown = participants.items.slice(0, OTHERS_SHOWN);
-  const people = await deps.repos.content.entities(
-    release,
-    shown.map((mark) => mark.entityId),
-  );
+  const led = response.perspective?.entityId;
+  const [crossSection, comparisons, within, ownParts, lifeParts, people] = await Promise.all([
+    led === undefined
+      ? null
+      : getCrossSection(deps, release, {
+          entities: [led],
+          at: { kind: 'event', eventId },
+          ages: 'lunar',
+        }),
+    led === undefined
+      ? []
+      : getComparisons(deps, release, led, { id: eventId, title: event.title }),
+    getSubEvents(deps, release, eventId, led),
+    led === undefined ? [] : content.participations(release, [led], eventId),
+    options.life === undefined ? [] : content.participations(release, [options.life], eventId),
+    content.entities(
+      release,
+      [options.life, led].flatMap((id) => (id === undefined ? [] : [id])),
+    ),
+  ]);
+  const named = (id: string | undefined) => {
+    const found = people.find((person) => person.id === id);
+    return found === undefined ? [] : [participantEntityOf(found)];
+  };
+  const lead = named(led)[0] ?? null;
+  const roles = await content.roles(ownParts.map((row) => row.role_key));
+  const dates = labelDates(extentOfTiming(event.timing));
+  const age = ageWordsOf(crossSection?.entries[0]?.age?.seconds ?? null);
+
+  const offered = [
+    ...(lifeParts.length === 0 ? [] : named(options.life)),
+    ...(lead === null ? [] : [lead]),
+    ...participants.entities.slice(0, OFFERED_FROM_CAST),
+  ];
   return {
     release: release.number,
     event,
+    perspective: lead,
     parts: response.perspective?.participations ?? [],
-    dates: labelDates(extentOfTiming(event.timing)),
-    age: ageWordsOf(crossSection.entries[0]?.age?.seconds ?? null),
-    datingRules: datingRulesOf(event.explanations),
-    others: {
-      total: participants.total,
-      shown: shown.flatMap((mark) => {
-        const person = people.find((candidate) => candidate.id === mark.entityId);
-        return person === undefined
-          ? []
-          : [{ id: person.id, ...namesOf(person), role: mark.roleLabel }];
-      }),
-    },
+    dates,
+    age,
+    claims: howWeKnowClaims({
+      timing: event.timing,
+      dates,
+      datingRules: datingRulesOf(event.explanations),
+      perspective:
+        lead === null
+          ? null
+          : {
+              name: lead.name,
+              parts: ownParts.map((row) => ({
+                roleLabel: roles.get(row.role_key)?.label ?? row.role_key,
+                timingProperty: roles.get(row.role_key)?.timingProperty ?? 'none',
+                impliedRulesEnabled: row.implied_rules_enabled,
+              })),
+            },
+      age,
+    }),
+    readAs: offered.filter(
+      (entity, index) => offered.findIndex((o) => o.id === entity.id) === index,
+    ),
+    within,
+    comparisons,
+    participants,
+    composition: response.composition,
   };
 }

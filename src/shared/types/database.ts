@@ -716,11 +716,17 @@ isOneToOne: true
 "tw_released_events":
 { Args: { "p_display_class": string; "p_release_id": string }; Returns: { "event_id": string; "revision": number }[]
                            },
+"tw_released_participant_counts":
+{ Args: { "p_event_id": string; "p_exclude_entity_id"?: string; "p_release_id": string }; Returns: { "entity_type": string; "first_order": number; "n": number; "role_key": string }[]
+                           },
 "tw_released_participants":
-{ Args: { "p_after_entity_id"?: string; "p_after_order"?: number; "p_after_participation_id"?: string; "p_event_id": string; "p_exclude_entity_id"?: string; "p_limit": number; "p_release_id": string }; Returns: { "editorial_order": number; "entity_id": string; "event_id": string; "headline": string | null; "participation_id": string; "revision": number; "role_key": string; "role_label": string | null; "total": number }[]
+{ Args: { "p_after_entity_id"?: string; "p_after_order"?: number; "p_after_participation_id"?: string; "p_event_id": string; "p_exclude_entity_id"?: string; "p_limit": number; "p_query"?: string; "p_release_id": string; "p_role_key"?: string }; Returns: { "editorial_order": number; "entity_id": string; "event_id": string; "headline": string | null; "participation_id": string; "revision": number; "role_key": string; "role_label": string | null; "total": number }[]
                            },
 "tw_released_participations":
-{ Args: { "p_entity_ids": string[]; "p_event_id"?: string; "p_release_id": string }; Returns: { "editorial_order": number; "entity_id": string; "event_id": string; "headline": string | null; "participation_id": string; "revision": number; "role_key": string; "role_label": string | null }[]
+{ Args: { "p_entity_ids": string[]; "p_event_id"?: string; "p_release_id": string }; Returns: { "editorial_order": number; "entity_id": string; "event_id": string; "headline": string | null; "implied_rules_enabled": boolean; "participation_id": string; "revision": number; "role_key": string; "role_label": string | null }[]
+                           },
+"tw_released_sub_events":
+{ Args: { "p_event_id": string; "p_release_id": string }; Returns: { "event_id": string }[]
                            },
 "tw_write_component_result":
 { Args: { "p_result": Json }; Returns: string

@@ -1,26 +1,29 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
 import { containsArabicScript } from '@/shared/conventions';
-import { fillTemplate, plural } from '@/shared/helpers';
-import { hrefs } from '@/shared/model';
-import type { EventResponse, ParticipationDetail, Source } from '@/shared/model';
+import { assertNever, fillTemplate } from '@/shared/helpers';
+import { EVERYONE, hrefs } from '@/shared/model';
+import type {
+  HowWeKnowClaim,
+  ParticipantEntity,
+  ParticipationDetail,
+  ReadingEvent,
+  Source,
+  SubEvent,
+} from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { ArabicText } from './arabic-text';
 import { DateLabel } from './date-label';
-import { EntityName } from './entity-name';
-import { Honorific } from './honorific';
+import { EventCast } from './event-cast';
+import { OrderTabs } from './order-tabs';
+import { PersonName } from './person-name';
 import { publicRoutes } from './public-routes';
+import { readAsHref } from './read-as';
+import type { EventPlace } from './read-as';
 import styles from './reading-article.module.css';
 import { RichText } from './rich-text';
-
-interface Other {
-  readonly id: string;
-  readonly name: string;
-  readonly arabic: string | undefined;
-  readonly honorific: Parameters<typeof Honorific>[0]['forms'] | undefined;
-  readonly role: string;
-}
 
 interface Neighbour {
   readonly title: string;
@@ -28,73 +31,201 @@ interface Neighbour {
 }
 
 export interface ReadingArticleProps {
-  readonly release: number;
-  readonly lifeId: string;
-  readonly event: EventResponse['event'];
-  readonly parts: readonly ParticipationDetail[];
-  readonly dates: { readonly ah: string; readonly ce: string } | null;
-  readonly age: { readonly lunar: string; readonly solar: string } | null;
-  readonly datingRules: number;
-  readonly others: { readonly total: number; readonly shown: readonly Other[] };
-  /** The chapter the engine entails the event is in, if any. */
-  readonly chapterTitle: string | null;
-  readonly position: number;
-  readonly total: number;
-  readonly previous: Neighbour | null;
-  readonly next: Neighbour | null;
+  readonly reading: ReadingEvent;
+  readonly place: EventPlace;
+  /** The line above the title: where the event is in the life being read. */
+  readonly eyebrow: string | null;
+  /** The ways to turn the page of a life; the event's own page has none. */
+  readonly turns: { readonly previous: Neighbour | null; readonly next: Neighbour | null } | null;
 }
 
-/** An event's own sources and those of the life's parts in it, each once. */
-function sourcesOf(event: ReadingArticleProps['event'], parts: readonly ParticipationDetail[]) {
-  const all = [...event.sources, ...parts.flatMap((part) => part.sources)];
-  return all.filter((source, index) => all.findIndex((other) => other.id === source.id) === index);
-}
-
-function SourceItem({ source }: { source: Source }) {
-  const text = [source.author, source.title, source.locator].filter((part) => part !== null);
-  const label = text.join(', ');
-  return (
-    <li className={styles.source}>
-      <span className={styles.sourceKind}>{strings.reading.sources.kinds[source.kind]}</span>
-      <span className={styles.sourceText}>
-        {source.url === null ? (
-          label
-        ) : (
-          <a href={source.url} rel="noreferrer noopener" target="_blank">
-            {label}
-          </a>
-        )}
-        {source.note === null ? null : <span className={styles.sourceNote}>{source.note}</span>}
-      </span>
-    </li>
+/** Sources, each once. */
+function distinctSources(sources: readonly Source[]): Source[] {
+  return sources.filter(
+    (source, index) => sources.findIndex((other) => other.id === source.id) === index,
   );
 }
 
-function HowWeKnow({
-  timing,
-  datingRules,
-}: {
-  timing: ReadingArticleProps['event']['timing'];
-  datingRules: number;
-}) {
-  const words = strings.reading.how;
-  const lead =
-    timing.status === 'unbounded'
-      ? words.undated
-      : timing.basis === 'source'
-        ? words.source
-        : words.inferred;
+function SourceList({ heading, sources }: { heading: string; sources: readonly Source[] }) {
+  if (sources.length === 0) {
+    return null;
+  }
   return (
-    <section id="how" className={styles.asideSection} aria-labelledby="how-heading">
-      <h2 id="how-heading" className={styles.asideHeading}>
+    <section className={styles.asideSection} aria-label={heading}>
+      <h2 className={styles.asideHeading}>{heading}</h2>
+      <ul className={styles.sources}>
+        {sources.map((source) => {
+          const label = [source.author, source.title, source.locator]
+            .filter((part) => part !== null)
+            .join(', ');
+          return (
+            <li key={source.id} className={styles.source}>
+              <span className={styles.sourceKind}>
+                {strings.reading.sources.kinds[source.kind]}
+              </span>
+              <span className={styles.sourceText}>
+                {source.url === null ? (
+                  label
+                ) : (
+                  <a href={source.url} rel="noreferrer noopener" target="_blank">
+                    {label}
+                  </a>
+                )}
+                {source.note === null ? null : (
+                  <span className={styles.sourceNote}>{source.note}</span>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function Claim({ claim }: { claim: HowWeKnowClaim }) {
+  switch (claim.kind) {
+    case 'date':
+      return claim.dates === null ? (
+        strings.reading.how.dateUndated
+      ) : (
+        <DateLabel ah={claim.dates.ah} ce={claim.dates.ce} />
+      );
+    case 'text':
+      return claim.text;
+    case 'age':
+      return (
+        <>
+          <span className="age-lunar">{claim.age.lunar}</span>
+          <span className="age-solar">{claim.age.solar}</span>
+        </>
+      );
+    default:
+      return assertNever(claim);
+  }
+}
+
+/** The numbered claims behind the dates, and what a part in the event says about a life. */
+function HowWeKnow({ claims }: { claims: readonly HowWeKnowClaim[] }) {
+  const words = strings.reading.how;
+  return (
+    <section id="how" className={styles.how} aria-labelledby="how-heading">
+      <h2 id="how-heading" className={styles.howHeading}>
         {words.heading}
       </h2>
-      <p className={styles.how}>
-        {lead} {datingRules === 0 ? null : plural(datingRules, words.rules)}
-      </p>
+      <ol className={styles.claims}>
+        {claims.map((claim, index) => (
+          <li key={`${claim.kind}-${String(index)}`} className={styles.claim}>
+            <span className={styles.claimNumber} aria-hidden="true">
+              {index + 1}
+            </span>
+            <span className={styles.claimText}>
+              <b>
+                <Claim claim={claim} />
+              </b>
+              <br />
+              <span className={styles.claimBasis}>{claim.basis}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
       <Link href={publicRoutes.howDatesWork} className={styles.howLink}>
         {words.method}
       </Link>
+    </section>
+  );
+}
+
+/** Whose part leads: the life, a few of the cast, someone else, or everyone. The date never changes. */
+function ReadAs({ reading, place }: { reading: ReadingEvent; place: EventPlace }) {
+  const words = strings.reading.readAs;
+  const choice = (key: string, href: string, label: ReactNode, current: boolean) => (
+    <Link
+      key={key}
+      href={href}
+      className={styles.choice}
+      {...(current ? { 'aria-current': 'true' as const } : {})}
+    >
+      {label}
+    </Link>
+  );
+  return (
+    <div className={styles.readAs} role="group" aria-label={words.label}>
+      <span className={styles.readAsLead}>{words.lead}</span>
+      {reading.readAs.map((entity) =>
+        choice(
+          entity.id,
+          readAsHref(place, reading.event.id, entity.id),
+          <PersonName entity={entity} />,
+          entity.id === reading.perspective?.id,
+        ),
+      )}
+      {choice(
+        'someone',
+        hrefs.eventPeople(place.release, reading.event.id, place.lifeId ?? undefined),
+        words.someoneElse,
+        false,
+      )}
+      {choice(
+        EVERYONE,
+        readAsHref(place, reading.event.id, EVERYONE),
+        words.everyone,
+        reading.perspective === null,
+      )}
+    </div>
+  );
+}
+
+/** Where a sub-event opens: the life's own reading of it when that life leads, else the event itself. */
+function subEventHref(place: EventPlace, perspective: ParticipantEntity | null, sub: SubEvent) {
+  const as = sub.takenPartIn && perspective !== null ? perspective.id : undefined;
+  return place.lifeId !== null && as === place.lifeId
+    ? hrefs.lifeReading(place.release, place.lifeId, sub.id, place.order)
+    : hrefs.event(place.release, sub.id, as);
+}
+
+/** Events with a time of their own that the author placed inside this one (W8, M10). */
+function Within({ reading, place }: { reading: ReadingEvent; place: EventPlace }) {
+  const words = strings.reading.within;
+  if (reading.within.length === 0) {
+    return null;
+  }
+  return (
+    <section className={styles.within} aria-labelledby="within-heading">
+      <h2 id="within-heading" className={styles.label}>
+        {words.heading}
+      </h2>
+      <ul className={styles.withinList}>
+        {reading.within.map((sub) => (
+          <li key={sub.id}>
+            <Link href={subEventHref(place, reading.perspective, sub)} className={styles.withinRow}>
+              <span className={styles.withinText}>
+                <span className={styles.withinTitle}>{sub.title}</span>
+                <span className={styles.withinLine}>
+                  {sub.years === null ? null : (
+                    <>
+                      <DateLabel {...sub.years} />
+                      {' · '}
+                    </>
+                  )}
+                  {sub.people.map((person, index) => (
+                    <span key={person.id}>
+                      {index === 0 ? '' : ', '}
+                      <PersonName entity={person} />
+                    </span>
+                  ))}
+                  {sub.participants > sub.people.length
+                    ? ` ${fillTemplate(words.others, { count: sub.participants - sub.people.length })}`
+                    : ''}
+                  {' · '}
+                  {fillTemplate(words.placed, { event: reading.event.title })}
+                </span>
+              </span>
+              <span className={styles.withinOpen}>{words.open}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -123,28 +254,42 @@ function Turn({
   );
 }
 
+function PartSection({ part, index, children }: PartProps) {
+  return (
+    <section className={styles.part} aria-labelledby={`part-${String(index)}`}>
+      <div className={styles.partHead}>
+        <h2 id={`part-${String(index)}`} className={styles.partHeading}>
+          {fillTemplate(strings.reading.part.heading, { role: part.roleLabel })}
+        </h2>
+        {children}
+      </div>
+      {part.headline === null ? null : <p className={styles.partHeadline}>{part.headline}</p>}
+      {part.narrativeHtml === null ? null : <RichText html={part.narrativeHtml} />}
+    </section>
+  );
+}
+
+interface PartProps {
+  readonly part: ParticipationDetail;
+  readonly index: number;
+  readonly children?: ReactNode;
+}
+
 /**
- * One event of a life as an article (W2, M2): the life's own part first, then the shared story,
- * the sources, and the others in the moment, with the ways to turn the page. It renders as the
- * three grid areas of the reading page: the article, the aside of how we know and the sources,
- * and the rest under the article.
+ * One event as an article (W2, M2, W8, M10): the part of whoever it is read as first, then the
+ * shared story, the claims behind the date and the order against its neighbours, the sources of
+ * the part and of the event, and the rest of the cast. The title, the dates, the story and the
+ * event's sources are the same whoever it is read as. It renders as the three grid areas of the
+ * page: the article, the aside, and the rest under the article.
  */
-export function ReadingArticle(props: ReadingArticleProps) {
-  const { event, parts, dates, age, others, release, lifeId } = props;
+export function ReadingArticle({ reading, place, eyebrow, turns }: ReadingArticleProps) {
+  const { event, parts, dates, age } = reading;
   const text = strings.reading;
-  const sources = sourcesOf(event, parts);
-  const eyebrow =
-    props.chapterTitle === null
-      ? fillTemplate(text.eyebrowNoChapter, { position: props.position, total: props.total })
-      : fillTemplate(text.eyebrow, {
-          chapter: props.chapterTitle,
-          position: props.position,
-          total: props.total,
-        });
+  const switcher = <ReadAs reading={reading} place={place} />;
   return (
     <>
       <article className={styles.article}>
-        <span className={styles.eyebrow}>{eyebrow}</span>
+        {eyebrow === null ? null : <span className={styles.eyebrow}>{eyebrow}</span>}
         <header className={styles.hero}>
           {event.titleAr === null ? null : (
             <span className={styles.heroArabic}>
@@ -185,19 +330,15 @@ export function ReadingArticle(props: ReadingArticleProps) {
           </a>
         </div>
 
-        {parts.map((part, index) => (
-          <section
-            key={`${part.role}-${String(index)}`}
-            className={styles.part}
-            aria-labelledby={`part-${String(index)}`}
-          >
-            <h2 id={`part-${String(index)}`} className={styles.partHeading}>
-              {fillTemplate(text.part.heading, { role: part.roleLabel })}
-            </h2>
-            {part.headline === null ? null : <p className={styles.partHeadline}>{part.headline}</p>}
-            {part.narrativeHtml === null ? null : <RichText html={part.narrativeHtml} />}
-          </section>
-        ))}
+        {parts.length === 0
+          ? switcher
+          : parts.map((part, index) => (
+              <PartSection key={`${part.role}-${String(index)}`} part={part} index={index}>
+                {index === 0 ? switcher : null}
+              </PartSection>
+            ))}
+
+        <Within reading={reading} place={place} />
 
         {event.bodyHtml === null ? null : (
           <section aria-labelledby="event-heading" className={styles.story}>
@@ -210,84 +351,37 @@ export function ReadingArticle(props: ReadingArticleProps) {
       </article>
 
       <aside className={styles.aside}>
-        <HowWeKnow timing={event.timing} datingRules={props.datingRules} />
-        {sources.length === 0 ? null : (
-          <section className={styles.asideSection} aria-labelledby="sources-heading">
-            <h2 id="sources-heading" className={styles.asideHeading}>
-              {text.sources.heading}
-            </h2>
-            <ul className={styles.sources}>
-              {sources.map((source) => (
-                <SourceItem key={source.id} source={source} />
-              ))}
-            </ul>
-          </section>
-        )}
+        <HowWeKnow claims={reading.claims} />
+        <OrderTabs eventTitle={event.title} comparisons={reading.comparisons} />
+        <SourceList
+          heading={text.sources.part}
+          sources={distinctSources(parts.flatMap((part) => part.sources))}
+        />
+        <SourceList heading={text.sources.event} sources={distinctSources(event.sources)} />
       </aside>
 
       <div className={styles.more}>
-        {others.total === 0 ? null : (
-          <section className={styles.others} aria-label={text.others.label}>
-            <div className={styles.othersHead}>
-              <span className={styles.othersTitle}>
-                {plural(
-                  others.total,
-                  parts.length > 0 ? text.others.withPart : text.others.everyone,
-                )}
-              </span>
-              <span className={styles.othersHint}>{text.others.hint}</span>
-            </div>
-            <ul className={styles.people}>
-              {others.shown.map((other) => (
-                <li key={other.id} className={styles.person}>
-                  <span className={styles.glyph} aria-hidden="true">
-                    {other.arabic === undefined ? (
-                      (Array.from(other.name)[0] ?? '')
-                    ) : (
-                      <ArabicText>{Array.from(other.arabic)[0] ?? ''}</ArabicText>
-                    )}
-                  </span>
-                  <span className={styles.personText}>
-                    <span className={styles.personName}>
-                      <EntityName
-                        transliteration={other.name}
-                        {...(other.arabic === undefined ? {} : { arabic: other.arabic })}
-                      />
-                      {other.honorific === undefined ? null : (
-                        <>
-                          {' '}
-                          <Honorific forms={other.honorific} />
-                        </>
-                      )}
-                    </span>
-                    <span className={styles.personRole}>{other.role}</span>
-                  </span>
-                  <Link
-                    href={hrefs.comparison(release, {
-                      entities: [lifeId, other.id],
-                      mode: 'lanes',
-                    })}
-                    className={styles.weave}
-                    aria-label={fillTemplate(text.others.weaveInLabel, { name: other.name })}
-                  >
-                    {text.others.weaveIn}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {others.total > others.shown.length ? (
-              <p className={styles.othersMore}>
-                {fillTemplate(text.others.more, { count: others.total - others.shown.length })}
-              </p>
-            ) : null}
-          </section>
+        {reading.composition.people + reading.composition.groups === 0 ? null : (
+          <EventCast
+            place={place}
+            event={{ id: event.id, title: event.title }}
+            mode="reading"
+            exclude={reading.perspective?.id ?? null}
+            weaveWith={reading.perspective?.id ?? place.lifeId}
+            life={null}
+            composition={reading.composition}
+            initial={reading.participants}
+          />
         )}
-
-        <nav className={styles.turns} aria-label={text.bar.pageControls}>
-          <Turn neighbour={props.previous} direction="previous" />
-          <Turn neighbour={props.next} direction="next" />
-        </nav>
-        <p className={styles.tip}>{text.turn.tip}</p>
+        {turns === null ? null : (
+          <>
+            <nav className={styles.turns} aria-label={text.bar.pageControls}>
+              <Turn neighbour={turns.previous} direction="previous" />
+              <Turn neighbour={turns.next} direction="next" />
+            </nav>
+            <p className={styles.tip}>{text.turn.tip}</p>
+          </>
+        )}
       </div>
     </>
   );
