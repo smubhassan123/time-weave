@@ -23,17 +23,23 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 - **FU-19** (from M20) Featured comparisons are not edited through the workspace edit service yet; add their operations there (same one-transaction function). → M31
 
 
+## M40
+
+- **FU-77** (from M44) The reading line has no place in the share link yet. A share link is the page's address (`shareLink`, `src/shared/model/share-link.ts`), so it carries whatever the weave writes there: add the line's parameter to `weaveQuerySchema` (`src/shared/model/public-api.ts`) and `hrefs.comparison`, write it in the weave's `history.replaceState` (`weave-view.tsx`), and add "The reading line at {when}" as one more line of `weaveSummary` (`src/client/components/weave/share-summary.ts`, W12). Put the parameter in the round-trip property test (`share-link.test.ts`). → M40
+
+## M41
+
+- **FU-78** (from M44) The open event and its perspective have no place in the share link yet. Same steps as FU-77: the two parameters in `weaveQuerySchema` and `hrefs.comparison`, written by the weave's address, and one more line in `weaveSummary` ("{event} open, read as {name}", W12), then in the round-trip property test. A merged event or life named by them goes through `openLink` like `cursor=event:` does (`src/app/(public)/r/[release]/weave/page.tsx`). → M41
+- **FU-79** (from M44) On a phone the share summary is one sentence ("Opens with the same four lives, the line at Shawwāl 3 AH, and Uḥud read as ʿAlī.", M14); the share section lists the lines on every width. Once the lines for the reading line and the open event exist (FU-77, FU-78), word the sentence from them for narrow screens. → M41
+
 ## M43
 
 - **FU-73** (from M39) The weave has no "Jump to…" input; the keyboard moves between marks (`focus-order.ts`) and the scroller scrolls, but a reader cannot type a date or an event name to go there. → M43
 - **FU-34** (from M32) The search response schema (lives, events, places, and paths, each with a next step) is not in `src/shared/model/public-api.ts` yet; add it there and the route with `publicRoute` and `pinnedRelease` (`src/server/public/deps.ts`). → M43
 
-## M44
-
-- **FU-74** (from M39) `display_calendars` of a featured comparison is stored but not read: the reader's own dates setting (`data-dates`) decides which calendar's ticks and words show. Decide whether a featured weave may set the setting for its readers. → M44 (with the share link)
-
 ## M45
 
+- **FU-80** (from M44) The reading-path page (`/r/{n}/paths/{id}`) must start with `openLink` (`src/app/(public)/r/[release]/open-link.ts`) like every other page of an edition, so a retired edition falls back to the latest with its notice. The sources and assets pages (M48, M46) do the same when they are built. → M45
 - **FU-39** (from M35) The home page lists reading paths with `hrefs.path(release, id, itemId?)` = `/r/{n}/paths/{id}[/read/{itemId}]` (`src/shared/model/hrefs.ts`), which 404s until the path page exists. A path's saved place is `saveProgress({ scope: 'path', id: pathId, target: itemId, … })`, keyed by the step's `item_id` so reordering never breaks it, and "x of N" counts the path's items. → M45
 - **FU-35** (from M32) The reading-path response schema and route (`/api/r/{release}/paths/{id}`) are not built; `PublicContentRepo.pathsOfPerspective` already reads a life's own path for `contents?order=telling`. Add the path schema to `src/shared/model/public-api.ts` beside the others. → M45
 
@@ -47,7 +53,19 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 - **FU-76** (from M39) `getSharedMost` (`src/server/public/shared-most.ts`) reads the participations of every released life to rank the lives sharing events with one, once per release (the compare page caches it). There is no read of participations by event for many events at once (`participants` pages one event), so a large release makes the first "Compare with…" slow. Add a by-event read and count from the life's own events only. → M47
 
+## M48
+
+- **FU-81** (from M44) Pages of a retired edition fall back to the latest one with a notice, but the read API (`/api/r/{n}/…`) still answers 404 for it. Pruning (M48) makes this happen: check that no page or client of the app calls the API for a release other than its own, or give the API the same fallback. → M48
+
+## P1
+
+- **FU-82** (from M44) "Download the data behind this view" (CSV and JSON, W12, M14) is left out of the share section (`src/client/components/share-section.tsx`) until exports exist. → P1
+
 ## Any
+
+- **FU-83** (from M44) `openLink` reads the release and the pins of the ids of an address on every page view (two or three small uncached reads; the per-release caches of the loaders sit behind it). If timings show it, cache them per release the way `getPinnedWeave` does. → M47
+- **FU-84** (from M44) A merged life or event is followed in the path, in the weave's `entities` and `cursor`, but not in the ids of `?as=` (event and reading pages), `?life=` (the event's people page) and `?event=` (Compare with…); they fall back to what the page does for an unknown id. → next change to those pages
+- **FU-85** (from M44) A page opened from a link with `dates` or `ages` shows them for that view only, but they are `data-*` attributes on `<html>` (`readerInitScript`), so a client-side navigation to another page keeps them until the next full page load. Clear them on navigation if that surprises readers. → next change to the reader's settings
 
 - **FU-72** (from M39) The event editor opened from the weave ("New event" on a lane) does not know which life it came from, so the person is not a participant to start with. Pass the life through `newEventRoute` (`src/client/author/author-routes.ts`) and prefill the participant. → next change to the event editor
 - **FU-75** (from M39) In "Compare with…", the "and N more in this event" count is every participation of the event, not distinct lives, so a life with two parts counts twice. Count distinct lives in `PublicContentRepo.participants` when an event has many such parts. → next change to `participants`
