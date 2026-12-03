@@ -352,8 +352,8 @@ export interface WeaveCanvasProps {
   readonly onActivate: (event: MouseEvent, key: MarkKey) => void;
   readonly scrollerRef: Ref<HTMLDivElement>;
   readonly onScroll: (event: UIEvent<HTMLDivElement>) => void;
-  /** Where writing a new event is, for the signed-in author; `null` for everyone else. */
-  readonly newEventHref: string | null;
+  /** Where writing a new event for a life is, for the signed-in author; `null` for everyone else. */
+  readonly newEventHref: ((lifeId: string) => string) | null;
 }
 
 /**
@@ -456,7 +456,7 @@ export function WeaveCanvas({
                 {newEventHref === null ? null : (
                   <a
                     className={styles.newEvent}
-                    href={newEventHref}
+                    href={newEventHref(life.id)}
                     aria-label={fillTemplate(text.lane.newEventLabel, { name: life.name })}
                   >
                     {text.lane.newEvent}

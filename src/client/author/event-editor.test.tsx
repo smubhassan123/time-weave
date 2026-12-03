@@ -9,7 +9,14 @@ import { eventLabels } from './event-labels';
 import { EventRuleCard } from './event-rule-card';
 import { newEventRuleDraft } from './event-rules';
 import { SimilarEventsCard } from './similar-events-card';
-import { EVENT_ID, UHUD_ID, eventOptions, otherEvents, savedEvent } from './testing/events';
+import {
+  EVENT_ID,
+  PERSON_ID,
+  UHUD_ID,
+  eventOptions,
+  otherEvents,
+  savedEvent,
+} from './testing/events';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -39,6 +46,28 @@ describe('the event editor for a new event', () => {
     expect(html).toContain(text.editor.notSaved);
     expect(html).toContain(text.editor.readiness.newNote);
     expect(html).not.toContain(text.editor.readiness.markReady);
+  });
+
+  it('has the look of its page, plain vellum to start, and a way to cite sources for the event', () => {
+    expect(html).toContain(text.editor.sections.look);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Plain vellum/);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>Night, star pattern/);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>Earth and dust/);
+    expect(html).toContain(text.editor.look.note);
+    expect(html).toContain(text.editor.sections.sources);
+    expect(html).toContain(text.editor.sources.event);
+  });
+
+  it('starts with the person it was opened for as a participant, when they exist', () => {
+    const started = render({ data: null, options: eventOptions(), withEntityId: PERSON_ID });
+    expect(started).toContain('Move The Prophet up');
+    expect(started).not.toContain(text.editor.who.empty);
+    const unknown = render({
+      data: null,
+      options: eventOptions(),
+      withEntityId: '00000000-0000-4000-8000-00000000ffff',
+    });
+    expect(unknown).toContain(text.editor.who.empty);
   });
 
   it('asks for the title and the Arabic title, right to left', () => {
@@ -94,6 +123,19 @@ describe('the event editor for a saved event', () => {
     expect(html).toContain('Salmān al-Fārisī');
   });
 
+  it('shows each participant closed on what it holds, with the order and the part to open', () => {
+    expect(html).toContain('Add account ▾');
+    expect(html).toContain(`aria-label="Move The Prophet down"`);
+    expect(html).toContain(text.editor.who.orderNote);
+    // The account is written only once the row is opened.
+    expect(html).not.toContain(text.editor.who.account.sources);
+  });
+
+  it('shows the sources the event cites, and the ones each rule cites', () => {
+    expect(html).toContain('Cited: Al-Ṭabarī, Tārīkh');
+    expect(html).toContain('Al-Ṭabarī, Tārīkh');
+  });
+
   it('does not warn about similar events, which only a new event is checked for', () => {
     expect(html).not.toContain(text.editor.similar.heading);
   });
@@ -107,6 +149,7 @@ describe('the "N years after" control', () => {
         draft={draft}
         ctx={{ eventId: EVENT_ID, kind: 'duration' }}
         events={otherEvents}
+        sources={eventOptions().sources}
         labels={labels}
         error={undefined}
         startsEditing

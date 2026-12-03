@@ -234,8 +234,10 @@ describe('the weave canvas, interactive', () => {
 
   it('shows a button to write a new event only when it is given where, for the author', () => {
     expect(canvas).not.toContain(strings.weave.lane.newEvent);
-    const author = canvasOf(layout, lives, { newEventHref: '/author/events/new' });
-    expect(author).toContain('href="/author/events/new"');
+    const author = canvasOf(layout, lives, {
+      newEventHref: (lifeId) => `/author/events/new?with=${lifeId}`,
+    });
+    expect(author).toContain(`href="/author/events/new?with=${lives[0]?.id ?? ''}"`);
     expect(author.split(strings.weave.lane.newEvent)).toHaveLength(lives.length + 1);
   });
 

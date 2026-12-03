@@ -3,27 +3,14 @@
 import { useEffect, useMemo, useRef } from 'react';
 
 import { DisplaySettingsButton } from '@/client/components/display-settings-button';
-import { RichTextReferenceError } from '@/shared/editor';
 import type { RichTextField, RichTextValue } from '@/shared/editor';
 import { strings } from '@/shared/strings';
 
 import styles from './rich-text-editor.module.css';
-import { previewHtml } from './text-summary';
+import { previewHtmlOrNull } from './text-summary';
 import type { TextWorld } from './text-summary';
 
 const text = strings.richTextEditor.preview;
-
-/** The draft as the public page's own renderer shows it, or `null` when it cannot be shown. */
-function htmlOf(value: RichTextValue<RichTextField>, world: TextWorld): string | null {
-  try {
-    return previewHtml(value.doc, world);
-  } catch (error) {
-    if (error instanceof RichTextReferenceError) {
-      return null;
-    }
-    throw error;
-  }
-}
 
 /**
  * "Preview as a reader" (plan 7.9): the same `renderRichText` the public pages use, over the
@@ -38,7 +25,10 @@ export function RichTextPreview({
   readonly world: TextWorld;
 }) {
   const body = useRef<HTMLDivElement>(null);
-  const html = useMemo(() => (value === null ? '' : htmlOf(value, world)), [value, world]);
+  const html = useMemo(
+    () => (value === null ? '' : previewHtmlOrNull(value.doc, world)),
+    [value, world],
+  );
 
   // The renderer's output is the one string the public pages also put on the page: every
   // text and attribute in it is escaped there. Setting it in an effect keeps it out of React.

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { Editor } from '@tiptap/core';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
@@ -163,5 +164,26 @@ describe('the rich-text editor', () => {
       await Promise.resolve();
     });
     expect(container.textContent).toContain('There are no sources yet');
+  });
+
+  it('reports the text the author selects, and none once nothing is selected', async () => {
+    const onSelectionChange = vi.fn();
+    await mount('account', { onSelectionChange });
+    const surface = container.querySelector<HTMLElement & { editor?: Editor }>('[role="textbox"]');
+    const editor = surface?.editor;
+    if (editor === undefined) {
+      throw new Error('expected the editor on its surface');
+    }
+    // "Hello" is at positions 1 to 6.
+    await act(async () => {
+      editor.commands.setTextSelection({ from: 2, to: 5 });
+      await Promise.resolve();
+    });
+    expect(onSelectionChange).toHaveBeenLastCalledWith({ from: 2, to: 5 });
+    await act(async () => {
+      editor.commands.setTextSelection(3);
+      await Promise.resolve();
+    });
+    expect(onSelectionChange).toHaveBeenLastCalledWith(null);
   });
 });
