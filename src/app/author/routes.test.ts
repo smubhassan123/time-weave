@@ -17,6 +17,7 @@ import {
   editResponseSchema,
   publishOperationResponseSchema,
   publishResponseSchema,
+  authorSessionResponseSchema,
   releasesResponseSchema,
 } from '@/shared/model';
 import type { WorkspaceEdit } from '@/shared/model';
@@ -25,6 +26,7 @@ import { GET as getCheck } from './check/route';
 import { POST as postEdit } from './edits/route';
 import { GET as getOperation } from './operations/[id]/route';
 import { GET as getReleases, POST as postRelease, maxDuration } from './releases/route';
+import { GET as getSession } from './session/route';
 
 // The session the routes see, the repositories they read, and the services below the routes
 // that need the database or the platform.
@@ -113,6 +115,7 @@ describe('every author route', () => {
   const routes = [
     ['POST /author/edits', () => postEdit(request('POST', EDIT), none)],
     ['GET /author/check', () => getCheck(request('GET'), none)],
+    ['GET /author/session', () => getSession(request('GET'), none)],
     ['POST /author/releases', () => postRelease(request('POST', {}), none)],
     ['GET /author/releases', () => getReleases(request('GET'), none)],
     ['GET /author/operations/{id}', () => getOperation(request('GET'), withId(id(1)))],
@@ -210,6 +213,15 @@ describe('POST /author/edits', () => {
     const response = await postEdit(request('POST', { summary: '', operations: [] }), none);
     expect(response.status).toBe(400);
     expect(saveEdit).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /author/session', () => {
+  it('tells the author so, for the pages that show author buttons', async () => {
+    signIn('author');
+    const response = await getSession(request('GET'), none);
+    expect(response.status).toBe(200);
+    expect(authorSessionResponseSchema.parse(await json(response))).toEqual({ author: true });
   });
 });
 

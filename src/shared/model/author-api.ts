@@ -102,6 +102,9 @@ export const checkResponseSchema = z.strictObject({
 });
 export type CheckResponse = z.infer<typeof checkResponseSchema>;
 
+/** `GET /author/session`: answered only to the signed-in author, so the page can show author buttons. */
+export const authorSessionResponseSchema = z.strictObject({ author: z.literal(true) });
+
 // Edits -----------------------------------------------------------------------------------------
 
 /** `POST /author/edits`: what the save wrote, and the workspace check after it. */

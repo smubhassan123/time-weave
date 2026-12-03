@@ -8,10 +8,26 @@ import type { ContentsOrder, comparisonModeSchema } from './public-api';
  * The path page arrives with M45; until then it answers 404.
  */
 
-/** What a weave link carries: the lives in lane order and the display mode (plan 9.6). */
+/**
+ * What a weave link carries (plan 9.6): the lives in lane order and the display mode, and
+ * optionally where the view is: the window it first shows, the zoom level, the event the weave
+ * opens at (`cursor=event:{id}`), and whether only shared moments are drawn.
+ */
 export interface ComparisonState {
   readonly entities: readonly string[];
   readonly mode: z.infer<typeof comparisonModeSchema>;
+  readonly from?: string;
+  readonly to?: string;
+  readonly zoom?: number;
+  readonly eventId?: string;
+  readonly sharedOnly?: boolean;
+}
+
+/** What the "Compare with…" page carries: the lives in view, the event read, and the zoom to keep. */
+export interface CompareState {
+  readonly entities: readonly string[];
+  readonly eventId?: string;
+  readonly zoom?: number;
 }
 
 const root = (release: number) => `/r/${String(release)}`;
@@ -32,5 +48,20 @@ export const hrefs = {
     `${root(release)}/paths/${id}${itemId === undefined ? '' : `/read/${itemId}`}`,
   /** The weave of these lives: the same parameter names as the comparison read. */
   comparison: (release: number, state: ComparisonState) =>
-    `${root(release)}/weave?entities=${state.entities.join(',')}&mode=${state.mode}`,
+    `${root(release)}/weave?${[
+      `entities=${state.entities.join(',')}`,
+      `mode=${state.mode}`,
+      ...(state.from === undefined ? [] : [`from=${state.from}`]),
+      ...(state.to === undefined ? [] : [`to=${state.to}`]),
+      ...(state.zoom === undefined ? [] : [`zoom=${String(state.zoom)}`]),
+      ...(state.eventId === undefined ? [] : [`cursor=event:${state.eventId}`]),
+      ...(state.sharedOnly === true ? ['shared=1'] : []),
+    ].join('&')}`,
+  /** "Compare with…": pick lives to weave in beside the ones in view. */
+  compare: (release: number, state: CompareState) =>
+    `${root(release)}/compare?${[
+      `entities=${state.entities.join(',')}`,
+      ...(state.eventId === undefined ? [] : [`event=${state.eventId}`]),
+      ...(state.zoom === undefined ? [] : [`zoom=${String(state.zoom)}`]),
+    ].join('&')}`,
 } as const;

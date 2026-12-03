@@ -1,4 +1,5 @@
 import {
+  authorSessionResponseSchema,
   checkResponseSchema,
   editResponseSchema,
   publishResponseSchema,
@@ -12,6 +13,10 @@ import { apiFetch } from './api-fetch';
  * these, never `apiFetch` with a path of their own.
  */
 export const authorApi = {
+  /** Answers only to the signed-in author: 200 for them, 401 or 403 for everyone else. */
+  session: () =>
+    apiFetch('/author/session', { method: 'GET', schema: authorSessionResponseSchema }),
+
   /** The consistency of the workspace as it stands. */
   check: () => apiFetch('/author/check', { method: 'GET', schema: checkResponseSchema }),
 

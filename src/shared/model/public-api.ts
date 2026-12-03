@@ -64,6 +64,16 @@ export const entityListSchema = z
 
 export const comparisonModeSchema = z.enum(['lanes', 'merged']);
 
+/** The viewport `[from, to)` must start before it ends. */
+const windowStartsBeforeEnd = ({
+  from,
+  to,
+}: {
+  from?: string | undefined;
+  to?: string | undefined;
+}) => from === undefined || to === undefined || (compareDecimalStrings(from, to) ?? 0) < 0;
+const windowError = { error: 'The window must start before it ends', path: ['to'] };
+
 /** The query of `GET /r/{release}/comparison`: a viewport `[from, to)` in axis seconds. */
 export const comparisonQuerySchema = z
   .object({
@@ -73,11 +83,7 @@ export const comparisonQuerySchema = z
     mode: comparisonModeSchema.default('lanes'),
     cursor: nonBlankSchema.optional(),
   })
-  .refine(
-    ({ from, to }) =>
-      from === undefined || to === undefined || (compareDecimalStrings(from, to) ?? 0) < 0,
-    { error: 'The window must start before it ends', path: ['to'] },
-  );
+  .refine(windowStartsBeforeEnd, windowError);
 
 /** The display calendars a reader can choose (plan 5.2): Hijri (AH) and CE. */
 export const displayCalendarSchema = z.enum(['hijri', 'ce']);
@@ -360,6 +366,44 @@ export const crossSectionAtSchema = z.union(
   { error: 'Expected event:<id>, date:<seconds>, or date:<from>..<to>' },
 );
 export type CrossSectionAt = z.infer<typeof crossSectionAtSchema>;
+
+/** Zoom levels of the weave: 0 is the widest view, `ZOOM_MAX` the closest (plan 9.6, 10.2). */
+export const ZOOM_MAX = 100;
+
+/** `zoom=` is a level: digits without a leading zero, from 0 to `ZOOM_MAX`. */
+const zoomSchema = z
+  .string()
+  .regex(/^(0|[1-9][0-9]{0,2})$/)
+  .transform(Number)
+  .pipe(z.int().max(ZOOM_MAX));
+
+/**
+ * The query of the weave page (plan 9.6): the comparison's lives, mode and window, plus where
+ * the view is: `zoom` (a level), `cursor` (`event:{id}`, or `date:` as the cross-section writes
+ * it), and `shared=1` for the shared-moments-only filter. `from` and `to` set the window the
+ * view first shows, they do not filter what is drawn.
+ */
+export const weaveQuerySchema = z
+  .object({
+    entities: entityListSchema,
+    from: decimalStringSchema.optional(),
+    to: decimalStringSchema.optional(),
+    mode: comparisonModeSchema.default('lanes'),
+    zoom: zoomSchema.optional(),
+    cursor: crossSectionAtSchema.optional(),
+    shared: z.literal('1').optional(),
+  })
+  .refine(windowStartsBeforeEnd, windowError);
+
+/**
+ * The query of the "Compare with…" page: the lives in view, the event the reader was at (so the
+ * weave can open there), and the zoom to keep.
+ */
+export const compareQuerySchema = z.object({
+  entities: entityListSchema,
+  event: idSchema.optional(),
+  zoom: zoomSchema.optional(),
+});
 
 export const agesSchema = z.enum(displaySettingValues.ages);
 
