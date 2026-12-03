@@ -10,7 +10,7 @@
 
 The author screens follow the designs marked "Build" in [`docs/design`](../design/README.md): W13, W14, W6t and M8t, and W15. W6 and M8 are reference only.
 
-**Scope:** the engine runs in the browser after each save (§7.2). The workspace shows "Needs attention before publishing" (rule clashes linked to their rules, including built-in rules; ready rules pointing at drafts; mentions or links to drafts; images missing a caption or classification; plain names that look like mentions; unresolved `[[Name]]` text from imports; pending dates that don't block), "Changed since release N", draft/ready toggles, the publish panel with notes and a full check, and release history. Saving is never blocked.
+**Scope:** the check runs on the server after each save, with the answer of every save (§7.2 says the browser; the person decided on 2026-12-03 to keep it on the server, because it is the same `planRelease` as a publish and so can never disagree with it; see the README's decisions). The workspace shows "Needs attention before publishing" (rule clashes linked to their rules, including built-in rules; ready rules pointing at drafts; mentions or links to drafts; images missing a caption or classification; plain names that look like mentions; unresolved `[[Name]]` text from imports; pending dates that don't block), "Changed since release N", draft/ready toggles, the publish panel with notes and a full check, and release history. Saving is never blocked.
 
 **Unit tests:** each attention item type renders with a working link; the publish button shows "fix N issues first" while blockers exist; release history order.
 

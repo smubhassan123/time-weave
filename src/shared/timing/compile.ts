@@ -4,6 +4,7 @@ import type { Endpoint, EventKind, TimingRule } from '@/shared/model';
 
 import { diffBound, elapsedWindow, lessEq, same, windowOf } from './arcs';
 import type { Arc } from './arcs';
+import { builtinRuleId } from './builtin-rule';
 import { groupEvents } from './groups';
 import { ORIGIN, pointId } from './points';
 import type {
@@ -84,11 +85,13 @@ function addPointsAndBuiltins(b: Builder, input: CompileInput, ongoing: Readonly
       continue;
     }
     if (event.kind === 'momentary') {
-      addRule(b, { id: `builtin:momentary:${event.id}`, kind: 'momentary', eventId: event.id }, [
-        ...same(start, end),
-      ]);
+      addRule(
+        b,
+        { id: builtinRuleId('momentary', event.id), kind: 'momentary', eventId: event.id },
+        [...same(start, end)],
+      );
     } else {
-      addRule(b, { id: `builtin:positive:${event.id}`, kind: 'positive', eventId: event.id }, [
+      addRule(b, { id: builtinRuleId('positive', event.id), kind: 'positive', eventId: event.id }, [
         ...lessEq(start, end, true),
       ]);
     }
@@ -214,7 +217,7 @@ function addEnvelope(
     addRule(b, author, []);
     addRule(
       b,
-      { id: `builtin:envelope:${author.id}`, kind: 'envelope', authorRuleId: author.id },
+      { id: builtinRuleId('envelope', author.id), kind: 'envelope', authorRuleId: author.id },
       diffBound(from, to, window),
     );
   } catch (error) {
@@ -284,7 +287,7 @@ function compileImplied(b: Builder, input: CompileInput, entities: Map<string, C
       addRule(
         b,
         {
-          id: `builtin:implied:${id}`,
+          id: builtinRuleId('implied', id),
           kind: 'implied',
           participationId: id,
           entityId,

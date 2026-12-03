@@ -85,6 +85,8 @@ export interface References {
   readonly label: (type: ItemType | 'asset', id: string) => string;
   /** `label`, with a capital letter, to start a sentence. */
   readonly subject: (type: ItemType | 'asset', id: string) => string;
+  /** A record's display name or title, whatever its state; `null` when it does not exist. */
+  readonly name: (type: RefType, id: string) => string | null;
   /** The record an archived duplicate leads to, if any. */
   readonly redirectOf: (type: RefType, id: string) => string | null;
 }
@@ -118,6 +120,7 @@ export function createReferences(
       }
       return record.archived ? 'archived' : 'draft';
     },
+    name: (type, id) => known[type].get(id)?.name ?? null,
     redirectOf(type, id) {
       return known[type].get(id)?.redirectTo ?? null;
     },

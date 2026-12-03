@@ -30,6 +30,8 @@ export type AccountEditorWorld = Pick<
 /** What a row needs from the event it is in, to preview and to make a sub-event. */
 export interface PartsOfEvent {
   readonly title: string;
+  /** The saved event; `null` before its first save, when the rules have nothing to say about it. */
+  readonly eventId: string | null;
   /** The perspective view of the draft for one entity. */
   readonly previewAs: (entityId: string) => PerspectivePreview;
   /** Draws the preview: the people, events, and sources a text can point at. */
@@ -279,6 +281,7 @@ function ParticipantRow({
           {previewing && (
             <PerspectivePreviewPanel
               preview={event.previewAs(draft.entityId)}
+              eventId={event.eventId}
               world={event.world}
               onClose={() => {
                 setPreviewing(false);

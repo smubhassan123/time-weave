@@ -1,11 +1,14 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AuthorCheckProvider } from '@/client/author/author-check';
+import { CONTRADICTION, RELEASES, overview } from '@/client/author/testing/overview';
 import { AppError } from '@/server/http/errors';
 import { strings } from '@/shared/strings';
 
 import WorkspaceLayout from './(workspace)/layout';
 import WorkspacePage from './(workspace)/page';
+import ReleaseHistoryPage from './(workspace)/release-history/page';
 import SignInPage from './sign-in/page';
 
 const requireAuthor = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
@@ -14,9 +17,14 @@ vi.mock('next/navigation', () => ({
   redirect: (path: string): never => {
     throw new Error(`NEXT_REDIRECT ${path}`);
   },
+  useRouter: () => ({ refresh: () => undefined }),
   usePathname: () => '/author/entities',
 }));
 vi.mock('@/server/supabase/session-client', () => ({ createSessionClient: vi.fn() }));
+vi.mock('@/server/author', () => ({
+  loadAuthorOverview: () => Promise.resolve(overview({ check: CONTRADICTION })),
+  listPublishedReleases: () => Promise.resolve({ releases: RELEASES }),
+}));
 
 const text = strings.author;
 
@@ -56,11 +64,20 @@ describe('the workspace', () => {
     requireAuthor.mockResolvedValue({ userId: 'u', db: {} });
   });
 
-  it('keeps the overview a placeholder that points at the entities', async () => {
-    const html = renderToStaticMarkup(await WorkspacePage());
+  it('shows the workspace screen: counts, attention, changes, and the publish panel', async () => {
+    const html = renderToStaticMarkup(
+      <AuthorCheckProvider>{await WorkspacePage()}</AuthorCheckProvider>,
+    );
     expect(html).toContain(text.workspace.heading);
-    expect(html).toContain(text.workspace.placeholder);
-    expect(html).toContain('href="/author/entities"');
+    expect(html).toContain(text.workspace.attention.heading);
+    expect(html).toContain('Changed since release 3');
+    expect(html).toContain('Publish · fix 1 issue first');
+  });
+
+  it('lists the release history newest first', async () => {
+    const html = renderToStaticMarkup(await ReleaseHistoryPage());
+    expect(html).toContain(text.workspace.history.heading);
+    expect([...html.matchAll(/Release (\d+)/g)].map((match) => match[1])).toEqual(['3', '2', '1']);
   });
 
   it('renders the shell for the author: navigation, check status, publish, and sign out', async () => {
@@ -71,7 +88,7 @@ describe('the workspace', () => {
       expect(html).toContain(label);
     }
     expect(html).toContain(text.shell.check.checking);
-    expect(html).toContain(text.shell.publish.button);
+    expect(html).toMatch(/<a[^>]*href="\/author#publish"[^>]*>Publish release<\/a>/);
     expect(html).toContain(text.shell.signOut);
   });
 

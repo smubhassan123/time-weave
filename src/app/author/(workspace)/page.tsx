@@ -1,23 +1,9 @@
-import Link from 'next/link';
-
-import { authorRoutes } from '@/client/author/author-routes';
+import { WorkspaceOverview } from '@/client/author/workspace-overview';
 import { requireAuthorPage } from '@/server/auth';
-import { strings } from '@/shared/strings';
+import { loadAuthorOverview } from '@/server/author';
 
-import styles from './workspace-pages.module.css';
-
-const text = strings.author.workspace;
-
-/** The overview stays a placeholder until the workspace screen (W13, M29). */
+/** The workspace screen (W13): what needs attention, what changed, and publishing. */
 export default async function WorkspacePage() {
-  await requireAuthorPage();
-  return (
-    <main className={styles.main}>
-      <h1 className={styles.title}>{text.heading}</h1>
-      <p>{text.placeholder}</p>
-      <p>
-        <Link href={authorRoutes.entities}>{text.toEntities}</Link>
-      </p>
-    </main>
-  );
+  const { db } = await requireAuthorPage();
+  return <WorkspaceOverview overview={await loadAuthorOverview(db)} />;
 }

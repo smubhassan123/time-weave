@@ -12,9 +12,11 @@ import type { Doc } from '@/shared/editor';
 import { fillTemplate } from '@/shared/helpers';
 import { strings } from '@/shared/strings';
 
+import { BoundsAge, BoundsDates } from './bounds-words';
 import controls from './form-controls.module.css';
 import type { PerspectivePreview } from './perspective-preview';
 import styles from './perspective-preview.module.css';
+import { useBounds } from './use-bounds';
 
 const text = strings.author.event.editor.who.preview;
 
@@ -31,14 +33,18 @@ function htmlOf(value: { readonly doc: Doc } | null, world: TextWorld): string |
  */
 export function PerspectivePreviewPanel({
   preview,
+  eventId,
   world,
   onClose,
 }: {
   readonly preview: PerspectivePreview;
+  /** The saved event, whose dates and the person's age the rules give; `null` before the first save. */
+  readonly eventId: string | null;
   readonly world: TextWorld;
   readonly onClose: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
+  const bounds = useBounds(eventId, preview.entityId);
   const name = preview.name === '' ? text.unnamed : preview.name;
   const parts = useMemo(
     () => preview.parts.map((part) => ({ part, html: htmlOf(part.narrative, world) })),
@@ -82,6 +88,11 @@ export function PerspectivePreviewPanel({
             </>
           )}
           {preview.title}
+        </p>
+      )}
+      {bounds === null ? null : (
+        <p className={styles.note}>
+          <BoundsDates bounds={bounds} /> <BoundsAge bounds={bounds} />
         </p>
       )}
       <p className={styles.note}>{fillTemplate(text.note, { name })}</p>

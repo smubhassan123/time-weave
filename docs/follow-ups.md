@@ -5,15 +5,6 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## M13
 
 
-## M29
-
-- **FU-38** (from M24) The Releases nav entry goes to `/author/release-history`, which 404s until the release-history page exists (`/author/releases` is the publish API route). → M29
-- **FU-39** (from M24) The person editor has no "Archive or merge into…" button; the editor's aside (`entity-aside.tsx`) leaves it out until the workspace screen's archive and merge flow exists. → M29
-- **FU-41** (from M24) The editor's aside shows the consistency check's findings but not each entity's resulting bounds (the window its lifespan rules solve to). Add it when the screen reads the solved bounds. → M29
-- **FU-67** (from M27) The event picker (`#`, "Link an event") shows an event's kind and readiness but not its date range and placement (plan 7.9), which need the solved bounds; `eventLine` in `src/client/components/rich-text-editor/people.ts` is where they go. → M29
-- **FU-82** (from M28) "Preview as" (`PerspectivePreviewPanel`, `src/client/author/perspective-preview-panel.tsx`) draws the part, the story, and the others as the public page does, but not the event's dates or the person's age: those need the solved bounds, which the screen reads when the engine runs in the browser. Add them beside the title when the workspace has the bounds, using the same words as the reading page (`ReadingEvent.dates`, `age`). → M29
-- **FU-68** (from M27) The attention list (W13) does not yet list the editor's quiet findings: plain names that look like mentions (`findPossibleMentions`, `src/shared/editor/mention-match.ts`, skips a name two people share), text with a literal honorific, and mentions of or links to draft items. → M29
-
 ## M31
 
 - **FU-37** (from M24) The author nav (`src/client/author/author-routes.ts`) links to Reading paths and Sources, which 404 until their milestones add the pages (Events arrived in M25). Change a path only in that file. → M31 (Reading paths), the Sources editor's milestone
@@ -57,6 +48,14 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 - **FU-92** (from M44) "Download the data behind this view" (CSV and JSON, W12, M14) is left out of the share section (`src/client/components/share-section.tsx`) until exports exist. → P1
 
 ## Any
+
+- **FU-67** (from M27) The event picker (`#`, "Link an event") shows an event's kind and readiness but not its date range and placement (plan 7.9); `eventLine` in `src/client/components/rich-text-editor/people.ts` is where they go. M29 added `GET /author/bounds` for one event, but the picker lists every event, so it needs a read of the bounds of many events at once and a way to pass them to the editor, which is not small. Add a many-events read beside `boundsFrom` (`src/server/author/bounds.ts`) when the picker takes it. → the next change to the rich-text pickers
+- **FU-96** (from M29) The release list shows each release's day as the stored UTC date (`2026-11-28`), because dates are not formatted outside `src/shared/calendar`; the board shows "28 Nov 2026". Add a calendar function for an audit timestamp and use it in `ReleaseList` (`src/client/author/release-list.tsx`). → next change to the release list
+- **FU-97** (from M29) "Changed since release N" lists entities, events, and reading paths, and says only whether each is new, changed, or left out (`changedSince`, `src/server/author/changes.ts`); the board also says what changed ("296 participations imported", "two items reordered"), and sources, places, and featured comparisons are not listed. Describe the change from the revision log when it holds it. → the milestone that edits reading paths (M31)
+- **FU-98** (from M29) "Preview as" and the entity aside ask `GET /author/bounds`, which runs the whole plan (`planRelease`) for each call, and the overview runs it once more. A large workspace pays that on every open and every save. Cache the plan per check, or answer many events in one call. → the milestone that first measures real workspace sizes (with FU-32)
+- **FU-99** (from M29) The dates and age in "Preview as" are those of the saved event: a participation or rule added in the form but not yet saved is not in them, and an event that is not saved has none. Say so beside them, or ask again after each save. → next change to the event editor's preview
+- **FU-100** (from M29) An attention row about a place or a featured comparison has no link, because neither has an editor yet, and a row about a reading path or a source links to the list of its kind (`targetRoute`, `src/client/author/author-routes.ts`). Link each to its editor when the Places, Sources, and path editors exist. → M31 (Reading paths), the Sources editor's milestone, the Places editor's milestone
+- **FU-101** (from M29) The attention list's quiet findings (plain names, typed honorifics, `[[Name]]` text) read only the text of ready items, as a release would hold it; a draft's text is not checked until it is ready. → the milestone that adds drafts' own checks, if the author asks for them
 
 - **FU-93** (from M44) `openLink` reads the release and the pins of the ids of an address on every page view (two or three small uncached reads; the per-release caches of the loaders sit behind it). If timings show it, cache them per release the way `getPinnedWeave` does. → M47
 - **FU-94** (from M44) A merged life or event is followed in the path, in the weave's `entities` and `cursor`, but not in the ids of `?as=` (event and reading pages), `?life=` (the event's people page) and `?event=` (Compare with…); they fall back to what the page does for an unknown id. → next change to those pages

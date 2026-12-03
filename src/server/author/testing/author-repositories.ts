@@ -23,6 +23,9 @@ export function authorRepositories(world: MemoryRelease) {
     },
     releases: {
       ...repos.releases,
+      get: (id: string) => Promise.resolve(world.releases.find((row) => row.id === id) ?? null),
+      listItems: (releaseId: string) =>
+        Promise.resolve(world.items.filter((row) => row.release_id === releaseId)),
       list: (options: { published?: boolean } = {}) =>
         Promise.resolve(
           world.releases

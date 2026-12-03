@@ -86,7 +86,7 @@ export function timingOf(
 }
 
 /** The window an event may fall in: from the earliest its start can be to the latest its end can be. */
-export function extentOfTiming(timing: EventTiming): NumrangeBounds {
+export function extentOfTiming(timing: Pick<EventTiming, 'start' | 'end'>): NumrangeBounds {
   return {
     lower: timing.start.lower,
     lowerInclusive: timing.start.lowerInclusive,
