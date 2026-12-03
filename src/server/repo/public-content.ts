@@ -1,7 +1,8 @@
 import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
-import type { NumrangeBounds } from '@/shared/model';
+import { roleTimingPropertySchema } from '@/shared/model';
+import type { NumrangeBounds, RoleTimingProperty } from '@/shared/model';
 
 import type { Db, TableRow } from './db';
 import { decodeViewWindow } from './featured-comparisons';
@@ -127,6 +128,11 @@ export interface ReleasedParticipation {
   readonly editorial_order: number;
 }
 
+/** A participation read by its entity, which also says whether its role's implied rule applies (plan 2.4). */
+export interface EntityParticipation extends ReleasedParticipation {
+  readonly implied_rules_enabled: boolean;
+}
+
 export type Narrative = Pick<
   Row<'participation_versions'>,
   'participation_id' | 'narrative' | 'narrative_schema_version' | 'narrative_refs'
@@ -160,8 +166,29 @@ export type ReleasedFeaturedComparison = Pick<
 
 export interface ParticipantsPage {
   readonly items: readonly ReleasedParticipation[];
-  /** Every participation of the event except the excluded entity's, whatever the page. */
+  /** Every participation of the event that passes the filters (and is not the excluded entity's), whatever the page. */
   readonly total: number;
+}
+
+/** What a participants page is asked to keep: one role, and names or roles that contain a text. */
+export interface ParticipantFilters {
+  readonly role?: string;
+  /** Already normalized the way `name_search` is (`searchTextOf`). */
+  readonly query?: string;
+}
+
+/** How many participations an event has in one role, of one entity type, and where the first is. */
+export interface ParticipantCount {
+  readonly role_key: string;
+  readonly entity_type: string;
+  readonly n: number;
+  readonly first_order: number;
+}
+
+/** A role as the pages show it: its label and the timing property its implied rule carries. */
+export interface RoleRecord {
+  readonly label: string;
+  readonly timingProperty: RoleTimingProperty;
 }
 
 /** Where the next page of participants starts: just after this one. */
@@ -433,15 +460,27 @@ export function createPublicContentRepo(db: Db) {
       return found.filter((rule) => wanted.has(rule.event_a_id));
     },
 
-    /** The labels of roles (built-in and the author's own) by key. */
-    async roleLabels(keys: readonly string[]): Promise<Map<string, string>> {
+    /** The roles (built-in and the author's own) by key: each one's label and timing property. */
+    async roles(keys: readonly string[]): Promise<Map<string, RoleRecord>> {
       const found = await inChunks([...new Set(keys)], async (chunk) =>
         rows(
-          await db.from('roles').select('key, label').in('key', chunk).limit(chunk.length),
-          at('roles', 'roleLabels'),
+          await db
+            .from('roles')
+            .select('key, label, timing_property')
+            .in('key', chunk)
+            .limit(chunk.length),
+          at('roles', 'roles'),
         ),
       );
-      return new Map(found.map((role) => [role.key, role.label]));
+      return new Map(
+        found.map((role) => [
+          role.key,
+          {
+            label: role.label,
+            timingProperty: roleTimingPropertySchema.parse(role.timing_property),
+          },
+        ]),
+      );
     },
 
     /** Every participation of these entities in the release (all of one event when given). */
@@ -449,7 +488,7 @@ export function createPublicContentRepo(db: Db) {
       release: PublishedRelease,
       entityIds: readonly string[],
       eventId?: string,
-    ): Promise<ReleasedParticipation[]> {
+    ): Promise<EntityParticipation[]> {
       if (entityIds.length === 0) {
         return [];
       }
@@ -468,15 +507,20 @@ export function createPublicContentRepo(db: Db) {
 
     /**
      * A page of an event's participations in (editorial order, entity id, participation id)
-     * order, after `after` when given, with the total. `exclude` leaves one entity's out (the
-     * perspective's, which is shown first).
+     * order, after `after` when given, with the total of the filtered list. `exclude` leaves
+     * one entity's out (the perspective's, which is shown first).
      */
     async participants(
       release: PublishedRelease,
       eventId: string,
-      options: { exclude?: string; after?: ParticipantPosition; limit: number },
+      options: {
+        exclude?: string;
+        after?: ParticipantPosition;
+        limit: number;
+        filters?: ParticipantFilters;
+      },
     ): Promise<ParticipantsPage> {
-      const { exclude, after, limit } = options;
+      const { exclude, after, limit, filters } = options;
       const found = rows(
         await db.rpc('tw_released_participants', {
           p_release_id: release.id,
@@ -490,6 +534,8 @@ export function createPublicContentRepo(db: Db) {
                 p_after_entity_id: after.entityId,
                 p_after_participation_id: after.participationId,
               }),
+          ...(filters?.role === undefined ? {} : { p_role_key: filters.role }),
+          ...(filters?.query === undefined ? {} : { p_query: filters.query }),
         }),
         at('participation_versions', 'participants'),
       );
@@ -507,6 +553,30 @@ export function createPublicContentRepo(db: Db) {
         })),
         total: first === undefined ? 0 : first.total,
       };
+    },
+
+    /** An event's participations by role and entity type, not counting the excluded entity's. */
+    async participantCounts(
+      release: PublishedRelease,
+      eventId: string,
+      exclude?: string,
+    ): Promise<ParticipantCount[]> {
+      return rows(
+        await db.rpc('tw_released_participant_counts', {
+          p_release_id: release.id,
+          p_event_id: eventId,
+          ...(exclude === undefined ? {} : { p_exclude_entity_id: exclude }),
+        }),
+        at('participation_versions', 'participantCounts'),
+      );
+    },
+
+    /** The ids of the release's events that an authored containment rule puts inside this one. */
+    async subEventIds(release: PublishedRelease, eventId: string): Promise<string[]> {
+      return rows(
+        await db.rpc('tw_released_sub_events', { p_release_id: release.id, p_event_id: eventId }),
+        at('timing_rule_versions', 'subEventIds'),
+      ).map((row) => row.event_id);
     },
 
     /** The narratives of these participations at the revisions the release pins. */

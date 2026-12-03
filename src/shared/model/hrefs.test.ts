@@ -27,6 +27,20 @@ describe('hrefs', () => {
     );
   });
 
+  it('opens an event read as someone, on the life’s page or on its own', () => {
+    expect(hrefs.event(7, A, B)).toBe(`/r/7/events/${A}?as=${B}`);
+    expect(hrefs.event(7, A, 'everyone')).toBe(`/r/7/events/${A}?as=everyone`);
+    expect(hrefs.lifeReading(7, A, B, 'time', B)).toBe(`/r/7/lives/${A}/read/${B}?as=${B}`);
+    expect(hrefs.lifeReading(7, A, B, 'telling', 'everyone')).toBe(
+      `/r/7/lives/${A}/read/${B}?order=telling&as=everyone`,
+    );
+  });
+
+  it('lists everyone in an event, with the life in view when there is one', () => {
+    expect(hrefs.eventPeople(7, A)).toBe(`/r/7/events/${A}/people`);
+    expect(hrefs.eventPeople(7, A, B)).toBe(`/r/7/events/${A}/people?life=${B}`);
+  });
+
   it('opens a path at its start, or at a step', () => {
     expect(hrefs.path(7, A)).toBe(`/r/7/paths/${A}`);
     expect(hrefs.path(7, A, B)).toBe(`/r/7/paths/${A}/read/${B}`);

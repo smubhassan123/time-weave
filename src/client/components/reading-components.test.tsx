@@ -53,7 +53,7 @@ describe('RichText', () => {
     expect(page).toContain('data-end="570"');
     expect(page).toContain('class="video-play"');
     // Figures keep their caption, and their image loads lazily at the sizes of the release.
-    expect(page).toContain('<figcaption>A map</figcaption>');
+    expect(page).toContain('<figcaption dir="auto">A map</figcaption>');
     expect(page).toContain('loading="lazy"');
     expect(page).toContain('srcset="/r/1/assets/img 1x"');
   });

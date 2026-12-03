@@ -6,6 +6,8 @@ import {
   endpointRefSchema,
   eventResponseSchema,
   eventTimingSchema,
+  MAX_PARTICIPANT_QUERY,
+  participantsQuerySchema,
 } from './public-api';
 import { uuid } from './testing/ids';
 
@@ -231,7 +233,17 @@ describe('event response', () => {
       explanations: [],
       sources: [],
     },
-    participants: { items: [participant], total: 1, nextCursor: null },
+    participants: {
+      items: [participant],
+      entities: [{ id: ALI, type: 'person', name: 'ʿAlī', arabic: 'علي', honorificKey: null }],
+      total: 1,
+      nextCursor: null,
+    },
+    composition: {
+      people: 1,
+      groups: 0,
+      roles: [{ role: 'stayed-behind', roleLabel: 'Stayed behind', count: 1 }],
+    },
   };
 
   it('carries the perspective narrative as HTML and the others as summaries', () => {
@@ -239,11 +251,37 @@ describe('event response', () => {
     expect(eventResponseSchema.safeParse({ ...event, perspective: null }).success).toBe(true);
   });
 
+  it('names the participants and counts the cast by role, not by loading it', () => {
+    const lonely = { ...event, composition: { people: 0, groups: 0, roles: [] } };
+    expect(eventResponseSchema.safeParse(lonely).success).toBe(true);
+    const empty = { people: 1, groups: 0, roles: [{ role: 'x', roleLabel: 'X', count: 0 }] };
+    expect(eventResponseSchema.safeParse({ ...event, composition: empty }).success).toBe(false);
+    const unnamed = { ...event.participants, entities: [{ id: ALI }] };
+    expect(eventResponseSchema.safeParse({ ...event, participants: unnamed }).success).toBe(false);
+  });
+
   it('rejects a narrative on a listed participant and a displayDate in the timing', () => {
     const narrated = { ...event.participants, items: [{ ...participant, narrativeHtml: '<p/>' }] };
     expect(eventResponseSchema.safeParse({ ...event, participants: narrated }).success).toBe(false);
     const dated = { ...event.event, timing: { ...timing, displayDate: '1 AH' } };
     expect(eventResponseSchema.safeParse({ ...event, event: dated }).success).toBe(false);
+  });
+});
+
+describe('participants query', () => {
+  it('takes a cursor, a role, a search text, and the entity to leave out, all optional', () => {
+    expect(participantsQuerySchema.parse({})).toEqual({});
+    const full = { cursor: 'abc.def', role: 'stayed-behind', q: 'abu bakr', exclude: ALI };
+    expect(participantsQuerySchema.parse(full)).toEqual(full);
+  });
+
+  it('refuses a role that is not a key, a search that is too long, and an entity that is not an id', () => {
+    expect(participantsQuerySchema.safeParse({ role: 'Not A Key' }).success).toBe(false);
+    expect(
+      participantsQuerySchema.safeParse({ q: 'x'.repeat(MAX_PARTICIPANT_QUERY + 1) }).success,
+    ).toBe(false);
+    expect(participantsQuerySchema.safeParse({ exclude: 'ali' }).success).toBe(false);
+    expect(participantsQuerySchema.safeParse({ cursor: '' }).success).toBe(false);
   });
 });
 

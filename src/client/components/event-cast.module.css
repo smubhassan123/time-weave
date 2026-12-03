@@ -1,0 +1,311 @@
+/*
+ * The rest of the cast of an event (W8, M10, W2b, M2b): role chips, a search on the people page,
+ * rows of glyph, name, role and headline, and the footer that loads more.
+ */
+
+.cast {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+/* Under an article the list only fits beside the contents; below that, a link takes its place. */
+.castWide {
+  display: none;
+}
+
+.castLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--paper);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+@media (min-width: 900px) {
+  .castWide {
+    display: flex;
+  }
+
+  .castLink {
+    display: none;
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.summary {
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.search {
+  display: block;
+}
+
+.searchInput {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flat,
+.group {
+  display: flex;
+  flex-direction: column;
+}
+
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0 6px;
+}
+
+.groupName {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.groupCount {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 0 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  border-top: 1px solid var(--border);
+}
+
+.pick {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ink);
+}
+
+.glyph {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  font-family: var(--font-arabic);
+  font-size: 17px;
+}
+
+.glyphGroup {
+  border-radius: 8px;
+}
+
+.glyph[data-locked] {
+  border-color: var(--thread-1);
+  background: var(--thread-1);
+  color: #fff;
+}
+
+.personText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.personLine {
+  font-size: 14.5px;
+}
+
+.personName {
+  font-family: var(--font-serif);
+  font-size: 17px;
+}
+
+.personRole {
+  color: var(--faded-ink);
+}
+
+.headline {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 15px;
+}
+
+.readAs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 36px;
+  color: var(--gilt);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.weave {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 17px;
+  font-size: 12.5px;
+  text-decoration: none;
+}
+
+.compare {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.note {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.more {
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.more:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.weaveBar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--border);
+  background: var(--paper);
+}
+
+.weaveGo {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--ground);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.weaveGo[aria-disabled='true'] {
+  opacity: 0.45;
+}

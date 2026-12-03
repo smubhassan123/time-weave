@@ -25,7 +25,6 @@ const NEW_RULE_ID = '00000000-0000-4000-8000-0000000000f1';
 const saved: SavedEntity = {
   entityId: ENTITY_ID,
   lifespanEventId: LIFESPAN_ID,
-  body: null,
   sourceIds: [SOURCE_ID],
 };
 const created: SavedEntity = { ...saved, sourceIds: [] };

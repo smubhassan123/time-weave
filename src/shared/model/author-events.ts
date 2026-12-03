@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-import { authoredRuleSchema } from './author-entities';
+import { authoredRuleSchema, similarEntityCandidateSchema } from './author-entities';
+import { sourceOptionSchema, storyDraftSchema } from './author-rich-text';
 import {
   displayClassSchema,
   eventKindSchema,
@@ -46,20 +47,16 @@ export type RoleOption = z.infer<typeof roleOptionSchema>;
 export const placeOptionSchema = z.strictObject({ id: idSchema, name: z.string() });
 export type PlaceOption = z.infer<typeof placeOptionSchema>;
 
-export const entityOptionSchema = z.strictObject({
-  id: idSchema,
-  entityType: entityTypeSchema,
-  displayName: z.string(),
-});
-export type EntityOption = z.infer<typeof entityOptionSchema>;
-
 /** What the pickers of the event editor offer, for a new event and a saved one alike. */
 export const eventEditorOptionsSchema = z.strictObject({
   roles: z.array(roleOptionSchema),
   places: z.array(placeOptionSchema),
-  entities: z.array(entityOptionSchema),
+  /** Every entity that is not archived, with the names the mention picker matches. */
+  entities: z.array(similarEntityCandidateSchema),
   /** Every event but the one being edited, lifespan events included. */
   events: z.array(eventListItemSchema),
+  /** Every source a citation can point at. */
+  sources: z.array(sourceOptionSchema),
 });
 export type EventEditorOptions = z.infer<typeof eventEditorOptionsSchema>;
 
@@ -76,6 +73,9 @@ export const eventEditorDataSchema = z.strictObject({
   readiness: readinessSchema,
   /** The current version, as the editor starts from it. */
   version: eventVersionSchema,
+  revision: z.int().min(1),
+  /** The story as the editor last kept it, when that is newer than the version. */
+  bodyDraft: storyDraftSchema.nullable(),
   /** The sources the current version cites; a save keeps them. */
   sourceIds: z.array(idSchema),
   participations: z.array(authoredParticipationSchema),

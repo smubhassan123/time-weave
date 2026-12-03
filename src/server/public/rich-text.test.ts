@@ -5,7 +5,7 @@ import { hrefs } from '@/shared/model';
 import type { Json } from '@/shared/types';
 
 import { renderStored } from './rich-text';
-import { ALI, BADR, CAROL, HIJRA, createScenario } from './testing/memory-public';
+import { ALI, BADR, CAROL, HIJRA, PHASE, createScenario } from './testing/memory-public';
 import type { Scenario } from './testing/memory-public';
 
 let scenario: Scenario;
@@ -27,7 +27,7 @@ describe('stored rich text', () => {
       },
       { field: 'story', doc: null, schemaVersion: null, refs: null },
     ]);
-    expect(html).toEqual(['<p>Hello</p>', null]);
+    expect(html).toEqual(['<p dir="auto">Hello</p>', null]);
   });
 
   it('is rendered the same however many times it is read', async () => {
@@ -84,6 +84,12 @@ describe('an event link', () => {
 
   it('is the neutral event when the entity did not take part in it', async () => {
     expect(await hrefOf(HIJRA, CAROL)).toContain(`href="${hrefs.event(1, HIJRA)}"`);
+  });
+
+  it('goes to the event read as the entity for a chapter it takes part in, which its reading does not list', async () => {
+    // Ali takes part in his own phase, which is a chapter of his life and not an event of it.
+    expect(await hrefOf(PHASE, ALI)).toContain(`href="${hrefs.event(1, PHASE, ALI)}"`);
+    expect(hrefs.event(1, PHASE, ALI)).toBe(`/r/1/events/${PHASE}?as=${ALI}`);
   });
 
   it('is the neutral event when nobody is read as', async () => {

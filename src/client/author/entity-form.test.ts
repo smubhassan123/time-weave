@@ -63,7 +63,7 @@ describe('newEntityForm', () => {
 
 describe('entityVersionOfForm', () => {
   it('maps the form to the version the service stores, with the display name from the name readers see', () => {
-    const version = entityVersionOfForm(filled(), ENTITY_ID, null);
+    const version = entityVersionOfForm(filled(), ENTITY_ID);
     expect(version).toEqual({
       entityId: ENTITY_ID,
       displayName: 'Abu Bakr',
@@ -88,21 +88,23 @@ describe('entityVersionOfForm', () => {
     const version = entityVersionOfForm(
       filled({ honorificKey: '', summary: '   ', aliases: ['  ', ' al-ʿAtīq '] }),
       ENTITY_ID,
-      null,
     );
     expect(version).toMatchObject({ honorificKey: null, summary: null, aliases: ['al-ʿAtīq'] });
   });
 
-  it('keeps the stored rich text as it is', () => {
-    const body = savedPerson().version.body;
-    expect(entityVersionOfForm(filled(), ENTITY_ID, body).body).toBe(body);
+  it('stores the story the form holds', () => {
+    const body = {
+      schemaVersion: 1 as const,
+      doc: { type: 'doc' as const, content: [{ type: 'paragraph' as const }] },
+    };
+    expect(entityVersionOfForm(filled({ body }), ENTITY_ID).body).toBe(body);
+    expect(entityVersionOfForm(filled(), ENTITY_ID).body).toBeNull();
   });
 
   it('lets only a polity or a group still exist today', () => {
-    expect(entityVersionOfForm(filled({ isOngoing: true }), ENTITY_ID, null).isOngoing).toBe(false);
+    expect(entityVersionOfForm(filled({ isOngoing: true }), ENTITY_ID).isOngoing).toBe(false);
     expect(
-      entityVersionOfForm(filled({ entityType: 'group', isOngoing: true }), ENTITY_ID, null)
-        .isOngoing,
+      entityVersionOfForm(filled({ entityType: 'group', isOngoing: true }), ENTITY_ID).isOngoing,
     ).toBe(true);
   });
 });

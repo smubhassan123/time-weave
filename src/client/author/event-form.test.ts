@@ -44,9 +44,9 @@ describe('formOfEvent', () => {
 });
 
 describe('eventVersionOfForm', () => {
-  const kept = { summary: 'A siege of Medina.', body: null, look: 'vellum' };
+  const kept = { summary: 'A siege of Medina.', look: 'vellum' };
 
-  it('keeps the summary, story, and look the editor does not edit', () => {
+  it('keeps the summary and look the editor does not edit, and stores the story the form holds', () => {
     const version = eventVersionOfForm(formOfEvent(savedEvent()), EVENT_ID, kept);
     expect(version).toMatchObject({ summary: 'A siege of Medina.', look: 'vellum', body: null });
   });

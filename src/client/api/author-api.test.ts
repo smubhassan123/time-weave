@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { WorkspaceEdit } from '@/shared/model';
+import type { WorkingCopyRequest, WorkspaceEdit } from '@/shared/model';
 
 import { authorApi } from './author-api';
 
@@ -55,6 +55,41 @@ describe('authorApi', () => {
       body: JSON.stringify(edit),
     });
     expect(result.ok).toBe(true);
+  });
+
+  it('lets a save made as the page closes finish, with keepalive', async () => {
+    const fetch = stubFetch({ edit: { editId: 'x' } });
+    const edit: WorkspaceEdit = {
+      summary: 's',
+      operations: [{ op: 'set_readiness', type: 'entity', id: 'e', readiness: 'ready' }],
+    };
+    await authorApi.saveEdit(edit, { keepalive: true });
+    expect(fetch).toHaveBeenCalledWith(
+      '/author/edits',
+      expect.objectContaining({ method: 'POST', keepalive: true }),
+    );
+  });
+
+  it('puts a working copy to /author/working-copies and reads when it was kept', async () => {
+    const fetch = stubFetch({ updatedAt: '2026-12-03T10:00:00.000Z' });
+    const copy: WorkingCopyRequest = {
+      targetType: 'event',
+      targetId: '00000000-0000-4000-8000-000000000001',
+      field: 'body',
+      baseRevision: 2,
+      value: {
+        schemaVersion: 1,
+        doc: { type: 'doc', content: [{ type: 'paragraph' }] },
+      },
+    };
+    const result = await authorApi.saveWorkingCopy(copy);
+    expect(fetch).toHaveBeenCalledWith('/author/working-copies', {
+      method: 'PUT',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(copy),
+    });
+    expect(result).toEqual({ ok: true, data: { updatedAt: '2026-12-03T10:00:00.000Z' } });
   });
 
   it('posts a publish to /author/releases and reads a published answer', async () => {

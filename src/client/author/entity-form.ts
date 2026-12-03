@@ -31,6 +31,8 @@ export interface EntityForm {
   readonly summary: string;
   readonly readiness: Readiness;
   readonly rules: readonly LifespanRuleDraft[];
+  /** The story (M27): written in the rich-text editor, which reports each text it can save. */
+  readonly body: EntityVersion['body'];
 }
 
 /** A new entity: empty, a draft, and with the conventions' default imagery policy. */
@@ -45,6 +47,7 @@ export function newEntityForm(entityType: EntityType): EntityForm {
     summary: '',
     readiness: 'draft',
     rules: [],
+    body: null,
   };
 }
 
@@ -61,18 +64,20 @@ export function formOfEditor(data: EntityEditorData): EntityForm {
     summary: version.summary ?? '',
     readiness: data.readiness,
     rules: data.rules.map((rule) => draftOfRule(rule, data.lifespanEventId)),
+    body: version.body,
   };
 }
 
-/**
- * The entity version a form stands for. `body` is the stored rich text, which this editor
- * leaves as it is (M27 edits it).
- */
-export function entityVersionOfForm(
-  form: EntityForm,
-  entityId: string,
-  body: EntityVersion['body'],
-): EntityVersion {
+/** The form with the story as the author last left it, when that is newer than the saved one. */
+export function withBodyDraft(form: EntityForm, data: EntityEditorData): EntityForm {
+  const draft = data.bodyDraft;
+  return draft === null
+    ? form
+    : { ...form, body: { schemaVersion: draft.schemaVersion, doc: draft.doc } };
+}
+
+/** The entity version a form stands for. */
+export function entityVersionOfForm(form: EntityForm, entityId: string): EntityVersion {
   const summary = form.summary.trim();
   return {
     entityId,
@@ -80,7 +85,7 @@ export function entityVersionOfForm(
     names: namesPayload(form.names, form.entityType),
     aliases: form.aliases.map((alias) => alias.trim()).filter((alias) => alias !== ''),
     summary: summary === '' ? null : summary,
-    body,
+    body: form.body,
     isOngoing: entityTypeConventions[form.entityType].canBeOngoing && form.isOngoing,
     honorificKey: form.honorificKey === '' ? null : form.honorificKey,
     imageryPolicy: form.imageryPolicy,

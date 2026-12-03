@@ -29,7 +29,7 @@ const NEW_PARTICIPATION_ID = '00000000-0000-4000-8000-0000000000f4';
 
 const saved: SavedEvent = {
   eventId: EVENT_ID,
-  kept: { summary: 'A siege of Medina.', body: null, look: 'vellum' },
+  kept: { summary: 'A siege of Medina.', look: 'vellum' },
   sourceIds: [SOURCE_ID],
 };
 const created: SavedEvent = { eventId: EVENT_ID, kept: NEW_EVENT_FIELDS, sourceIds: [] };

@@ -62,8 +62,20 @@ export type {
 } from './author-entities';
 
 export {
+  sourceOptionSchema,
+  storyDraftSchema,
+  workingCopyRequestSchema,
+  workingCopySavedSchema,
+} from './author-rich-text';
+export type {
+  SourceOption,
+  StoryDraft,
+  WorkingCopyRequest,
+  WorkingCopySaved,
+} from './author-rich-text';
+
+export {
   authoredParticipationSchema,
-  entityOptionSchema,
   eventEditorDataSchema,
   eventEditorOptionsSchema,
   eventEditorPageSchema,
@@ -73,7 +85,6 @@ export {
 } from './author-events';
 export type {
   AuthoredParticipation,
-  EntityOption,
   EventEditorData,
   EventEditorOptions,
   EventEditorPage,
@@ -165,6 +176,7 @@ export {
   comparisonModeSchema,
   comparisonQuerySchema,
   comparisonResponseSchema,
+  compositionSchema,
   contentsOrderSchema,
   contentsResponseSchema,
   crossSectionAgeSchema,
@@ -180,17 +192,23 @@ export {
   endpointRefSchema,
   entityListSchema,
   entityResponseSchema,
+  EVERYONE,
   eventResponseSchema,
   eventSummarySchema,
   eventTimingSchema,
   explanationSchema,
   laneSchema,
+  MAX_PARTICIPANT_QUERY,
   orderResponseSchema,
+  PARTICIPANT_PAGE_SIZE,
+  participantEntitySchema,
   participantsPageSchema,
+  participantsQuerySchema,
   participantsResponseSchema,
   participationDetailSchema,
   participationSummarySchema,
   placeSchema,
+  readAsSchema,
   MAX_SELECTED_ENTITIES,
   releaseNumberSchema,
   releaseParamSchema,
@@ -205,6 +223,7 @@ export { apiErrorBodySchema, apiErrorCodeSchema, apiErrorDetailSchema } from './
 export type { ApiErrorBody, ApiErrorCode, ApiErrorDetail } from './api-error';
 export type {
   ComparisonResponse,
+  Composition,
   ContentsOrder,
   ContentsResponse,
   CrossSectionAt,
@@ -218,6 +237,9 @@ export type {
   EventTiming,
   Lane,
   OrderResponse,
+  ParticipantEntity,
+  ParticipantsPage,
+  ParticipantsQuery,
   ParticipantsResponse,
   ParticipationDetail,
   ParticipationSummary,
@@ -310,3 +332,12 @@ export {
   workspaceStates,
 } from './workspace-state';
 export type { PublishResult, WorkspaceEvent, WorkspaceState } from './workspace-state';
+
+export type {
+  AgeWords,
+  HowWeKnowClaim,
+  OrderComparison,
+  OrderWords,
+  ReadingEvent,
+  SubEvent,
+} from './reading-view';

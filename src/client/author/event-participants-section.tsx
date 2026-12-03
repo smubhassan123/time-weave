@@ -1,7 +1,7 @@
 'use client';
 
 import { fillTemplate } from '@/shared/helpers';
-import type { EntityOption, RoleOption } from '@/shared/model';
+import type { SimilarEntityCandidate, RoleOption } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { newParticipantDraft } from './event-participants';
@@ -23,7 +23,7 @@ function ParticipantRow({
   readonly draft: ParticipantDraft;
   /** A saved participation keeps its entity; only a new row chooses one. */
   readonly isSaved: boolean;
-  readonly entities: readonly EntityOption[];
+  readonly entities: readonly SimilarEntityCandidate[];
   readonly roles: readonly RoleOption[];
   readonly error: string | undefined;
   readonly onChange: (draft: ParticipantDraft) => void;
@@ -124,7 +124,7 @@ export function EventParticipantsSection({
   readonly participants: readonly ParticipantDraft[];
   /** The ids of the participations already saved, whose entity cannot change. */
   readonly savedIds: ReadonlySet<string>;
-  readonly entities: readonly EntityOption[];
+  readonly entities: readonly SimilarEntityCandidate[];
   readonly roles: readonly RoleOption[];
   readonly errors: Readonly<Record<string, string>>;
   readonly newParticipationId: () => string;

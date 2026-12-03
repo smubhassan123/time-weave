@@ -77,7 +77,7 @@ export async function getCompare(
         .map((item) => [item.entity_id, item] as const),
     ).values(),
   ].slice(0, COMPARE_LIST_SIZE);
-  const labels = await content.roleLabels(others.map((item) => item.role_key));
+  const roles = await content.roles(others.map((item) => item.role_key));
 
   const shared = await getSharedMost(deps, release, first.id);
   const top = shared.counts
@@ -100,7 +100,7 @@ export async function getCompare(
           ? []
           : [
               choiceOf(entity, {
-                role: item.role_label ?? labels.get(item.role_key) ?? item.role_key,
+                role: item.role_label ?? roles.get(item.role_key)?.label ?? item.role_key,
               }),
             ];
       }),
