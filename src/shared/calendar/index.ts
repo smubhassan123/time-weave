@@ -9,9 +9,10 @@ export { HIJRI_DAY_TOLERANCE, hijriDualLabel } from './hijri';
 export { exactInstantOnDay } from './instant';
 export {
   aboutYearsLabel,
+  isOneDay,
+  labelHijriWindow,
   labelDateYears,
   labelDates,
-  labelHijriWindow,
   labelWindow,
   labelYears,
 } from './labels';

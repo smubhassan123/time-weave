@@ -22,9 +22,6 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 - **FU-37** (from M24) The author nav (`src/client/author/author-routes.ts`) links to Reading paths and Sources, which 404 until their milestones add the pages (Events arrived in M25). Change a path only in that file. → M31 (Reading paths), the Sources editor's milestone
 - **FU-19** (from M20) Featured comparisons are not edited through the workspace edit service yet; add their operations there (same one-transaction function). → M31
 
-## M42
-
-- **FU-65** (from M38) The "N undated" chip in a lane header is text, not a link: the page of a life's undated events is not built. Link it to that page (`hrefs`) when it exists. → M42
 
 ## M43
 
@@ -66,5 +63,6 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 - **FU-32** (from M23) `checkWorkspace` (and so every edit's response) runs without the publish limits (`maxGroupPoints`, `maxRuntimeMs`). A very large group runs long inside the request, and a limit would surface as a 500 after the edit was saved. Apply `publishLimits` to the check and answer a reached limit as a check result, not an error. → the milestone that first measures real workspace sizes
 - **FU-17** (from M26a, PR #19) The model's field schemas (`storyFieldSchema` and friends, used by `content.ts` for version rows) accept only the current `RICH_TEXT_SCHEMA_VERSION`. The milestone that bumps it to 2 makes reads of stored rows accept every registered version (`parseRichTextField`) and adds a v2 entry to `RICH_TEXT_DOC_SCHEMAS` beside v1. → first milestone that adds a rich-text node type
-- **FU-3** (from M34, PR #16) The shell links to `/lives`, `/weaves`, `/how-dates-work`, `/search` and `/sources-and-method` (`src/client/components/public-routes.ts`), which 404 until their milestones add the pages. Change a path only in that file. → M42 (`/lives`), M43, M48
+- **FU-3** (from M34, PR #16) The shell links to `/weaves`, `/how-dates-work`, `/search` and `/sources-and-method` (`src/client/components/public-routes.ts`), which 404 until their milestones add the pages. Change a path only in that file. → M43, M48
 - **FU-10** (from M9, PR #14) `src/shared/calendar` exports `AxisWindow`, the ADR 0003 bound object, and `src/shared/model/bounds.ts` (M8) declares its own. Make the model's bound type check against `AxisWindow` (model may import calendar) so the two can't drift. → next change to either module
+- **FU-66** (from M42) The person page ranks "shared the most with" from every participation in the release (`releasedLives` in `src/server/public/home.ts`, as the home page does), cached per release. When releases grow, read only the co-participants of the life's events with one repository query instead. → next change to `src/server/public/person.ts`

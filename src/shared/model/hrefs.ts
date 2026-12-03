@@ -40,6 +40,8 @@ const query = (params: readonly (readonly [string, string | undefined])[]) => {
 
 export const hrefs = {
   entity: (release: number, id: string) => `${root(release)}/lives/${id}`,
+  /** The events of a life that have no date, drawn by their order alone. */
+  undated: (release: number, lifeId: string) => `${root(release)}/lives/${lifeId}/undated`,
   /** An event on its own, read as the entity `as` when given (an id, or `everyone`). */
   event: (release: number, id: string, as?: string) =>
     `${root(release)}/events/${id}${query([['as', as]])}`,

@@ -116,6 +116,7 @@ const canvasOf = (
 ) =>
   renderToStaticMarkup(
     <WeaveCanvas
+      release={3}
       layout={weave}
       lives={people}
       hrefOf={({ eventId }) => `/r/1/lives/x/read/${eventId}`}
@@ -144,6 +145,14 @@ describe('the weave canvas', () => {
     expect(canvas).toContain(strings.weave.noDates);
     expect(canvas).toContain('2 undated');
     expect(canvas).toContain('2 events with no date');
+  });
+
+  it('links the "undated" chip of a life to the page of its undated events', () => {
+    expect(canvas).toMatch(
+      new RegExp(`<a [^>]*href="/r/3/lives/${id(A)}/undated"[^>]*>2 undated</a>`),
+    );
+    // A life with no undated events has no chip, so no link to an empty page.
+    expect(canvas).not.toContain(`/lives/${id(B)}/undated`);
   });
 
   it('isolates the Arabic of a name', () => {

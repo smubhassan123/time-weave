@@ -327,6 +327,7 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
       </div>
       <div className={styles.stage}>
         <WeaveCanvas
+          release={release}
           layout={layout}
           lives={lifeViews}
           hrefOf={hrefOf}

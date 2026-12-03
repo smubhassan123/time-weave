@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import type { CSSProperties, MouseEvent, Ref, UIEvent } from 'react';
 
 import { fillTemplate, plural } from '@/shared/helpers';
+import { hrefs } from '@/shared/model';
 import type { DateWording } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -336,6 +338,8 @@ function Preview({
 }
 
 export interface WeaveCanvasProps {
+  /** The release the weave is of: a lane's "N undated" chip opens that life's undated events. */
+  readonly release: number;
   readonly layout: WeaveLayout;
   readonly lives: readonly WeaveLifeView[];
   /** Where reading the life of a mark at its event is (a bead is a link to it). */
@@ -361,6 +365,7 @@ export interface WeaveCanvasProps {
  * frame, so wheel, trackpad, keys, scrollbar, and thumb all move time.
  */
 export function WeaveCanvas({
+  release,
   layout,
   lives,
   hrefOf,
@@ -437,7 +442,8 @@ export function WeaveCanvas({
                   </span>
                 )}
                 {life.undated === 0 ? null : (
-                  <span
+                  <Link
+                    href={hrefs.undated(release, life.id)}
                     className={styles.undated}
                     aria-label={plural(life.undated, {
                       one: text.undatedLabel.replace('{count} events', '{count} event'),
@@ -445,7 +451,7 @@ export function WeaveCanvas({
                     })}
                   >
                     {fillTemplate(text.undated, { count: life.undated })}
-                  </span>
+                  </Link>
                 )}
                 {newEventHref === null ? null : (
                   <a

@@ -1,0 +1,100 @@
+.glance {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.heading {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* One thread down the rows: solid between two days, dashed where a date is a range. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.row:last-child {
+  padding-bottom: 0;
+}
+
+.row::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  bottom: -2px;
+  left: 4px;
+  border-left: 2px solid var(--thread-3);
+}
+
+.row:last-child::before {
+  display: none;
+}
+
+.marker {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  border: 2px solid var(--thread-3);
+  border-radius: 50%;
+  background: var(--thread-3);
+}
+
+.range .marker {
+  border-style: dashed;
+  background: var(--paper);
+}
+
+.chapter .marker {
+  width: 6px;
+  height: 6px;
+  margin: 6px 2px 0;
+  border-width: 1px;
+}
+
+.chapter {
+  color: var(--faded-ink);
+}
+
+.words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kind {
+  font-weight: 600;
+}
+
+.unknown {
+  color: var(--faded-ink);
+}
+
+.note {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+}

@@ -123,6 +123,27 @@ export function labelHijriWindow(window: AxisWindow, precision: Precision): stri
   }
 }
 
+/** The last axis day a window with an upper bound touches: an exclusive bound at midnight belongs to the day before. */
+function lastDayOf(window: AxisWindow, upper: string): number {
+  return floorDay(upper) - (!window.upperInclusive && isDayStart(upper) ? 1 : 0);
+}
+
+/**
+ * Whether the window lies within one calendar day: a date known to the day, which a reader sees
+ * as a day and not as a range. An open side, or a window over two days, is a range.
+ */
+export function isOneDay(window: AxisWindow): boolean {
+  const check = validateWindow(window);
+  if (!check.ok) {
+    throw new CalendarError(`Cannot read an invalid window: ${check.reason}`);
+  }
+  const { lower, upper } = window;
+  if (lower === null || upper === null) {
+    return false;
+  }
+  return floorDay(lower) === lastDayOf(window, upper);
+}
+
 /** The year name of an axis day in a display calendar: "570 CE", "44 BCE", "3 AH". */
 function yearOfDay(day: number, calendarId: 'ce' | 'hijri'): string {
   if (calendarId === 'ce') {
@@ -147,8 +168,7 @@ export function labelYears(window: AxisWindow, calendarId: 'ce' | 'hijri'): stri
   if (lower === null || upper === null) {
     return null;
   }
-  // An exclusive upper bound at midnight belongs to the day before.
-  const lastDay = floorDay(upper) - (!window.upperInclusive && isDayStart(upper) ? 1 : 0);
+  const lastDay = lastDayOf(window, upper);
   try {
     const first = yearOfDay(floorDay(lower), calendarId);
     const last = yearOfDay(lastDay, calendarId);

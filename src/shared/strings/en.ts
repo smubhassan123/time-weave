@@ -94,7 +94,8 @@ export const en = {
     empty: 'None of these lives has an event with a date yet.',
     noDates: 'No dates are known for this life.',
     undated: '{count} undated',
-    undatedLabel: '{count} events with no date. They are not placed on the calendar.',
+    undatedLabel:
+      '{count} events with no date. They are not placed on the calendar. Open them to see how they fit.',
     continues: 'Continues',
     open: {
       earlier: 'Nothing known limits it on the earlier side.',
@@ -440,13 +441,6 @@ export const en = {
           gregorian: 'Solar years (Gregorian)',
         },
         ageYears: 'Age in full years',
-        verbs: {
-          birth: 'Born',
-          death: 'Died',
-          founding: 'Founded',
-          end: 'Ended',
-          emergence: 'Emerged',
-        },
         onDay: 'on',
         inPeriod: 'in',
         between: 'sometime between {from} and {to}',
@@ -882,6 +876,105 @@ export const en = {
       next: 'Next',
       tip: 'Tip: the ← and → keys turn the page.',
     },
+  },
+  // How the start and end of a lifespan are worded for each kind of entity (plan 11.1).
+  lifespanVerbs: {
+    birth: 'Born',
+    death: 'Died',
+    founding: 'Founded',
+    end: 'Ended',
+    emergence: 'Emerged',
+  },
+  lives: {
+    heading: 'All lives',
+    intro: 'Every person, empire and tribe in this release. Open one to see who they were.',
+    listHeading: 'Every life in this release',
+    empty: 'No lives are published yet.',
+  },
+  person: {
+    // A person's page (W7, M9). The release has no pronouns for a life, so the words are neutral.
+    kinds: { person: 'Person', polity: 'Polity', group: 'Group' },
+    breadcrumb: 'Lives',
+    breadcrumbLabel: 'You are here',
+    read: { one: 'Read this life · 1 event', other: 'Read this life · {count} events' },
+    weave: {
+      beside: 'Weave beside someone',
+      short: '+ Weave',
+    },
+    actionsLabel: 'Read or weave this life',
+    names: {
+      label: 'Names',
+      parts: {
+        ism: 'Given name',
+        nasab: 'Lineage',
+        kunya: 'Kunya',
+        laqab: 'Title',
+        nisba: 'Affiliation',
+      },
+      alsoKnownAs: 'Also known as',
+    },
+    chapters: {
+      heading: 'Chapters',
+      events: { one: '1 event', other: '{count} events' },
+      noEvents: 'No events placed in it',
+      office: 'Office',
+    },
+    shared: {
+      heading: 'Shared the most with',
+      hint: 'Weave either life in to see every moment they shared',
+      count: { one: '1 shared event', other: '{count} shared events' },
+      weaveLabel: 'Weave {name} beside this life',
+    },
+    glance: {
+      heading: 'Life at a glance',
+      continues: 'Continues',
+      continuesNote: 'It has not ended.',
+      unknown: 'Date unknown',
+      rangeNote: 'A dashed marker means the sources give a range, not a day.',
+      rangeLabel: 'Sources give a range, not a day',
+      lived: {
+        // "Lived about 61 to 63 lunar years": the engine's bound on the lifespan, in whole years.
+        kinds: { lunar: 'lunar', solar: 'solar' },
+        exact: { one: 'Lived about 1 {kind} year', other: 'Lived about {count} {kind} years' },
+        range: 'Lived about {min} to {max} {kind} years',
+        atLeast: {
+          one: 'Lived at least 1 {kind} year',
+          other: 'Lived at least {count} {kind} years',
+        },
+      },
+    },
+    undated: {
+      heading: { one: '1 event without a date', other: '{count} events without a date' },
+      body: 'We know some of their order, not their years.',
+      more: 'and {count} more',
+      link: 'See how they fit',
+    },
+    paths: {
+      heading: 'Reading paths with this life',
+      steps: { one: '1 event', other: '{count} events' },
+    },
+    sources: { heading: 'Sources for this life' },
+  },
+  undated: {
+    // The page of a life's undated events (W9, M11): a branching order, never dates.
+    eyebrow: 'Without a date',
+    heading: 'Events we can order, but not date',
+    intro:
+      'The sources tell us what came before what, but not the year. Here, spacing shows order only, never time.',
+    close: 'Close',
+    closeLabel: 'Close and go back to the page of this life',
+    dateUnknown: 'Date unknown',
+    after: 'After {titles}',
+    orderUnknown: 'Order between these is not known',
+    groupLabel: 'Events with a known order, from first to last',
+    separate: 'These groups are separate: how they line up with each other is not known.',
+    alone: {
+      heading: 'Not yet tied to anything dated',
+      note: "Its place in this life isn't known yet, so it sits apart rather than being guessed.",
+    },
+    weaveNote:
+      'In the weave these sit in an “undated” chip at the end of the thread. They never get a dot on the time axis until the author adds a rule that dates them.',
+    empty: 'This life has no events without a date.',
   },
   // Everyone in one event (W2b, M2b).
   people: {
