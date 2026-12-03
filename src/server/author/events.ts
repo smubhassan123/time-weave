@@ -87,13 +87,13 @@ export function participationVersionOfRow(row: ParticipationVersionRow): Partici
 const missingVersion = (table: string, id: string) =>
   new RepoError('not_found', { table, operation: 'getCurrentMany' }, `${id} has no version`);
 
-interface EventEntry {
+export interface EventEntry {
   readonly row: EventRow;
   readonly version: EventVersionRow;
 }
 
 /** Every event that is not archived, with its current version, by title. */
-async function readEvents(repos: EventPageRepos): Promise<EventEntry[]> {
+export async function readEvents(repos: EventPageRepos): Promise<EventEntry[]> {
   const rows = await repos.events.list();
   const versions = new Map(
     (

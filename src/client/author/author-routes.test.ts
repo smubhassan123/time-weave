@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { newEventRoute, newEventWithRoute } from './author-routes';
+import {
+  authorRoutes,
+  entityRoute,
+  eventRoute,
+  newEventRoute,
+  newEventWithRoute,
+  targetRoute,
+} from './author-routes';
 
 describe('the new event route', () => {
   it('carries the entity the event starts with, and nothing else', () => {
@@ -10,5 +17,14 @@ describe('the new event route', () => {
 
   it('keeps an id that is not one safe in the address', () => {
     expect(newEventWithRoute('a&b=c')).toBe(`${newEventRoute}?with=a%26b%3Dc`);
+  });
+});
+
+describe('where a workspace target leads', () => {
+  it('goes to the editor of an entity or event, and to the list of what has no editor yet', () => {
+    expect(targetRoute({ type: 'entity', id: 'a' })).toBe(entityRoute('a'));
+    expect(targetRoute({ type: 'event', id: 'b' })).toBe(eventRoute('b'));
+    expect(targetRoute({ type: 'reading_path', id: 'c' })).toBe(authorRoutes.paths);
+    expect(targetRoute({ type: 'source', id: 'd' })).toBe(authorRoutes.sources);
   });
 });

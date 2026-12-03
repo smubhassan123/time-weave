@@ -1,9 +1,12 @@
 import {
   authorSessionResponseSchema,
+  boundsResponseSchema,
   checkResponseSchema,
   editResponseSchema,
   publishResponseSchema,
   workingCopySavedSchema,
+  type BoundsQuery,
+  type PublishRequest,
   type WorkingCopyRequest,
   type WorkspaceEdit,
 } from '@/shared/model';
@@ -42,7 +45,17 @@ export const authorApi = {
       schema: workingCopySavedSchema,
     }),
 
+  /**
+   * What the rules solve one event to (and one entity's age at it), as the next release would
+   * word it, or why that cannot be said yet.
+   */
+  bounds: (query: BoundsQuery) =>
+    apiFetch(
+      `/author/bounds?${new URLSearchParams({ eventId: query.eventId, ...(query.entityId === undefined ? {} : { entityId: query.entityId }) }).toString()}`,
+      { method: 'GET', schema: boundsResponseSchema },
+    ),
+
   /** Publishes the ready items. A blocked or failed publish is data (FU-30). */
-  publish: () =>
-    apiFetch('/author/releases', { method: 'POST', body: {}, schema: publishResponseSchema }),
+  publish: (request: PublishRequest = {}) =>
+    apiFetch('/author/releases', { method: 'POST', body: request, schema: publishResponseSchema }),
 } as const;

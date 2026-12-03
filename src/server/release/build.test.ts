@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { NORMALIZER_VERSION } from '@/shared/calendar';
 import { CONVENTIONS_VERSION } from '@/shared/conventions';
 import { editedInput, fixtures } from '@/shared/fixtures';
-import type { Fixture, ScenarioInput } from '@/shared/fixtures';
+import type { Fixture } from '@/shared/fixtures';
 import { derivationSchema, storyFieldSchema } from '@/shared/model';
 import { COMPILER_VERSION, SOLVER_VERSION } from '@/shared/timing';
 
@@ -22,6 +22,7 @@ import { buildRelease } from './build';
 import { createMemoryRelease } from './testing/memory-release';
 import type { MemoryRelease } from './testing/memory-release';
 import { instant, occurrenceDateAt, pendingDate } from './testing/rules';
+import { seedScenario } from './testing/seed-scenario';
 import type { BuildOutcome } from './types';
 
 const REQUEST = { parentReleaseId: null, notes: null };
@@ -33,32 +34,6 @@ function fixture(name: string): Fixture {
     throw new Error(`no fixture ${name}`);
   }
   return found;
-}
-
-/** Seeds what an author saved in a fixture: entities with their lifespans, events, participations, rules. */
-function seedScenario(world: MemoryRelease, input: ScenarioInput): { participationIds: string[] } {
-  const lifespans = new Set(input.entities.map((entity) => entity.lifespanEventId));
-  for (const entity of input.entities) {
-    const lifespan = input.events.find((event) => event.id === entity.lifespanEventId);
-    world.entity(entity.id, entity.lifespanEventId, {
-      version: entity.version,
-      ...(lifespan === undefined ? {} : { lifespan: lifespan.version }),
-    });
-  }
-  for (const event of input.events) {
-    if (!lifespans.has(event.id)) {
-      world.event(event.id, event.version);
-    }
-  }
-  const participationIds = input.participations.map((version, index) => {
-    const participationId = `participation-${String(index)}`;
-    world.participation(participationId, version);
-    return participationId;
-  });
-  for (const rule of input.rules) {
-    world.rule(rule.id, rule.rule);
-  }
-  return { participationIds };
 }
 
 /** The problems of a build that the author's data stopped at validation. */

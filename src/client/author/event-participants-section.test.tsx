@@ -73,6 +73,7 @@ async function mount(patch: { participants?: ParticipantDraft[]; canMakeSubEvent
   const current = { ...form, participants };
   const event: PartsOfEvent = {
     title: 'The Battle of the Trench',
+    eventId: null,
     previewAs: (entityId) =>
       previewAs(current, entityId, {
         people: options.entities,

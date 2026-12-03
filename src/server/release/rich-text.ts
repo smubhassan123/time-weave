@@ -1,7 +1,12 @@
 import 'server-only';
 
 import { HONORIFIC_FORMS, lookupEntryOfVersion } from '@/server/rich-text-lookup';
-import { RichTextReferenceError, deriveRichText, parseRichTextField } from '@/shared/editor';
+import {
+  RichTextReferenceError,
+  deriveRichText,
+  parseRichTextField,
+  textBlocksOf,
+} from '@/shared/editor';
 import type { DeriveLookup, DerivedRichText, RichTextField } from '@/shared/editor';
 
 import type { EntityEntry } from './catalog';
@@ -23,6 +28,8 @@ export interface TextDoc {
   /** Where in the item, for messages: `story`, `account`, or `note of step 3`. */
   readonly where: string;
   readonly derived: DerivedRichText;
+  /** The text of each block, with a mention or honorific as one character (`textBlocksOf`), for the attention list. */
+  readonly blocks: readonly string[];
   readonly images: readonly ImageNode[];
 }
 
@@ -85,7 +92,7 @@ export function readText(
     try {
       const derived = deriveRichText(doc, { entities, honorifics: lookup.honorifics });
       const images = doc.content.flatMap((block) => (block.type === 'image' ? [block.attrs] : []));
-      return { owner, where, derived, images };
+      return { owner, where, derived, blocks: textBlocksOf(doc), images };
     } catch (error) {
       if (!(error instanceof RichTextReferenceError)) {
         throw error;

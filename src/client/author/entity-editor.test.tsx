@@ -51,6 +51,11 @@ describe('the entity editor for a new entity', () => {
     expect(html).not.toContain(text.readiness.markReady);
   });
 
+  it('has no lifespan bounds to show until the entity is saved', () => {
+    const html = render({ entityType: 'person', data: null, others: [] });
+    expect(html).not.toContain(strings.author.bounds.lifespan);
+  });
+
   it('has a story section, with the editor’s modes', () => {
     const html = render({ entityType: 'person', data: null, others: [] });
     expect(html).toContain(text.sections.story);
@@ -92,6 +97,17 @@ describe('the entity editor for a saved person', () => {
     expect(html).toContain('>Abu Bakr</h1>');
     expect(html).toContain(text.saved);
     expect(html).toContain(text.readiness.markReady);
+  });
+
+  it('offers to archive or merge a saved entity, and not a new one', () => {
+    expect(html).toContain(text.aside.archive.open);
+    expect(render({ entityType: 'person', data: null, others: [] })).not.toContain(
+      text.aside.archive.open,
+    );
+  });
+
+  it('has a place in the aside for the lifespan as the rules place it', () => {
+    expect(html).toContain(strings.author.bounds.lifespan);
   });
 
   it('shows each rule as a sentence with what it means, and a way to change or remove it', () => {

@@ -16,7 +16,7 @@ import type { BlockedBuild } from './types';
 
 /**
  * What the pre-write part of a release found: the data stops it (`blocked`, with every
- * problem), or it is `ready` to be written. Either way `pendingRuleIds` lists the rules whose
+ * problem), or it is `ready` to be written. Both carry the manifest they were made from. Either way `pendingRuleIds` lists the rules whose
  * dates are saved as text but not normalized yet, which add no bound and block nothing (empty
  * when the data stopped the release before solving).
  */
@@ -24,6 +24,7 @@ export type ReleasePlan =
   | {
       readonly status: 'blocked';
       readonly outcome: BlockedBuild;
+      readonly manifest: Manifest;
       readonly pendingRuleIds: readonly string[];
     }
   | {
@@ -69,6 +70,7 @@ export async function planRelease(repos: ReleaseRepos, limits?: BuildLimits): Pr
     return {
       status: 'blocked',
       outcome: { status: 'blocked', reason: 'validation', problems },
+      manifest,
       pendingRuleIds: [],
     };
   }
@@ -81,6 +83,7 @@ export async function planRelease(repos: ReleaseRepos, limits?: BuildLimits): Pr
     return {
       status: 'blocked',
       outcome: { status: 'blocked', reason: 'validation', problems: unusable },
+      manifest,
       pendingRuleIds: [],
     };
   }
@@ -99,6 +102,7 @@ export async function planRelease(repos: ReleaseRepos, limits?: BuildLimits): Pr
     return {
       status: 'blocked',
       outcome: { status: 'blocked', reason: 'contradiction', problems: conflicts },
+      manifest,
       pendingRuleIds: solved.pendingRuleIds,
     };
   }

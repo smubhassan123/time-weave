@@ -78,6 +78,8 @@
 
 .publish,
 .signOut {
+  display: inline-flex;
+  align-items: center;
   min-height: 36px;
   padding: 0 16px;
   border-radius: 18px;
@@ -88,26 +90,16 @@
 
 .publish {
   border: none;
+  text-decoration: none;
   background: var(--ground);
   color: var(--ink);
   font-weight: 500;
-}
-
-.publish:disabled {
-  cursor: progress;
-  opacity: 0.7;
 }
 
 .signOut {
   border: 1px solid var(--rule);
   background: transparent;
   color: var(--ground);
-}
-
-.outcome {
-  flex-basis: 100%;
-  margin: 0;
-  font-size: 13px;
 }
 
 .page {

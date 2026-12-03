@@ -8,12 +8,15 @@ import { fillTemplate } from '@/shared/helpers';
 import type { CheckResponse, SimilarEntityCandidate } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { ArchiveControl } from './archive-control';
 import styles from './aside.module.css';
 import { entityRoute } from './author-routes';
+import { BoundsDates } from './bounds-words';
 import { CheckCard } from './check-card';
 import { findPossibleDuplicates } from './duplicates';
 import type { EntityForm } from './entity-form';
 import { namesPayload } from './name-parts';
+import { useBounds } from './use-bounds';
 
 const text = strings.author.entity.editor.aside;
 const stateText = strings.author.entity.list;
@@ -25,13 +28,19 @@ const stateText = strings.author.entity.list;
 export function EntityAside({
   form,
   entityId,
+  lifespanEventId,
   others,
   check,
+  canArchive,
 }: {
   readonly form: EntityForm;
   readonly entityId: string;
+  /** The entity's lifespan event once it is saved; `null` for a new entity, which has no dates to show. */
+  readonly lifespanEventId: string | null;
   readonly others: readonly SimilarEntityCandidate[];
   readonly check: CheckResponse | null;
+  /** The entity is saved and nothing is waiting to be saved. */
+  readonly canArchive: boolean;
 }) {
   const displayName = form.names.english.trim();
   const names = namesPayload(form.names, form.entityType);
@@ -46,11 +55,21 @@ export function EntityAside({
     },
     others,
   );
+  // Asked again after every save, which is when the check changes.
+  const bounds = useBounds(lifespanEventId, null, check);
   const kind = entityTypeConventions[form.entityType].label.toLowerCase();
 
   return (
     <aside className={styles.aside}>
       <CheckCard check={check} />
+      {bounds !== null && (
+        <section className={styles.card}>
+          <h2 className={styles.title}>{strings.author.bounds.lifespan}</h2>
+          <p className={styles.body}>
+            <BoundsDates bounds={bounds} />
+          </p>
+        </section>
+      )}
       <section className={styles.card}>
         <h2 className={styles.title}>{fillTemplate(text.find.heading, { kind })}</h2>
         {forms.length === 0 ? (
@@ -82,6 +101,14 @@ export function EntityAside({
             </div>
           ))}
         </section>
+      )}
+      {lifespanEventId !== null && (
+        <ArchiveControl
+          entityId={entityId}
+          name={displayName}
+          others={others}
+          canArchive={canArchive}
+        />
       )}
     </aside>
   );

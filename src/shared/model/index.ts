@@ -49,6 +49,28 @@ export type {
 } from './author-api';
 
 export {
+  attentionItemSchema,
+  attentionKindSchema,
+  blocksPublishing,
+  boundsQuerySchema,
+  boundsResponseSchema,
+  changeItemSchema,
+  workspaceItemKindSchema,
+  overviewSchema,
+  workspaceTargetSchema,
+} from './author-overview';
+export type {
+  AttentionItem,
+  AttentionKind,
+  BoundsQuery,
+  BoundsResponse,
+  ChangeItem,
+  WorkspaceItemKind,
+  Overview,
+  WorkspaceTarget,
+} from './author-overview';
+
+export {
   authoredRuleSchema,
   entityEditorDataSchema,
   entityListItemSchema,
