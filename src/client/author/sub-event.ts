@@ -1,10 +1,10 @@
+import { slugOf } from '@/shared/authoring';
 import { splitAccount } from '@/shared/editor';
 import type { TextRange } from '@/shared/editor';
 import { fillTemplate } from '@/shared/helpers';
 import type { WorkspaceEdit } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { slugOf } from './entity-edit';
 import { participationOperation, ruleOperation } from './event-edit';
 import type { EventForm } from './event-form';
 import { participationVersionOf } from './event-participants';

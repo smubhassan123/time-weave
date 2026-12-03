@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { dateRuleFields, emptyDateForm, emptyDateParts } from '@/shared/authoring';
 import { normalizeProductRule, productRuleSchema, timingRuleSchema } from '@/shared/model';
 import type { AuthoredRule, ProductRule } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { dateRuleFields, emptyDateForm, emptyDateParts } from './date-form';
 import { bodyOfRule, draftOfRule, newEventRuleDraft, ruleOfDraft } from './event-rules';
 import type { EventRuleBody, EventRuleContext, EventRuleDraft } from './event-rules';
 import { ALI_LIFE_ID, BADR_ID, EVENT_ID, EVENT_RULE_ID, HIJRA_ID, UHUD_ID } from './testing/events';

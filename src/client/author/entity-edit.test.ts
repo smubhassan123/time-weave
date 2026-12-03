@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { emptyDateForm } from '@/shared/authoring';
 import { workspaceEditSchema } from '@/shared/model';
 import type { Operation, WorkspaceEdit } from '@/shared/model';
 
-import { emptyDateForm } from './date-form';
-import { planEntityEdit, slugOf } from './entity-edit';
+import { planEntityEdit } from './entity-edit';
 import type { EditPlan, SavedEntity } from './entity-edit';
 import { formOfEditor, newEntityForm } from './entity-form';
 import type { EntityForm } from './entity-form';
@@ -135,17 +135,6 @@ describe('creating an entity', () => {
   it('is never ready: a new item starts as a draft', () => {
     const plan = planEntityEdit(newPerson({ readiness: 'ready' }), null, created);
     expect(opsOf(plan).map((op) => op.op)).not.toContain('set_readiness');
-  });
-});
-
-describe('slugOf', () => {
-  it('makes lowercase words joined by hyphens, from any Latin name', () => {
-    expect(slugOf('Abū Bakr al-Ṣiddīq', 'abcdef12-0000')).toBe('abu-bakr-al-siddiq-abcdef12');
-    expect(slugOf('ʿAlī ibn Abī Ṭālib', 'abcdef12-0000')).toBe('ali-ibn-abi-talib-abcdef12');
-  });
-
-  it('falls back to a plain word when the name has no Latin letters', () => {
-    expect(slugOf('أبو بكر', 'abcdef12-0000')).toBe('entity-abcdef12');
   });
 });
 

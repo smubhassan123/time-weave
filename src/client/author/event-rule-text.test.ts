@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { dateRuleFields, emptyDateForm, emptyDateParts } from '@/shared/authoring';
+import type { DateForm } from '@/shared/authoring';
 import { normalizeProductRule } from '@/shared/model';
 import type { ProductRule } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { dateRuleFields, emptyDateForm, emptyDateParts } from './date-form';
-import type { DateForm } from './date-form';
 import { eventLabels } from './event-labels';
 import { eventRuleText } from './event-rule-text';
 import type { EventRuleContext } from './event-rules';

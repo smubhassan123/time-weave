@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { emptyDateForm, emptyDateParts } from '@/shared/authoring';
 import { workspaceEditSchema } from '@/shared/model';
 import type { Operation, WorkspaceEdit } from '@/shared/model';
 
-import { emptyDateForm, emptyDateParts } from './date-form';
 import { participationRevisions, planEventEdit, withReplacedIds } from './event-edit';
 import type { EventEditPlan, SavedEvent } from './event-edit';
 import { formOfEvent, newEventForm, NEW_EVENT_FIELDS } from './event-form';

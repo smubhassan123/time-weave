@@ -40,6 +40,7 @@ flowchart TB
         Calendar["src/shared/calendar<br/>Gregorian, Julian, Hijri"]
         Types["src/shared/types<br/>generated DB types, shared types"]
         Strings["src/shared/strings<br/>UI strings, English"]
+        Authoring["src/shared/authoring<br/>typed dates and names to stored fields"]
     end
     Fixtures["src/shared/fixtures<br/>acceptance fixtures, tests only"]
     DB[("Supabase<br/>Postgres, Auth, Storage")]
@@ -66,6 +67,10 @@ flowchart TB
     Editor --> Model
     Editor --> Strings
     Conventions --> Model
+    Authoring --> Model
+    Authoring --> Conventions
+    Authoring --> Calendar
+    Authoring --> Strings
     Fixtures --> Model
     Fixtures --> Conventions
     Model --> Calendar
@@ -76,6 +81,7 @@ flowchart TB
 | Calendar | `src/shared/calendar` | Every date and calendar rule: Gregorian, Julian, Hijri, precision windows, age envelopes, labels | Import anything else in the app; use a date library | [M9](m09-calendar-core.md)–[M11](m11-calendar-envelopes.md) |
 | Model | `src/shared/model` | Validated shapes for entities, events, participations, rules, bounds, API responses | Do I/O; import the conventions | [M8](m08-domain-schemas.md) |
 | Conventions | `src/shared/conventions` | Islamic history configuration: name parts, roles and their implied rules, honorifics, eras, imagery policy, page looks | Be imported by the timing engine or the model | [M12](m12-conventions.md) |
+| Authoring | `src/shared/authoring` | The mappings both the editor forms and the import use: a typed date to the fields of a date rule, a name to a slug, the operation that creates an entity with its lifespan event | Hold UI, or decide anything about Islamic history | [M24](m24-author-shell-person-editor.md), [M30](m30-import.md) |
 | Fixtures | `src/shared/fixtures` | The plan's worked examples and §14.1 correctness rows as data, with expected results | Be imported by anything except test files | [M13](m13-acceptance-fixtures.md) |
 | Timing engine | `src/shared/timing` | Consistency, possible-date windows, order, ages, cross-sections, explanations, exact arithmetic | Use floating point; know calendars, roles, or the database | [M14](m14-exact-arithmetic.md)–[M19](m19-explanations-checker.md) |
 | Editor | `src/shared/editor` | Rich-text (Tiptap/ProseMirror) per-field schemas and extensions, validation, derived search text, the one renderer for previews and public pages | Store names, honorifics, or URLs inside text | [M26](m26-rich-text-foundation.md) |
