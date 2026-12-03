@@ -137,6 +137,14 @@ describe('where an address leads', () => {
         kind: 'unknown',
       });
     });
+
+    it('is a 404 for a name that is neither an id nor a slug', async () => {
+      expect(await resolveLink(withReleases(), { release: 1, refs: [life('Not A Slug')] })).toEqual(
+        {
+          kind: 'unknown',
+        },
+      );
+    });
   });
 
   describe('merged items', () => {

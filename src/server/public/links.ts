@@ -2,7 +2,7 @@ import 'server-only';
 
 import type { LinkedType } from '@/server/repo/public-links';
 import type { PublishedRelease } from '@/server/repo/public-release';
-import { hrefs, idSchema, noticeQuerySchema } from '@/shared/model';
+import { hrefs, idSchema, noticeQuerySchema, slugSchema } from '@/shared/model';
 import type { LinkNotice } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
@@ -55,6 +55,10 @@ async function resolveItem(
   release: PublishedRelease,
   { type, ref }: LinkRef,
 ): Promise<ItemLink> {
+  // Neither an id nor a slug names nothing, so it needs no read.
+  if (!isId(ref) && !slugSchema.safeParse(ref).success) {
+    return { kind: 'unknown' };
+  }
   const trail = await repos.links.trail(release, type, isId(ref) ? { id: ref } : { slug: ref });
   if (trail === null) {
     return { kind: 'unknown' };
