@@ -299,7 +299,7 @@ async function publishScenario(world: MemoryRelease, content: ContentWorld): Pro
         ? Promise.resolve(release)
         : Promise.reject(new Error(`release ${String(number)} is not published`)),
     currentRelease: () => Promise.resolve(release),
-    content: memoryContent(content, narrativeRequests, participantLimits),
+    content: memoryContent(content, world, narrativeRequests, participantLimits),
     timing: memoryTiming(world),
     artifacts: { getJson: (key) => Promise.resolve(world.artifacts.get(key)) },
   };
@@ -478,6 +478,7 @@ function memoryTiming(world: MemoryRelease): PublicTimingRepo {
 
 function memoryContent(
   { people, events, participations, containments }: ContentWorld,
+  world: MemoryRelease,
   narrativeRequests: string[][],
   participantLimits: number[],
 ): PublicContentRepo {
@@ -651,6 +652,29 @@ function memoryContent(
             ]),
         ),
       ),
+    dateRules: async (_release, eventIds) => {
+      const { timingRules } = world.deps.repos;
+      const versions = await timingRules.getCurrentMany(
+        (await timingRules.list()).map((rule) => rule.id),
+      );
+      return versions
+        .filter(
+          (version) =>
+            ['occurrence_window', 'endpoint_window'].includes(version.kind) &&
+            eventIds.includes(version.event_a_id),
+        )
+        .map((version) => ({
+          rule_id: version.rule_id,
+          revision: version.revision,
+          kind: version.kind,
+          event_a_id: version.event_a_id,
+          event_a_endpoint: version.event_a_endpoint,
+          source_precision: version.source_precision,
+          normalization_state: version.normalization_state,
+          original_text: version.original_text,
+          definition: version.definition,
+        }));
+    },
     roles: (keys) => Promise.resolve(new Map([...ROLES].filter(([key]) => keys.includes(key)))),
     participations: (_release, entityIds, eventId) =>
       Promise.resolve(

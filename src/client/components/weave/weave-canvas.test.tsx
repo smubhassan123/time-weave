@@ -1,0 +1,198 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import { strings } from '@/shared/strings';
+
+import { layoutWeave } from './layout';
+import { MARK_SHAPES } from './marks';
+import { between, comparison, event, exact, id, note } from './testing/builders';
+import { WeaveCanvas } from './weave-canvas';
+import type { WeaveLifeView } from './weave-canvas';
+import { LEGEND_KEYS, legendKeysOf } from './weave-legend';
+
+const A = 1;
+const B = 2;
+const C = 3;
+
+const lives: WeaveLifeView[] = [
+  {
+    id: id(A),
+    name: 'ʿAlī',
+    arabic: 'علي',
+    honorific: undefined,
+    lifespan: { ah: '23 BH – 40 AH', ce: '600 – 661 CE' },
+    undated: 2,
+  },
+  {
+    id: id(B),
+    name: 'Abu Bakr',
+    arabic: undefined,
+    honorific: undefined,
+    lifespan: null,
+    undated: 0,
+  },
+  {
+    id: id(C),
+    name: 'The Tribe',
+    arabic: undefined,
+    honorific: undefined,
+    lifespan: null,
+    undated: 0,
+  },
+];
+
+const quiet: WeaveLifeView = {
+  id: id(A),
+  name: 'Umm',
+  arabic: undefined,
+  honorific: undefined,
+  lifespan: null,
+  undated: 0,
+};
+
+const world = comparison({
+  lives: [
+    { n: A, born: between(-50, -49), died: between(440, 470) },
+    { n: B, born: between(-40, -39), died: between(460, 461) },
+    { n: C, born: between(-30, -10), died: between(470, null) },
+  ],
+  events: [
+    event({ n: 10, title: 'The meeting', start: exact(100) }),
+    event({ n: 11, title: 'The council', start: between(190, 215) }),
+    event({ n: 12, title: 'The return', start: between(400, null) }),
+    event({ n: 13, title: 'The warning', start: between(null, 50) }),
+    event({
+      n: 14,
+      title: 'The office',
+      kind: 'duration',
+      displayClass: 'tenure',
+      start: between(120, 140),
+      end: between(160, 180),
+    }),
+    event({ n: 15, title: 'The treaty', start: between(300, 340) }),
+    event({ n: 16, title: 'The oath', start: between(250, 260) }),
+  ],
+  periods: [
+    event({
+      n: 20,
+      title: 'The first age',
+      kind: 'duration',
+      displayClass: 'period',
+      start: between(0, 1),
+      end: between(354, 360),
+    }),
+  ],
+  parts: [
+    [A, 10, 'Host'],
+    [B, 10, 'Guest'],
+    [A, 11],
+    [C, 11],
+    [B, 12],
+    [C, 13],
+    [A, 14],
+    [A, 15],
+    [C, 16],
+  ],
+  notes: {
+    15: note({ approximate: [{ endpoint: null, text: 'around 625' }] }),
+    16: note({ pending: [{ endpoint: null, text: '3 Rabīʿ I, year of the elephant' }] }),
+  },
+});
+
+const layout = layoutWeave(world, new Set([id(C)]));
+const html = renderToStaticMarkup(<WeaveCanvas layout={layout} lives={lives} />);
+const canvas = html.slice(0, html.indexOf(strings.weave.legend.heading));
+const count = (name: string, text = canvas) =>
+  [...text.matchAll(new RegExp(`class="[^"]*\\b_${name}_[0-9a-f]+`, 'g'))].length;
+const ISOLATE = /<bdi lang="ar" dir="rtl"[^>]*>([^<]*)<\/bdi>/g;
+
+describe('the weave canvas', () => {
+  it('has a head for each life with its name, its years, and how many events have no date', () => {
+    expect(count('head')).toBe(3);
+    expect(canvas).toContain('<span class="date-ah">23 BH – 40 AH</span>');
+    expect(canvas).toContain(strings.weave.noDates);
+    expect(canvas).toContain('2 undated');
+    expect(canvas).toContain('2 events with no date');
+  });
+
+  it('isolates the Arabic of a name', () => {
+    expect([...html.matchAll(ISOLATE)].map((match) => match[1])).toContain('علي');
+  });
+
+  it('draws one stitch for a shared event, however many lives took part', () => {
+    expect(count('stitch')).toBe(2); // the meeting (a line) and the council (a band)
+    expect(count('stitchBand')).toBe(1);
+    expect(count('shared')).toBe(4); // a shared ring on the mark of every life that took part
+  });
+
+  it('shows no midpoint: an uncertain bead has no inner part, and an open side has a chevron', () => {
+    const lis = [...canvas.matchAll(/<li class="[^"]*_between_[^"]*"[^>]*>(.*?)<\/li>/g)];
+    expect(lis.length).toBeGreaterThan(0);
+    for (const [, inner] of lis) {
+      expect(inner).not.toMatch(/_hatch_|_core_/);
+    }
+    expect(canvas).toMatch(/_after_[0-9a-f]+[^"]*_openBottom_/);
+    expect(canvas).toMatch(/_before_[0-9a-f]+[^"]*_openTop_/);
+  });
+
+  it('hatches a span only where it might be, and draws one wash for the period', () => {
+    expect(count('wash')).toBe(1);
+    expect(canvas).toContain('The first age');
+  });
+
+  it('says each mark in words for a reader who cannot see it, in both calendars', () => {
+    expect(canvas).toMatch(/<span class="visually-hidden">[^<]*<[^]*The meeting\./);
+    expect(canvas).toContain('Guest');
+    expect(canvas).toContain('Shared with');
+    expect(canvas).toContain(strings.weave.open.later);
+    expect(canvas).toContain(strings.weave.open.earlier);
+    expect(canvas).toContain('class="date-ah"');
+    expect(canvas).toContain('class="date-ce"');
+    // The approximate and pending badges carry the source's own words, not colour alone.
+    expect(canvas).toContain('around 625');
+    expect(canvas).toContain('3 Rabīʿ I, year of the elephant');
+    expect(count('pendingBadge')).toBe(1);
+  });
+
+  it('lists only the marks that are on the canvas in the legend, and says what CE means', () => {
+    const legend = html.slice(html.indexOf(strings.weave.legend.heading));
+    expect(legend).toContain(strings.weave.legend.items['known-day'].name);
+    expect(legend).toContain(strings.weave.legend.items.approximate.name);
+    expect(legend).toContain(strings.weave.legend.items.pending.name);
+    expect(legend).not.toContain(strings.weave.legend.items['known-period'].name);
+    expect(legend).toContain('Julian before 15 October 1582');
+  });
+
+  it('says so, and has no legend, when no life has a dated event', () => {
+    const empty = layoutWeave(
+      comparison({
+        lives: [{ n: A, born: between(null, null), died: between(null, null) }],
+      }),
+      new Set(),
+    );
+    const out = renderToStaticMarkup(<WeaveCanvas layout={empty} lives={[quiet]} />);
+    expect(out).toContain(strings.weave.empty);
+    expect(out).not.toContain(strings.weave.legend.heading);
+  });
+});
+
+describe('the legend', () => {
+  it('has an entry for every mark of the design, and words for each', () => {
+    for (const shape of MARK_SHAPES) {
+      expect(LEGEND_KEYS).toContain(shape);
+    }
+    for (const key of ['shared', 'approximate', 'pending']) {
+      expect(LEGEND_KEYS).toContain(key);
+    }
+    expect(Object.keys(strings.weave.legend.items).sort()).toEqual([...LEGEND_KEYS].sort());
+  });
+
+  it('keeps the order of the design board and lists each mark once', () => {
+    const keys = legendKeysOf(layout, lives);
+    expect(keys).toEqual(LEGEND_KEYS.filter((key) => keys.includes(key)));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toEqual(
+      expect.arrayContaining(['known-day', 'between', 'after', 'before', 'uncertain-span', 'life']),
+    );
+  });
+});

@@ -35,6 +35,10 @@ const NARRATIVE = 'participation_id, revision, narrative, narrative_schema_versi
 const PATH_VERSION = 'path_id, revision, title, summary, perspective_entity_id';
 const PATH_ITEM = 'path_id, revision, item_id, position, event_id, endpoint';
 const FEATURED_VERSION = 'featured_comparison_id, revision, title, entity_ids, mode';
+const DATE_RULE =
+  'rule_id, revision, kind, event_a_id, event_a_endpoint, source_precision, normalization_state, original_text, definition';
+/** The rules that carry a date: an occurrence date, and the date of one endpoint. */
+const DATE_RULE_KINDS = ['occurrence_window', 'endpoint_window'];
 
 type Row<
   T extends
@@ -45,7 +49,8 @@ type Row<
     | 'source_versions'
     | 'participation_versions'
     | 'reading_path_items'
-    | 'featured_comparison_versions',
+    | 'featured_comparison_versions'
+    | 'timing_rule_versions',
 > = TableRow<T>;
 
 export type EntityIdentity = Pick<
@@ -94,6 +99,20 @@ export type PlaceRecord = Pick<
 export type SourceRecord = Pick<
   Row<'source_versions'>,
   'source_id' | 'kind' | 'title' | 'author' | 'locator' | 'url' | 'note'
+>;
+
+/** A date rule of the release, at the pinned revision: what its date says beside its bound. */
+export type ReleasedDateRule = Pick<
+  Row<'timing_rule_versions'>,
+  | 'rule_id'
+  | 'revision'
+  | 'kind'
+  | 'event_a_id'
+  | 'event_a_endpoint'
+  | 'source_precision'
+  | 'normalization_state'
+  | 'original_text'
+  | 'definition'
 >;
 
 /** A participation of the release, without its narrative. */
@@ -393,6 +412,48 @@ export function createPublicContentRepo(db: Db) {
         }
       }
       return bySource;
+    },
+
+    /**
+     * The date rules (an occurrence date or the date of one endpoint) of these events, at the
+     * revisions the release pins. A rule's id is not known beforehand, so the rules that name
+     * the events are found first by id alone, and only their pinned revisions are read.
+     */
+    async dateRules(
+      release: PublishedRelease,
+      eventIds: readonly string[],
+    ): Promise<ReleasedDateRule[]> {
+      const wanted = new Set(eventIds);
+      const named = await inChunks([...wanted], async (chunk) =>
+        listAll(
+          () =>
+            db
+              .from('timing_rule_versions')
+              .select('rule_id, revision')
+              .in('kind', DATE_RULE_KINDS)
+              .in('event_a_id', chunk)
+              .order('rule_id')
+              .order('revision'),
+          at('timing_rule_versions', 'dateRuleIds'),
+        ),
+      );
+      const pins = await pinsOf(
+        db,
+        release,
+        'timing_rule',
+        named.map((version) => version.rule_id),
+      );
+      const found = await inChunks(pairsOf(pins), async (chunk) =>
+        rows(
+          await db
+            .from('timing_rule_versions')
+            .select(DATE_RULE)
+            .or(orPinned('rule_id', chunk))
+            .limit(chunk.length),
+          at('timing_rule_versions', 'dateRules'),
+        ),
+      );
+      return found.filter((rule) => wanted.has(rule.event_a_id));
     },
 
     /** The roles (built-in and the author's own) by key: each one's label and timing property. */

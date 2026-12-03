@@ -121,6 +121,19 @@ describe('a comparison', () => {
     expect(answers.every((answer) => answer !== 'unknown')).toBe(true);
   });
 
+  it('adds what the date rules say beside the bounds, only for the events shown', async () => {
+    const comparison = await compare([ALI, ABU_BAKR]);
+    // The Hijra has a date of its own, given at day precision; nothing here is a bound.
+    expect(comparison.dateNotes[HIJRA]).toEqual({ precision: 'day', approximate: [], pending: [] });
+    expect(
+      Object.keys(comparison.dateNotes).every((id) => comparison.events.some((e) => e.id === id)),
+    ).toBe(true);
+    // Badr is dated only by its order after the Hijra: it has no date of its own to describe.
+    expect(comparison.dateNotes[BADR]).toBeUndefined();
+    const early = await compare([ALI, ABU_BAKR], { from: '0', to: '50' });
+    expect(early.dateNotes).toEqual({});
+  });
+
   it('is not found for a life the release does not pin', async () => {
     await expect(
       getComparison(scenario.deps, scenario.release, request([ALI, HIJRA])),
