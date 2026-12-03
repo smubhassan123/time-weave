@@ -10,6 +10,7 @@ export {
 export type { BoundKind, EmptyNumrange, Numrange, NumrangeBounds } from './bounds';
 
 export {
+  authorSessionResponseSchema,
   checkResponseSchema,
   checkStatusSchema,
   contradictionSchema,
@@ -214,6 +215,9 @@ export {
   sourceSchema,
   timingBasisSchema,
   unplacedResponseSchema,
+  compareQuerySchema,
+  weaveQuerySchema,
+  ZOOM_MAX,
 } from './public-api';
 export { apiErrorBodySchema, apiErrorCodeSchema, apiErrorDetailSchema } from './api-error';
 export type { ApiErrorBody, ApiErrorCode, ApiErrorDetail } from './api-error';

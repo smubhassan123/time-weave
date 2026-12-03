@@ -1,4 +1,4 @@
-import { labelWindow, labelYears } from '@/shared/calendar';
+import { labelHijriWindow, labelWindow, labelYears } from '@/shared/calendar';
 import type { Precision } from '@/shared/calendar';
 import { fillTemplate } from '@/shared/helpers';
 import type { DateNote, EventSummary, NumrangeBounds } from '@/shared/model';
@@ -50,8 +50,9 @@ function span(start: NumrangeBounds, end: NumrangeBounds, ongoing: boolean): Wor
 /**
  * The words that say when an event was, in the reader's calendars (plan 10.3). Every label is at
  * least as wide as the window and never names a midpoint, because the calendar module words
- * them. A one-sided window reads "After …" or "Before …" and never names the edge of the canvas.
- * The Hijri words are at the level of years, which is what the calendar can name for a window.
+ * them, in Hijri by the same rule as in CE ("Sometime between Ṣafar 2 AH and Rabīʿ I 2 AH").
+ * A one-sided window reads "After …" or "Before …" and never names the edge of the canvas. Where
+ * there is no Hijri label (a day before 1 AH) the Hijri words are the CE words.
  */
 export function wordsOf(event: EventSummary, mark: Mark, note: DateNote, ongoing: boolean): Words {
   const { timing } = event;
@@ -64,15 +65,5 @@ export function wordsOf(event: EventSummary, mark: Mark, note: DateNote, ongoing
       ? note.precision
       : 'day';
   const ce = labelWindow(window, precision);
-  const years = yearsOf(window, 'hijri');
-  if (years === null) {
-    return { ce, ah: ce };
-  }
-  if (mark.shape === 'known-day' || mark.shape === 'known-period') {
-    return { ce, ah: fillTemplate(words.inYears, { years }) };
-  }
-  return {
-    ce,
-    ah: mark.shape === 'between' ? fillTemplate(words.sometimeInYears, { years }) : ce,
-  };
+  return { ce, ah: labelHijriWindow(window, precision) ?? ce };
 }

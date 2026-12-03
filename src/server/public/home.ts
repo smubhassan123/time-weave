@@ -4,7 +4,7 @@ import type { EntityRecord, ReleasedParticipation } from '@/server/repo/public-c
 import type { PublishedRelease } from '@/server/repo/public-release';
 import { compareText } from '@/shared/helpers';
 import { MAX_SELECTED_ENTITIES, comparisonModeSchema, hrefs } from '@/shared/model';
-import type { ContinueIndex, EntityType } from '@/shared/model';
+import type { ContinueIndex, EntityType, NumrangeBounds } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
 import { lifespanOf, namesOf } from './views';
@@ -61,6 +61,15 @@ export interface Home {
   readonly paths: readonly HomePath[];
   /** Every life and path of the release, for "Continue reading" to find saved progress in. */
   readonly index: ContinueIndex;
+}
+
+/** The `from`/`to` of a stored view window: the weave opens scrolled to it. */
+function windowOf(window: NumrangeBounds | null): { from?: string; to?: string } {
+  const { lower, upper } = window ?? { lower: null, upper: null };
+  return {
+    ...(lower === null ? {} : { from: lower }),
+    ...(upper === null ? {} : { to: upper }),
+  };
 }
 
 const TAB_ORDER: readonly EntityType[] = ['person', 'polity', 'group'];
@@ -168,7 +177,11 @@ export async function getHome(deps: PublicDeps, release: PublishedRelease): Prom
     return {
       id: comparison.featured_comparison_id,
       title: comparison.title,
-      href: hrefs.comparison(release.number, { entities: linked, mode }),
+      href: hrefs.comparison(release.number, {
+        entities: linked,
+        mode,
+        ...windowOf(comparison.view_window),
+      }),
       count: linked.length,
       kind: linked.every((id) => typeOf.get(id) === 'polity') ? 'polities' : 'lives',
     };

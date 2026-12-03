@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { hrefs } from './hrefs';
-import { comparisonQuerySchema } from './public-api';
+import { compareQuerySchema, comparisonQuerySchema, weaveQuerySchema } from './public-api';
 
 const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
@@ -55,5 +55,62 @@ describe('hrefs', () => {
     expect(href).toBe(`/r/7/weave?entities=${B},${A}&mode=merged`);
     const query = Object.fromEntries(new URL(href, 'https://example.test').searchParams);
     expect(comparisonQuerySchema.parse(query)).toMatchObject({ entities: [B, A], mode: 'merged' });
+  });
+});
+
+describe('hrefs: weave view state', () => {
+  it('carries the view in the query the weave page reads, and nothing it was not given', () => {
+    const href = hrefs.comparison(7, {
+      entities: [A, B],
+      mode: 'lanes',
+      from: '-100',
+      to: '200.5',
+      zoom: 40,
+      eventId: B,
+      sharedOnly: true,
+    });
+    expect(href).toBe(
+      `/r/7/weave?entities=${A},${B}&mode=lanes&from=-100&to=200.5&zoom=40&cursor=event:${B}&shared=1`,
+    );
+    const query = Object.fromEntries(new URL(href, 'https://example.test').searchParams);
+    expect(weaveQuerySchema.parse(query)).toEqual({
+      entities: [A, B],
+      mode: 'lanes',
+      from: '-100',
+      to: '200.5',
+      zoom: 40,
+      cursor: { kind: 'event', eventId: B },
+      shared: '1',
+    });
+    expect(hrefs.comparison(7, { entities: [A], mode: 'lanes', sharedOnly: false })).toBe(
+      `/r/7/weave?entities=${A}&mode=lanes`,
+    );
+  });
+
+  it('refuses a zoom outside the levels and a reversed window', () => {
+    const base = { entities: A, mode: 'lanes' };
+    expect(weaveQuerySchema.safeParse({ ...base, zoom: '101' }).success).toBe(false);
+    expect(weaveQuerySchema.safeParse({ ...base, zoom: '1.5' }).success).toBe(false);
+    expect(weaveQuerySchema.safeParse({ ...base, from: '5', to: '5' }).success).toBe(false);
+    expect(weaveQuerySchema.safeParse({ ...base, zoom: '100' }).success).toBe(true);
+  });
+
+  it('names the compare page by the lives in view, the event read, and the zoom', () => {
+    expect(hrefs.compare(7, { entities: [A, B], eventId: B, zoom: 12 })).toBe(
+      `/r/7/compare?entities=${A},${B}&event=${B}&zoom=12`,
+    );
+    expect(hrefs.compare(7, { entities: [A] })).toBe(`/r/7/compare?entities=${A}`);
+  });
+
+  it('reads what hrefs.compare writes, and refuses a zoom or an event that is not one', () => {
+    const query = {
+      entities: `${A},${B}`,
+      event: B,
+      zoom: '12',
+    };
+    expect(compareQuerySchema.parse(query)).toEqual({ entities: [A, B], event: B, zoom: 12 });
+    expect(compareQuerySchema.safeParse({ entities: A }).success).toBe(true);
+    expect(compareQuerySchema.safeParse({ ...query, zoom: '101' }).success).toBe(false);
+    expect(compareQuerySchema.safeParse({ ...query, event: 'x' }).success).toBe(false);
   });
 });

@@ -245,9 +245,17 @@ describe('the reading page', () => {
 
   it('weaves another life in through the weave link of the release', async () => {
     const html = await render({ event: [BADR] });
-    expect(html).toContain(`href="/r/4/weave?entities=${LIFE},${OTHER}&amp;mode=lanes"`);
+    expect(html).toContain(
+      `href="/r/4/weave?entities=${LIFE},${OTHER}&amp;mode=lanes&amp;cursor=event:${BADR}"`,
+    );
     expect(html).toContain('Show 8 more');
     expect(html).toContain('Showing 1 of 9');
+  });
+
+  it('offers "Compare with…" for the life, from the event being read', async () => {
+    const html = await render({ event: [BADR] });
+    expect(html).toContain(`href="/r/4/compare?entities=${LIFE}&amp;event=${BADR}"`);
+    expect(html).toContain('Compare with…');
   });
 
   it('reads as the life by default, as someone else when asked, and as everyone for `everyone`', async () => {
@@ -356,6 +364,11 @@ describe('the reading page', () => {
     });
     mocks.contents.mockResolvedValue(null);
     expect(await generateMetadata({ params, searchParams: Promise.resolve({}) })).toEqual({});
+  });
+
+  it('offers "Compare with…" for the life, from the event being read', async () => {
+    const html = await render({ event: [BADR] });
+    expect(html).toContain(`href="/r/4/compare?entities=${LIFE}&amp;event=${BADR}">Compare with…`);
   });
 
   it('opens the life at its first event when no event is named', async () => {

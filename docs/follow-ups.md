@@ -22,18 +22,15 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 - **FU-37** (from M24) The author nav (`src/client/author/author-routes.ts`) links to Reading paths and Sources, which 404 until their milestones add the pages (Events arrived in M25). Change a path only in that file. → M31 (Reading paths), the Sources editor's milestone
 - **FU-19** (from M20) Featured comparisons are not edited through the workspace edit service yet; add their operations there (same one-transaction function). → M31
 
-## M39
-
-- **FU-60** (from M38) `?mode=merged` draws the same lanes as `?mode=lanes`; no merged board is built yet (`src/app/(public)/r/[release]/weave/page.tsx` reads the mode and passes it on, nothing changes the drawing). → M39
-- **FU-61** (from M38) The Hijri words of a bead are year-level only ("in 2 AH", `labelYears`), because `src/shared/calendar` has no Hijri window label like `labelWindow` has for CE; where the AH year is not known the AH words are the CE words. Add a Hijri `labelWindow` and use it in `src/client/components/weave/date-words.ts` and for the Hijri month ticks. → M39
-- **FU-62** (from M38) The canvas scale is fitted to the lives in the view (`createScale` in `src/client/components/weave/scale.ts`), so adding or removing a life changes every pixel position, though never an event's timing; the `Main` board promises that weaving a life in never moves anyone else's events. Choose the scale from the zoom level, not the selection, when zoom is built. → M39
-- **FU-63** (from M38) A bead shows its title (and an "approximate" or "?" badge) on the canvas; its date in words is in the page for screen readers, in both calendars, but is only visible on the ticks. Show it in the hover and focus previews and the docked card. → M39
-- **FU-64** (from M38) The weave page passes `from` and `to` to the comparison (events outside the window are not drawn) but the canvas does not scroll to them, and the featured weave link on the home page does not carry the featured comparison's stored `view_window` or `display_calendars` (`getHome` does not read them; read `view_window` in `PublicContentRepo.featuredComparisons` and add `from`/`to` to the link state in `getHome`). → M39
-- **FU-45** (from M25) Entry point to the event editor from the weave: when the author is signed in, a long-press or button on a thread near where the event belongs opens "New event" (`newEventRoute` in `src/client/author/author-routes.ts`), ideally with that person as a participant. → M39
 
 ## M43
 
+- **FU-73** (from M39) The weave has no "Jump to…" input; the keyboard moves between marks (`focus-order.ts`) and the scroller scrolls, but a reader cannot type a date or an event name to go there. → M43
 - **FU-34** (from M32) The search response schema (lives, events, places, and paths, each with a next step) is not in `src/shared/model/public-api.ts` yet; add it there and the route with `publicRoute` and `pinnedRelease` (`src/server/public/deps.ts`). → M43
+
+## M44
+
+- **FU-74** (from M39) `display_calendars` of a featured comparison is stored but not read: the reader's own dates setting (`data-dates`) decides which calendar's ticks and words show. Decide whether a featured weave may set the setting for its readers. → M44 (with the share link)
 
 ## M45
 
@@ -46,13 +43,18 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 - **FU-69** (from M27) The story editor keeps an image or video block it loads and shows it read-only, with no way to insert one; it counts them in the status line. The Media menu, drag and paste of images, the drawing tool, YouTube links, and the media list are M46's. The editor's preview (`previewContext` in `src/client/components/rich-text-editor/text-summary.ts`) gives every image an empty `data:,` source; give it the asset's real URL when assets can be read from the workspace. → M46
 - **FU-20** (from M20) Attaching and detaching event assets goes through the workspace edit service; until then a new event revision only copies the previous revision's assets forward. → M46
 
+## M47
+
+- **FU-76** (from M39) `getSharedMost` (`src/server/public/shared-most.ts`) reads the participations of every released life to rank the lives sharing events with one, once per release (the compare page caches it). There is no read of participations by event for many events at once (`participants` pages one event), so a large release makes the first "Compare with…" slow. Add a by-event read and count from the life's own events only. → M47
+
 ## Any
 
+- **FU-72** (from M39) The event editor opened from the weave ("New event" on a lane) does not know which life it came from, so the person is not a participant to start with. Pass the life through `newEventRoute` (`src/client/author/author-routes.ts`) and prefill the participant. → next change to the event editor
+- **FU-75** (from M39) In "Compare with…", the "and N more in this event" count is every participation of the event, not distinct lives, so a life with two parts counts twice. Count distinct lives in `PublicContentRepo.participants` when an event has many such parts. → next change to `participants`
 - **FU-70** (from M27) A new event or entity has no working copy until its first save: the server's copy is keyed by the record's id and revision, and the record does not exist yet, so a story typed before the first save is lost if the tab closes. The status line says it is kept once the record is saved. A browser-only copy would cover it. → whichever milestone next touches the editor's autosave
 - **FU-71** (from M27) A working copy written after the version it belongs to (the editor's last write races a save on leave) stays in `rich_text_working_copies`; `loadBodyDraft` ignores it because its `baseRevision` is old, but nothing deletes it. Remove copies whose base revision is behind the record's. → the milestone that cleans up workspace data
 - **FU-21** (from M12 FU-13 / M20, moved by M25) New author roles go through the conventions' `customRoleSchema` when role creation is added. M25 uses vocabulary roles plus the participation's free-text `roleLabel`, so it creates none. → whichever milestone first adds custom roles
 - **FU-46** (from M25) The event editor's place picker lists existing places only; there is no way to create a place from the author screens yet. → the Places editor's milestone
-- **FU-47** (from M36) The reading page words an event's Hijri dates by their years only ("1 AH", `labelDates` in `src/shared/calendar/labels.ts`) beside the CE words at day, month or year, because the calendar module has no Hijri wording for a window. Add one ("Rabīʿ I 1 AH", honest about the tolerance) and use it in `labelDates`. → next change to the calendar's labels
 - **FU-48** (from M36) A citation marker in rich text links to `hrefs.source(release, id)` = `/r/{n}/sources/{id}`, a page no milestone builds, while the reading page lists the sources beside the text without anchors. Give each listed source an anchor and make the renderer's source links point at it, or build the page. → M48 (with `/sources-and-method`)
 - **FU-49** (from M36) `getReadingEvent` (`src/server/public/reading.ts`) asks `getCrossSection` for the age of each event page, which reads every participation of the life, so the first view of each event of a large life is slow (later views are cached per release). If benchmarks show it, ask the engine's queries for the one age instead. → M47
 - **FU-51** (from M36) Saved reading progress records the position in the order the reader is in, so after reading in the author's telling the home page's "x of N" shows a telling position over the time-order total. Save the time-order position (or the order) when this matters. → M45

@@ -1032,6 +1032,7 @@ For momentary pairs, return `before`, `after`, `same_time`, or `unknown`. For du
 | `POST /author/releases` | Publish; returns an operation ID |
 | `GET /author/operations/{id}` | Publish progress or failure |
 | `GET /author/releases` | Release history and notes |
+| `GET /author/session` | `200` for the signed-in author, `401` for anyone else; the public weave asks it in the browser to show "New event", so public pages never read a cookie |
 
 **Public read API** (anonymous, read-only, cacheable `GET` routes):
 
@@ -1099,6 +1100,8 @@ Identifiers are illustrative. Comparison payloads carry participation headlines 
 ### 9.6 Shareable URLs
 
 A comparison URL encodes entity IDs (with slugs for readability), mode, cursor (`event:` or `date:`), zoom window, display calendars, year type for ages, the open event and its perspective entity if any, and optionally a release. Slugs may change; old slugs redirect to the canonical ID-based route. The same encoded state is what MVP 2 stores as a saved comparison.
+
+As built (M39), the weave is `/r/{n}/weave?entities=…` with: `mode` (`lanes` or `merged`); `zoom`, a level from 0 (widest) to 100 (closest), each level a whole number of seconds to a pixel (8,000,000 at level 0, each level closing in by 10000/10475, so about 4 to 400 pixels a year), counted from a fixed origin so weaving a life in never moves anyone's events; `cursor=event:{id}`, the event the weave opens scrolled to; `shared=1`, shared moments only; and `from`/`to`, the window the view first shows (it scrolls the canvas and does not filter what is drawn). The address follows the view. "Compare with…" is `/r/{n}/compare?entities=…&event={id}&zoom=…`, which lists who took part in that event and who shared the most events with the first life, and opens the weave with the lives picked.
 
 ### 9.7 Pagination and scale
 

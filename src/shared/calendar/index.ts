@@ -10,6 +10,7 @@ export { exactInstantOnDay } from './instant';
 export {
   aboutYearsLabel,
   isOneDay,
+  labelHijriWindow,
   labelDateYears,
   labelDates,
   labelWindow,
@@ -18,7 +19,7 @@ export {
 export type { DateWords } from './labels';
 export { endedOn, labelNormalizedDate, normalizeDate } from './normalize';
 export type { DateFields, DateInput, NormalizedDate } from './normalize';
-export { axisTicks } from './ticks';
+export { axisTicks, hijriTicks } from './ticks';
 export type { AxisTick } from './ticks';
 export { CALENDAR_IDS, MAX_YEAR, MIN_YEAR, SECONDS_PER_DAY } from './types';
 export { NORMALIZER_VERSION } from './version';

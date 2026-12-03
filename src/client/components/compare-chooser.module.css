@@ -1,0 +1,194 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 640px;
+}
+
+.page h1 {
+  margin: 0;
+  font-size: 26px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.eventTitle {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 14px;
+}
+
+.inView {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--wash-1);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.choice[aria-checked='true'] {
+  border-color: var(--thread-1);
+  background: var(--wash-1);
+}
+
+.choice:focus-visible,
+.cancel:focus-visible,
+.go:focus-visible {
+  outline: 2px solid var(--thread-1);
+  outline-offset: 2px;
+}
+
+.box {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--rule);
+  border-radius: 6px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.choice[aria-checked='true'] .box {
+  border-color: var(--thread-1);
+  background: var(--thread-1);
+  color: var(--ground);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.name {
+  font-family: var(--font-serif);
+  font-size: 18px;
+}
+
+.note {
+  color: var(--faded-ink);
+  font-size: 12.5px;
+}
+
+.bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--chip);
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--thread-1);
+}
+
+.empty {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.opens {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.cancel,
+.go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.cancel {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.go {
+  border-color: var(--thread-1);
+  background: var(--thread-1);
+  color: var(--ground);
+  cursor: pointer;
+}
+
+.go:disabled {
+  border-color: var(--border);
+  background: var(--chip);
+  color: var(--muted);
+  cursor: default;
+}

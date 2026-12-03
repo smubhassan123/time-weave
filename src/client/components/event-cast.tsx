@@ -152,6 +152,7 @@ export function EventCast(props: EventCastProps) {
             href={hrefs.comparison(place.release, {
               entities: [...(props.weaveWith === null ? [] : [props.weaveWith]), entity.id],
               mode: 'lanes',
+              eventId: event.id,
             })}
             className={styles.weave}
             aria-label={fillTemplate(text.weaveInLabel, { name: entity.name })}
@@ -254,6 +255,17 @@ export function EventCast(props: EventCastProps) {
             <span className={styles.summary}>
               {compositionText(composition)} · {text.order}
             </span>
+            {props.weaveWith === null ? null : (
+              <Link
+                href={hrefs.compare(place.release, {
+                  entities: [props.weaveWith],
+                  eventId: event.id,
+                })}
+                className={styles.compare}
+              >
+                {text.compareWith}
+              </Link>
+            )}
           </div>
         ) : (
           <label className={styles.search}>
@@ -361,7 +373,11 @@ export function EventCast(props: EventCastProps) {
             ) : (
               <Link
                 className={styles.weaveGo}
-                href={hrefs.comparison(place.release, { entities: selectedLives, mode: 'lanes' })}
+                href={hrefs.comparison(place.release, {
+                  entities: selectedLives,
+                  mode: 'lanes',
+                  eventId: event.id,
+                })}
               >
                 {fillTemplate(weaveCount === 1 ? peopleText.weave.one : peopleText.weave.other, {
                   count: weaveCount,

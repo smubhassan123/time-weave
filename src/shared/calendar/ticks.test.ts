@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { compareAxisValues, dayToAxisValue } from './axis';
 import { getCalendar } from './calendars';
 import { CalendarError } from './errors';
-import { axisTicks } from './ticks';
+import { hijriToDay } from './hijri';
+import { axisTicks, hijriTicks } from './ticks';
 import type { Bucket, CalendarId } from './types';
 
 function start(id: CalendarId, bucket: Bucket): string {
@@ -146,6 +147,63 @@ describe('axisTicks', () => {
               expect(compareAxisValues(previous.value, tick.value)).toBeLessThan(0);
             }
           }
+        },
+      ),
+    );
+  });
+});
+
+describe('hijriTicks', () => {
+  const hijriYear = (y: number): string => dayToAxisValue(hijriToDay(y, 1, 1));
+
+  it('picks years for a stretch of decades, on the first day of each Hijri year', () => {
+    const ticks = hijriTicks(hijriYear(1), hijriYear(41), 10);
+    expect(labels(ticks)).toEqual([
+      '5 AH',
+      '10 AH',
+      '15 AH',
+      '20 AH',
+      '25 AH',
+      '30 AH',
+      '35 AH',
+      '40 AH',
+    ]);
+    expect(ticks[0]?.value).toBe(dayToAxisValue(hijriToDay(5, 1, 1)));
+  });
+
+  it('picks months when there is room, in the Hijri calendar’s own words', () => {
+    const ticks = hijriTicks(hijriYear(1), hijriYear(2), 30);
+    expect(ticks).toHaveLength(13);
+    expect(labels(ticks).slice(0, 3)).toEqual(['Muḥarram 1 AH', 'Ṣafar 1 AH', 'Rabīʿ I 1 AH']);
+    expect(labels(ticks).at(-1)).toBe('Muḥarram 2 AH');
+    expect(ticks[2]?.value).toBe(dayToAxisValue(hijriToDay(1, 3, 1)));
+  });
+
+  it('has no ticks before 1 AH and starts at the first month when the range reaches back', () => {
+    expect(hijriTicks('0', '86400', 10)).toEqual([]);
+    expect(hijriTicks('-50000000000', '-42600000000', 10)).toEqual([]);
+    const ticks = hijriTicks('-50000000000', hijriYear(2), 30);
+    expect(labels(ticks)[0]).toBe('Muḥarram 1 AH');
+  });
+
+  it('gives up with no ticks when even the coarsest step has too many, and rejects a reversed range', () => {
+    expect(hijriTicks(hijriYear(1), hijriYear(2000), 1)).toEqual([]);
+    expect(hijriTicks(hijriYear(1), hijriYear(2), 0)).toEqual([]);
+    expect(() => hijriTicks('5', '1', 10)).toThrow(CalendarError);
+  });
+
+  it('never gives more ticks than asked, in order, whatever the range', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 1500 }),
+        fc.integer({ min: 0, max: 400 }),
+        fc.integer({ min: 1, max: 40 }),
+        (from, length, limit) => {
+          const ticks = hijriTicks(hijriYear(from), hijriYear(from + length), limit);
+          expect(ticks.length).toBeLessThanOrEqual(limit);
+          ticks.slice(1).forEach((tick, i) => {
+            expect(compareAxisValues(ticks[i]?.value ?? '0', tick.value)).toBeLessThan(0);
+          });
         },
       ),
     );

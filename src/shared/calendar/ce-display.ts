@@ -40,11 +40,6 @@ export function ceEndDay(bucket: Bucket): number {
   return endDay(bucket, ceToDay);
 }
 
-/** The CE bucket right before this one. */
-export function cePreviousBucket(bucket: Bucket): Bucket {
-  return ceBucketOf(ceStartDay(bucket) - 1, bucket.precision);
-}
-
 /** The CE label of an axis day at a precision (default day): "5 March 1250 CE". */
 export function ceLabelOfDay(day: number, precision: Precision = 'day'): string {
   return formatBucket(ceBucketOf(day, precision));

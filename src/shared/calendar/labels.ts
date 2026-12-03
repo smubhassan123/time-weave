@@ -1,21 +1,92 @@
 import { compareAxisValues, floorDay, isDayStart, validateWindow } from './axis';
+import { endDay, startDay, truncate } from './bucket';
 import { getCalendar } from './calendars';
-import { ceBucketOf, ceEndDay, cePreviousBucket, ceStartDay } from './ce-display';
+import { ceBucketOf, ceEndDay, ceStartDay } from './ce-display';
 import { assertElapsedYears } from './elapsed-days';
 import { CalendarError } from './errors';
 import { formatBucket } from './format-bucket';
+import { dayToHijri, hijriLabel, hijriToDay } from './hijri';
 import type { AxisWindow, Bucket, CalendarId, Precision } from './types';
 
-/** Where an axis value falls among the CE buckets of a display precision. */
+/** What `labelWindow` needs of a display calendar: its buckets, their edges, and their words. */
+interface Display {
+  /** The bucket of a precision that holds an axis day. Throws `CalendarError` where there is none. */
+  readonly bucketOf: (day: number, precision: Precision) => Bucket;
+  readonly startDay: (bucket: Bucket) => number;
+  readonly endDay: (bucket: Bucket) => number;
+  readonly format: (bucket: Bucket) => string;
+}
+
+const CE: Display = {
+  bucketOf: ceBucketOf,
+  startDay: ceStartDay,
+  endDay: ceEndDay,
+  format: formatBucket,
+};
+
+const HIJRI: Display = {
+  bucketOf: (day, precision) => truncate(dayToHijri(day), precision),
+  startDay: (bucket) => startDay(bucket, hijriToDay),
+  endDay: (bucket) => endDay(bucket, hijriToDay),
+  format: hijriLabel,
+};
+
+/** Where an axis value falls among the buckets of a display precision. */
 interface Placement {
   readonly bucket: Bucket;
   /** The value is exactly the first instant of its bucket. */
   readonly atStart: boolean;
 }
 
-function place(value: string, precision: Precision): Placement {
-  const bucket = ceBucketOf(floorDay(value), precision);
-  return { bucket, atStart: isDayStart(value) && ceStartDay(bucket) === floorDay(value) };
+function place(display: Display, value: string, precision: Precision): Placement {
+  const bucket = display.bucketOf(floorDay(value), precision);
+  return { bucket, atStart: isDayStart(value) && display.startDay(bucket) === floorDay(value) };
+}
+
+/** The bucket right before this one. */
+const previous = (display: Display, bucket: Bucket): Bucket =>
+  display.bucketOf(display.startDay(bucket) - 1, bucket.precision);
+
+function wordWindow(display: Display, window: AxisWindow, precision: Precision): string {
+  const check = validateWindow(window);
+  if (!check.ok) {
+    throw new CalendarError(`Cannot label an invalid window: ${check.reason}`);
+  }
+  const { lower, upper } = window;
+  if (lower === null) {
+    if (upper === null) {
+      return 'Date unknown';
+    }
+    const at = place(display, upper, precision);
+    return !window.upperInclusive && at.atStart
+      ? `Before ${display.format(at.bucket)}`
+      : `On or before ${display.format(at.bucket)}`;
+  }
+  if (upper === null) {
+    const at = place(display, lower, precision);
+    return !window.lowerInclusive && at.atStart
+      ? `After ${display.format(previous(display, at.bucket))}`
+      : `On or after ${display.format(at.bucket)}`;
+  }
+
+  const first = place(display, lower, precision);
+  const last = place(display, upper, precision);
+  if (compareAxisValues(lower, upper) === 0) {
+    return display.format(first.bucket);
+  }
+  // `(start of D, start of D+1]` is how "ended on D" is stored (section 5.7): it reads as D.
+  const isEndedOn =
+    !window.lowerInclusive &&
+    first.atStart &&
+    window.upperInclusive &&
+    last.atStart &&
+    display.endDay(first.bucket) === display.startDay(last.bucket);
+  const lastBucket =
+    !window.upperInclusive && last.atStart ? previous(display, last.bucket) : last.bucket;
+  if (isEndedOn || display.startDay(first.bucket) === display.startDay(lastBucket)) {
+    return `In ${display.format(first.bucket)}`;
+  }
+  return `Sometime between ${display.format(first.bucket)} and ${display.format(lastBucket)}`;
 }
 
 /**
@@ -31,45 +102,25 @@ function place(value: string, precision: Precision): Placement {
  * - no bounds: "Date unknown"
  */
 export function labelWindow(window: AxisWindow, precision: Precision): string {
-  const check = validateWindow(window);
-  if (!check.ok) {
-    throw new CalendarError(`Cannot label an invalid window: ${check.reason}`);
-  }
-  const { lower, upper } = window;
-  if (lower === null) {
-    if (upper === null) {
-      return 'Date unknown';
-    }
-    const at = place(upper, precision);
-    return !window.upperInclusive && at.atStart
-      ? `Before ${formatBucket(at.bucket)}`
-      : `On or before ${formatBucket(at.bucket)}`;
-  }
-  if (upper === null) {
-    const at = place(lower, precision);
-    return !window.lowerInclusive && at.atStart
-      ? `After ${formatBucket(cePreviousBucket(at.bucket))}`
-      : `On or after ${formatBucket(at.bucket)}`;
-  }
+  return wordWindow(CE, window, precision);
+}
 
-  const first = place(lower, precision);
-  const last = place(upper, precision);
-  if (compareAxisValues(lower, upper) === 0) {
-    return formatBucket(first.bucket);
+/**
+ * The same words in Hijri: "In Rabīʿ I 1 AH", "Sometime between Ṣafar 1 AH and Rabīʿ I 1 AH".
+ * Months are the arithmetic months of the calendar, and a window is rounded outward to whole
+ * buckets, so a window the sighting tolerance carries over a month's edge names both months
+ * and never a midpoint. `null` where there is no Hijri label: a window that touches a day
+ * before 1 Muḥarram 1 AH (a missing date stays missing, so the caller shows CE).
+ */
+export function labelHijriWindow(window: AxisWindow, precision: Precision): string | null {
+  try {
+    return wordWindow(HIJRI, window, precision);
+  } catch (error) {
+    if (error instanceof CalendarError && validateWindow(window).ok) {
+      return null;
+    }
+    throw error;
   }
-  // `(start of D, start of D+1]` is how "ended on D" is stored (section 5.7): it reads as D.
-  const isEndedOn =
-    !window.lowerInclusive &&
-    first.atStart &&
-    window.upperInclusive &&
-    last.atStart &&
-    ceEndDay(first.bucket) === ceStartDay(last.bucket);
-  const lastBucket =
-    !window.upperInclusive && last.atStart ? cePreviousBucket(last.bucket) : last.bucket;
-  if (isEndedOn || ceStartDay(first.bucket) === ceStartDay(lastBucket)) {
-    return `In ${formatBucket(first.bucket)}`;
-  }
-  return `Sometime between ${formatBucket(first.bucket)} and ${formatBucket(lastBucket)}`;
 }
 
 /** The last axis day a window with an upper bound touches: an exclusive bound at midnight belongs to the day before. */
@@ -196,17 +247,18 @@ function wordingPrecision(window: AxisWindow): Precision {
 }
 
 /**
- * The words for when an event may have been, in both calendars: `labelWindow` in CE and the
- * Hijri years the window touches. A window with no bound at all is `null` (a missing date stays
- * missing). The Hijri words fall back to the CE words where there is no Hijri label (a side is
- * open, or the window starts before 1 AH), so the AH slot is never empty or narrower.
+ * The words for when an event may have been, in both calendars: `labelWindow` in CE and
+ * `labelHijriWindow` in Hijri, at the same precision. A window with no bound at all is `null` (a
+ * missing date stays missing). The Hijri words fall back to the CE words where there is no Hijri
+ * label (the window reaches back before 1 AH), so the AH slot is never empty or narrower.
  */
 export function labelDates(window: AxisWindow): DateWords | null {
   if (window.lower === null && window.upper === null) {
     return null;
   }
-  const ce = labelWindow(window, wordingPrecision(window));
-  return { ah: labelYears(window, 'hijri') ?? ce, ce };
+  const precision = wordingPrecision(window);
+  const ce = labelWindow(window, precision);
+  return { ah: labelHijriWindow(window, precision) ?? ce, ce };
 }
 
 /**

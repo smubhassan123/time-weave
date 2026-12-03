@@ -35,13 +35,13 @@ const life = (overrides: Partial<Parameters<typeof lifeAtAGlance>[0]> = {}) =>
 describe('a life at a glance', () => {
   it('words an exact lifespan as two days, neither of them a range', () => {
     expect(life({ born: exactInstant('0'), died: exactInstant('86400') })).toEqual([
-      { kind: 'born', when: { ce: '1 January 1970 CE', ah: '1389 AH' }, range: false },
-      { kind: 'died', when: { ce: '2 January 1970 CE', ah: '1389 AH' }, range: false },
+      { kind: 'born', when: { ce: '1 January 1970 CE', ah: '22 Shawwāl 1389 AH' }, range: false },
+      { kind: 'died', when: { ce: '2 January 1970 CE', ah: '23 Shawwāl 1389 AH' }, range: false },
     ]);
     // A date known to the day is a day, even where the calendar words the day's window.
     const [born, died] = life();
     expect(born).toMatchObject({ kind: 'born', range: false });
-    expect(died).toMatchObject({ kind: 'died', range: false, when: { ah: '11 AH' } });
+    expect(died).toMatchObject({ kind: 'died', range: false, when: { ah: 'In 13 Rabīʿ I 11 AH' } });
   });
 
   it('marks an uncertain birth as a range, and words it as no narrower than the window', () => {
