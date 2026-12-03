@@ -509,6 +509,7 @@ export function EntityEditor({
         lifespanEventId={data === null ? null : ids.lifespanEventId}
         others={others}
         check={check}
+        canArchive={baseline !== null && sameForm(form, baseline) && !saving}
       />
     </div>
   );

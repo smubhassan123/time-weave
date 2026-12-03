@@ -520,6 +520,20 @@ export const en = {
             heading: 'How readers will find this {kind}',
             empty: 'The names you enter will appear here.',
           },
+          archive: {
+            open: 'Archive or merge into…',
+            saveFirst: 'Save your changes first.',
+            into: 'Merge into',
+            justArchive: 'Nobody: just archive it',
+            archive: 'Archive',
+            merge: 'Merge into {name}',
+            noteArchive:
+              'An archived entity leaves the lists and the next release. Links to it stop working.',
+            noteMerge:
+              'It is archived as a duplicate, and old links lead to the one you chose. Move anything you want to keep first: nothing is merged for you.',
+            summaries: { archived: 'Archived “{name}”', merged: 'Merged “{name}” into “{into}”' },
+            error: 'It was not archived. {message}',
+          },
           duplicates: {
             heading: 'Possible duplicate',
             body: '“{name}” ({state}) has a similar name. Merging is always your call.',

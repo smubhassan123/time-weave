@@ -8,6 +8,7 @@ import { fillTemplate } from '@/shared/helpers';
 import type { CheckResponse, SimilarEntityCandidate } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { ArchiveControl } from './archive-control';
 import styles from './aside.module.css';
 import { entityRoute } from './author-routes';
 import { BoundsDates } from './bounds-words';
@@ -30,6 +31,7 @@ export function EntityAside({
   lifespanEventId,
   others,
   check,
+  canArchive,
 }: {
   readonly form: EntityForm;
   readonly entityId: string;
@@ -37,6 +39,8 @@ export function EntityAside({
   readonly lifespanEventId: string | null;
   readonly others: readonly SimilarEntityCandidate[];
   readonly check: CheckResponse | null;
+  /** The entity is saved and nothing is waiting to be saved. */
+  readonly canArchive: boolean;
 }) {
   const displayName = form.names.english.trim();
   const names = namesPayload(form.names, form.entityType);
@@ -97,6 +101,14 @@ export function EntityAside({
             </div>
           ))}
         </section>
+      )}
+      {lifespanEventId !== null && (
+        <ArchiveControl
+          entityId={entityId}
+          name={displayName}
+          others={others}
+          canArchive={canArchive}
+        />
       )}
     </aside>
   );

@@ -99,6 +99,13 @@ describe('the entity editor for a saved person', () => {
     expect(html).toContain(text.readiness.markReady);
   });
 
+  it('offers to archive or merge a saved entity, and not a new one', () => {
+    expect(html).toContain(text.aside.archive.open);
+    expect(render({ entityType: 'person', data: null, others: [] })).not.toContain(
+      text.aside.archive.open,
+    );
+  });
+
   it('has a place in the aside for the lifespan as the rules place it', () => {
     expect(html).toContain(strings.author.bounds.lifespan);
   });
