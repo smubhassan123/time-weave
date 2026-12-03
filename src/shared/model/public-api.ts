@@ -28,6 +28,7 @@ import {
   slugSchema,
 } from './primitives';
 import { defaultDisplaySettings, displaySettingValues } from './reader-cookie';
+import { sourcePrecisionSchema } from './rules';
 
 /**
  * Public read responses (plan 9.5), built from reusable parts. Every object is strict, so a
@@ -160,6 +161,31 @@ export const participationDetailSchema = participationSummarySchema.extend({
 });
 export type ParticipationDetail = z.infer<typeof participationDetailSchema>;
 
+/**
+ * Words the author wrote beside a date that no bound carries: "around 595" (approximate wording,
+ * which places nothing, plan 5.12) or a date not yet interpreted (pending, plan 5.6). `endpoint`
+ * is the end of the event the wording belongs to, or `null` for a momentary event's own date;
+ * `text` is the author's own wording, `null` when none was kept.
+ */
+export const dateWordingSchema = z.strictObject({
+  endpoint: endpointSchema.nullable(),
+  text: nonBlankSchema.nullable(),
+});
+export type DateWording = z.infer<typeof dateWordingSchema>;
+
+/**
+ * What the release's date rules say about an event that its timing does not (plan 10.3): the
+ * precision the author gave a momentary event's own date ("known month" or "known year"), and
+ * the approximate and pending wording. `precision` is meaningful only while the event's timing
+ * has the `source` basis: once other rules narrow the bound, it is no longer a known month.
+ */
+export const dateNoteSchema = z.strictObject({
+  precision: sourcePrecisionSchema.nullable(),
+  approximate: z.array(dateWordingSchema),
+  pending: z.array(dateWordingSchema),
+});
+export type DateNote = z.infer<typeof dateNoteSchema>;
+
 export const comparisonResponseSchema = z.strictObject({
   release: releaseNumberSchema,
   axis: z.strictObject({
@@ -171,6 +197,8 @@ export const comparisonResponseSchema = z.strictObject({
   events: z.array(eventSummarySchema),
   participations: z.array(participationSummarySchema),
   periods: z.array(z.strictObject({ id: idSchema, eventId: idSchema })),
+  /** Only events with something to say: a precision, approximate wording, or a pending date. */
+  dateNotes: z.record(idSchema, dateNoteSchema),
   orderSummary: z.record(nonBlankSchema, orderAnswerSchema),
   nextCursor: nonBlankSchema.nullable(),
 });

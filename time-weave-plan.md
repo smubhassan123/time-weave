@@ -1086,10 +1086,13 @@ Representative comparison response, with synthetic axis values:
      "headline": "Slept in the Prophet's ﷺ bed; returned entrusted goods"}
   ],
   "periods": [{"id": "medinan-phase", "eventId": "medinan-phase"}],
+  "dateNotes": {"hijra": {"precision": "day", "approximate": [], "pending": []}},
   "orderSummary": {"ali-emigration,hijra.start": "after"},
   "nextCursor": null
 }
 ```
+
+`dateNotes` lists, for the events that have something to say, what the release's date rules add to the timing: the source `precision` of a momentary event's own date (a known month or year is drawn as a bucket, not a placed range; it applies only while the timing's `basis` is `source`), approximate wording (`"around 595"`), and the text of a date still pending interpretation. None of it carries a bound.
 
 Identifiers are illustrative. Comparison payloads carry participation headlines but never narratives, so a payload's size depends on the selection and viewport, not on how much has been written about each participant; narratives load with the event detail route. Authoritative timing has no `displayDate`. A requested example arrangement comes in a separate `arrangement` object labeled `illustrative`, with its own version and release ID.
 

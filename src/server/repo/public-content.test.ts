@@ -180,6 +180,59 @@ describe('public content reads', () => {
     expect(queries[1]?.table).toBe('release_items');
   });
 
+  it('read a date rule only at the revision the release pins, found first by id alone', async () => {
+    const rule = {
+      rule_id: PART,
+      revision: 3,
+      kind: 'occurrence_window',
+      event_a_id: EVENT,
+      event_a_endpoint: null,
+      source_precision: 'month',
+      normalization_state: 'normalized',
+      original_text: null,
+      definition: {},
+    };
+    const { db, queries } = createMockClient(
+      respond([
+        { rule_id: PART, revision: 1 },
+        { rule_id: PART, revision: 2 },
+        { rule_id: PART, revision: 3 },
+      ]),
+      respond([{ item_id: PART, revision: 3 }]),
+      respond([rule, { ...rule, rule_id: B, event_a_id: A }]),
+    );
+    const found = await createPublicContentRepo(db).dateRules(release, [EVENT, EVENT]);
+    // A revision of the rule may have moved it to another event; only the events asked for count.
+    expect(found).toEqual([rule]);
+    expect(queries[0]).toEqual(
+      expectedQuery(
+        'timing_rule_versions',
+        ['select', 'rule_id, revision'],
+        ['in', 'kind', ['occurrence_window', 'endpoint_window']],
+        ['in', 'event_a_id', [EVENT]],
+        ['order', 'rule_id'],
+        ['order', 'revision'],
+        ['range', 0, 999],
+      ),
+    );
+    expect(queries[1]?.table).toBe('release_items');
+    expect(
+      queries[1]?.calls.find((call) => call.method === 'eq' && call.args[0] === 'item_type')?.args,
+    ).toEqual(['item_type', 'timing_rule']);
+    expect(queries[2]?.calls.find((call) => call.method === 'select')?.args[0]).toContain(
+      'source_precision, normalization_state, original_text, definition',
+    );
+    expect(queries[2]?.calls.find((call) => call.method === 'or')?.args).toEqual([
+      `and(rule_id.eq.${PART},revision.eq.3)`,
+    ]);
+  });
+
+  it('read no date rule for no events', async () => {
+    const { db, queries } = createMockClient();
+    expect(await createPublicContentRepo(db).dateRules(release, [])).toEqual([]);
+    expect(queries).toEqual([]);
+  });
+
   it('list the period events through the release function', async () => {
     const { db, rpcs } = createMockClient(respond([{ event_id: A, revision: 1 }]));
     expect(await createPublicContentRepo(db).eventIdsOfClass(release, 'period')).toEqual([A]);
