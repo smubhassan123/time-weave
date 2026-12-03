@@ -311,7 +311,7 @@ describe('stepping through the weave with the pane open', () => {
 
     await click(button('Later ›'));
     expect(pane()?.querySelector('h2')?.textContent).toBe('The opening single combats');
-    expect(pressed()).toEqual([]);
+    expect(pressed()).toEqual(['Abu Bakr']);
     expect(events.read).toHaveBeenLastCalledWith(1, DUELS, ABU_BAKR);
     expect(pane()?.textContent).toContain('Fought in the opening duels');
     expect(button('Later ›').disabled).toBe(true);
@@ -338,7 +338,7 @@ describe('stepping through the weave with the pane open', () => {
     await mount();
     await click(dot(ALI, BADR));
     await click(button('Later ›'));
-    expect(pressed()).toEqual([]);
+    expect(pressed()).toEqual(['Everyone']);
 
     await click(button('‹ Earlier'));
     expect(pressed()).toEqual(['Ali']);
