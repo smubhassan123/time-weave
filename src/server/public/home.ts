@@ -2,15 +2,13 @@ import 'server-only';
 
 import type { EntityRecord } from '@/server/repo/public-content';
 import type { PublishedRelease } from '@/server/repo/public-release';
-import { labelYears } from '@/shared/calendar';
-import type { AxisWindow } from '@/shared/calendar';
-import { entityNamesV1Schema, honorificKeySchema, honorifics } from '@/shared/conventions';
-import { compareText, fillTemplate } from '@/shared/helpers';
+import { compareText } from '@/shared/helpers';
 import { MAX_SELECTED_ENTITIES, comparisonModeSchema, hrefs } from '@/shared/model';
 import type { ContinueIndex, EntityType } from '@/shared/model';
-import { strings } from '@/shared/strings';
 
 import type { PublicDeps } from './deps';
+import { lifespanOf, namesOf } from './views';
+import type { Lifespan } from './views';
 
 /** The lives shown under each tab of "Start with a life". */
 export const HOME_LIVES_PER_TAB = 8;
@@ -24,10 +22,10 @@ export interface HomeLife {
   readonly arabic: string | undefined;
   readonly honorific: HonorificForms | undefined;
   readonly summary: string | null;
-  /** The events the life takes part in, in this release. */
+  /** The events to read in the life: those it takes part in, apart from its chapters and its own lifespan (the count of its contents). */
   readonly events: number;
   /** The years of the life in both calendars, or `null` when the release has no date for it. */
-  readonly lifespan: { readonly ah: string; readonly ce: string } | null;
+  readonly lifespan: Lifespan | null;
 }
 
 export interface HomeTab {
@@ -67,49 +65,6 @@ export interface Home {
 
 const TAB_ORDER: readonly EntityType[] = ['person', 'polity', 'group'];
 
-/** The Arabic name and the display forms of an entity's honorific, when it has them. */
-function namesOf(entity: EntityRecord) {
-  const names = entityNamesV1Schema.safeParse(entity.version.names);
-  const key = honorificKeySchema.safeParse(entity.version.honorific_key);
-  return {
-    name: entity.version.display_name,
-    arabic: names.success ? names.data.arabic : undefined,
-    honorific: key.success ? honorifics[key.data].forms : undefined,
-  };
-}
-
-/** The years of a life: "570 CE – 632 CE", "b. 570 CE", or nothing when no date is known. */
-function lifespanOf(
-  start: AxisWindow | undefined,
-  end: AxisWindow | undefined,
-  isOngoing: boolean,
-): HomeLife['lifespan'] {
-  const label = (calendar: 'ce' | 'hijri') => ({
-    start: start === undefined ? null : labelYears(start, calendar),
-    end: end === undefined || isOngoing ? null : labelYears(end, calendar),
-  });
-  const words = strings.home.start.lifespan;
-  const compose = ({ start: from, end: to }: { start: string | null; end: string | null }) => {
-    if (from !== null && to !== null) {
-      return fillTemplate(words.range, { start: from, end: to });
-    }
-    if (from !== null) {
-      return fillTemplate(isOngoing ? words.since : words.born, { start: from });
-    }
-    return to === null ? null : fillTemplate(words.died, { end: to });
-  };
-  const ce = label('ce');
-  const ah = label('hijri');
-  const composedCe = compose(ce);
-  if (composedCe === null) {
-    return null;
-  }
-  // A date before 1 AH has no Hijri form. Then the Hijri slot shows the CE years, which
-  // is every date the release has, rather than a label with a side missing.
-  const hasAllAh = (ce.start === null || ah.start !== null) && (ce.end === null || ah.end !== null);
-  return { ce: composedCe, ah: (hasAllAh ? compose(ah) : null) ?? composedCe };
-}
-
 /**
  * The home page's data for one release (plan 9.5 has no route for it; the page reads it
  * directly): the lives to start with (those with the most events first), the featured weaves,
@@ -117,18 +72,25 @@ function lifespanOf(
  */
 export async function getHome(deps: PublicDeps, release: PublishedRelease): Promise<Home> {
   const { content, timing } = deps.repos;
-  const [entities, paths, featured] = await Promise.all([
+  const [entities, paths, featured, phaseIds, tenureIds] = await Promise.all([
     content.releasedEntities(release),
     content.releasedPaths(release),
     content.featuredComparisons(release),
+    content.eventIdsOfClass(release, 'phase'),
+    content.eventIdsOfClass(release, 'tenure'),
   ]);
   const participations = await content.participations(
     release,
     entities.map((entity) => entity.id),
   );
+  // The count is the life's contents (`getContents`): its chapters and its own lifespan are not events to read.
+  const chapterIds = new Set([...phaseIds, ...tenureIds]);
+  const lifespanEventOf = new Map(entities.map((entity) => [entity.id, entity.lifespan_event_id]));
   const eventsOf = new Map<string, Set<string>>();
   for (const row of participations) {
-    eventsOf.set(row.entity_id, (eventsOf.get(row.entity_id) ?? new Set()).add(row.event_id));
+    if (!chapterIds.has(row.event_id) && row.event_id !== lifespanEventOf.get(row.entity_id)) {
+      eventsOf.set(row.entity_id, (eventsOf.get(row.entity_id) ?? new Set()).add(row.event_id));
+    }
   }
   const counts = (entity: EntityRecord) => eventsOf.get(entity.id)?.size ?? 0;
 

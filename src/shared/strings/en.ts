@@ -86,6 +86,89 @@ export const en = {
       events: { one: '{count} event', other: '{count} events' },
     },
   },
+  weave: {
+    title: { one: '{count} life', other: '{count} lives' },
+    livesLabel: 'Lives in this view',
+    canvasLabel: 'Weave of lives. Time runs from top to bottom.',
+    axisLabel: 'Time',
+    empty: 'None of these lives has an event with a date yet.',
+    noDates: 'No dates are known for this life.',
+    undated: '{count} undated',
+    undatedLabel: '{count} events with no date. They are not placed on the calendar.',
+    continues: 'Continues',
+    open: {
+      earlier: 'Nothing known limits it on the earlier side.',
+      later: 'Nothing known limits it on the later side.',
+    },
+    frayed: {
+      start: 'Birth date uncertain.',
+      end: 'Death date uncertain.',
+    },
+    badge: { approximate: 'approximate', pending: '?' },
+    words: {
+      inYears: 'In {years}',
+      sometimeInYears: 'Sometime in {years}',
+      range: '{start} – {end}',
+      from: 'From {when}',
+      until: 'Until {when}',
+      since: 'From {when}, continues',
+      sharedWith: 'Shared with {names}.',
+      role: 'Role: {role}.',
+      approximate: 'Approximate: “{text}”.',
+      approximateBare: 'The date is approximate.',
+      pending: 'Date being worked out: “{text}”.',
+      pendingBare: 'Date being worked out.',
+    },
+    legend: {
+      heading: 'Marks in this weave',
+      items: {
+        'known-day': { name: 'Known day.', text: 'A solid bead.' },
+        'known-period': {
+          name: 'Known month or year.',
+          text: 'The bead stretches across the whole month or year.',
+        },
+        between: {
+          name: 'Sometime between.',
+          text: 'Even, never shaded. It is not a “most likely” date.',
+        },
+        after: {
+          name: 'After.',
+          text: 'One side is open: nothing known limits it on the later side.',
+        },
+        before: {
+          name: 'Before.',
+          text: 'One side is open: nothing known limits it on the earlier side.',
+        },
+        span: { name: 'A span.', text: 'The thread thickens for a tenure or phase.' },
+        'uncertain-span': {
+          name: 'Span with uncertain ends.',
+          text: 'Solid where it is certain, hatched where it might be.',
+        },
+        life: { name: 'A life.', text: 'The thread frays where birth or death is uncertain.' },
+        continues: { name: 'Continues.', text: 'A tribe or group that still exists today.' },
+        shared: {
+          name: 'A shared moment.',
+          text: 'Threads draw together and a gilt stitch ties them. One event; each life keeps its own role and story.',
+        },
+        period: {
+          name: 'A period.',
+          text: 'A wash behind every lane. Its edges move with the events that define them.',
+        },
+        undated: {
+          name: 'Loose beads.',
+          text: 'Events with no date. They are not placed on the calendar.',
+        },
+        approximate: {
+          name: 'Approximate.',
+          text: '“Around” in a source. A word badge only, never a placed range.',
+        },
+        pending: {
+          name: 'Date being worked out.',
+          text: 'The source’s wording is shown until it becomes a rule.',
+        },
+      },
+    },
+  },
   author: {
     signIn: {
       title: 'Author sign-in',
@@ -597,6 +680,165 @@ export const en = {
         },
       },
     },
+  },
+  reading: {
+    // The bar above a life being read (W2, M2).
+    bar: {
+      position: '{position} of {total}',
+      pageControls: 'Turn the page',
+      previous: 'Previous event',
+      next: 'Next event',
+      settings: 'Aa',
+      settingsLabel: 'Reading settings',
+    },
+    contents: {
+      label: 'Contents of this life',
+      open: 'Contents · {position} / {total}',
+      close: 'Close contents',
+      order: 'Order',
+      time: 'Time order',
+      telling: 'Author’s telling',
+      progress: '{read} of {total} read · progress kept on this device',
+      undated: 'Undated · order only',
+      otherEvents: 'Not placed in a chapter',
+      current: 'Reading now',
+      read: 'Read',
+      unread: 'Not read yet',
+    },
+    empty: 'This life has no events to read in this release yet.',
+    // The title of a page: the name of what is read, then where it is read.
+    pageTitle: 'The life of {name}',
+    eyebrow: '{chapter} · event {position} of {total}',
+    eyebrowNoChapter: 'Event {position} of {total}',
+    undated: 'No date known · placed by its order',
+    // Age at the event. "He was 52 to 54" needs a pronoun the release does not have, so the
+    // words are neutral.
+    age: {
+      exact: 'Age {years}',
+      range: 'Age {min} to {max}',
+      atLeast: 'Age {min} or more',
+    },
+    howLink: 'How do we know when?',
+    part: {
+      heading: 'Their part · {role}',
+      label: 'Their part in this event',
+    },
+    // The switcher that picks whose part leads the event; the date never changes.
+    readAs: {
+      label: 'Read this event as',
+      lead: 'Read as',
+      someoneElse: 'Someone else…',
+      everyone: 'Everyone',
+      link: 'Read as {name}',
+    },
+    // Events with a time of their own, placed inside this one by a rule of the author.
+    within: {
+      heading: 'Within this event',
+      placed: 'its own event, placed inside {event}',
+      open: 'Open ›',
+      others: 'and {count} more',
+    },
+    event: { heading: 'The event' },
+    how: {
+      heading: 'How we know',
+      dateUndated: 'No date known',
+      source: 'The sources date this event directly.',
+      inferred:
+        'No source gives this date. It is worked out from the dates of other events and the order between them.',
+      undated: 'No source dates this event. It is placed only by its order in the story.',
+      rules: { one: 'Based on 1 dating rule.', other: 'Based on {count} dating rules.' },
+      // What taking part in the event says about a life, by the timing property of the role.
+      presence: {
+        exists_during: {
+          claim: '{name} was alive and present',
+          basis: 'Took part as {role}, and taking part means being alive during the event.',
+        },
+        ends_in_event: {
+          claim: 'The life of {name} ended in this event',
+          basis: 'Took part as {role}, and that part means the life ended during the event.',
+        },
+        begins_in_event: {
+          claim: 'The life of {name} began in this event',
+          basis: 'Took part as {role}, and that part means the life began during the event.',
+        },
+        after_end: {
+          claim: 'The life of {name} was already over',
+          basis: 'Took part as {role}, and that part comes after the life has ended.',
+        },
+      },
+      ageBasis:
+        'Worked out from the possible dates of the birth and of this event, so it is a range.',
+      method: 'How dates work',
+    },
+    order: {
+      heading: 'Before or after?',
+      compare: 'Compare {event} with',
+      // Words for how another event stands to the one being read.
+      after: {
+        head: 'After {event}.',
+        detail: '{other} begins after {event} begins, by the author’s rules.',
+      },
+      before: {
+        head: 'Before {event}.',
+        detail: '{other} begins before {event} begins, by the author’s rules.',
+      },
+      sameTime: {
+        head: 'Same time as {event}.',
+        detail: '{other} and {event} begin together, by the author’s rules.',
+      },
+      unknown: {
+        head: '{other}: order not known.',
+        detail: 'Their possible dates overlap and no rule decides it, so we don’t guess.',
+      },
+    },
+    sources: {
+      heading: 'Sources',
+      part: 'Sources for their part',
+      event: 'Sources for the event',
+      kinds: { book: 'Book', article: 'Article', video: 'Video', web: 'Web', other: 'Other' },
+    },
+    // The rest of the cast, a page at a time (W8, M10, W2b, M2b).
+    others: {
+      label: 'Others in this event',
+      withPart: 'Others at {event}',
+      everyone: 'Everyone at {event}',
+      people: { one: '1 person', other: '{count} people' },
+      groups: { one: '1 group', other: '{count} groups' },
+      and: '{people} and {groups}',
+      order: 'in the author’s order',
+      weaveIn: '+ Weave in',
+      weaveInLabel: 'Weave in {name}',
+      readAs: 'Read as {name}',
+      rolesLabel: 'Filter by role',
+      all: 'All {count}',
+      role: '{role} {count}',
+      showing: 'Showing {shown} of {total} · only headlines load here, so long lists stay fast',
+      showMore: 'Show {count} more',
+      loading: 'Loading…',
+      failed: 'The list could not be loaded.',
+      retry: 'Try again',
+      none: 'No one matches.',
+      link: 'Others at {event} · {composition}',
+    },
+    turn: {
+      previous: 'Previous',
+      next: 'Next',
+      tip: 'Tip: the ← and → keys turn the page.',
+    },
+  },
+  // Everyone in one event (W2b, M2b).
+  people: {
+    title: 'Everyone in this event',
+    summary: '{composition}, with the part each played',
+    close: 'Close',
+    search: 'Find a person or role',
+    roles: 'Filter by part played',
+    selected: '{count} selected',
+    inView: '{name} is already in your view',
+    weave: { one: 'Weave 1 life in', other: 'Weave {count} lives in' },
+    weaveNone: 'Weave lives in',
+    select: 'Weave in {name}',
+    limit: 'The weave takes {count} lives at most.',
   },
   honorific: { prophet: prophetHonorific },
   richText: { playVideo: 'Play video', source: 'Source' },

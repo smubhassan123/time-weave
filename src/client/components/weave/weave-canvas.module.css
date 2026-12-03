@@ -1,0 +1,500 @@
+/*
+ * The weave canvas (W3, M5). Time runs down the page on every screen. Across, the canvas is a
+ * row of lanes: the layout puts everything in lane units (a lane is 100 wide) and these
+ * percentages turn them into pixels, so one layout serves a phone and a desk. Marks and
+ * washes are sized in pixels down the page, where the one time scale lives.
+ */
+
+.weave {
+  --gutter: 52px;
+  --lane: 88px;
+  --bead: 10px;
+  --pigment: var(--ink);
+
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+@media (min-width: 720px) {
+  .weave {
+    --gutter: 68px;
+    --lane: 124px;
+  }
+}
+
+.p1 {
+  --pigment: var(--thread-1);
+}
+.p2 {
+  --pigment: var(--thread-2);
+}
+.p3 {
+  --pigment: var(--thread-3);
+}
+.p4 {
+  --pigment: var(--thread-4);
+}
+.p5 {
+  --pigment: var(--thread-5);
+}
+.p6 {
+  --pigment: var(--thread-6);
+}
+.p7 {
+  --pigment: var(--thread-7);
+}
+
+.scroller {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--ground);
+}
+
+.canvas {
+  width: calc(var(--gutter) + var(--lanes) * var(--lane));
+  min-width: 100%;
+}
+
+/* The lives, one cell above each lane. */
+.heads {
+  display: grid;
+  grid-template-columns: var(--gutter) repeat(var(--lanes), minmax(var(--lane), 1fr));
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+  list-style: none;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 5px;
+  text-align: center;
+  min-width: 0;
+}
+
+.headName {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+.swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--pigment);
+}
+
+.headLink {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.headNote {
+  color: var(--faded-ink);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.undated {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border: 1px solid var(--pigment);
+  border-radius: 10px;
+  background: var(--paper);
+  font-size: 11px;
+}
+
+.undated::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border: 1.5px solid var(--pigment);
+  border-radius: 50%;
+}
+
+.plane {
+  position: relative;
+  height: var(--height);
+}
+
+.gutter {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--gutter);
+  border-right: 1px solid var(--border);
+  background: var(--chip);
+}
+
+.field {
+  position: absolute;
+  inset: 0 0 0 var(--gutter);
+}
+
+.tick {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px solid var(--border);
+}
+
+.tickLabel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--gutter) - 8px);
+  transform: translateY(-50%);
+  color: var(--faded-ink);
+  font-size: 10.5px;
+  line-height: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.tickLabel :global(.date) {
+  justify-content: flex-end;
+}
+
+/* Periods: a wash behind every lane, hatched where its edge is not certain. */
+.wash {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--wash-1);
+}
+
+.washAlt {
+  background: var(--wash-2);
+}
+
+.hatch {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: repeating-linear-gradient(135deg, var(--rule) 0 2px, transparent 2px 5px);
+}
+
+.washName {
+  position: absolute;
+  top: 6px;
+  right: calc(6px + var(--depth) * 14px);
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+.threads {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.solid,
+.dashed {
+  fill: none;
+  stroke: var(--pigment);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.dashed {
+  stroke-dasharray: 4 5;
+}
+
+/* The gilt stitch of a shared event: a line across the beads, or a band over the whole window. */
+.stitch {
+  position: absolute;
+  background: var(--gilt);
+  pointer-events: none;
+}
+
+.stitchBand {
+  border: 1.5px solid var(--gilt);
+  border-radius: 8px;
+  background: transparent;
+}
+
+.marks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mark {
+  position: absolute;
+  box-sizing: border-box;
+  transform: translateX(-50%);
+}
+
+.knownDay {
+  width: var(--bead);
+  border-radius: calc(var(--bead) / 2);
+  background: var(--pigment);
+  box-shadow: 0 0 0 2px var(--ground);
+}
+
+/* A window: dashed and even, never shaded and never with a middle. */
+.knownPeriod,
+.between,
+.after,
+.before {
+  width: 12px;
+  border: 1.5px dashed var(--pigment);
+  border-radius: 6px;
+  background: var(--ground);
+}
+
+.after {
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+}
+
+.before {
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+}
+
+.span,
+.uncertainSpan {
+  width: 8px;
+  border-radius: 2px;
+  background: var(--pigment);
+}
+
+.uncertainSpan {
+  overflow: hidden;
+  background: transparent;
+}
+
+.uncertainSpan .hatch {
+  background: repeating-linear-gradient(135deg, var(--pigment) 0 2px, transparent 2px 5px);
+}
+
+.core {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--pigment);
+}
+
+.shared {
+  box-shadow:
+    0 0 0 2px var(--ground),
+    0 0 0 3.5px var(--gilt);
+}
+
+/* An open side runs off the canvas: a chevron at that edge says so. */
+.openBottom::after,
+.openTop::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border: solid var(--pigment);
+  border-width: 0 1.5px 1.5px 0;
+}
+
+.openBottom::after {
+  bottom: 3px;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.openTop::before {
+  top: 3px;
+  transform: translateX(-50%) rotate(225deg);
+}
+
+/* The same chevron for the end of a thread, which is not a box. */
+.edge {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* A date being worked out: the source's wording is shown on a dotted "?". */
+.pendingBadge {
+  position: absolute;
+  top: -3px;
+  right: calc(100% + 4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px dotted var(--pigment);
+  border-radius: 8px;
+  background: var(--ground);
+  color: var(--pigment);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 24px;
+  max-width: max(calc(var(--lane) - 18px), calc(100% / var(--lanes) - 18px));
+  margin-left: 14px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--border);
+  font-family: var(--font-serif);
+  font-size: 13px;
+  line-height: 1;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.labelTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 9px;
+  background: var(--chip);
+  font-style: italic;
+  font-size: 11px;
+}
+
+.empty {
+  margin: 0;
+  padding: 28px 16px;
+  color: var(--faded-ink);
+}
+
+/* The legend of the marks that are on this canvas. */
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.legend h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.legendList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.legendItem b {
+  font-weight: 600;
+}
+
+.legendText {
+  color: var(--faded-ink);
+}
+
+.sample {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 36px;
+}
+
+.sample .mark {
+  top: 6px;
+  left: 50%;
+  height: 24px;
+}
+
+.sample .knownDay {
+  top: 13px;
+  height: var(--bead);
+}
+
+.sample .washSample {
+  inset: 0;
+}
+
+.sample .undated {
+  position: absolute;
+  top: 8px;
+  left: 4px;
+  padding: 0 5px;
+  font-size: 10px;
+}
+
+.sample .pendingBadge {
+  top: 10px;
+  right: auto;
+  left: 20px;
+}
+
+.sample .badge {
+  position: absolute;
+  top: 6px;
+  left: 2px;
+  font-size: 9px;
+}
+
+.thread {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  border-left: 2px solid var(--pigment);
+}
+
+.sample .thread {
+  transform: translateX(-1px);
+}
+
+.threadDashed {
+  border-left-style: dashed;
+}
+
+.note {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 12.5px;
+}

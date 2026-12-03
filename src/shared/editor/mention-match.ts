@@ -17,6 +17,8 @@ export interface MentionIndex<T extends MentionTarget> {
   readonly entries: readonly { readonly target: T; readonly forms: readonly string[] }[];
   /** The longest name, in words: how far the hint looks for one. */
   readonly maxWords: number;
+  /** Each name long enough for the hint, with the ids of the targets it names. */
+  readonly owners: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 /** A name shorter than this is too common to be offered as a mention of plain text. */
@@ -33,7 +35,13 @@ export function createMentionIndex<T extends MentionTarget>(
     forms: [...new Set(target.forms.map(normalizeSearchText).filter((form) => form !== ''))],
   }));
   const maxWords = Math.max(1, ...entries.flatMap((entry) => entry.forms.map(wordCount)));
-  return { entries, maxWords };
+  const owners = new Map<string, Set<string>>();
+  for (const { target, forms } of entries) {
+    for (const form of forms.filter((name) => name.length >= MIN_HINT_LENGTH)) {
+      owners.set(form, (owners.get(form) ?? new Set()).add(target.id));
+    }
+  }
+  return { entries, maxWords, owners };
 }
 
 /** 3 a name that is the query, 2 one that starts with it, 1 one with a word that starts with it. */
@@ -94,12 +102,7 @@ export function findPossibleMentions<T extends MentionTarget>(
   index: MentionIndex<T>,
   text: string,
 ): PossibleMention[] {
-  const owners = new Map<string, Set<string>>();
-  for (const { target, forms } of index.entries) {
-    for (const form of forms.filter((name) => name.length >= MIN_HINT_LENGTH)) {
-      owners.set(form, (owners.get(form) ?? new Set()).add(target.id));
-    }
-  }
+  const { owners } = index;
   const words = [...text.matchAll(WORD)].map((word) => ({
     start: word.index,
     end: word.index + word[0].length,

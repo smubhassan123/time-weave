@@ -2,7 +2,7 @@ import { ceilDay, dayToAxisValue, floorDay, validateWindow } from './axis';
 import { getCalendar } from './calendars';
 import { CalendarError } from './errors';
 import { yearRangeLabel } from './labels';
-import type { AxisWindow, CalendarId } from './types';
+import type { AxisWindow, CalendarId, YearKind } from './types';
 
 /**
  * Ages and year counts as bounds on the axis (plan section 5.9).
@@ -108,4 +108,29 @@ export function elapsedToYears(calendarId: CalendarId, window: AxisWindow): Year
     maxYears = tooMany - 1;
   }
   return { minYears, maxYears, label: yearRangeLabel(calendarId, minYears, maxYears) };
+}
+
+/** The calendar whose years an age is counted in: the moon's are the Hijri calendar's, the sun's Gregorian. */
+const AGE_CALENDAR = { lunar: 'hijri', solar: 'gregorian' } as const satisfies Record<
+  YearKind,
+  CalendarId
+>;
+
+/**
+ * The completed years an age bound allows, in lunar or solar years, rounded outward. An age the
+ * calendar has no reading of (before birth, or past its range) is `null`, not an error.
+ */
+export function ageYears(
+  age: AxisWindow,
+  kind: YearKind,
+): Pick<YearRange, 'minYears' | 'maxYears'> | null {
+  try {
+    const { minYears, maxYears } = elapsedToYears(AGE_CALENDAR[kind], age);
+    return { minYears, maxYears };
+  } catch (error) {
+    if (error instanceof CalendarError) {
+      return null;
+    }
+    throw error;
+  }
 }

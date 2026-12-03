@@ -18,13 +18,13 @@ The author screens follow the designs marked "Build" in [`docs/design`](../desig
 - [ ] A body written in the editor renders identically in "Preview as a reader" and on the public page.
 
 **Decisions made while building** (the docs above do not settle them)
-- **Working copies are read through the page loaders, not a GET route.** `entityEditorData` and `eventEditorData` carry `revision` and `bodyDraft`; a copy is offered only while its `baseRevision` is the record's current revision, so a copy left behind by a version written after it is ignored (FU-52). The only route is `PUT /author/working-copies`, which takes `field: 'body'` (a story) or `'narrative'` (an account).
+- **Working copies are read through the page loaders, not a GET route.** `entityEditorData` and `eventEditorData` carry `revision` and `bodyDraft`; a copy is offered only while its `baseRevision` is the record's current revision, so a copy left behind by a version written after it is ignored (FU-71). The only route is `PUT /author/working-copies`, which takes `field: 'body'` (a story) or `'narrative'` (an account).
 - **The browser's copy carries no time.** The client cannot read the clock, so it keeps `{ value, synced, baseRevision }`: a copy the server does not have yet (`synced: false`) is restored over the page's text.
 - **Leaving writes the story only.** The form's other unsaved fields stay unsaved, as before; the story is saved as one new version through the usual edit.
-- **A record that does not exist yet has no working copy** (FU-51).
+- **A record that does not exist yet has no working copy** (FU-70).
 - **One schema, two editors of it.** The Tiptap nodes and marks stay defined once in `extensionsFor`; the client adds node views, and `behaviorsFor` adds the shortcuts, honorific typing, direction, and "Make this a mention" hints, which the editor tests run too.
 - **Direction.** Blocks carry `dir="auto"` and Arabic runs are isolated in `<bdi lang="ar" dir="rtl" class="rich-arabic">` in the renderer (FU-16), and the editor adds the same through decorations, without changing the stored document.
 - **Clipboard.** A mention, event link, honorific, citation, or quotation copied inside the editor travels as JSON in `data-attrs`; markup that imitates it by hand is ignored.
-- **The event picker** shows kind and readiness, not dates (FU-48). **"Make this a mention"** stays quiet for a name two people share; the picker tells them apart.
+- **The event picker** shows kind and readiness, not dates (FU-67). **"Make this a mention"** stays quiet for a name two people share; the picker tells them apart.
 - **New dependencies** (exact versions): `@tiptap/react` (the editor and its node views), `@tiptap/suggestion` (the `@`, `[[`, `#` triggers), `@tiptap/extensions` (undo and redo), `jsdom` (dev: the DOM the editor tests run in).
 

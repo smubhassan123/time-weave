@@ -1,0 +1,285 @@
+import { notFound } from 'next/navigation';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { AppError } from '@/server/http';
+import {
+  createScenarioFrom,
+  type Scenario,
+  type WorldInput,
+} from '@/server/public/testing/memory-public';
+import { getWeave } from '@/server/public/weave';
+import type { WeaveRequest } from '@/server/public/weave';
+import {
+  endpointDateAt,
+  occurrenceDateAt,
+  pendingDate,
+  span,
+} from '@/server/release/testing/rules';
+import { beforeRule, entityVersion, eventVersion, id } from '@/server/workspace/testing/builders';
+import type { ParticipationVersion, TimingRule } from '@/shared/model';
+
+import WeavePage from './page';
+
+const weave = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock('@/server/public/pinned-weave', () => ({ getPinnedWeave: weave.get }));
+vi.mock('next/navigation', () => ({
+  notFound: vi.fn(() => {
+    throw new Error('NEXT_NOT_FOUND');
+  }),
+}));
+
+// Lives, in lane order: a person with an uncertain birth, a person with an uncertain death, a tribe
+// that still exists, and a dynasty the release has no dates for (so its events have no floor).
+const [ALI, ABU_BAKR, TRIBE, DYNASTY] = [1, 2, 3, 7].map(id) as [string, string, string, string];
+const [ALI_LIFE, ABU_BAKR_LIFE, TRIBE_LIFE, DYNASTY_LIFE] = [4, 5, 6, 8].map(id) as [
+  string,
+  string,
+  string,
+  string,
+];
+const [SHARED, SHARED_WINDOW, MONTH, AFTER, BEFORE, TENURE, UNCERTAIN, AROUND, PENDING, PERIOD] = [
+  10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+].map(id) as [string, string, string, string, string, string, string, string, string, string];
+const [UNDATED_ONE, UNDATED_TWO] = [20, 21].map(id) as [string, string];
+
+/** The axis second a day of early 1970 starts at: the abstract worked fixtures count that way. */
+const day = (n: number) => String(n * 86_400);
+const days = (first: number, last: number) => span(day(first), day(last));
+
+const monthDate = (eventId: string): TimingRule => {
+  const rule = occurrenceDateAt(eventId, days(200, 230));
+  return {
+    ...rule,
+    originalText: 'March 625 CE',
+    sourceCalendar: 'gregorian',
+    sourcePrecision: 'month',
+    definition: {
+      ...rule.definition,
+      original: { form: 'date', calendar: 'gregorian', precision: 'month', year: 625, month: 3 },
+    },
+  } as TimingRule;
+};
+
+/** "Between these days": a window, with no precision of its own. */
+const betweenDate = (eventId: string): TimingRule => {
+  const rule = occurrenceDateAt(eventId, days(150, 170));
+  return {
+    ...rule,
+    originalText: 'between 1 and 20 March',
+    sourceCalendar: 'gregorian',
+    sourcePrecision: 'window',
+    definition: {
+      ...rule.definition,
+      original: {
+        form: 'window',
+        calendar: 'gregorian',
+        from: { year: 625, month: 3, day: 1 },
+        to: { year: 625, month: 3, day: 20 },
+      },
+    },
+  } as TimingRule;
+};
+
+/** "Around day 260, give or take": a window that exists only because the author gave a tolerance. */
+const aroundDate = (eventId: string): TimingRule => {
+  const rule = occurrenceDateAt(eventId, days(250, 270));
+  return {
+    ...rule,
+    originalText: 'around 625 CE',
+    definition: { ...rule.definition, approximate: true },
+  } as TimingRule;
+};
+
+const take = (entityId: string, eventId: string): ParticipationVersion => ({
+  entityId,
+  eventId,
+  roleKey: 'participant',
+  roleLabel: null,
+  headline: null,
+  narrative: null,
+  editorialOrder: 0,
+  impliedRulesEnabled: true,
+});
+
+const rules: [number, TimingRule][] = [
+  [100, endpointDateAt({ eventId: ALI_LIFE, endpoint: 'start' }, days(0, 60))],
+  [101, endpointDateAt({ eventId: ALI_LIFE, endpoint: 'end' }, days(400, 401))],
+  [102, endpointDateAt({ eventId: ABU_BAKR_LIFE, endpoint: 'start' }, days(10, 11))],
+  [103, endpointDateAt({ eventId: ABU_BAKR_LIFE, endpoint: 'end' }, days(380, 450))],
+  [104, endpointDateAt({ eventId: TRIBE_LIFE, endpoint: 'start' }, days(5, 6))],
+  [105, occurrenceDateAt(SHARED, days(100, 101))],
+  [106, betweenDate(SHARED_WINDOW)],
+  [107, monthDate(MONTH)],
+  [108, beforeRule(SHARED, AFTER)],
+  [109, beforeRule(BEFORE, SHARED)],
+  [110, endpointDateAt({ eventId: TENURE, endpoint: 'start' }, days(120, 121))],
+  [111, endpointDateAt({ eventId: TENURE, endpoint: 'end' }, days(180, 181))],
+  [112, endpointDateAt({ eventId: UNCERTAIN, endpoint: 'start' }, days(250, 270))],
+  [113, endpointDateAt({ eventId: UNCERTAIN, endpoint: 'end' }, days(300, 320))],
+  [114, aroundDate(AROUND)],
+  [115, beforeRule(SHARED, PENDING)],
+  [116, pendingDate({ eventId: PENDING, endpoint: 'start' })],
+  [117, endpointDateAt({ eventId: PERIOD, endpoint: 'start' }, days(90, 91))],
+  [118, endpointDateAt({ eventId: PERIOD, endpoint: 'end' }, days(330, 331))],
+];
+
+const person = (entityId: string, lifespan: string, name: string) => ({
+  id: entityId,
+  lifespanEventId: lifespan,
+  version: entityVersion(entityId, name),
+});
+
+/** Every mark of the `Main` board, in lives that are published and read back through the engine. */
+const world: WorldInput = {
+  entities: [
+    person(ALI, ALI_LIFE, 'Ali'),
+    person(ABU_BAKR, ABU_BAKR_LIFE, 'Abu Bakr'),
+    {
+      ...person(TRIBE, TRIBE_LIFE, 'The Tribe'),
+      version: { ...entityVersion(TRIBE, 'The Tribe'), isOngoing: true },
+    },
+    person(DYNASTY, DYNASTY_LIFE, 'The Dynasty'),
+  ],
+  events: [
+    { id: ALI_LIFE, version: eventVersion(ALI_LIFE, 'Life of Ali', 'lifespan') },
+    { id: ABU_BAKR_LIFE, version: eventVersion(ABU_BAKR_LIFE, 'Life of Abu Bakr', 'lifespan') },
+    { id: TRIBE_LIFE, version: eventVersion(TRIBE_LIFE, 'Life of The Tribe', 'lifespan') },
+    { id: DYNASTY_LIFE, version: eventVersion(DYNASTY_LIFE, 'Life of The Dynasty', 'lifespan') },
+    { id: SHARED, version: eventVersion(SHARED, 'The meeting') },
+    { id: SHARED_WINDOW, version: eventVersion(SHARED_WINDOW, 'The council') },
+    { id: MONTH, version: eventVersion(MONTH, 'The march') },
+    { id: AFTER, version: eventVersion(AFTER, 'The return') },
+    { id: BEFORE, version: eventVersion(BEFORE, 'The warning') },
+    { id: TENURE, version: eventVersion(TENURE, 'The office', 'tenure') },
+    { id: UNCERTAIN, version: eventVersion(UNCERTAIN, 'The residence', 'phase') },
+    { id: AROUND, version: eventVersion(AROUND, 'The treaty') },
+    { id: PENDING, version: eventVersion(PENDING, 'The oath') },
+    { id: PERIOD, version: eventVersion(PERIOD, 'The first age', 'period') },
+    { id: UNDATED_ONE, version: eventVersion(UNDATED_ONE, 'A rumour') },
+    { id: UNDATED_TWO, version: eventVersion(UNDATED_TWO, 'A saying') },
+  ],
+  participations: [
+    take(ALI, SHARED),
+    take(ABU_BAKR, SHARED),
+    take(ALI, SHARED_WINDOW),
+    take(TRIBE, SHARED_WINDOW),
+    take(ALI, MONTH),
+    take(ABU_BAKR, AFTER),
+    take(DYNASTY, BEFORE),
+    take(ALI, TENURE),
+    take(ABU_BAKR, UNCERTAIN),
+    take(ALI, AROUND),
+    take(TRIBE, PENDING),
+    take(DYNASTY, UNDATED_ONE),
+    take(DYNASTY, UNDATED_TWO),
+  ],
+  rules: rules.map(([n, rule]) => ({ id: id(n), rule })),
+};
+
+let scenario: Scenario;
+beforeAll(async () => {
+  scenario = await createScenarioFrom(world);
+});
+
+const LIVES = [ALI, ABU_BAKR, TRIBE, DYNASTY];
+const query = { entities: LIVES.join(',') };
+const params = (release = '1') => Promise.resolve({ release });
+
+const render = async (searchParams: Record<string, string | string[] | undefined> = query) =>
+  renderToStaticMarkup(
+    await WeavePage({ params: params(), searchParams: Promise.resolve(searchParams) }),
+  );
+
+beforeEach(() => {
+  weave.get.mockReset();
+  weave.get.mockImplementation((release: number, request: WeaveRequest) =>
+    getWeave(scenario.deps, { ...scenario.release, number: release }, request),
+  );
+});
+
+describe('the weave page', () => {
+  it('draws every mark of the Main board from what the engine answers', async () => {
+    const html = await render();
+    const canvas = html.slice(0, html.indexOf('Marks in this weave'));
+    const count = (name: string) =>
+      [...canvas.matchAll(new RegExp(`class="[^"]*\\b_${name}_[0-9a-f]+`, 'g'))].length;
+    // Beads and spans, one `li` each, by the shape the timing earns.
+    const marks = Object.fromEntries(
+      ['knownDay', 'knownPeriod', 'between', 'after', 'before', 'span', 'uncertainSpan'].map(
+        (name) => [name, count(name)],
+      ),
+    );
+    expect(marks).toEqual({
+      knownDay: 2, // the meeting, once for each of its two lives
+      knownPeriod: 1,
+      between: 4, // the council (two lives), the treaty, the return
+      after: 1,
+      before: 1,
+      span: 1,
+      uncertainSpan: 1,
+    });
+    expect(count('stitch')).toBe(2); // one stitch for each shared event, not one for each life
+    expect(count('stitchBand')).toBe(1); // the council is uncertain, so its stitch is a band
+    expect(count('wash')).toBe(1);
+    expect(count('pendingBadge')).toBe(1);
+    expect(count('core')).toBe(1);
+    expect(count('edge')).toBe(1); // the tribe goes on
+    expect(canvas).toContain('around 625 CE');
+    expect(html).toContain('2 undated');
+    expect(html).toContain('4 lives');
+    for (const name of ['Ali', 'Abu Bakr', 'The Tribe', 'The Dynasty', 'The first age']) {
+      expect(canvas).toContain(name);
+    }
+  });
+
+  it('lists a legend entry for every mark that is on the canvas, in words', async () => {
+    const html = await render();
+    const legend = html.slice(html.indexOf('Marks in this weave'));
+    for (const name of [
+      'Known day.',
+      'Known month or year.',
+      'Sometime between.',
+      'After.',
+      'Before.',
+      'A span.',
+      'Span with uncertain ends.',
+      'A life.',
+      'Continues.',
+      'A shared moment.',
+      'A period.',
+      'Loose beads.',
+      'Approximate.',
+      'Date being worked out.',
+    ]) {
+      expect(legend).toContain(name);
+    }
+  });
+
+  it('asks for the release of the path and the lives of the query', async () => {
+    await render({ ...query, mode: 'lanes' });
+    expect(weave.get).toHaveBeenCalledWith(1, {
+      entities: LIVES,
+      from: undefined,
+      to: undefined,
+      mode: 'lanes',
+    });
+  });
+
+  it('is a 404 for a query that is not a weave, a release that is not a number, or an unknown life', async () => {
+    for (const bad of [{}, { entities: 'not-an-id' }, { ...query, from: '1.50' }]) {
+      await expect(render(bad)).rejects.toThrow('NEXT_NOT_FOUND');
+    }
+    await expect(
+      WeavePage({ params: params('0'), searchParams: Promise.resolve(query) }),
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+    weave.get.mockRejectedValue(new AppError('not_found', 'No such life'));
+    await expect(render()).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(notFound).toHaveBeenCalled();
+  });
+
+  it('lets any other failure through', async () => {
+    weave.get.mockRejectedValue(new Error('the database is down'));
+    await expect(render()).rejects.toThrow('the database is down');
+  });
+});

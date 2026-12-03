@@ -281,7 +281,7 @@ select pg_temp.chk('authenticated cannot execute tw_released_events',
 select pg_temp.chk('service_role can execute all three',
   pg_temp.run_as('postgres', null, $q$select concat_ws(',',
       has_function_privilege('service_role', 'public.tw_released_participations(uuid, uuid[], uuid)', 'execute'),
-      has_function_privilege('service_role', 'public.tw_released_participants(uuid, uuid, integer, uuid, integer, uuid, uuid)', 'execute'),
+      has_function_privilege('service_role', 'public.tw_released_participants(uuid, uuid, integer, uuid, integer, uuid, uuid, text, text)', 'execute'),
       has_function_privilege('service_role', 'public.tw_released_events(uuid, text)', 'execute'))$q$),
   'OK:t,t,t');
 select pg_temp.chk('...and nobody else does, PUBLIC included',

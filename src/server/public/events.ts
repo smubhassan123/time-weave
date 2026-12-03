@@ -3,59 +3,131 @@ import 'server-only';
 import { z } from 'zod';
 
 import { AppError } from '@/server/http';
-import type { ParticipantPosition, ReleasedParticipation } from '@/server/repo/public-content';
+import type {
+  ParticipantFilters,
+  ParticipantPosition,
+  ReleasedParticipation,
+} from '@/server/repo/public-content';
 import type { PublishedRelease } from '@/server/repo/public-release';
-import { derivationSchema, displayClassSchema, eventKindSchema, idSchema } from '@/shared/model';
-import type { EventResponse, ParticipantsResponse } from '@/shared/model';
+import { searchTextOf } from '@/server/rich-text-lookup';
+import {
+  PARTICIPANT_PAGE_SIZE,
+  derivationSchema,
+  displayClassSchema,
+  eventKindSchema,
+  idSchema,
+} from '@/shared/model';
+import type {
+  Composition,
+  EventResponse,
+  ParticipantsPage,
+  ParticipantsQuery,
+  ParticipantsResponse,
+} from '@/shared/model';
 
 import { decodeCursor, encodeCursor } from './cursor';
 import type { PublicDeps } from './deps';
 import { renderStored } from './rich-text';
-import { sourceOf, summariesOfParticipations, timingOf } from './views';
-
-/** Participants per page (plan 9.7): an event with hundreds of them is never loaded whole. */
-export const PARTICIPANT_PAGE_SIZE = 50;
+import { participantEntityOf, sourceOf, summariesOfParticipations, timingOf } from './views';
 
 const positionSchema = z.strictObject({
   editorialOrder: z.int(),
   entityId: idSchema,
   participationId: idSchema,
-  /** The perspective entity, whose participations the first page showed apart. */
-  exclude: idSchema.nullable(),
 });
 
-const scopeOf = (eventId: string): string => `participants:${eventId}`;
+/** What makes one participants list: its event, the role and text it keeps, and who it leaves out. */
+interface ListSelection {
+  readonly eventId: string;
+  readonly role: string | undefined;
+  /** The normalized search text. */
+  readonly query: string | undefined;
+  /** The perspective entity, whose participations the page shows apart. */
+  readonly exclude: string | undefined;
+}
 
-/** A page of participants (summaries only) and the cursor for the next one, if any. */
+/** The scope of the list's cursors: all of it, so a cursor only continues the list it came from. */
+export const participantsScope = (list: ListSelection): string =>
+  `participants:${JSON.stringify([list.eventId, list.role ?? null, list.query ?? null, list.exclude ?? null])}`;
+
+const filtersOf = (list: ListSelection): ParticipantFilters => ({
+  ...(list.role === undefined ? {} : { role: list.role }),
+  ...(list.query === undefined ? {} : { query: list.query }),
+});
+
+/** A page of participants (summaries and the entities they name) and the cursor for the next one, if any. */
 async function participantsPage(
   deps: PublicDeps,
   release: PublishedRelease,
-  eventId: string,
-  options: { exclude: string | null; after: ParticipantPosition | undefined },
-) {
-  const found = await deps.repos.content.participants(release, eventId, {
+  list: ListSelection,
+  after: ParticipantPosition | undefined,
+): Promise<ParticipantsPage> {
+  const found = await deps.repos.content.participants(release, list.eventId, {
     limit: PARTICIPANT_PAGE_SIZE + 1,
-    ...(options.exclude === null ? {} : { exclude: options.exclude }),
-    ...(options.after === undefined ? {} : { after: options.after }),
+    filters: filtersOf(list),
+    ...(list.exclude === undefined ? {} : { exclude: list.exclude }),
+    ...(after === undefined ? {} : { after }),
   });
   const page: ReleasedParticipation[] = found.items.slice(0, PARTICIPANT_PAGE_SIZE);
   const last = page[page.length - 1];
+  const [items, entities] = await Promise.all([
+    summariesOfParticipations(deps, page),
+    deps.repos.content.entities(release, [...new Set(page.map((row) => row.entity_id))]),
+  ]);
   return {
-    items: await summariesOfParticipations(deps, page),
+    items,
+    entities: entities.map(participantEntityOf),
     total: found.total,
     nextCursor:
       found.items.length > PARTICIPANT_PAGE_SIZE && last !== undefined
         ? encodeCursor(deps.cursorKey, {
             release: release.number,
-            scope: scopeOf(eventId),
+            scope: participantsScope(list),
             position: {
               editorialOrder: last.editorial_order,
               entityId: last.entity_id,
               participationId: last.participation_id,
-              exclude: options.exclude,
             },
           })
         : null,
+  };
+}
+
+/**
+ * Who is in the event, whatever the filters: the participations by role in the author's order,
+ * and how many of them are of people and how many of groups (a polity or a tribe).
+ */
+export async function compositionOf(
+  deps: PublicDeps,
+  release: PublishedRelease,
+  eventId: string,
+  exclude: string | undefined,
+): Promise<Composition> {
+  const counts = await deps.repos.content.participantCounts(release, eventId, exclude);
+  const roles = await deps.repos.content.roles(counts.map((count) => count.role_key));
+  const byRole = new Map<string, { count: number; first: number }>();
+  for (const { role_key, n, first_order } of counts) {
+    const soFar = byRole.get(role_key);
+    byRole.set(role_key, {
+      count: (soFar?.count ?? 0) + n,
+      first: Math.min(soFar?.first ?? first_order, first_order),
+    });
+  }
+  const people = counts
+    .filter((count) => count.entity_type === 'person')
+    .reduce((sum, count) => sum + count.n, 0);
+  return {
+    people,
+    groups: counts.reduce((sum, count) => sum + count.n, 0) - people,
+    roles: [...byRole]
+      .map(([role, { count, first }]) => ({
+        role,
+        roleLabel: roles.get(role)?.label ?? role,
+        count,
+        first,
+      }))
+      .sort((a, b) => a.first - b.first || a.role.localeCompare(b.role))
+      .map(({ role, roleLabel, count }) => ({ role, roleLabel, count })),
   };
 }
 
@@ -89,9 +161,9 @@ export async function getEvent(
     perspectiveId === undefined
       ? []
       : await content.participations(release, [perspectiveId], eventId);
-  const exclude = own.length === 0 ? null : (perspectiveId ?? null);
+  const exclude = own.length === 0 ? undefined : perspectiveId;
 
-  const [explanations, narratives, place, sources, participants] = await Promise.all([
+  const [explanations, narratives, place, sources, participants, composition] = await Promise.all([
     timing.explanations(release, [resolved]),
     content.narratives(
       release,
@@ -106,35 +178,46 @@ export async function getEvent(
         revision: row.revision,
       })),
     ]),
-    participantsPage(deps, release, eventId, { exclude, after: undefined }),
+    participantsPage(
+      deps,
+      release,
+      { eventId, role: undefined, query: undefined, exclude },
+      undefined,
+    ),
+    compositionOf(deps, release, eventId, exclude),
   ]);
 
-  const [bodyHtml, ...narrativeHtml] = await renderStored(deps, release, [
-    {
-      field: 'story',
-      doc: detail.body,
-      schemaVersion: detail.body_schema_version,
-      refs: detail.body_refs,
-    },
-    ...own.map((row) => {
-      const stored = narratives.find(
-        (narrative) => narrative.participation_id === row.participation_id,
-      );
-      return {
-        field: 'account' as const,
-        doc: stored?.narrative ?? null,
-        schemaVersion: stored?.narrative_schema_version ?? null,
-        refs: stored?.narrative_refs ?? null,
-      };
-    }),
-  ]);
+  const [bodyHtml, ...narrativeHtml] = await renderStored(
+    deps,
+    release,
+    [
+      {
+        field: 'story',
+        doc: detail.body,
+        schemaVersion: detail.body_schema_version,
+        refs: detail.body_refs,
+      },
+      ...own.map((row) => {
+        const stored = narratives.find(
+          (narrative) => narrative.participation_id === row.participation_id,
+        );
+        return {
+          field: 'account' as const,
+          doc: stored?.narrative ?? null,
+          schemaVersion: stored?.narrative_schema_version ?? null,
+          refs: stored?.narrative_refs ?? null,
+        };
+      }),
+    ],
+    exclude,
+  );
   const marks = await summariesOfParticipations(deps, own);
 
   const [placeRecord] = place;
   return {
     release: release.number,
     perspective:
-      exclude === null
+      exclude === undefined
         ? null
         : {
             entityId: exclude,
@@ -175,36 +258,42 @@ export async function getEvent(
       sources: (sources.get(`event:${eventId}`) ?? []).map(sourceOf),
     },
     participants,
+    composition,
   };
 }
 
 /**
- * `GET /r/{release}/events/{id}/participants?cursor=`: the first page, or the page a cursor
- * names. The cursor is bound to this release and event (and carries the perspective that was
- * shown apart), so it cannot be replayed anywhere else.
+ * `GET /r/{release}/events/{id}/participants?cursor=&role=&q=&exclude=`: the first page of the
+ * list those filters make, or the page a cursor names. The cursor is bound to this release, this
+ * event, and every filter (the role, the search text, the entity left out), so it cannot be
+ * replayed anywhere else or with other filters.
  */
 export async function getParticipants(
   deps: PublicDeps,
   release: PublishedRelease,
   eventId: string,
-  cursor: string | undefined,
+  query: ParticipantsQuery,
 ): Promise<ParticipantsResponse> {
+  const text = searchTextOf(query.q === undefined ? [] : [query.q]);
+  const list: ListSelection = {
+    eventId,
+    role: query.role,
+    query: text === '' ? undefined : text,
+    exclude: query.exclude,
+  };
   const position =
-    cursor === undefined
+    query.cursor === undefined
       ? undefined
       : decodeCursor(
           deps.cursorKey,
-          cursor,
-          { release: release.number, scope: scopeOf(eventId) },
+          query.cursor,
+          { release: release.number, scope: participantsScope(list) },
           positionSchema,
         );
   await resolvedOf(deps, release, eventId);
   return {
     release: release.number,
     eventId,
-    participants: await participantsPage(deps, release, eventId, {
-      exclude: position?.exclude ?? null,
-      after: position,
-    }),
+    participants: await participantsPage(deps, release, list, position),
   };
 }

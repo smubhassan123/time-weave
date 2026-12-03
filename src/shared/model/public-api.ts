@@ -28,6 +28,7 @@ import {
   slugSchema,
 } from './primitives';
 import { defaultDisplaySettings, displaySettingValues } from './reader-cookie';
+import { sourcePrecisionSchema } from './rules';
 
 /**
  * Public read responses (plan 9.5), built from reusable parts. Every object is strict, so a
@@ -160,6 +161,31 @@ export const participationDetailSchema = participationSummarySchema.extend({
 });
 export type ParticipationDetail = z.infer<typeof participationDetailSchema>;
 
+/**
+ * Words the author wrote beside a date that no bound carries: "around 595" (approximate wording,
+ * which places nothing, plan 5.12) or a date not yet interpreted (pending, plan 5.6). `endpoint`
+ * is the end of the event the wording belongs to, or `null` for a momentary event's own date;
+ * `text` is the author's own wording, `null` when none was kept.
+ */
+export const dateWordingSchema = z.strictObject({
+  endpoint: endpointSchema.nullable(),
+  text: nonBlankSchema.nullable(),
+});
+export type DateWording = z.infer<typeof dateWordingSchema>;
+
+/**
+ * What the release's date rules say about an event that its timing does not (plan 10.3): the
+ * precision the author gave a momentary event's own date ("known month" or "known year"), and
+ * the approximate and pending wording. `precision` is meaningful only while the event's timing
+ * has the `source` basis: once other rules narrow the bound, it is no longer a known month.
+ */
+export const dateNoteSchema = z.strictObject({
+  precision: sourcePrecisionSchema.nullable(),
+  approximate: z.array(dateWordingSchema),
+  pending: z.array(dateWordingSchema),
+});
+export type DateNote = z.infer<typeof dateNoteSchema>;
+
 export const comparisonResponseSchema = z.strictObject({
   release: releaseNumberSchema,
   axis: z.strictObject({
@@ -171,6 +197,8 @@ export const comparisonResponseSchema = z.strictObject({
   events: z.array(eventSummarySchema),
   participations: z.array(participationSummarySchema),
   periods: z.array(z.strictObject({ id: idSchema, eventId: idSchema })),
+  /** Only events with something to say: a precision, approximate wording, or a pending date. */
+  dateNotes: z.record(idSchema, dateNoteSchema),
   orderSummary: z.record(nonBlankSchema, orderAnswerSchema),
   nextCursor: nonBlankSchema.nullable(),
 });
@@ -227,18 +255,72 @@ export const contentsResponseSchema = z.strictObject({
 });
 export type ContentsResponse = z.infer<typeof contentsResponseSchema>;
 
+/** Who a participant row names: the name in both scripts, and the key of the honorific, if any. */
+export const participantEntitySchema = z.strictObject({
+  id: idSchema,
+  type: entityTypeSchema,
+  name: nonBlankSchema,
+  arabic: z.string().nullable(),
+  honorificKey: z.string().nullable(),
+});
+export type ParticipantEntity = z.infer<typeof participantEntitySchema>;
+
+/**
+ * A page of participants: their roles and headlines, and the entities they name (each once).
+ * `total` is every participation that passes the filters, not counting the perspective entity's.
+ */
 export const participantsPageSchema = z.strictObject({
   items: z.array(participationSummarySchema),
-  /** Every participation of the event, not counting the perspective entity's. */
+  entities: z.array(participantEntitySchema),
   total: z.int().min(0),
   nextCursor: nonBlankSchema.nullable(),
 });
+export type ParticipantsPage = z.infer<typeof participantsPageSchema>;
+
+/**
+ * Who is in an event, whatever the filters: the participations by role (the role chips, in the
+ * author's order) and by kind of entity ("312 people and 1 group"). Not counting the
+ * perspective entity's own.
+ */
+export const compositionSchema = z.strictObject({
+  people: z.int().min(0),
+  groups: z.int().min(0),
+  roles: z.array(
+    z.strictObject({ role: roleKeySchema, roleLabel: nonBlankSchema, count: z.int().min(1) }),
+  ),
+});
+export type Composition = z.infer<typeof compositionSchema>;
+
+/** Participants per page (plan 9.7): an event with hundreds of them is never loaded whole. */
+export const PARTICIPANT_PAGE_SIZE = 20;
+
+/** `as=everyone`: an event read with no one's part leading. */
+export const EVERYONE = 'everyone';
+
+/** `as=`: the entity whose part leads an event, or everyone. */
+export const readAsSchema = z.union([z.literal(EVERYONE), idSchema]);
+
+/** The longest text a participant search takes. */
+export const MAX_PARTICIPANT_QUERY = 100;
+
+/**
+ * The query of `GET /r/{release}/events/{id}/participants`. `role` keeps one role, `q` the
+ * names and roles that contain a text, and `exclude` leaves out the entity that is shown apart.
+ * All of them are bound into the cursor, so a cursor only continues the list it came from.
+ */
+export const participantsQuerySchema = z.object({
+  cursor: nonBlankSchema.optional(),
+  role: roleKeySchema.optional(),
+  q: z.string().max(MAX_PARTICIPANT_QUERY).optional(),
+  exclude: idSchema.optional(),
+});
+export type ParticipantsQuery = z.infer<typeof participantsQuerySchema>;
 
 /**
  * `GET /r/{release}/events/{id}?perspective=`: the perspective entity's participations with
  * their narratives first, then the event's shared content, then the first page of the others.
  * `perspective` is `null` for the neutral view (no perspective, or an entity that does not
- * take part in the event).
+ * take part in the event). `composition` counts the whole cast, not just the first page.
  */
 export const eventResponseSchema = z.strictObject({
   release: releaseNumberSchema,
@@ -263,6 +345,7 @@ export const eventResponseSchema = z.strictObject({
     sources: z.array(sourceSchema),
   }),
   participants: participantsPageSchema,
+  composition: compositionSchema,
 });
 export type EventResponse = z.infer<typeof eventResponseSchema>;
 

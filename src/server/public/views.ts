@@ -1,20 +1,34 @@
 import 'server-only';
 
 import type {
+  EntityRecord,
   EventSummary as EventSummaryRow,
   ReleasedParticipation,
   SourceRecord,
 } from '@/server/repo/public-content';
 import type { PublishedRelease } from '@/server/repo/public-release';
 import type { PublicExplanation, PublicResolvedEvent } from '@/server/repo/public-timing';
+import { labelYears } from '@/shared/calendar';
+import type { AxisWindow } from '@/shared/calendar';
+import { entityNamesV1Schema, honorificKeySchema, honorifics } from '@/shared/conventions';
+import { fillTemplate } from '@/shared/helpers';
 import {
   boundKind,
   derivationSchema,
   displayClassSchema,
+  entityTypeSchema,
   eventKindSchema,
   sourceKindSchema,
 } from '@/shared/model';
-import type { EventSummary, EventTiming, ParticipationSummary, Source } from '@/shared/model';
+import type {
+  EventSummary,
+  EventTiming,
+  NumrangeBounds,
+  ParticipantEntity,
+  ParticipationSummary,
+  Source,
+} from '@/shared/model';
+import { strings } from '@/shared/strings';
 
 import type { PublicDeps } from './deps';
 
@@ -22,6 +36,9 @@ import type { PublicDeps } from './deps';
  * The response parts the routes share: an event's timing, an event as a list shows it, a
  * participation as a mark shows it, and a source.
  */
+
+/** The display classes of the events that are chapters of a life, not events in its reading. */
+export const chapterClasses: ReadonlySet<string> = new Set(['phase', 'tenure']);
 
 const sideOrder = ['start.lower', 'start.upper', 'end.lower', 'end.upper'];
 
@@ -65,6 +82,16 @@ export function timingOf(
     status: boundKind(event.possibleExtent),
     basis: ordered.length > 0 && ordered.every(isFromSource) ? 'source' : 'inferred',
     explanationId: ordered[0]?.id ?? null,
+  };
+}
+
+/** The window an event may fall in: from the earliest its start can be to the latest its end can be. */
+export function extentOfTiming(timing: EventTiming): NumrangeBounds {
+  return {
+    lower: timing.start.lower,
+    lowerInclusive: timing.start.lowerInclusive,
+    upper: timing.end.upper,
+    upperInclusive: timing.end.upperInclusive,
   };
 }
 
@@ -125,14 +152,63 @@ export async function summariesOfParticipations(
   deps: PublicDeps,
   rows: readonly ReleasedParticipation[],
 ): Promise<ParticipationSummary[]> {
-  const labels = await deps.repos.content.roleLabels(rows.map((row) => row.role_key));
+  const roles = await deps.repos.content.roles(rows.map((row) => row.role_key));
   return rows.map((row) => ({
     entityId: row.entity_id,
     eventId: row.event_id,
     role: row.role_key,
-    roleLabel: row.role_label ?? labels.get(row.role_key) ?? row.role_key,
+    roleLabel: row.role_label ?? roles.get(row.role_key)?.label ?? row.role_key,
     headline: row.headline,
   }));
+}
+
+/** The Arabic name and the display forms of an entity's honorific, when it has them. */
+export function namesOf(entity: EntityRecord) {
+  const names = entityNamesV1Schema.safeParse(entity.version.names);
+  const key = honorificKeySchema.safeParse(entity.version.honorific_key);
+  return {
+    name: entity.version.display_name,
+    arabic: names.success ? names.data.arabic : undefined,
+    honorific: key.success ? honorifics[key.data].forms : undefined,
+  };
+}
+
+/** The years of a life in both calendars, as a card and a lane header show them. */
+export interface Lifespan {
+  readonly ah: string;
+  readonly ce: string;
+}
+
+/** The years of a life: "570 CE – 632 CE", "b. 570 CE", or nothing when no date is known. */
+export function lifespanOf(
+  start: AxisWindow | undefined,
+  end: AxisWindow | undefined,
+  isOngoing: boolean,
+): Lifespan | null {
+  const label = (calendar: 'ce' | 'hijri') => ({
+    start: start === undefined ? null : labelYears(start, calendar),
+    end: end === undefined || isOngoing ? null : labelYears(end, calendar),
+  });
+  const words = strings.home.start.lifespan;
+  const compose = ({ start: from, end: to }: { start: string | null; end: string | null }) => {
+    if (from !== null && to !== null) {
+      return fillTemplate(words.range, { start: from, end: to });
+    }
+    if (from !== null) {
+      return fillTemplate(isOngoing ? words.since : words.born, { start: from });
+    }
+    return to === null ? null : fillTemplate(words.died, { end: to });
+  };
+  const ce = label('ce');
+  const ah = label('hijri');
+  const composedCe = compose(ce);
+  if (composedCe === null) {
+    return null;
+  }
+  // A date before 1 AH has no Hijri form. Then the Hijri slot shows the CE years, which
+  // is every date the release has, rather than a label with a side missing.
+  const hasAllAh = (ce.start === null || ah.start !== null) && (ce.end === null || ah.end !== null);
+  return { ce: composedCe, ah: (hasAllAh ? compose(ah) : null) ?? composedCe };
 }
 
 export function sourceOf(source: SourceRecord): Source {
@@ -144,5 +220,17 @@ export function sourceOf(source: SourceRecord): Source {
     locator: source.locator,
     url: source.url,
     note: source.note,
+  };
+}
+
+/** An entity as a participant row names it. */
+export function participantEntityOf(entity: EntityRecord): ParticipantEntity {
+  const { name, arabic } = namesOf(entity);
+  return {
+    id: entity.id,
+    type: entityTypeSchema.parse(entity.entity_type),
+    name,
+    arabic: arabic ?? null,
+    honorificKey: honorificKeySchema.safeParse(entity.version.honorific_key).data ?? null,
   };
 }

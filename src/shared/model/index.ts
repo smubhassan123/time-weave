@@ -175,6 +175,7 @@ export {
   comparisonModeSchema,
   comparisonQuerySchema,
   comparisonResponseSchema,
+  compositionSchema,
   contentsOrderSchema,
   contentsResponseSchema,
   crossSectionAgeSchema,
@@ -184,21 +185,29 @@ export {
   crossSectionQuerySchema,
   crossSectionResponseSchema,
   currentReleaseResponseSchema,
+  dateNoteSchema,
+  dateWordingSchema,
   displayCalendarSchema,
   endpointRefSchema,
   entityListSchema,
   entityResponseSchema,
+  EVERYONE,
   eventResponseSchema,
   eventSummarySchema,
   eventTimingSchema,
   explanationSchema,
   laneSchema,
+  MAX_PARTICIPANT_QUERY,
   orderResponseSchema,
+  PARTICIPANT_PAGE_SIZE,
+  participantEntitySchema,
   participantsPageSchema,
+  participantsQuerySchema,
   participantsResponseSchema,
   participationDetailSchema,
   participationSummarySchema,
   placeSchema,
+  readAsSchema,
   MAX_SELECTED_ENTITIES,
   releaseNumberSchema,
   releaseParamSchema,
@@ -210,17 +219,23 @@ export { apiErrorBodySchema, apiErrorCodeSchema, apiErrorDetailSchema } from './
 export type { ApiErrorBody, ApiErrorCode, ApiErrorDetail } from './api-error';
 export type {
   ComparisonResponse,
+  Composition,
   ContentsOrder,
   ContentsResponse,
   CrossSectionAt,
   CrossSectionResponse,
   CurrentReleaseResponse,
+  DateNote,
+  DateWording,
   EntityResponse,
   EventResponse,
   EventSummary,
   EventTiming,
   Lane,
   OrderResponse,
+  ParticipantEntity,
+  ParticipantsPage,
+  ParticipantsQuery,
   ParticipantsResponse,
   ParticipationDetail,
   ParticipationSummary,
@@ -297,9 +312,28 @@ export type {
 } from './reader-cookie';
 
 export {
+  groupByChapter,
+  openingPlace,
+  readCount,
+  readingOrder,
+  readingPlace,
+  readStateOf,
+} from './reading-order';
+export type { ChapterRun, ReadState, ReadingPlace, ReadingStep } from './reading-order';
+
+export {
   nextWorkspaceState,
   publishEvent,
   workspaceEvents,
   workspaceStates,
 } from './workspace-state';
 export type { PublishResult, WorkspaceEvent, WorkspaceState } from './workspace-state';
+
+export type {
+  AgeWords,
+  HowWeKnowClaim,
+  OrderComparison,
+  OrderWords,
+  ReadingEvent,
+  SubEvent,
+} from './reading-view';
