@@ -1,0 +1,445 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { WeaveView } from '@/client/components/weave/weave-view';
+import type { WeaveViewProps } from '@/client/components/weave/weave-view';
+import { getEvent } from '@/server/public/events';
+import {
+  ABU_BAKR,
+  ALI,
+  BADR,
+  CAROL,
+  DUELS,
+  HIJRA,
+  createScenario,
+} from '@/server/public/testing/memory-public';
+import type { Scenario } from '@/server/public/testing/memory-public';
+import { getWeave } from '@/server/public/weave';
+import type { Weave } from '@/server/public/weave';
+import { id } from '@/server/workspace/testing/builders';
+import { EVERYONE, hrefs, weaveQuerySchema } from '@/shared/model';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const events = vi.hoisted(() => ({ read: vi.fn() }));
+vi.mock('@/client/api/use-is-author', () => ({ useIsAuthor: () => false }));
+vi.mock('@/client/api/public-api', () => ({ publicApi: { event: events.read } }));
+
+let scenario: Scenario;
+let weave: Weave;
+beforeAll(async () => {
+  scenario = await createScenario();
+  weave = await getWeave(scenario.deps, scenario.release, {
+    entities: [ALI, ABU_BAKR],
+    from: undefined,
+    to: undefined,
+    mode: 'lanes',
+  });
+});
+
+let container: HTMLElement;
+let root: Root;
+let phone = false;
+const scrollTo = vi.fn();
+
+beforeEach(() => {
+  phone = false;
+  window.history.replaceState(null, '', '/');
+  window.matchMedia = ((query: string) => ({
+    matches: phone && query.includes('max-width'),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+  scrollTo.mockReset();
+  HTMLElement.prototype.scrollTo = scrollTo;
+  events.read.mockImplementation((_release: number, eventId: string, perspective?: string) =>
+    getEvent(scenario.deps, scenario.release, eventId, perspective).then((data) => ({
+      ok: true,
+      data,
+    })),
+  );
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  container.remove();
+  events.read.mockReset();
+});
+
+const initial = (extra: Partial<WeaveViewProps['initial']> = {}): WeaveViewProps['initial'] => ({
+  mode: 'lanes',
+  zoom: null,
+  sharedOnly: false,
+  eventId: null,
+  open: null,
+  as: EVERYONE,
+  from: null,
+  to: null,
+  ...extra,
+});
+
+async function mount(extra: Partial<WeaveViewProps['initial']> = {}) {
+  act(() => {
+    root.render(
+      <WeaveView
+        release={1}
+        comparison={weave.comparison}
+        lives={weave.lives}
+        ongoing={[]}
+        initial={initial(extra)}
+      />,
+    );
+  });
+  await settle();
+}
+
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+/** The mark of a life at an event: the link its dot is (not the lane header, which may link there too). */
+const dot = (life: string, eventId: string) => {
+  const found = container.querySelector<HTMLAnchorElement>(
+    `li[data-lane] > a[href="${hrefs.lifeReading(1, life, eventId)}"]`,
+  );
+  if (found === null) {
+    throw new Error(`no mark of ${life} at ${eventId}`);
+  }
+  return found;
+};
+
+const button = (label: string) => {
+  const found = [...container.querySelectorAll('button')].find(
+    (candidate) =>
+      candidate.textContent === label || candidate.getAttribute('aria-label') === label,
+  );
+  if (found === undefined) {
+    throw new Error(`no button ${label}`);
+  }
+  return found;
+};
+
+const click = async (element: HTMLElement) => {
+  act(() => {
+    element.click();
+  });
+  await settle();
+};
+
+const pane = () => container.querySelector('aside, [role="dialog"]');
+const pressed = () =>
+  [...(pane()?.querySelectorAll('button[aria-pressed="true"]') ?? [])].map(
+    (chip) => chip.textContent,
+  );
+const address = () => new URL(window.location.href);
+const state = () => {
+  const { searchParams } = address();
+  return weaveQuerySchema.parse(Object.fromEntries(searchParams));
+};
+
+describe('opening an event from the weave', () => {
+  it('opening from a thread sets the perspective', async () => {
+    await mount();
+    expect(pane()).toBeNull();
+
+    await click(dot(ALI, BADR));
+
+    expect(pane()?.getAttribute('aria-label')).toBe('Event opened from the weave');
+    expect(pane()?.querySelector('h2')?.textContent).toBe('The Battle of Badr');
+    expect(events.read).toHaveBeenCalledWith(1, BADR, ALI);
+    expect(pressed()).toEqual(['Ali']);
+    // Ali's lead card: his role, the headline of his part, and his account, ahead of the story.
+    const text = pane()?.textContent ?? '';
+    expect(text).toContain('Reading as');
+    expect(text).toContain('Held the line');
+    expect(text).toContain('Ali held the line at Badr.');
+    expect(text).toContain('Others in this event');
+    expect(text).toContain('Abu Bakr');
+    expect(text).toContain('Stood beside him');
+    expect(state()).toMatchObject({
+      open: BADR,
+      as: ALI,
+      cursor: { kind: 'event', eventId: BADR },
+    });
+  });
+
+  it('opens from another life’s dot as that life, and leaves a ctrl-click to the link', async () => {
+    await mount();
+    let prevented: boolean | undefined;
+    const record = (event: Event) => {
+      prevented = event.defaultPrevented;
+      event.preventDefault();
+    };
+    document.addEventListener('click', record);
+    act(() => {
+      dot(ABU_BAKR, BADR).dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }),
+      );
+    });
+    document.removeEventListener('click', record);
+    expect(prevented).toBe(false);
+    expect(pane()).toBeNull();
+
+    await click(dot(ABU_BAKR, BADR));
+    expect(pressed()).toEqual(['Abu Bakr']);
+    expect(events.read).toHaveBeenCalledWith(1, BADR, ABU_BAKR);
+  });
+
+  it('reads an event with one life as that life, with no one to switch to', async () => {
+    await mount();
+    await click(dot(ALI, id(20)));
+    expect(pane()?.querySelector('[role="group"]')).toBeNull();
+    expect(pane()?.textContent).toContain('Fought');
+  });
+
+  it('switches the perspective with the chips, and the timing never changes', async () => {
+    await mount();
+    await click(dot(ALI, BADR));
+    const title = pane()?.querySelector('h2')?.textContent;
+
+    await click(button('Abu Bakr'));
+    expect(pressed()).toEqual(['Abu Bakr']);
+    expect(events.read).toHaveBeenLastCalledWith(1, BADR, ABU_BAKR);
+    expect(pane()?.textContent).toContain('Others in this event');
+
+    await click(button('Everyone'));
+    expect(pressed()).toEqual(['Everyone']);
+    expect(events.read).toHaveBeenLastCalledWith(1, BADR, undefined);
+    expect(pane()?.textContent).toContain('Everyone in this event');
+    expect(pane()?.querySelector('h2')?.textContent).toBe(title);
+  });
+
+  it('links to the full story as the life it is read as, else as the event', async () => {
+    await mount();
+    await click(dot(ALI, BADR));
+    const read = () => pane()?.querySelector('a')?.getAttribute('href');
+    expect(read()).toBe(hrefs.lifeReading(1, ALI, BADR));
+    await click(button('Everyone'));
+    expect(read()).toBe(hrefs.event(1, BADR));
+  });
+});
+
+describe('the pane state in the address', () => {
+  it('pane state is kept in the URL: open, as, step, and close', async () => {
+    await mount();
+    const zoom = (): number => {
+      const level = state().zoom;
+      if (level === undefined) {
+        throw new Error('the address has no zoom');
+      }
+      return level;
+    };
+    const expected = (open: string | undefined, as: string | undefined, cursor: string) =>
+      hrefs.comparison(1, {
+        entities: [ALI, ABU_BAKR],
+        mode: 'lanes',
+        zoom: zoom(),
+        eventId: cursor,
+        ...(open === undefined ? {} : { open }),
+        ...(as === undefined ? {} : { as }),
+      });
+    const at = () => address().pathname + address().search;
+
+    await click(dot(ALI, BADR));
+    expect(at()).toBe(expected(BADR, ALI, BADR));
+
+    await click(button('Abu Bakr'));
+    expect(at()).toBe(expected(BADR, ABU_BAKR, BADR));
+
+    await click(button('Everyone'));
+    expect(at()).toBe(expected(BADR, undefined, BADR));
+
+    await click(button('Abu Bakr'));
+    await click(button('Later ›'));
+    expect(at()).toBe(expected(DUELS, ABU_BAKR, DUELS));
+
+    await click(button('Close'));
+    expect(at()).toBe(expected(undefined, undefined, DUELS));
+    expect(pane()).toBeNull();
+  });
+
+  it('opens where the address says, read as who it says', async () => {
+    await mount({ open: BADR, as: ABU_BAKR, eventId: HIJRA });
+    expect(pane()?.querySelector('h2')?.textContent).toBe('The Battle of Badr');
+    expect(pressed()).toEqual(['Abu Bakr']);
+    expect(events.read).toHaveBeenCalledWith(1, BADR, ABU_BAKR);
+  });
+
+  it('ignores an open event that is not in the weave', async () => {
+    await mount({ open: id(99), as: ALI });
+    expect(pane()).toBeNull();
+    expect(events.read).not.toHaveBeenCalled();
+    expect(window.location.search).toBe('');
+  });
+
+  it('reads as everyone when the life in the address does not take part in the event', async () => {
+    await mount({ open: DUELS, as: ALI });
+    expect(pane()?.textContent).toContain('The opening single combats');
+    expect(events.read).toHaveBeenCalledWith(1, DUELS, undefined);
+    expect(pane()?.textContent).not.toContain('Reading as');
+  });
+
+  it('reads as everyone when the life in the address is not in the weave', async () => {
+    await mount({ open: BADR, as: CAROL });
+    expect(events.read).toHaveBeenCalledWith(1, BADR, undefined);
+    expect(pane()?.textContent).toContain('Everyone in this event');
+  });
+});
+
+describe('stepping through the weave with the pane open', () => {
+  it('goes Earlier and Later without closing, keeping the life that takes part', async () => {
+    await mount();
+    await click(dot(ABU_BAKR, BADR));
+
+    await click(button('Later ›'));
+    expect(pane()?.querySelector('h2')?.textContent).toBe('The opening single combats');
+    expect(pressed()).toEqual([]);
+    expect(events.read).toHaveBeenLastCalledWith(1, DUELS, ABU_BAKR);
+    expect(pane()?.textContent).toContain('Fought in the opening duels');
+    expect(button('Later ›').disabled).toBe(true);
+
+    await click(button('‹ Earlier'));
+    expect(pane()?.querySelector('h2')?.textContent).toBe('The Battle of Badr');
+    expect(pressed()).toEqual(['Abu Bakr']);
+    expect(scrollTo).toHaveBeenCalled();
+  });
+
+  it('falls back to everyone when the life is not in the event it steps to', async () => {
+    await mount();
+    await click(dot(ALI, BADR));
+    expect(pressed()).toEqual(['Ali']);
+
+    await click(button('Later ›'));
+    expect(pane()?.querySelector('h2')?.textContent).toBe('The opening single combats');
+    expect(events.read).toHaveBeenLastCalledWith(1, DUELS, undefined);
+    expect(state()).toMatchObject({ open: DUELS });
+    expect(state().as).toBeUndefined();
+  });
+
+  it('reads as the life again when stepping back to an event it takes part in, from the answer it kept', async () => {
+    await mount();
+    await click(dot(ALI, BADR));
+    await click(button('Later ›'));
+    expect(pressed()).toEqual([]);
+
+    await click(button('‹ Earlier'));
+    expect(pressed()).toEqual(['Ali']);
+    expect(pane()?.textContent).toContain('Ali held the line at Badr.');
+    // Badr as Ali, then the duels as everyone: stepping back asked for nothing more.
+    expect(events.read).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('closing the pane', () => {
+  it('closes with Escape, keeps where the reader is, and gives focus back to the mark', async () => {
+    await mount();
+    const mark = dot(ALI, BADR);
+    await click(mark);
+    expect(pane()?.contains(document.activeElement)).toBe(true);
+
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(pane()).toBeNull();
+    expect(document.activeElement).toBe(mark);
+    expect(state()).toMatchObject({ cursor: { kind: 'event', eventId: BADR } });
+    expect(state().open).toBeUndefined();
+    expect(state().as).toBeUndefined();
+  });
+
+  it('closes with its button', async () => {
+    await mount();
+    await click(dot(ALI, BADR));
+    await click(button('Close'));
+    expect(pane()).toBeNull();
+  });
+});
+
+describe('the pane while it loads and when it cannot', () => {
+  it('shows the title and date from the weave, then the story', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    events.read.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    await mount();
+    await click(dot(ALI, BADR));
+    expect(pane()?.querySelector('h2')?.textContent).toBe('The Battle of Badr');
+    expect(pane()?.textContent).toContain('Loading the story…');
+    await act(async () => {
+      finish({
+        ok: true,
+        data: await getEvent(scenario.deps, scenario.release, BADR, ALI),
+      });
+    });
+    expect(pane()?.textContent).not.toContain('Loading the story…');
+    expect(pane()?.textContent).toContain('Held the line');
+  });
+
+  it('says so and tries again on request', async () => {
+    events.read.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'network', message: 'down', details: [] },
+    });
+    await mount();
+    await click(dot(ALI, BADR));
+    expect(pane()?.textContent).toContain('The story could not be loaded.');
+    await click(button('Try again'));
+    expect(pane()?.textContent).toContain('Held the line');
+    expect(events.read).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('on a phone', () => {
+  beforeEach(() => {
+    phone = true;
+  });
+
+  it('docks the first tap, opens a full sheet on the second, and steps by name', async () => {
+    await mount();
+    await click(dot(ALI, BADR));
+    expect(pane()).toBeNull();
+
+    await click(dot(ALI, BADR));
+    const sheet = container.querySelector('[role="dialog"]');
+    expect(sheet?.getAttribute('aria-label')).toBe('The Battle of Badr');
+    expect(sheet?.textContent).toContain('Held the line');
+    expect(sheet?.textContent).toContain('Read in full');
+    expect(button('Back to the weave')).toBeDefined();
+    expect(button('Earlier event in the weave: A battle of many').textContent).toBe(
+      '‹ A battle of many',
+    );
+    expect(button('Later event in the weave: The opening single combats').textContent).toBe(
+      'The opening single combats ›',
+    );
+    await click(button('Later event in the weave: The opening single combats'));
+    expect(container.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe(
+      'The opening single combats',
+    );
+  });
+
+  it('opens the sheet from the docked card too, and closes it with Back to the weave', async () => {
+    await mount();
+    await click(dot(ABU_BAKR, BADR));
+    const card = container.querySelector<HTMLAnchorElement>('section[aria-live] a');
+    if (card === null) {
+      throw new Error('no docked card');
+    }
+    await click(card);
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(pressed()).toEqual(['Abu Bakr']);
+    await click(button('Back to the weave'));
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+  });
+});

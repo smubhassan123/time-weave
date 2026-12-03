@@ -57,11 +57,12 @@ const SHAPE_CLASS = {
 } as const;
 
 /** Both calendars, or the one text when they say the same thing. */
-function Dates({ ah, ce }: { ah: string; ce: string }) {
+export function Dates({ ah, ce }: { ah: string; ce: string }) {
   return ah === ce ? <span>{ce}</span> : <DateLabel ah={ah} ce={ce} />;
 }
 
-function Name({ life }: { life: WeaveLifeView }) {
+/** A life's name in both scripts, with its honorific. */
+export function Name({ life }: { life: WeaveLifeView }) {
   return (
     <>
       <EntityName
@@ -159,7 +160,7 @@ function Mark({
   href: string;
   current: boolean;
   onFocus: (key: MarkKey | null) => void;
-  onActivate: (event: MouseEvent, key: MarkKey) => void;
+  onActivate: (event: MouseEvent<HTMLElement>, key: MarkKey) => void;
 }) {
   const life = lives[placed.laneIndex];
   const { shape } = placed.mark;
@@ -349,7 +350,7 @@ export interface WeaveCanvasProps {
   /** The event the weave was opened at, which is marked as where the reader was. */
   readonly currentEventId: string | null;
   readonly onFocus: (key: MarkKey | null) => void;
-  readonly onActivate: (event: MouseEvent, key: MarkKey) => void;
+  readonly onActivate: (event: MouseEvent<HTMLElement>, key: MarkKey) => void;
   readonly scrollerRef: Ref<HTMLDivElement>;
   readonly onScroll: (event: UIEvent<HTMLDivElement>) => void;
   /** Where writing a new event is, for the signed-in author; `null` for everyone else. */
