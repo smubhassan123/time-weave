@@ -35,6 +35,8 @@ export interface EventForm {
   readonly readiness: Readiness;
   readonly rules: readonly EventRuleDraft[];
   readonly participants: readonly ParticipantDraft[];
+  /** The story (M27): written in the rich-text editor, which reports each text it can save. */
+  readonly body: EventVersion['body'];
 }
 
 /** A new event: empty, a draft, a moment. */
@@ -48,6 +50,7 @@ export function newEventForm(): EventForm {
     readiness: 'draft',
     rules: [],
     participants: [],
+    body: null,
   };
 }
 
@@ -64,20 +67,25 @@ export function formOfEvent(data: EventEditorData): EventForm {
     readiness: data.readiness,
     rules: data.rules.map((rule) => draftOfRule(rule, ctx)),
     participants: data.participations.map(participantDraftOf),
+    body: version.body,
   };
 }
 
-/**
- * The fields of the event that this editor leaves as they are: the summary and story (M26 and
- * M27 edit them) and the look of its page.
- */
+/** The form with the story as the author last left it, when that is newer than the saved one. */
+export function withBodyDraft(form: EventForm, data: EventEditorData): EventForm {
+  const draft = data.bodyDraft;
+  return draft === null
+    ? form
+    : { ...form, body: { schemaVersion: draft.schemaVersion, doc: draft.doc } };
+}
+
+/** The fields of the event that this editor leaves as they are: the summary (M26) and the look. */
 export interface KeptEventFields {
   readonly summary: EventVersion['summary'];
-  readonly body: EventVersion['body'];
   readonly look: EventVersion['look'];
 }
 
-export const NEW_EVENT_FIELDS: KeptEventFields = { summary: null, body: null, look: 'default' };
+export const NEW_EVENT_FIELDS: KeptEventFields = { summary: null, look: 'default' };
 
 /** A moment is always shown as an event; a lasting event as the author chose. */
 export function eventVersionOfForm(
@@ -91,7 +99,7 @@ export function eventVersionOfForm(
     title: form.title.trim(),
     titleAr: titleAr === '' ? null : titleAr,
     summary: kept.summary,
-    body: kept.body,
+    body: form.body,
     kind: form.kind,
     displayClass: form.kind === 'momentary' ? 'event' : form.displayClass,
     placeId: form.placeId === '' ? null : form.placeId,

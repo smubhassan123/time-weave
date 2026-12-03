@@ -1,6 +1,7 @@
 import { assertNever, escapeHtml } from '@/shared/helpers';
 import { strings } from '@/shared/strings';
 
+import { arabicRuns } from './arabic-runs';
 import type { Block, Doc, Inline, ListItem } from './doc-types';
 import { RichTextReferenceError } from './errors';
 
@@ -64,6 +65,23 @@ function lookup<T>(
 const arabic = (value: string): string =>
   `<bdi lang="ar" dir="rtl" class="rich-arabic">${escapeHtml(value)}</bdi>`;
 
+/** Escaped text with each Arabic phrase isolated, as the names and honorifics already are. */
+function isolateArabic(value: string): string {
+  let html = '';
+  let end = 0;
+  for (const run of arabicRuns(value)) {
+    html += escapeHtml(value.slice(end, run.start)) + arabic(value.slice(run.start, run.end));
+    end = run.end;
+  }
+  return html + escapeHtml(value.slice(end));
+}
+
+/**
+ * Each block takes its direction from its content: the browser reads the first strong
+ * character. Written as an attribute, so the string is the same on the server and in the browser.
+ */
+const AUTO = ' dir="auto"';
+
 /** All three forms; the reader's choice is applied by CSS on `data-honorific`. */
 function honorificHtml(forms: { ligature: string; english: string; abbreviation: string }): string {
   return (
@@ -97,6 +115,10 @@ function nameHtml(transliteration: string, arabicName: string | undefined): stri
  * mention and honorific carries all its forms, and CSS shows the reader's pick, so one cached
  * copy serves every reader. The output has no wrapper element: the caller provides the container.
  *
+ * Mixed directions (plan 7.9, 10.9): every block has `dir="auto"` so it takes its direction from
+ * its content, and each Arabic phrase in the text is isolated in a `bdi`, as names and
+ * honorifics are, so the punctuation and numbers around it stay in place.
+ *
  * Mentions and event links follow `redirectTo` chains. A missing or looping reference throws a
  * `RichTextReferenceError`, since publishing guarantees both are fine.
  */
@@ -104,7 +126,7 @@ export function renderRichText(doc: Doc, context: RenderContext): string {
   let citationNumber = 0;
 
   const text = (node: Extract<Inline, { type: 'text' }>): string => {
-    let html = escapeHtml(node.text);
+    let html = isolateArabic(node.text);
     // Innermost first, in a fixed order, so the same marks always nest the same way.
     const marks = node.marks ?? [];
     if (marks.some((mark) => mark.type === 'italic')) {
@@ -155,14 +177,14 @@ export function renderRichText(doc: Doc, context: RenderContext): string {
     (content ?? []).map(inline).join('');
 
   const listItem = (item: ListItem): string =>
-    `<li>${item.content.map((paragraph) => `<p>${inlines(paragraph.content)}</p>`).join('')}</li>`;
+    `<li${AUTO}>${item.content.map((paragraph) => `<p${AUTO}>${inlines(paragraph.content)}</p>`).join('')}</li>`;
 
   const block = (node: Block): string => {
     switch (node.type) {
       case 'paragraph':
-        return `<p>${inlines(node.content)}</p>`;
+        return `<p${AUTO}>${inlines(node.content)}</p>`;
       case 'heading':
-        return `<h${String(node.attrs.level)}>${inlines(node.content)}</h${String(node.attrs.level)}>`;
+        return `<h${String(node.attrs.level)}${AUTO}>${inlines(node.content)}</h${String(node.attrs.level)}>`;
       case 'bulletList':
         return `<ul>${node.content.map(listItem).join('')}</ul>`;
       case 'orderedList':
@@ -173,16 +195,16 @@ export function renderRichText(doc: Doc, context: RenderContext): string {
         if (reference !== null && reference !== undefined) {
           if ('sourceId' in reference) {
             const source = lookup(context.sources, reference.sourceId, 'source');
-            cite = `<cite><a href="${escapeHtml(source.href)}">${escapeHtml(source.title)}</a></cite>`;
+            cite = `<cite${AUTO}><a href="${escapeHtml(source.href)}">${escapeHtml(source.title)}</a></cite>`;
           } else {
-            cite = `<cite>${escapeHtml(reference.text)}</cite>`;
+            cite = `<cite${AUTO}>${isolateArabic(reference.text)}</cite>`;
           }
         }
         const originalHtml =
           original === null || original === undefined
             ? ''
-            : `<p class="quotation-original">${arabic(original)}</p>`;
-        return `<blockquote class="quotation">${originalHtml}<p class="quotation-translation">${escapeHtml(translation)}</p>${cite}</blockquote>`;
+            : `<p class="quotation-original" dir="rtl">${arabic(original)}</p>`;
+        return `<blockquote class="quotation">${originalHtml}<p class="quotation-translation"${AUTO}>${isolateArabic(translation)}</p>${cite}</blockquote>`;
       }
       case 'image': {
         const { assetId, caption, width } = node.attrs;
@@ -191,7 +213,7 @@ export function renderRichText(doc: Doc, context: RenderContext): string {
         const figcaption =
           caption === null || caption === undefined
             ? ''
-            : `<figcaption>${escapeHtml(caption)}</figcaption>`;
+            : `<figcaption${AUTO}>${isolateArabic(caption)}</figcaption>`;
         return `<figure class="image image-${width}"><img src="${escapeHtml(asset.src)}" srcset="${escapeHtml(asset.srcset)}" loading="lazy" alt="${escapeHtml(alt)}">${figcaption}</figure>`;
       }
       case 'video': {

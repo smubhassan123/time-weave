@@ -160,6 +160,9 @@ interface World {
   rules: TableRow<'timing_rules'>[];
   ruleVersions: TableRow<'timing_rule_versions'>[];
   links: TableRow<'source_links'>[];
+  sources: TableRow<'sources'>[];
+  sourceVersions: TableRow<'source_versions'>[];
+  workingCopies: TableRow<'rich_text_working_copies'>[];
 }
 
 const latest = <T extends { revision: number }>(rows: T[], same: (row: T) => boolean): T[] => {
@@ -181,12 +184,26 @@ function repos(world: Partial<World>): EventPageRepos {
     rules = [],
     ruleVersions = [],
     links = [],
+    sources = [],
+    sourceVersions = [],
+    workingCopies = [],
   } = world;
   const active = <T extends { archived_at: string | null }>(rows: T[], includeArchived?: boolean) =>
     Promise.resolve(
       includeArchived === true ? rows : rows.filter((row) => row.archived_at === null),
     );
   return {
+    workingCopies: {
+      get: (targetType, targetId, field) =>
+        Promise.resolve(
+          workingCopies.find(
+            (copy) =>
+              copy.target_type === targetType &&
+              copy.target_id === targetId &&
+              copy.field === field,
+          ) ?? null,
+        ),
+    },
     events: {
       list: () => active(events),
       getCurrentMany: (ids) =>
@@ -231,6 +248,11 @@ function repos(world: Partial<World>): EventPageRepos {
         ),
     },
     sources: {
+      list: () => active(sources),
+      getCurrentMany: (ids) =>
+        Promise.resolve(
+          ids.flatMap((sourceId) => latest(sourceVersions, (row) => row.source_id === sourceId)),
+        ),
       listLinksForTarget: (type, targetId, revision) =>
         Promise.resolve(
           links.filter(
@@ -267,9 +289,31 @@ const link = (
   created_at: AT,
 });
 
+const sourceVersion = (n: number, title: string): TableRow<'source_versions'> => ({
+  source_id: id(n),
+  revision: 1,
+  kind: 'book',
+  title,
+  author: null,
+  locator: null,
+  note: null,
+  url: null,
+  created_at: AT,
+});
+
 const TRENCH = 1;
 const UHUD = 2;
 const world: Partial<World> = {
+  sources: [
+    { id: id(71), archived_at: null, created_at: AT },
+    { id: id(70), archived_at: null, created_at: AT },
+    { id: id(72), archived_at: AT, created_at: AT },
+  ],
+  sourceVersions: [
+    sourceVersion(71, 'Al-Ṭabarī'),
+    sourceVersion(70, 'Ibn Hishām'),
+    sourceVersion(72, 'Archived'),
+  ],
   events: [
     eventRow(TRENCH, { readiness: 'ready' }),
     eventRow(UHUD),
@@ -381,7 +425,20 @@ describe('loadEventEditor for a new event', () => {
     ]);
     expect(page?.options.places).toEqual([{ id: id(61), name: 'Mecca' }]);
     expect(page?.options.entities).toEqual([
-      { id: id(3), entityType: 'person', displayName: 'ʿAlī' },
+      {
+        id: id(3),
+        entityType: 'person',
+        readiness: 'draft',
+        displayName: 'ʿAlī',
+        aliases: [],
+        names: { version: 1, english: 'ʿAlī' },
+        summary: null,
+        honorificKey: null,
+      },
+    ]);
+    expect(page?.options.sources).toEqual([
+      { id: id(71), title: 'Al-Ṭabarī' },
+      { id: id(70), title: 'Ibn Hishām' },
     ]);
     expect(page?.options.events.map((item) => item.title)).toEqual([
       'Battle of Uḥud',
@@ -449,6 +506,34 @@ describe('loadEventEditor for a saved event', () => {
         placeId: id(60),
       },
     });
+  });
+
+  it('restores the story the editor kept only when it started from the current revision', async () => {
+    const doc = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Draft' }] }],
+    };
+    const copy = (baseRevision: number | null) => ({
+      target_type: 'event',
+      target_id: id(TRENCH),
+      field: 'body',
+      doc,
+      schema_version: 1,
+      base_revision: baseRevision,
+      updated_at: AT,
+    });
+    const page = await loadEventEditor(
+      repos({ ...withRules, workingCopies: [copy(1)] }),
+      id(TRENCH),
+    );
+    expect(page?.data?.revision).toBe(1);
+    expect(page?.data?.bodyDraft).toEqual({ schemaVersion: 1, doc, baseRevision: 1 });
+    const stale = await loadEventEditor(
+      repos({ ...withRules, workingCopies: [copy(null)] }),
+      id(TRENCH),
+    );
+    expect(stale?.data?.bodyDraft).toBeNull();
+    expect((await loadEventEditor(repos(withRules), id(TRENCH)))?.data?.bodyDraft).toBeNull();
   });
 
   it('lists the participants in their order, each with the sources it cites', async () => {

@@ -1,6 +1,6 @@
 import { entityTypeConventions } from '@/shared/conventions';
 import { fillTemplate, normalizeSearchText } from '@/shared/helpers';
-import type { EntityVersion, Operation, WorkspaceEdit } from '@/shared/model';
+import type { Operation, WorkspaceEdit } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { entityVersionOfForm, hasErrors, sameForm, validateForm } from './entity-form';
@@ -18,8 +18,6 @@ export interface NewEntityIds {
 
 /** What the editor knows about the entity it is editing, beyond the form. */
 export interface SavedEntity extends NewEntityIds {
-  /** The stored rich text, which this editor leaves as it is. */
-  readonly body: EntityVersion['body'];
   /** The sources the entity cites; a new version keeps them. */
   readonly sourceIds: readonly string[];
 }
@@ -75,7 +73,7 @@ function createEdit(form: EntityForm, ids: NewEntityIds): WorkspaceEdit {
         op: 'create_entity',
         slug,
         entityType,
-        version: entityVersionOfForm(form, ids.entityId, null),
+        version: entityVersionOfForm(form, ids.entityId),
         sourceIds: [],
         lifespan: {
           slug: `${slug}-lifespan`,
@@ -104,11 +102,8 @@ function createEdit(form: EntityForm, ids: NewEntityIds): WorkspaceEdit {
  */
 function saveEdit(form: EntityForm, baseline: EntityForm, saved: SavedEntity): EditPlan {
   const operations: Operation[] = [];
-  const version = entityVersionOfForm(form, saved.entityId, saved.body);
-  if (
-    JSON.stringify(version) !==
-    JSON.stringify(entityVersionOfForm(baseline, saved.entityId, saved.body))
-  ) {
+  const version = entityVersionOfForm(form, saved.entityId);
+  if (JSON.stringify(version) !== JSON.stringify(entityVersionOfForm(baseline, saved.entityId))) {
     operations.push({ op: 'save_entity', version, sourceIds: [...saved.sourceIds] });
   }
   const before = new Map(baseline.rules.map((draft) => [draft.id, draft]));
@@ -141,7 +136,7 @@ function saveEdit(form: EntityForm, baseline: EntityForm, saved: SavedEntity): E
 /**
  * Checks the form and builds the one workspace edit that saves it (plan 7.1, 7.3). `baseline`
  * is the form as last saved, or `null` for a new entity, whose `entity` holds the ids it is
- * allocated and no body or sources.
+ * allocated and no sources.
  */
 export function planEntityEdit(
   form: EntityForm,

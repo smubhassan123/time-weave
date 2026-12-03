@@ -22,6 +22,8 @@ function candidate(
     displayName,
     aliases: options.aliases ?? [],
     names: { version: 1, english: displayName, ...names },
+    summary: null,
+    honorificKey: null,
   };
 }
 

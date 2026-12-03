@@ -18,6 +18,9 @@ export function authorRepositories(world: MemoryRelease) {
       get: (id: string) => Promise.resolve(world.operations.find((row) => row.id === id) ?? null),
     },
     siteState,
+    workingCopies: {
+      save: (copy: { updated_at: string }) => Promise.resolve(copy),
+    },
     releases: {
       ...repos.releases,
       list: (options: { published?: boolean } = {}) =>

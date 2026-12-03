@@ -80,7 +80,7 @@ describe('an event read as a life', () => {
     expect(reading.event.title).toBe('The Hijra');
     expect(reading.perspective).toMatchObject({ id: ALI, name: 'Ali' });
     expect(reading.parts.map((part) => part.roleLabel)).toEqual(['Stayed behind in Mecca']);
-    expect(reading.parts[0]?.narrativeHtml).toBe('<p>Ali stayed.</p>');
+    expect(reading.parts[0]?.narrativeHtml).toBe('<p dir="auto">Ali stayed.</p>');
     expect(reading.participants.total).toBe(1);
     expect(reading.participants.entities).toMatchObject([{ id: ABU_BAKR, name: 'Abu Bakr' }]);
     expect(reading.dates?.ce).toBe('1 January 1970 CE');

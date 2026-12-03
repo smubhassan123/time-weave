@@ -21,11 +21,13 @@ export type ApiResult<T> =
   { readonly ok: true; readonly data: T } | { readonly ok: false; readonly error: ApiError };
 
 export interface ApiRequest<S extends z.ZodType> {
-  readonly method: 'GET' | 'POST';
+  readonly method: 'GET' | 'POST' | 'PUT';
   /** Sent as JSON. */
   readonly body?: unknown;
   /** What a successful answer must look like: the model's schema for that route. */
   readonly schema: S;
+  /** Let the request finish after the page is closed or left (a save on the way out). */
+  readonly keepalive?: boolean;
 }
 
 const clientError = (code: (typeof CLIENT_ERROR_CODES)[number]): ApiResult<never> => ({
@@ -58,6 +60,7 @@ export async function apiFetch<S extends z.ZodType>(
     response = await fetch(path, {
       method: request.method,
       cache: 'no-store',
+      ...(request.keepalive === true ? { keepalive: true } : {}),
       ...(request.body === undefined
         ? {}
         : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request.body) }),

@@ -3,7 +3,7 @@ export { entityTypeConventions } from './entity-types';
 export type { EntityTypeConvention, LifespanName } from './entity-types';
 export { starterEras } from './eras';
 export type { StarterEra } from './eras';
-export { containsHonorific, honorificKeySchema, honorifics } from './honorifics';
+export { containsHonorific, honorificForms, honorificKeySchema, honorifics } from './honorifics';
 export type { Honorific, HonorificForm, HonorificKey } from './honorifics';
 export {
   ALWAYS_ALLOWED_IMAGE_KINDS,
@@ -16,6 +16,7 @@ export type { ImageryPolicy } from './imagery';
 export {
   containsArabicScript,
   entityNamesV1Schema,
+  mentionNames,
   nameIssues,
   nameTexts,
   personNameParts,

@@ -22,12 +22,14 @@ const other: SimilarEntityCandidate = {
   displayName: 'Abū Bakr',
   aliases: [],
   names: { version: 1, english: 'Abū Bakr' },
+  summary: null,
+  honorificKey: null,
 };
 
-function render(props: Parameters<typeof EntityEditor>[0]): string {
+function render(props: Omit<Parameters<typeof EntityEditor>[0], 'events' | 'sources'>): string {
   return renderToStaticMarkup(
     <AuthorCheckProvider>
-      <EntityEditor {...props} />
+      <EntityEditor events={[]} sources={[]} {...props} />
     </AuthorCheckProvider>,
   );
 }
@@ -47,6 +49,12 @@ describe('the entity editor for a new entity', () => {
     expect(html).toContain('+ Death date');
     expect(html).toContain('+ Age at death');
     expect(html).not.toContain(text.readiness.markReady);
+  });
+
+  it('has a story section, with the editor’s modes', () => {
+    const html = render({ entityType: 'person', data: null, others: [] });
+    expect(html).toContain(text.sections.story);
+    expect(html).toContain(strings.richTextEditor.modes.preview);
   });
 
   it('names a polity’s lifespan by founding and end, with no person-only name parts', () => {

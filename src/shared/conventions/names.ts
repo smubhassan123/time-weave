@@ -70,3 +70,18 @@ export function nameTexts(
   );
   return [...new Set([displayName, ...aliases, ...forms])];
 }
+
+/**
+ * How a mention of an entity reads: its transliterated name (its display name when it has none)
+ * and its Arabic name when it has one. The renderer, publishing, and the editor's preview all
+ * take a mention's name from here.
+ */
+export function mentionNames(
+  displayName: string,
+  names: Partial<EntityNamesV1> | null,
+): { transliteration: string; arabic?: string } {
+  const transliteration = names?.transliteration ?? displayName;
+  return names?.arabic === undefined
+    ? { transliteration }
+    : { transliteration, arabic: names.arabic };
+}
