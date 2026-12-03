@@ -1,0 +1,24 @@
+/*
+ * An event on its own: the article, the aside of how we know and the sources, and the cast under
+ * the article. The areas are named by the stylesheet of the article.
+ */
+
+.event {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'article'
+    'aside'
+    'more';
+  gap: 24px 40px;
+}
+
+@media (min-width: 1000px) {
+  .event {
+    grid-template-columns: minmax(0, 760px) minmax(220px, 280px);
+    grid-template-areas:
+      'article aside'
+      'more aside';
+    align-items: start;
+  }
+}

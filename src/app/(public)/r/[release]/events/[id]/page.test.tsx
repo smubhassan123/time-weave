@@ -1,0 +1,149 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { ReadingEvent } from '@/shared/model';
+
+import EventPage, { generateMetadata } from './page';
+
+const mocks = vi.hoisted(() => ({ reading: vi.fn() }));
+vi.mock('@/server/public/read-life', () => ({ getEventReading: mocks.reading }));
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NOT_FOUND');
+  },
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
+const BADR = '00000000-0000-4000-8000-0000000000e1';
+const ALI = '00000000-0000-4000-8000-0000000000a1';
+const ABU_BAKR = '00000000-0000-4000-8000-0000000000a2';
+const DUELS = '00000000-0000-4000-8000-0000000000e2';
+const names = (id: string, name: string) => ({
+  id,
+  type: 'person' as const,
+  name,
+  arabic: null,
+  honorificKey: null,
+});
+const window = { lower: '1', lowerInclusive: true, upper: '2', upperInclusive: false };
+
+const reading: ReadingEvent = {
+  release: 4,
+  event: {
+    id: BADR,
+    slug: 'badr',
+    title: 'Battle of Badr',
+    titleAr: null,
+    kind: 'momentary',
+    displayClass: 'event',
+    summary: null,
+    bodyHtml: '<p>They met at the wells.</p>',
+    place: null,
+    timing: { start: window, end: window, status: 'bounded', basis: 'source', explanationId: null },
+    explanations: [],
+    sources: [],
+  },
+  perspective: null,
+  parts: [],
+  dates: { ah: '2 AH', ce: '624 CE' },
+  age: null,
+  claims: [{ kind: 'date', dates: { ah: '2 AH', ce: '624 CE' }, basis: 'From the sources.' }],
+  readAs: [names(ALI, 'ʿAlī')],
+  within: [
+    {
+      id: DUELS,
+      title: 'The opening single combats',
+      years: null,
+      people: [names(ALI, 'ʿAlī')],
+      participants: 1,
+      takenPartIn: false,
+    },
+  ],
+  comparisons: [],
+  participants: {
+    items: [
+      { entityId: ALI, eventId: BADR, role: 'combatant', roleLabel: 'Combatant', headline: null },
+    ],
+    entities: [names(ALI, 'ʿAlī')],
+    total: 1,
+    nextCursor: null,
+  },
+  composition: {
+    people: 1,
+    groups: 0,
+    roles: [{ role: 'combatant', roleLabel: 'Combatant', count: 1 }],
+  },
+};
+
+const render = async (search: { as?: string } = {}, params: Record<string, string> = {}) =>
+  renderToStaticMarkup(
+    await EventPage({
+      params: Promise.resolve({ release: '4', id: BADR, ...params }),
+      searchParams: Promise.resolve(search),
+    }),
+  );
+
+describe('an event on its own', () => {
+  beforeEach(() => {
+    mocks.reading.mockReset().mockResolvedValue(reading);
+  });
+
+  it('is read as everyone by default, with no life', async () => {
+    const html = await render();
+    expect(mocks.reading).toHaveBeenCalledWith(4, BADR, null, null);
+    expect(html).toContain('Battle of Badr');
+    expect(html).toContain('They met at the wells.');
+    expect(html).not.toContain('Their part');
+    expect(html).toContain('Everyone at Battle of Badr');
+  });
+
+  it('is read as one of its participants with `as`, and as everyone for `everyone`', async () => {
+    await render({ as: ALI });
+    expect(mocks.reading).toHaveBeenLastCalledWith(4, BADR, ALI, null);
+    await render({ as: 'everyone' });
+    expect(mocks.reading).toHaveBeenLastCalledWith(4, BADR, null, null);
+    await render({ as: 'junk' });
+    expect(mocks.reading).toHaveBeenLastCalledWith(4, BADR, null, null);
+  });
+
+  it('has no chrome of a life: no contents, no position, no page turns', async () => {
+    const html = await render();
+    expect(html).not.toContain('Contents of this life');
+    expect(html).not.toContain('Turn the page');
+    expect(html).not.toContain('Tip: the');
+    expect(html).not.toContain('event 1 of');
+  });
+
+  it('switches the perspective with links to this same page', async () => {
+    const html = await render();
+    expect(html).toContain(`href="/r/4/events/${BADR}?as=${ALI}"`);
+    expect(html).toContain(`href="/r/4/events/${BADR}/people"`);
+    expect(html).toContain('Someone else…');
+  });
+
+  it('opens a sub-event as the event on its own', async () => {
+    expect(await render()).toContain(`href="/r/4/events/${DUELS}"`);
+    mocks.reading.mockResolvedValue({
+      ...reading,
+      perspective: names(ABU_BAKR, 'Abu Bakr'),
+      within: reading.within.map((sub) => ({ ...sub, takenPartIn: true })),
+    });
+    expect(await render({ as: ABU_BAKR })).toContain(`href="/r/4/events/${DUELS}?as=${ABU_BAKR}"`);
+  });
+
+  it('is not found for a bad address, and for an event the release does not have', async () => {
+    await expect(render({}, { release: '0' })).rejects.toThrow('NOT_FOUND');
+    await expect(render({}, { id: 'not-an-id' })).rejects.toThrow('NOT_FOUND');
+    mocks.reading.mockResolvedValue(null);
+    await expect(render()).rejects.toThrow('NOT_FOUND');
+  });
+
+  it('is titled with the event', async () => {
+    const params = Promise.resolve({ release: '4', id: BADR });
+    expect(await generateMetadata({ params, searchParams: Promise.resolve({}) })).toEqual({
+      title: 'Battle of Badr',
+    });
+    mocks.reading.mockResolvedValue(null);
+    expect(await generateMetadata({ params, searchParams: Promise.resolve({}) })).toEqual({});
+  });
+});

@@ -621,6 +621,8 @@ export const en = {
       unread: 'Not read yet',
     },
     empty: 'This life has no events to read in this release yet.',
+    // The title of a page: the name of what is read, then where it is read.
+    pageTitle: 'The life of {name}',
     eyebrow: '{chapter} · event {position} of {total}',
     eyebrowNoChapter: 'Event {position} of {total}',
     undated: 'No date known · placed by its order',
@@ -636,34 +638,122 @@ export const en = {
       heading: 'Their part · {role}',
       label: 'Their part in this event',
     },
+    // The switcher that picks whose part leads the event; the date never changes.
+    readAs: {
+      label: 'Read this event as',
+      lead: 'Read as',
+      someoneElse: 'Someone else…',
+      everyone: 'Everyone',
+      link: 'Read as {name}',
+    },
+    // Events with a time of their own, placed inside this one by a rule of the author.
+    within: {
+      heading: 'Within this event',
+      placed: 'its own event, placed inside {event}',
+      open: 'Open ›',
+      others: 'and {count} more',
+    },
     event: { heading: 'The event' },
     how: {
-      heading: 'How we know when',
+      heading: 'How we know',
+      dateUndated: 'No date known',
       source: 'The sources date this event directly.',
       inferred:
         'No source gives this date. It is worked out from the dates of other events and the order between them.',
       undated: 'No source dates this event. It is placed only by its order in the story.',
       rules: { one: 'Based on 1 dating rule.', other: 'Based on {count} dating rules.' },
+      // What taking part in the event says about a life, by the timing property of the role.
+      presence: {
+        exists_during: {
+          claim: '{name} was alive and present',
+          basis: 'Took part as {role}, and taking part means being alive during the event.',
+        },
+        ends_in_event: {
+          claim: 'The life of {name} ended in this event',
+          basis: 'Took part as {role}, and that part means the life ended during the event.',
+        },
+        begins_in_event: {
+          claim: 'The life of {name} began in this event',
+          basis: 'Took part as {role}, and that part means the life began during the event.',
+        },
+        after_end: {
+          claim: 'The life of {name} was already over',
+          basis: 'Took part as {role}, and that part comes after the life has ended.',
+        },
+      },
+      ageBasis:
+        'Worked out from the possible dates of the birth and of this event, so it is a range.',
       method: 'How dates work',
+    },
+    order: {
+      heading: 'Before or after?',
+      compare: 'Compare {event} with',
+      // Words for how another event stands to the one being read.
+      after: {
+        head: 'After {event}.',
+        detail: '{other} begins after {event} begins, by the author’s rules.',
+      },
+      before: {
+        head: 'Before {event}.',
+        detail: '{other} begins before {event} begins, by the author’s rules.',
+      },
+      sameTime: {
+        head: 'Same time as {event}.',
+        detail: '{other} and {event} begin together, by the author’s rules.',
+      },
+      unknown: {
+        head: '{other}: order not known.',
+        detail: 'Their possible dates overlap and no rule decides it, so we don’t guess.',
+      },
     },
     sources: {
       heading: 'Sources',
+      part: 'Sources for their part',
+      event: 'Sources for the event',
       kinds: { book: 'Book', article: 'Article', video: 'Video', web: 'Web', other: 'Other' },
     },
+    // The rest of the cast, a page at a time (W8, M10, W2b, M2b).
     others: {
       label: 'Others in this event',
-      withPart: { one: '1 other shared this moment', other: '{count} others shared this moment' },
-      everyone: { one: '1 took part in this moment', other: '{count} took part in this moment' },
-      hint: 'Weave anyone in to see what else they shared',
+      withPart: 'Others at {event}',
+      everyone: 'Everyone at {event}',
+      people: { one: '1 person', other: '{count} people' },
+      groups: { one: '1 group', other: '{count} groups' },
+      and: '{people} and {groups}',
+      order: 'in the author’s order',
       weaveIn: '+ Weave in',
       weaveInLabel: 'Weave in {name}',
-      more: 'and {count} more',
+      readAs: 'Read as {name}',
+      rolesLabel: 'Filter by role',
+      all: 'All {count}',
+      role: '{role} {count}',
+      showing: 'Showing {shown} of {total} · only headlines load here, so long lists stay fast',
+      showMore: 'Show {count} more',
+      loading: 'Loading…',
+      failed: 'The list could not be loaded.',
+      retry: 'Try again',
+      none: 'No one matches.',
+      link: 'Others at {event} · {composition}',
     },
     turn: {
       previous: 'Previous',
       next: 'Next',
       tip: 'Tip: the ← and → keys turn the page.',
     },
+  },
+  // Everyone in one event (W2b, M2b).
+  people: {
+    title: 'Everyone in this event',
+    summary: '{composition}, with the part each played',
+    close: 'Close',
+    search: 'Find a person or role',
+    roles: 'Filter by part played',
+    selected: '{count} selected',
+    inView: '{name} is already in your view',
+    weave: { one: 'Weave 1 life in', other: 'Weave {count} lives in' },
+    weaveNone: 'Weave lives in',
+    select: 'Weave in {name}',
+    limit: 'The weave takes {count} lives at most.',
   },
   honorific: { prophet: prophetHonorific },
   richText: { playVideo: 'Play video', source: 'Source' },

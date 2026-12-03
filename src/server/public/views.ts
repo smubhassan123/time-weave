@@ -13,6 +13,7 @@ import {
   boundKind,
   derivationSchema,
   displayClassSchema,
+  entityTypeSchema,
   eventKindSchema,
   sourceKindSchema,
 } from '@/shared/model';
@@ -20,6 +21,7 @@ import type {
   EventSummary,
   EventTiming,
   NumrangeBounds,
+  ParticipantEntity,
   ParticipationSummary,
   Source,
 } from '@/shared/model';
@@ -30,6 +32,9 @@ import type { PublicDeps } from './deps';
  * The response parts the routes share: an event's timing, an event as a list shows it, a
  * participation as a mark shows it, and a source.
  */
+
+/** The display classes of the events that are chapters of a life, not events in its reading. */
+export const chapterClasses: ReadonlySet<string> = new Set(['phase', 'tenure']);
 
 const sideOrder = ['start.lower', 'start.upper', 'end.lower', 'end.upper'];
 
@@ -143,12 +148,12 @@ export async function summariesOfParticipations(
   deps: PublicDeps,
   rows: readonly ReleasedParticipation[],
 ): Promise<ParticipationSummary[]> {
-  const labels = await deps.repos.content.roleLabels(rows.map((row) => row.role_key));
+  const roles = await deps.repos.content.roles(rows.map((row) => row.role_key));
   return rows.map((row) => ({
     entityId: row.entity_id,
     eventId: row.event_id,
     role: row.role_key,
-    roleLabel: row.role_label ?? labels.get(row.role_key) ?? row.role_key,
+    roleLabel: row.role_label ?? roles.get(row.role_key)?.label ?? row.role_key,
     headline: row.headline,
   }));
 }
@@ -173,5 +178,17 @@ export function namesOf(entity: EntityRecord) {
     name: entity.version.display_name,
     arabic: names.success ? names.data.arabic : undefined,
     honorific: key.success ? honorifics[key.data].forms : undefined,
+  };
+}
+
+/** An entity as a participant row names it. */
+export function participantEntityOf(entity: EntityRecord): ParticipantEntity {
+  const { name, arabic } = namesOf(entity);
+  return {
+    id: entity.id,
+    type: entityTypeSchema.parse(entity.entity_type),
+    name,
+    arabic: arabic ?? null,
+    honorificKey: honorificKeySchema.safeParse(entity.version.honorific_key).data ?? null,
   };
 }

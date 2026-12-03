@@ -1,0 +1,64 @@
+.order {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 500;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.lead {
+  width: 100%;
+  font-size: 13px;
+}
+
+.tab {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tab[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.answer {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--wash-1);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+/* An order the rules do not decide is drawn as an open question, never as an answer. */
+.answer[data-unknown] {
+  border: 1px dashed var(--rule);
+  background: transparent;
+}
+
+.detail {
+  color: var(--faded-ink);
+}

@@ -8,7 +8,9 @@ import { createMemoryRelease } from '@/server/release/testing/memory-release';
 import type { MemoryRelease } from '@/server/release/testing/memory-release';
 import { instant, occurrenceDateAt } from '@/server/release/testing/rules';
 import type {
+  EntityParticipation,
   Narrative,
+  ParticipantFilters,
   ParticipantPosition,
   PublicContentRepo,
   ReleasedParticipation,
@@ -29,6 +31,7 @@ import {
   storyOf,
   textNode,
 } from '@/server/workspace/testing/builders';
+import { normalizeSearchText } from '@/shared/helpers';
 import { boundKindSchema, endpointSchema } from '@/shared/model';
 import type {
   Endpoint,
@@ -66,6 +69,8 @@ export const UNKNOWN_A = id(14);
 export const UNKNOWN_B = id(15);
 export const UNKNOWN_C = id(16);
 export const UNKNOWN_D = id(17);
+/** The opening single combats: its own event, placed inside Badr by a containment rule. */
+export const DUELS = id(18);
 export const BIG = id(20);
 export const SOURCE = id(30);
 export const LIFE_OF_ALI_PATH = id(50);
@@ -76,6 +81,9 @@ export const RELEASE_NUMBER = 1;
 export const BIG_PARTICIPANTS = 300;
 export const bigParticipant = (index: number) => id(1000 + index);
 export const bigParticipation = (index: number) => id(2000 + index);
+
+/** Authored containment rules: the first event is inside the second. */
+const CONTAINMENTS = [{ inner: DUELS, outer: BADR }] as const;
 
 /** Dated by nothing; A is before B and C, and B before D (so A before D follows). */
 const UNKNOWN_EVENTS = [UNKNOWN_A, UNKNOWN_B, UNKNOWN_C, UNKNOWN_D];
@@ -89,6 +97,21 @@ const endpointRule = (
   eventA: a,
   eventB: b,
   definition: { strict },
+  definitionSchemaVersion: 1,
+  originalText: null,
+  normalizationState: 'not_required',
+  normalizationPolicyVersion: null,
+  sourceCalendar: null,
+  sourcePrecision: null,
+  yearCountForm: null,
+});
+
+/** `inner` lies inside `outer`: the author's "contained in" rule. */
+const containmentRule = (inner: string, outer: string): TimingRule => ({
+  kind: 'containment',
+  eventA: { eventId: inner },
+  eventB: { eventId: outer },
+  definition: {},
   definitionSchemaVersion: 1,
   originalText: null,
   normalizationState: 'not_required',
@@ -137,6 +160,7 @@ function seed(world: MemoryRelease): Participation[] {
     world.event(unknown, eventVersion(unknown, `Undated ${unknown.slice(-2)}`));
   }
   world.event(BIG, eventVersion(BIG, 'A battle of many'));
+  world.event(DUELS, eventVersion(DUELS, 'The opening single combats'));
 
   const rules: [string, TimingRule][] = [
     [id(40), occurrenceDateAt(HIJRA, instant('100'))],
@@ -158,6 +182,10 @@ function seed(world: MemoryRelease): Participation[] {
     [id(46), beforeRule(UNKNOWN_A, UNKNOWN_B)],
     [id(47), beforeRule(UNKNOWN_A, UNKNOWN_C)],
     [id(48), beforeRule(UNKNOWN_B, UNKNOWN_D)],
+    ...CONTAINMENTS.map(({ inner, outer }, index): [string, TimingRule] => [
+      id(49 + index),
+      containmentRule(inner, outer),
+    ]),
   ];
   rules.forEach(([ruleId, rule]) => {
     world.rule(ruleId, rule);
@@ -200,6 +228,7 @@ function seed(world: MemoryRelease): Participation[] {
     part(9, CAROL, UNKNOWN_C, 'participant'),
     part(11, CAROL, UNKNOWN_D, 'participant'),
     part(10, ALI, BIG, 'combatant', { headline: 'Fought', editorialOrder: 150 }),
+    part(12, ABU_BAKR, DUELS, 'combatant', { headline: 'Fought in the opening duels' }),
     ...Array.from({ length: BIG_PARTICIPANTS }, (_, index) =>
       part(0, bigParticipant(index), BIG, 'combatant', {
         id: bigParticipation(index),
@@ -240,6 +269,8 @@ interface ContentWorld {
   /** Every event, lifespans included. */
   readonly events: readonly Row[];
   readonly participations: readonly Participation[];
+  /** Authored containment rules: `inner` is inside `outer`. */
+  readonly containments: readonly { readonly inner: string; readonly outer: string }[];
 }
 
 /** Builds and publishes release 1 of `world`, and stands the public repositories over it. */
@@ -301,6 +332,7 @@ export async function createScenario(): Promise<Scenario> {
   return publishScenario(world, {
     people: PEOPLE,
     participations,
+    containments: CONTAINMENTS,
     events: [
       eventRow(HIJRA, 'The Hijra', 'momentary', 'event'),
       eventRow(BADR, 'The Battle of Badr', 'momentary', 'event'),
@@ -310,6 +342,7 @@ export async function createScenario(): Promise<Scenario> {
         eventRow(unknown, `Undated ${unknown.slice(-2)}`, 'momentary', 'event'),
       ),
       eventRow(BIG, 'A battle of many', 'momentary', 'event'),
+      eventRow(DUELS, 'The opening single combats', 'momentary', 'event'),
       ...PEOPLE.map((person) =>
         eventRow(person.life, `Life of ${person.name}`, 'duration', 'lifespan'),
       ),
@@ -364,6 +397,11 @@ export async function createScenarioFrom(input: WorldInput): Promise<Scenario> {
       ongoing: entity.version.isOngoing,
     })),
     participations,
+    containments: input.rules.flatMap(({ rule }) =>
+      rule.kind === 'containment'
+        ? [{ inner: rule.eventA.eventId, outer: rule.eventB.eventId }]
+        : [],
+    ),
     events: input.events.map((event) =>
       eventRow(event.id, event.version.title, event.version.kind, event.version.displayClass),
     ),
@@ -439,7 +477,7 @@ function memoryTiming(world: MemoryRelease): PublicTimingRepo {
 }
 
 function memoryContent(
-  { people, events, participations }: ContentWorld,
+  { people, events, participations, containments }: ContentWorld,
   narrativeRequests: string[][],
   participantLimits: number[],
 ): PublicContentRepo {
@@ -447,6 +485,10 @@ function memoryContent(
     body: (field?.doc ?? null) as never,
     body_schema_version: field?.schemaVersion ?? null,
     body_refs: (field === null ? null : refs) as never,
+  });
+  const entityParticipation = (row: Participation): EntityParticipation => ({
+    ...released(row),
+    implied_rules_enabled: true,
   });
   const released = (row: Participation): ReleasedParticipation => ({
     participation_id: row.id,
@@ -471,6 +513,40 @@ function memoryContent(
   });
   const hijraBody = storyOf(textNode('After '), mentionNode(ALI), textNode(' left.'));
 
+  /**
+   * The 300 who fill the big event are entities a point lookup finds (the lists of the home page
+   * read `people` only). The last of them is a group, so the cast has both kinds.
+   */
+  const fillers = () =>
+    Array.from({ length: BIG_PARTICIPANTS }, (_, index) => ({
+      id: bigParticipant(index),
+      life: id(3000 + index),
+      slug: `fighter-${String(index)}`,
+      name: `Fighter ${String(index)}`,
+      ongoing: false,
+      type: index === BIG_PARTICIPANTS - 1 ? 'group' : 'person',
+    }));
+  const everyone = () => [...people.map((person) => ({ ...person, type: 'person' })), ...fillers()];
+  const typeOf = (entityId: string) =>
+    everyone().find((person) => person.id === entityId)?.type ?? 'person';
+  const nameOf = (entityId: string) =>
+    everyone().find((person) => person.id === entityId)?.name ?? '';
+  const ROLES = new Map([
+    ['combatant', { label: 'Combatant', timingProperty: 'exists_during' as const }],
+    ['companion', { label: 'Companion', timingProperty: 'exists_during' as const }],
+    ['witness', { label: 'Witness', timingProperty: 'exists_during' as const }],
+    ['subject', { label: 'Subject', timingProperty: 'exists_during' as const }],
+    ['participant', { label: 'Participant', timingProperty: 'exists_during' as const }],
+  ]);
+  /** What a participants query keeps: one role, and names or roles that contain the text. */
+  const keeps = (row: Participation, filters: ParticipantFilters | undefined) =>
+    (filters?.role === undefined || row.roleKey === filters.role) &&
+    (filters?.query === undefined ||
+      normalizeSearchText(nameOf(row.entityId)).includes(filters.query) ||
+      `${row.roleLabel ?? ''} ${ROLES.get(row.roleKey)?.label ?? ''}`
+        .toLowerCase()
+        .includes(filters.query));
+
   const content: PublicContentRepo = {
     entityIdentities: (_release, ids) =>
       Promise.resolve(
@@ -485,12 +561,12 @@ function memoryContent(
       ),
     entities: (_release, ids) =>
       Promise.resolve(
-        people
+        everyone()
           .filter((person) => ids.includes(person.id))
           .map((person) => ({
             id: person.id,
             slug: person.slug,
-            entity_type: 'person',
+            entity_type: person.type,
             lifespan_event_id: person.life,
             version: {
               revision: 1,
@@ -575,16 +651,7 @@ function memoryContent(
             ]),
         ),
       ),
-    roleLabels: () =>
-      Promise.resolve(
-        new Map([
-          ['combatant', 'Combatant'],
-          ['companion', 'Companion'],
-          ['witness', 'Witness'],
-          ['subject', 'Subject'],
-          ['participant', 'Participant'],
-        ]),
-      ),
+    roles: (keys) => Promise.resolve(new Map([...ROLES].filter(([key]) => keys.includes(key)))),
     participations: (_release, entityIds, eventId) =>
       Promise.resolve(
         participations
@@ -594,12 +661,17 @@ function memoryContent(
               (eventId === undefined || row.eventId === eventId),
           )
           .sort(byOrder)
-          .map(released),
+          .map(entityParticipation),
       ),
     participants: (_release, eventId, options) => {
       participantLimits.push(options.limit);
       const all = participations
-        .filter((row) => row.eventId === eventId && row.entityId !== options.exclude)
+        .filter(
+          (row) =>
+            row.eventId === eventId &&
+            row.entityId !== options.exclude &&
+            keeps(row, options.filters),
+        )
         .sort(byOrder);
       const after: ParticipantPosition | undefined = options.after;
       const rest =
@@ -617,6 +689,34 @@ function memoryContent(
         total: all.length,
       });
     },
+    participantCounts: (_release, eventId, exclude) => {
+      const counts = new Map<string, { n: number; first: number; type: string; role: string }>();
+      for (const row of participations.filter(
+        (candidate) => candidate.eventId === eventId && candidate.entityId !== exclude,
+      )) {
+        const type = typeOf(row.entityId);
+        const key = `${row.roleKey}/${type}`;
+        const so = counts.get(key);
+        counts.set(key, {
+          n: (so?.n ?? 0) + 1,
+          first: Math.min(so?.first ?? row.editorialOrder, row.editorialOrder),
+          type,
+          role: row.roleKey,
+        });
+      }
+      return Promise.resolve(
+        [...counts.values()].map((count) => ({
+          role_key: count.role,
+          entity_type: count.type,
+          n: count.n,
+          first_order: count.first,
+        })),
+      );
+    },
+    subEventIds: (_release, eventId) =>
+      Promise.resolve(
+        containments.filter((rule) => rule.outer === eventId).map((rule) => rule.inner),
+      ),
     narratives: (_release, ids): Promise<Narrative[]> => {
       narrativeRequests.push([...ids]);
       return Promise.resolve(

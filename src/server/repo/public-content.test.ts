@@ -142,6 +142,51 @@ describe('public content reads', () => {
     expect(Object.keys(page.items[0] ?? {})).not.toContain('narrative');
   });
 
+  it('pass the role and the search text of a participants list to the release function', async () => {
+    const { db, rpcs } = createMockClient(respond([]));
+    await createPublicContentRepo(db).participants(release, EVENT, {
+      limit: 21,
+      filters: { role: 'combatant', query: 'abu bakr' },
+    });
+    expect(rpcs[0]?.args).toEqual({
+      p_release_id: 'r-1',
+      p_event_id: EVENT,
+      p_limit: 21,
+      p_role_key: 'combatant',
+      p_query: 'abu bakr',
+    });
+  });
+
+  it('count the participations of an event by role and entity type through the release function', async () => {
+    const counts = [{ role_key: 'combatant', entity_type: 'person', n: 296, first_order: 0 }];
+    const { db, rpcs } = createMockClient(respond(counts));
+    const repo = createPublicContentRepo(db);
+    expect(await repo.participantCounts(release, EVENT, A)).toEqual(counts);
+    expect(rpcs[0]).toEqual({
+      fn: 'tw_released_participant_counts',
+      args: { p_release_id: 'r-1', p_event_id: EVENT, p_exclude_entity_id: A },
+    });
+  });
+
+  it('list the events an authored containment rule puts inside an event', async () => {
+    const { db, rpcs } = createMockClient(respond([{ event_id: A }, { event_id: B }]));
+    expect(await createPublicContentRepo(db).subEventIds(release, EVENT)).toEqual([A, B]);
+    expect(rpcs).toEqual([
+      { fn: 'tw_released_sub_events', args: { p_release_id: 'r-1', p_event_id: EVENT } },
+    ]);
+  });
+
+  it('read the label and the timing property of roles, and refuse a property it does not know', async () => {
+    const { db } = createMockClient(
+      respond([{ key: 'martyred', label: 'Martyred', timing_property: 'ends_in_event' }]),
+    );
+    expect(await createPublicContentRepo(db).roles(['martyred'])).toEqual(
+      new Map([['martyred', { label: 'Martyred', timingProperty: 'ends_in_event' }]]),
+    );
+    const bad = createMockClient(respond([{ key: 'x', label: 'X', timing_property: 'sometimes' }]));
+    await expect(createPublicContentRepo(bad.db).roles(['x'])).rejects.toThrow();
+  });
+
   it('leave the cursor arguments out of the first page', async () => {
     const { db, rpcs } = createMockClient(respond([]));
     const page = await createPublicContentRepo(db).participants(release, EVENT, { limit: 51 });
@@ -308,7 +353,7 @@ describe('every public content query', () => {
     await repo.eventSummaries(release, [A]);
     await repo.places(release, [A]);
     await repo.sources(release, [A]);
-    await repo.roleLabels(['combatant']);
+    await repo.roles(['combatant']);
     await repo.participations(release, [A]);
     await repo.pathsOfPerspective(release, A);
 
