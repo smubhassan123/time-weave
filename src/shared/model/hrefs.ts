@@ -18,6 +18,8 @@ const root = (release: number) => `/r/${String(release)}`;
 
 export const hrefs = {
   entity: (release: number, id: string) => `${root(release)}/lives/${id}`,
+  /** The events of a life that have no date, drawn by their order alone. */
+  undated: (release: number, lifeId: string) => `${root(release)}/lives/${lifeId}/undated`,
   event: (release: number, id: string) => `${root(release)}/events/${id}`,
   source: (release: number, id: string) => `${root(release)}/sources/${id}`,
   asset: (release: number, id: string) => `${root(release)}/assets/${id}`,

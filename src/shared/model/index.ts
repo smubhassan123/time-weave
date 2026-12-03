@@ -264,6 +264,12 @@ export type {
   YearCountForm,
 } from './rules';
 
+export { branchingOrder } from './branching-order';
+export type { Branches, OrderEdge, OrderLayout } from './branching-order';
+
+export { lifeAtAGlance } from './life-glance';
+export type { GlanceChapter, GlanceRow } from './life-glance';
+
 export { hrefs } from './hrefs';
 export type { ComparisonState } from './hrefs';
 
