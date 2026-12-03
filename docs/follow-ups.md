@@ -23,6 +23,10 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 - **FU-19** (from M20) Featured comparisons are not edited through the workspace edit service yet; add their operations there (same one-transaction function). → M31
 
 
+## M40
+
+- **FU-80** (from M41) The weave's event pane (`weave-pane.tsx`) does not say, for a life in the weave that is not in the open event, where that life was then (W4/M6: "Khadījah had died about 5 to 6 years before"). The cross-section has the words; add a row per absent life when the life-at-a-moment panel is built. → M40
+
 ## M43
 
 - **FU-73** (from M39) The weave has no "Jump to…" input; the keyboard moves between marks (`focus-order.ts`) and the scroller scrolls, but a reader cannot type a date or an event name to go there. → M43
@@ -49,6 +53,8 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## Any
 
+- **FU-81** (from M41) The weave's event pane lists the first six others and "N more in the full story"; it never pages the rest (`publicApi.participants` could). Add "Show more" if readers ask for the whole cast in the pane. → next change to `weave-pane.tsx`
+- **FU-82** (from M41) A lane header's remove link (`removeHref` in `weave-view.tsx`) drops `open`/`as`, so removing a life closes the pane even when the open event is still in the weave. → next change to `weave-view.tsx`
 - **FU-72** (from M39) The event editor opened from the weave ("New event" on a lane) does not know which life it came from, so the person is not a participant to start with. Pass the life through `newEventRoute` (`src/client/author/author-routes.ts`) and prefill the participant. → next change to the event editor
 - **FU-75** (from M39) In "Compare with…", the "and N more in this event" count is every participation of the event, not distinct lives, so a life with two parts counts twice. Count distinct lives in `PublicContentRepo.participants` when an event has many such parts. → next change to `participants`
 - **FU-70** (from M27) A new event or entity has no working copy until its first save: the server's copy is keyed by the record's id and revision, and the record does not exist yet, so a story typed before the first save is lost if the tab closes. The status line says it is kept once the record is saved. A browser-only copy would cover it. → whichever milestone next touches the editor's autosave
