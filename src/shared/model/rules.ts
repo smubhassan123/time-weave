@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { SECONDS_PER_DAY } from '@/shared/calendar';
+import { HIJRI_DAY_TOLERANCE, SECONDS_PER_DAY } from '@/shared/calendar';
 import { assertNever } from '@/shared/helpers';
 
 import { compareDecimalStrings, decimalStringSchema, numrangeBoundsSchema } from './bounds';
@@ -92,6 +92,12 @@ const calendarDateSchema = z
       .min(0)
       .max(SECONDS_PER_DAY - 1)
       .optional(),
+    // "Around 1250, give or take 5 years": whole years either side of a year (plan 5.12).
+    toleranceYears: z.int().min(0).optional(),
+    // A Hijri date marked "intercalation uncertain", and the days either side it is widened by
+    // (at least the sighting tolerance). Without the days it stays pending (plan 5.3).
+    intercalationUncertain: z.literal(true).optional(),
+    intercalationToleranceDays: z.int().min(HIJRI_DAY_TOLERANCE).optional(),
   })
   .superRefine((date, ctx) => {
     const needs = PRECISION_PARTS[date.precision];
@@ -129,6 +135,31 @@ const calendarDateSchema = z
     const issue = yearIssue(date.calendar, date.year);
     if (issue !== null) {
       ctx.addIssue({ code: 'custom', path: ['year'], message: issue });
+    }
+    if (date.toleranceYears !== undefined && date.precision !== 'year') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['toleranceYears'],
+        message: 'A tolerance in years needs a date known to the year',
+      });
+    }
+    const intercalation = date.intercalationUncertain === true;
+    if (
+      (intercalation || date.intercalationToleranceDays !== undefined) &&
+      date.calendar !== 'hijri'
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['intercalationUncertain'],
+        message: 'Intercalation applies only to Hijri dates',
+      });
+    }
+    if (date.intercalationToleranceDays !== undefined && !intercalation) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['intercalationToleranceDays'],
+        message: 'An intercalation tolerance needs the intercalation flag',
+      });
     }
   });
 

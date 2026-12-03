@@ -5,13 +5,6 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## M13
 
 
-## M25
-
-- **FU-21** (from M12 FU-13 / M20) New author roles go through the conventions' `customRoleSchema` when role creation is added. M20 has no role-creating operation, so this part of FU-13 moves here. → M25 (or whichever milestone first adds custom roles)
-- **FU-37** (from M24) The author nav (`src/client/author/author-routes.ts`) links to Events, Reading paths and Sources, which 404 until their milestones add the pages. Change a path only in that file. → M25 (Events), M31 (Reading paths), the Sources editor's milestone
-- **FU-40** (from M24) The person editor offers exact, between and before/after dates only; approximate and tolerance dates are not offered (`src/client/author/date-form.ts`). Offer them with FU-15. → M25
-- **FU-15** (from M10) The date rule's stored `original` has no intercalation-uncertain flag or day tolerance; add them when the editor offers the flag (calendar `normalizeDate` already supports them). → M25
-
 ## M27
 
 - **FU-16** (from M26c) The renderer (`src/shared/editor/render.ts`) emits blocks without a direction and leaves Arabic typed as literal text un-isolated. Plan 7.9 "Mixed directions" (each block sets its direction from its content; Arabic phrases inside English text are isolated) is M27 scope: add it to the renderer so preview and public pages match, and update the v1 golden in `render.test.ts` in the same PR. → M27
@@ -24,6 +17,7 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## M31
 
+- **FU-37** (from M24) The author nav (`src/client/author/author-routes.ts`) links to Reading paths and Sources, which 404 until their milestones add the pages (Events arrived in M25). Change a path only in that file. → M31 (Reading paths), the Sources editor's milestone
 - **FU-19** (from M20) Featured comparisons are not edited through the workspace edit service yet; add their operations there (same one-transaction function). → M31
 
 
@@ -35,6 +29,10 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## M38
 
 - **FU-38** (from M35) Featured weaves link to `hrefs.comparison(release, { entities, mode })` = `/r/{n}/weave?entities=a,b&mode=lanes` (`src/shared/model/hrefs.ts`), which 404s until the weave page exists. The link does not carry the featured comparison's stored `view_window` or `display_calendars` (`getHome` does not read them); if the weave should open at the stored window, add `from`/`to` to the state there (the window is `[from, to)` in the query) and read `view_window` in `PublicContentRepo.featuredComparisons`. Keep the param names of `comparisonQuerySchema`. → M38
+
+## M39
+
+- **FU-45** (from M25) Entry point to the event editor from the weave: when the author is signed in, a long-press or button on a thread near where the event belongs opens "New event" (`newEventRoute` in `src/client/author/author-routes.ts`), ideally with that person as a participant. → M39
 
 ## M43
 
@@ -52,6 +50,8 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## Any
 
+- **FU-21** (from M12 FU-13 / M20, moved by M25) New author roles go through the conventions' `customRoleSchema` when role creation is added. M25 uses vocabulary roles plus the participation's free-text `roleLabel`, so it creates none. → whichever milestone first adds custom roles
+- **FU-46** (from M25) The event editor's place picker lists existing places only; there is no way to create a place from the author screens yet. → the Places editor's milestone
 - **FU-42** (from M24) Renaming an entity does not rename its lifespan event ("Life of X"); the title is set at creation only. Decide whether a rename should also save the lifespan event. → the milestone that edits lifespan events
 - **FU-43** (from M24) Nothing stops new code calling `fetch` directly instead of `apiFetch` (`src/client/api/api-fetch.ts`). Add a lint rule when a second caller appears. → next change to the browser API utility
 - **FU-44** (from M24) `useApiAction` (`src/client/api/use-api-action.ts`) has no render test because Vitest runs in the node environment without jsdom. Cover it when a DOM test environment is added. → first milestone that adds one

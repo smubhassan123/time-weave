@@ -30,12 +30,15 @@ export type EditPlan =
   | { readonly ok: true; readonly edit: null }
   | { readonly ok: false; readonly errors: FormErrors };
 
-/** A readable URL part from a name and the entity's id: unique without asking the server. */
-export function slugOf(name: string, id: string): string {
+/**
+ * A readable URL part from a name and the record's id: unique without asking the server. A name
+ * with no Latin letters or digits is called `fallback`.
+ */
+export function slugOf(name: string, id: string, fallback = 'entity'): string {
   const words = normalizeSearchText(name)
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-  return `${words === '' ? 'entity' : words}-${id.slice(0, 8)}`;
+  return `${words === '' ? fallback : words}-${id.slice(0, 8)}`;
 }
 
 function summaryOf(form: EntityForm, verb: string): string {

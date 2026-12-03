@@ -20,9 +20,9 @@ import { strings } from '@/shared/strings';
 
 import { useAuthorCheck } from './author-check';
 import { authorRoutes, entityRoute } from './author-routes';
+import styles from './editor-layout.module.css';
 import { EntityAside } from './entity-aside';
 import { planEntityEdit } from './entity-edit';
-import styles from './entity-editor.module.css';
 import { formOfEditor, hasErrors, newEntityForm, sameForm } from './entity-form';
 import type { EntityForm, FormErrors } from './entity-form';
 import controls from './form-controls.module.css';

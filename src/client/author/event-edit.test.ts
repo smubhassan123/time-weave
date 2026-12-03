@@ -1,0 +1,319 @@
+import { describe, expect, it } from 'vitest';
+
+import { workspaceEditSchema } from '@/shared/model';
+import type { Operation, WorkspaceEdit } from '@/shared/model';
+
+import { emptyDateForm, emptyDateParts } from './date-form';
+import { planEventEdit, withReplacedIds } from './event-edit';
+import type { EventEditPlan, SavedEvent } from './event-edit';
+import { formOfEvent, newEventForm, NEW_EVENT_FIELDS } from './event-form';
+import type { EventForm } from './event-form';
+import { newParticipantDraft } from './event-participants';
+import type { ParticipantDraft } from './event-participants';
+import { newEventRuleDraft } from './event-rules';
+import type { EventRuleBody, EventRuleDraft } from './event-rules';
+import {
+  EVENT_ID,
+  EVENT_RULE_ID,
+  PARTICIPATION2_ID,
+  PARTICIPATION_ID,
+  PERSON_ID,
+  SOURCE_ID,
+  UHUD_ID,
+  savedEvent,
+} from './testing/events';
+
+const NEW_ID = '00000000-0000-4000-8000-0000000000f2';
+const NEW_RULE_ID = '00000000-0000-4000-8000-0000000000f3';
+const NEW_PARTICIPATION_ID = '00000000-0000-4000-8000-0000000000f4';
+
+const saved: SavedEvent = {
+  eventId: EVENT_ID,
+  kept: { summary: 'A siege of Medina.', body: null, look: 'vellum' },
+  sourceIds: [SOURCE_ID],
+};
+const created: SavedEvent = { eventId: EVENT_ID, kept: NEW_EVENT_FIELDS, sourceIds: [] };
+
+const allocate = () => NEW_ID;
+
+function editOf(plan: EventEditPlan): WorkspaceEdit {
+  if (!plan.ok || plan.edit === null) {
+    throw new Error('expected an edit');
+  }
+  // What the route does with it: parse it with the model's schema.
+  return workspaceEditSchema.parse(plan.edit);
+}
+const opsOf = (plan: EventEditPlan): Operation[] => editOf(plan).operations;
+const kinds = (plan: EventEditPlan) => opsOf(plan).map((op) => op.op);
+
+const baseline = (): EventForm => formOfEvent(savedEvent());
+
+const ruleOf = (id: string, body: EventRuleBody): EventRuleDraft => ({
+  ...body,
+  id,
+  sourceIds: [],
+});
+
+describe('creating an event', () => {
+  const person = {
+    ...newParticipantDraft(NEW_PARTICIPATION_ID, []),
+    entityId: PERSON_ID,
+    roleKey: 'commander',
+  };
+  const form = (): EventForm => ({
+    ...newEventForm(),
+    title: 'The Battle of the Trench',
+    kind: 'duration',
+    displayClass: 'period',
+    participants: [person],
+    rules: [
+      ruleOf(NEW_RULE_ID, {
+        kind: 'order',
+        relation: 'after',
+        otherId: UHUD_ID,
+        mine: 'start',
+        theirs: 'end',
+      }),
+    ],
+  });
+
+  it('is one create_event, then every participation and rule, so it is one transaction', () => {
+    const plan = planEventEdit(form(), null, created, allocate);
+    const edit = editOf(plan);
+    expect(edit.summary).toBe('Created event “The Battle of the Trench”');
+    expect(kinds(plan)).toEqual(['create_event', 'save_participation', 'save_rule']);
+    const [create, participation, rule] = edit.operations;
+    expect(create).toMatchObject({
+      op: 'create_event',
+      version: { eventId: EVENT_ID, kind: 'duration', displayClass: 'period', body: null },
+      sourceIds: [],
+    });
+    expect(create && 'slug' in create && create.slug).toMatch(/^the-battle-of-the-trench-/);
+    expect(participation).toMatchObject({
+      op: 'save_participation',
+      participationId: NEW_PARTICIPATION_ID,
+      version: { entityId: PERSON_ID, eventId: EVENT_ID, roleKey: 'commander' },
+    });
+    expect(rule).toMatchObject({
+      op: 'save_rule',
+      ruleId: NEW_RULE_ID,
+      rule: { kind: 'endpoint_order', eventA: { eventId: UHUD_ID }, eventB: { eventId: EVENT_ID } },
+    });
+  });
+
+  it('gives an Arabic-only title a slug from the id', () => {
+    const edit = editOf(
+      planEventEdit({ ...newEventForm(), title: 'الخندق' }, null, created, allocate),
+    );
+    expect(edit.operations[0] && 'slug' in edit.operations[0] && edit.operations[0].slug).toBe(
+      `event-${EVENT_ID.slice(0, 8)}`,
+    );
+  });
+
+  it('refuses a form that is not finished, with what is wrong', () => {
+    const plan = planEventEdit(newEventForm(), null, created, allocate);
+    expect(plan.ok).toBe(false);
+    const unfinished = {
+      ...form(),
+      rules: [newEventRuleDraft('duration', NEW_RULE_ID)],
+    };
+    const refused = planEventEdit(unfinished, null, created, allocate);
+    expect(!refused.ok && Object.keys(refused.errors.rules)).toEqual([NEW_RULE_ID]);
+  });
+});
+
+describe('saving a saved event', () => {
+  it('writes nothing when nothing changed', () => {
+    expect(planEventEdit(baseline(), baseline(), saved, allocate)).toEqual({
+      ok: true,
+      edit: null,
+    });
+  });
+
+  it('saves a new version of the event when its fields change, keeping what it leaves alone', () => {
+    const plan = planEventEdit({ ...baseline(), title: 'The Trench' }, baseline(), saved, allocate);
+    expect(kinds(plan)).toEqual(['save_event']);
+    expect(opsOf(plan)[0]).toMatchObject({
+      version: { title: 'The Trench', summary: 'A siege of Medina.', look: 'vellum' },
+      sourceIds: [SOURCE_ID],
+    });
+    expect(editOf(plan).summary).toBe('Edited event “The Trench”');
+  });
+
+  it('adds a participant, saves a changed one, and removes one', () => {
+    const form = baseline();
+    const [first, second] = form.participants;
+    if (first === undefined || second === undefined) {
+      throw new Error('expected two participants');
+    }
+    const added = {
+      ...newParticipantDraft(NEW_PARTICIPATION_ID, form.participants),
+      entityId: PERSON_ID,
+      roleKey: 'witness',
+    };
+    const plan = planEventEdit(
+      { ...form, participants: [{ ...first, headline: 'Led the defence of Medina' }, added] },
+      form,
+      saved,
+      allocate,
+    );
+    expect(opsOf(plan)).toMatchObject([
+      {
+        op: 'save_participation',
+        participationId: PARTICIPATION_ID,
+        version: { headline: 'Led the defence of Medina', editorialOrder: 0 },
+        sourceIds: [SOURCE_ID],
+      },
+      {
+        op: 'save_participation',
+        participationId: NEW_PARTICIPATION_ID,
+        version: { roleKey: 'witness', editorialOrder: 2 },
+      },
+      { op: 'remove_participation', participationId: PARTICIPATION2_ID },
+    ]);
+  });
+
+  it('carries the old participation narrative, headline, order and sources onto the new id', () => {
+    const narrative: ParticipantDraft['narrative'] = {
+      schemaVersion: 1,
+      doc: { type: 'doc', content: [{ type: 'paragraph' }] },
+    };
+    const form = baseline();
+    const [first, second] = form.participants;
+    if (first === undefined || second === undefined) {
+      throw new Error('expected two participants');
+    }
+    const withPart = { ...first, headline: 'Led the defence', narrative, editorialOrder: 7 };
+    const plan = planEventEdit(
+      { ...form, participants: [{ ...withPart, roleKey: 'died' }, second] },
+      { ...form, participants: [withPart, second] },
+      saved,
+      allocate,
+    );
+    expect(opsOf(plan)).toMatchObject([
+      { op: 'remove_participation', participationId: PARTICIPATION_ID },
+      {
+        op: 'save_participation',
+        participationId: NEW_ID,
+        version: {
+          roleKey: 'died',
+          headline: 'Led the defence',
+          narrative,
+          editorialOrder: 7,
+        },
+        sourceIds: withPart.sourceIds,
+      },
+    ]);
+    expect(withPart.sourceIds).toEqual([SOURCE_ID]);
+  });
+
+  it('turns a changed role into a new participation, and tells the form its new id', () => {
+    const form = baseline();
+    const [first, second] = form.participants;
+    if (first === undefined || second === undefined) {
+      throw new Error('expected two participants');
+    }
+    const plan = planEventEdit(
+      { ...form, participants: [{ ...first, roleKey: 'died', headline: 'Fell' }, second] },
+      form,
+      saved,
+      allocate,
+    );
+    expect(opsOf(plan)).toMatchObject([
+      { op: 'remove_participation', participationId: PARTICIPATION_ID },
+      {
+        op: 'save_participation',
+        participationId: NEW_ID,
+        version: { roleKey: 'died', headline: 'Fell', entityId: PERSON_ID },
+        sourceIds: [SOURCE_ID],
+      },
+    ]);
+    const replaced = plan.ok && plan.edit !== null ? plan.replaced : {};
+    expect(replaced).toEqual({ [PARTICIPATION_ID]: NEW_ID });
+    // The saved form, and the one still on screen, carry the new id.
+    const afterSave = withReplacedIds(
+      { ...form, participants: [{ ...first, roleKey: 'died' }, second] },
+      replaced,
+    );
+    expect(afterSave.participants.map((draft) => draft.id)).toEqual([NEW_ID, PARTICIPATION2_ID]);
+  });
+
+  it('saves a rule that changed under its own id, and no other', () => {
+    const form = baseline();
+    const [rule] = form.rules;
+    if (rule?.kind !== 'order') {
+      throw new Error('expected an order rule');
+    }
+    const plan = planEventEdit(
+      { ...form, rules: [{ ...rule, relation: 'before' }] },
+      form,
+      saved,
+      allocate,
+    );
+    expect(opsOf(plan)).toMatchObject([
+      {
+        op: 'save_rule',
+        ruleId: EVENT_RULE_ID,
+        rule: { kind: 'endpoint_order', eventA: { eventId: EVENT_ID, endpoint: 'end' } },
+        sourceIds: [SOURCE_ID],
+      },
+    ]);
+  });
+
+  it('adds a rule, and removes one the author removed', () => {
+    const form = baseline();
+    const added = ruleOf(NEW_RULE_ID, {
+      kind: 'duration',
+      elapsed: { unit: 'days', min: '14', max: '30' },
+    });
+    expect(
+      kinds(planEventEdit({ ...form, rules: [...form.rules, added] }, form, saved, allocate)),
+    ).toEqual(['save_rule']);
+    expect(opsOf(planEventEdit({ ...form, rules: [] }, form, saved, allocate))).toEqual([
+      { op: 'remove_rule', ruleId: EVENT_RULE_ID },
+    ]);
+  });
+
+  it('saves a date again when a moment becomes a lasting event, since it is stored another way', () => {
+    const date = ruleOf(NEW_RULE_ID, {
+      kind: 'date',
+      endpoint: 'start',
+      date: { ...emptyDateForm(), calendar: 'julian', from: { ...emptyDateParts(), year: '627' } },
+    });
+    const moment: EventForm = {
+      ...baseline(),
+      kind: 'momentary',
+      displayClass: 'event',
+      rules: [date],
+    };
+    const lasting: EventForm = { ...moment, kind: 'duration' };
+    const plan = planEventEdit(lasting, moment, saved, allocate);
+    expect(opsOf(plan)).toMatchObject([
+      { op: 'save_event', version: { kind: 'duration' } },
+      { op: 'save_rule', ruleId: NEW_RULE_ID, rule: { kind: 'endpoint_window' } },
+    ]);
+    const back = planEventEdit(moment, lasting, saved, allocate);
+    expect(opsOf(back)).toMatchObject([
+      { op: 'save_event', version: { kind: 'momentary' } },
+      { op: 'save_rule', ruleId: NEW_RULE_ID, rule: { kind: 'occurrence_window' } },
+    ]);
+  });
+
+  it('sets readiness when it changes', () => {
+    const form = baseline();
+    expect(opsOf(planEventEdit({ ...form, readiness: 'ready' }, form, saved, allocate))).toEqual([
+      { op: 'set_readiness', type: 'event', id: EVENT_ID, readiness: 'ready' },
+    ]);
+  });
+
+  it('gathers everything it changes into the one edit', () => {
+    const form = baseline();
+    const plan = planEventEdit(
+      { ...form, title: 'The Trench', rules: [], readiness: 'ready' },
+      form,
+      saved,
+      allocate,
+    );
+    expect(kinds(plan)).toEqual(['save_event', 'remove_rule', 'set_readiness']);
+  });
+});

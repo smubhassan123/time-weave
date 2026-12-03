@@ -1,6 +1,6 @@
-import { AXIS_POLICY_ID, getCalendar, normalizeDate } from '@/shared/calendar';
-import type { Bucket, DateFields, NormalizedDate } from '@/shared/calendar';
-import { fillTemplate } from '@/shared/helpers';
+import { AXIS_POLICY_ID, HIJRI_DAY_TOLERANCE, getCalendar, normalizeDate } from '@/shared/calendar';
+import type { Bucket, DateFields, DateInput, NormalizedDate } from '@/shared/calendar';
+import { assertNever, fillTemplate } from '@/shared/helpers';
 import type { DateOriginal, DateRuleFields, SourceCalendar } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -38,6 +38,14 @@ export interface DateForm {
   from: DateParts;
   /** The last date of the window; unused when `mode` is `on`. */
   to: DateParts;
+  /** "Around": approximate wording, which bounds nothing unless it has a tolerance (plan 5.12). */
+  approximate: boolean;
+  /** Whole years either side of an approximate year; empty for none. */
+  toleranceYears: string;
+  /** Hijri only: an early date that pre-Islamic intercalation may have shifted (plan 5.3). */
+  intercalationUncertain: boolean;
+  /** Whole days either side of that date; empty leaves it pending, never adjusted silently. */
+  intercalationDays: string;
 }
 
 export const emptyDateParts = (): DateParts => ({
@@ -53,6 +61,10 @@ export const emptyDateForm = (): DateForm => ({
   mode: 'on',
   from: emptyDateParts(),
   to: emptyDateParts(),
+  approximate: false,
+  toleranceYears: '',
+  intercalationUncertain: false,
+  intercalationDays: '',
 });
 
 export type DateResult =
@@ -108,10 +120,99 @@ const partsOf = ({ year, month, day }: DateFields) => ({
   ...(day === undefined ? {} : { day }),
 });
 
+/** What the author asked of a single date beyond its parts, once the hidden choices are dropped. */
+interface Extras {
+  readonly approximate: boolean;
+  readonly toleranceYears: number | null;
+  readonly intercalationUncertain: boolean;
+  readonly intercalationDays: number | null;
+}
+
+type ExtrasResult =
+  { readonly ok: true; readonly extras: Extras } | { readonly ok: false; readonly message: string };
+
+/**
+ * The tolerance applies only to an approximate date, and the intercalation flag only to a
+ * Hijri one; a choice made for another calendar and then hidden is ignored.
+ */
+function readExtras(form: DateForm): ExtrasResult {
+  const uncertain = form.calendar === 'hijri' && form.intercalationUncertain;
+  if (form.approximate && uncertain) {
+    return { ok: false, message: text.errors.approximateAndIntercalation };
+  }
+  let toleranceYears: number | null = null;
+  if (form.approximate && form.toleranceYears.trim() !== '') {
+    toleranceYears = wholeNumber(form.toleranceYears, 0, 999);
+    if (toleranceYears === null) {
+      return { ok: false, message: text.errors.tolerance };
+    }
+    if (form.from.precision !== 'year') {
+      return { ok: false, message: text.errors.toleranceNeedsYear };
+    }
+  }
+  let intercalationDays: number | null = null;
+  if (uncertain && form.intercalationDays.trim() !== '') {
+    intercalationDays = wholeNumber(form.intercalationDays, HIJRI_DAY_TOLERANCE, 9999);
+    if (intercalationDays === null) {
+      return {
+        ok: false,
+        message: fillTemplate(text.errors.intercalationDays, { min: HIJRI_DAY_TOLERANCE }),
+      };
+    }
+  }
+  return {
+    ok: true,
+    extras: {
+      approximate: form.approximate,
+      toleranceYears,
+      intercalationUncertain: uncertain,
+      intercalationDays,
+    },
+  };
+}
+
+function singleDateOriginal(form: DateForm, fields: DateFields, extras: Extras): DateOriginal {
+  return {
+    form: 'date',
+    calendar: form.calendar,
+    precision: form.from.precision,
+    ...partsOf(fields),
+    ...(extras.toleranceYears === null ? {} : { toleranceYears: extras.toleranceYears }),
+    ...(extras.intercalationUncertain
+      ? {
+          intercalationUncertain: true as const,
+          ...(extras.intercalationDays === null
+            ? {}
+            : { intercalationToleranceDays: extras.intercalationDays }),
+        }
+      : {}),
+  };
+}
+
+function dateInputOf(fields: DateFields, wording: string, extras: Extras): DateInput {
+  return {
+    kind: 'date',
+    date: fields,
+    text: wording,
+    ...(extras.approximate ? { approximate: true } : {}),
+    ...(extras.toleranceYears === null ? {} : { toleranceYears: extras.toleranceYears }),
+    ...(extras.intercalationUncertain
+      ? {
+          intercalationUncertain: true,
+          ...(extras.intercalationDays === null
+            ? {}
+            : { intercalationToleranceDays: extras.intercalationDays }),
+        }
+      : {}),
+  };
+}
+
 /**
  * The saved fields of the date the author entered, or what is wrong with it. The window comes
  * from `normalizeDate`: a known day, month, or year is its whole bucket, and "between" runs
- * from the start of the first date to the end of the last. Nothing here guesses a bound.
+ * from the start of the first date to the end of the last. An approximate date with no
+ * tolerance saves its label only, and an intercalation-uncertain Hijri date with no days stays
+ * pending with its words (plan 5.3, 5.12). Nothing here guesses a bound.
  */
 export function dateRuleFields(form: DateForm): DateResult {
   const { calendar } = form;
@@ -124,9 +225,13 @@ export function dateRuleFields(form: DateForm): DateResult {
   let original: DateOriginal;
   let normalized: NormalizedDate;
   if (form.mode === 'on') {
+    const read = readExtras(form);
+    if (!read.ok) {
+      return read;
+    }
     wording = plugin.label(from.bucket);
-    original = { form: 'date', calendar, precision: form.from.precision, ...partsOf(from.fields) };
-    normalized = normalizeDate({ kind: 'date', date: from.fields, text: wording });
+    original = singleDateOriginal(form, from.fields, read.extras);
+    normalized = normalizeDate(dateInputOf(from.fields, wording, read.extras));
   } else {
     const to = readParts(calendar, form.to);
     if (!to.ok) {
@@ -144,22 +249,48 @@ export function dateRuleFields(form: DateForm): DateResult {
       text: wording,
     });
   }
-  if (normalized.kind === 'invalid') {
-    return { ok: false, message: normalized.reason };
+  switch (normalized.kind) {
+    case 'window':
+      return {
+        ok: true,
+        fields: {
+          originalText: normalized.label ?? wording,
+          normalizationState: 'normalized',
+          normalizationPolicyVersion: AXIS_POLICY_ID,
+          definition: {
+            original,
+            bound: normalized.window,
+            approximate: normalized.basis === 'tolerance',
+          },
+        },
+      };
+    case 'approximate':
+      return {
+        ok: true,
+        fields: {
+          originalText: normalized.label,
+          normalizationState: 'not_required',
+          normalizationPolicyVersion: null,
+          definition: { original, bound: null, approximate: true },
+        },
+      };
+    case 'pending':
+      return {
+        ok: true,
+        fields: {
+          originalText: wording,
+          normalizationState: 'pending',
+          normalizationPolicyVersion: null,
+          definition: { original, bound: null, approximate: false },
+        },
+      };
+    case 'invalid':
+      return { ok: false, message: normalized.reason };
+    case 'unknown':
+      return { ok: false, message: text.errors.unsupported };
+    default:
+      return assertNever(normalized);
   }
-  if (normalized.kind !== 'window') {
-    // Only a window can come from a known date; anything else would be a missing bound.
-    return { ok: false, message: text.errors.unsupported };
-  }
-  return {
-    ok: true,
-    fields: {
-      originalText: wording,
-      normalizationState: 'normalized',
-      normalizationPolicyVersion: AXIS_POLICY_ID,
-      definition: { original, bound: normalized.window, approximate: false },
-    },
-  };
 }
 
 interface StoredParts {
@@ -179,10 +310,14 @@ function formPartsOf(parts: StoredParts, calendar: SourceCalendar): DateParts {
   };
 }
 
-/** The form that shows a stored date, or `null` for one this form cannot show (an instant). */
-export function dateFormOfOriginal(original: DateOriginal): DateForm | null {
+/**
+ * The form that shows a stored date, or `null` for one this form cannot show (an instant).
+ * `approximate` is the stored rule's flag: it lives beside the original, not in it.
+ */
+export function dateFormOfOriginal(original: DateOriginal, approximate: boolean): DateForm | null {
   if (original.form === 'window') {
     return {
+      ...emptyDateForm(),
       calendar: original.calendar,
       mode: 'between',
       from: formPartsOf(original.from, original.calendar),
@@ -193,9 +328,15 @@ export function dateFormOfOriginal(original: DateOriginal): DateForm | null {
     return null;
   }
   return {
+    ...emptyDateForm(),
     calendar: original.calendar,
-    mode: 'on',
     from: formPartsOf(original, original.calendar),
-    to: emptyDateParts(),
+    approximate,
+    toleranceYears: original.toleranceYears === undefined ? '' : String(original.toleranceYears),
+    intercalationUncertain: original.intercalationUncertain === true,
+    intercalationDays:
+      original.intercalationToleranceDays === undefined
+        ? ''
+        : String(original.intercalationToleranceDays),
   };
 }
