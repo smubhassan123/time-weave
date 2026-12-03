@@ -4,11 +4,11 @@ import { workspaceEditSchema } from '@/shared/model';
 import type { Operation, WorkspaceEdit } from '@/shared/model';
 
 import { emptyDateForm, emptyDateParts } from './date-form';
-import { planEventEdit, withReplacedIds } from './event-edit';
+import { participationRevisions, planEventEdit, withReplacedIds } from './event-edit';
 import type { EventEditPlan, SavedEvent } from './event-edit';
 import { formOfEvent, newEventForm, NEW_EVENT_FIELDS } from './event-form';
 import type { EventForm } from './event-form';
-import { newParticipantDraft } from './event-participants';
+import { moveParticipant, newParticipantDraft } from './event-participants';
 import type { ParticipantDraft } from './event-participants';
 import { newEventRuleDraft } from './event-rules';
 import type { EventRuleBody, EventRuleDraft } from './event-rules';
@@ -27,12 +27,8 @@ const NEW_ID = '00000000-0000-4000-8000-0000000000f2';
 const NEW_RULE_ID = '00000000-0000-4000-8000-0000000000f3';
 const NEW_PARTICIPATION_ID = '00000000-0000-4000-8000-0000000000f4';
 
-const saved: SavedEvent = {
-  eventId: EVENT_ID,
-  kept: { summary: 'A siege of Medina.', look: 'vellum' },
-  sourceIds: [SOURCE_ID],
-};
-const created: SavedEvent = { eventId: EVENT_ID, kept: NEW_EVENT_FIELDS, sourceIds: [] };
+const saved: SavedEvent = { eventId: EVENT_ID, kept: { summary: 'A siege of Medina.' } };
+const created: SavedEvent = { eventId: EVENT_ID, kept: NEW_EVENT_FIELDS };
 
 const allocate = () => NEW_ID;
 
@@ -297,6 +293,132 @@ describe('saving a saved event', () => {
       { op: 'save_event', version: { kind: 'momentary' } },
       { op: 'save_rule', ruleId: NEW_RULE_ID, rule: { kind: 'occurrence_window' } },
     ]);
+  });
+
+  it('changing only the headline or account of a part saves only that part, and no rule or event', () => {
+    const form = baseline();
+    const [first, second] = form.participants;
+    if (first === undefined || second === undefined) {
+      throw new Error('expected two participants');
+    }
+    const narrative: ParticipantDraft['narrative'] = {
+      schemaVersion: 1,
+      doc: {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Led' }] }],
+      },
+    };
+    const plan = planEventEdit(
+      { ...form, participants: [{ ...first, narrative, headline: 'Led it' }, second] },
+      form,
+      saved,
+      allocate,
+    );
+    expect(opsOf(plan)).toMatchObject([
+      {
+        op: 'save_participation',
+        participationId: PARTICIPATION_ID,
+        version: { headline: 'Led it', narrative },
+      },
+    ]);
+  });
+
+  it('saves the sources of a part with the part, and no other part', () => {
+    const form = baseline();
+    const [first, second] = form.participants;
+    if (first === undefined || second === undefined) {
+      throw new Error('expected two participants');
+    }
+    const plan = planEventEdit(
+      { ...form, participants: [first, { ...second, sourceIds: [SOURCE_ID] }] },
+      form,
+      saved,
+      allocate,
+    );
+    expect(opsOf(plan)).toMatchObject([
+      { op: 'save_participation', participationId: PARTICIPATION2_ID, sourceIds: [SOURCE_ID] },
+    ]);
+  });
+
+  it('gives only the rows whose place changed a new version when one moves down', () => {
+    const form = baseline();
+    const plan = planEventEdit(
+      { ...form, participants: [...moveParticipant(form.participants, PARTICIPATION_ID, 'down')] },
+      form,
+      saved,
+      allocate,
+    );
+    expect(opsOf(plan)).toMatchObject([
+      {
+        op: 'save_participation',
+        participationId: PARTICIPATION2_ID,
+        version: { editorialOrder: 0 },
+      },
+      {
+        op: 'save_participation',
+        participationId: PARTICIPATION_ID,
+        version: { editorialOrder: 1 },
+      },
+    ]);
+  });
+
+  it('saves a new version of the event when its look changes, with the sources it cites', () => {
+    const form = baseline();
+    const plan = planEventEdit({ ...form, look: 'night_stars' }, form, saved, allocate);
+    expect(opsOf(plan)).toMatchObject([
+      {
+        op: 'save_event',
+        version: { look: 'night_stars', summary: 'A siege of Medina.' },
+        sourceIds: [SOURCE_ID],
+      },
+    ]);
+  });
+
+  it('saves the event again when only the sources it cites change', () => {
+    const form = baseline();
+    const other = '00000000-0000-4000-8000-0000000000b2';
+    expect(
+      opsOf(planEventEdit({ ...form, sourceIds: [SOURCE_ID, other] }, form, saved, allocate)),
+    ).toMatchObject([{ op: 'save_event', sourceIds: [SOURCE_ID, other] }]);
+    expect(opsOf(planEventEdit({ ...form, sourceIds: [] }, form, saved, allocate))).toMatchObject([
+      { op: 'save_event', sourceIds: [] },
+    ]);
+  });
+
+  it('cites sources on a new event, and saves a rule again when its sources change', () => {
+    const made = planEventEdit(
+      { ...newEventForm(), title: 'The Trench', look: 'earth_dust', sourceIds: [SOURCE_ID] },
+      null,
+      created,
+      allocate,
+    );
+    expect(opsOf(made)[0]).toMatchObject({
+      op: 'create_event',
+      version: { look: 'earth_dust' },
+      sourceIds: [SOURCE_ID],
+    });
+    const form = baseline();
+    const [rule] = form.rules;
+    if (rule === undefined) {
+      throw new Error('expected a rule');
+    }
+    const plan = planEventEdit(
+      { ...form, rules: [{ ...rule, sourceIds: [] }] },
+      form,
+      saved,
+      allocate,
+    );
+    expect(opsOf(plan)).toMatchObject([{ op: 'save_rule', ruleId: EVENT_RULE_ID, sourceIds: [] }]);
+  });
+
+  it('names the revision each participation was written at', () => {
+    expect(
+      participationRevisions([
+        { type: 'participation', id: PARTICIPATION_ID, revision: 3, change: 'revised' },
+        { type: 'event', id: EVENT_ID, revision: 5, change: 'revised' },
+        { type: 'participation', id: NEW_ID, revision: 1, change: 'created' },
+      ]),
+    ).toEqual({ [PARTICIPATION_ID]: 3, [NEW_ID]: 1 });
   });
 
   it('sets readiness when it changes', () => {

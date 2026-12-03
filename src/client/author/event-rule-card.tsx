@@ -3,7 +3,7 @@
 import { entityTypeConventions } from '@/shared/conventions';
 import { assertNever } from '@/shared/helpers';
 import { sourceCalendarSchema, yearCountFormSchema } from '@/shared/model';
-import type { Endpoint, EventListItem, SourceCalendar } from '@/shared/model';
+import type { Endpoint, EventListItem, SourceCalendar, SourceOption } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { DateFields } from './date-fields';
@@ -14,8 +14,11 @@ import type { ElapsedForm, EventRuleContext, EventRuleDraft } from './event-rule
 import styles from './form-controls.module.css';
 import { SelectField, TextField, choose, optionsOf } from './form-fields';
 import { RuleCardFrame } from './rule-card';
+import { citedLine } from './source-citations';
+import { SourceCitations } from './source-citations-field';
 
 const text = strings.author.event.rules;
+const sourcesText = strings.author.event.editor.sources;
 
 const CALENDARS = sourceCalendarSchema.options;
 const YEAR_COUNT_FORMS = yearCountFormSchema.options;
@@ -347,6 +350,7 @@ export function EventRuleCard({
   draft,
   ctx,
   events,
+  sources,
   labels,
   error,
   startsEditing,
@@ -357,6 +361,8 @@ export function EventRuleCard({
   readonly ctx: EventRuleContext;
   /** The events a rule can point at. */
   readonly events: readonly EventListItem[];
+  /** The sources the rule can cite. */
+  readonly sources: readonly SourceOption[];
   readonly labels: EventLabels;
   readonly error: string | undefined;
   readonly startsEditing: boolean;
@@ -370,13 +376,24 @@ export function EventRuleCard({
   return (
     <RuleCardFrame
       words={words}
+      cited={citedLine(draft.sourceIds, sources)}
       error={error}
       startsEditing={startsEditing}
       editable={draft.kind !== 'kept'}
       onRemove={onRemove}
     >
       {draft.kind !== 'kept' && (
-        <Controls draft={draft} ctx={ctx} events={events} labels={labels} onChange={onChange} />
+        <>
+          <Controls draft={draft} ctx={ctx} events={events} labels={labels} onChange={onChange} />
+          <SourceCitations
+            label={draft.kind === 'date' ? sourcesText.date : sourcesText.rule}
+            sources={sources}
+            value={draft.sourceIds}
+            onChange={(sourceIds) => {
+              onChange({ ...draft, sourceIds });
+            }}
+          />
+        </>
       )}
     </RuleCardFrame>
   );

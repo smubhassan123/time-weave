@@ -50,10 +50,15 @@ export function TextField({
   onChange,
   error,
   note,
+  placeholder,
+  onEnter,
   arabic = false,
 }: FieldFrameProps & {
   readonly value: string;
   readonly onChange: (value: string) => void;
+  /** What Enter does here instead of submitting the form the field is in. */
+  readonly onEnter?: () => void;
+  readonly placeholder?: string;
   /** An Arabic-script field: right to left, in the Arabic typeface. */
   readonly arabic?: boolean;
 }) {
@@ -64,6 +69,17 @@ export function TextField({
           id={id}
           type="text"
           value={value}
+          placeholder={placeholder}
+          onKeyDown={
+            onEnter === undefined
+              ? undefined
+              : (event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    onEnter();
+                  }
+                }
+          }
           dir={arabic ? 'rtl' : undefined}
           lang={arabic ? 'ar' : undefined}
           className={arabic ? styles.inputArabic : styles.input}

@@ -1,5 +1,5 @@
 import { entityNamesV1Schema, honorificForms, mentionNames } from '@/shared/conventions';
-import { deriveRichText, renderRichText } from '@/shared/editor';
+import { RichTextReferenceError, deriveRichText, renderRichText } from '@/shared/editor';
 import type { RenderContext, Doc } from '@/shared/editor';
 import { fillTemplate } from '@/shared/helpers';
 import type { EventListItem, SimilarEntityCandidate, SourceOption } from '@/shared/model';
@@ -52,6 +52,18 @@ export function previewContext(doc: Doc, world: TextWorld): RenderContext {
 /** The draft as a reader's page would show it (plan 7.10: the one renderer). */
 export const previewHtml = (doc: Doc, world: TextWorld): string =>
   renderRichText(doc, previewContext(doc, world));
+
+/** The draft as a reader's page would show it, or `null` when it points at something missing. */
+export function previewHtmlOrNull(doc: Doc, world: TextWorld): string | null {
+  try {
+    return previewHtml(doc, world);
+  } catch (error) {
+    if (error instanceof RichTextReferenceError) {
+      return null;
+    }
+    throw error;
+  }
+}
 
 export interface TextCounts {
   readonly words: number;

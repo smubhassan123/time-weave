@@ -1329,6 +1329,10 @@ The policy is enforced as an attachment rule per entity (Section 13.1).
 
 The final list is the author's.
 
+### 11.9 Page looks
+
+An event page has one of a few plain looks, stored as the event's `look` key (Section 7.9, W6t "The look of its page"): plain vellum (the default), night with a star pattern, and earth and dust. Patterns are geometric only. A look drawn from one of the event's images (with a darkening layer so the title reads) comes with the media tools (M46). The set is part of the conventions, so changing it bumps `conventions_version`.
+
 ## 12. Reader accounts (MVP 2): designing for them now
 
 ### 12.1 What MVP 2 adds
