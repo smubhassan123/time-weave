@@ -45,6 +45,30 @@ export const displaySettingsSchema = z.object({
 
 export type DisplaySettings = z.infer<typeof displaySettingsSchema>;
 
+/**
+ * The display choices a link may carry (plan 9.6: the display calendars and the year type for
+ * ages). A value that is not allowed is left out, so a bad link opens with the reader's own
+ * choice instead of failing.
+ */
+export const displayOverridesSchema = z.object({
+  dates: z.enum(displaySettingValues.dates).optional().catch(undefined),
+  ages: z.enum(displaySettingValues.ages).optional().catch(undefined),
+});
+
+export type DisplayOverrides = z.infer<typeof displayOverridesSchema>;
+
+/** The settings a page shows: the reader's own, except where the link being read says otherwise. */
+export function withOverrides(
+  settings: DisplaySettings,
+  overrides: DisplayOverrides,
+): DisplaySettings {
+  return {
+    ...settings,
+    dates: overrides.dates ?? settings.dates,
+    ages: overrides.ages ?? settings.ages,
+  };
+}
+
 /** The most places the cookie remembers: one per life or path, most recent first. */
 export const PROGRESS_LIMIT = 10;
 /** The most read marks the cookie remembers, most recent first. */

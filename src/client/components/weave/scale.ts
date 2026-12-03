@@ -13,6 +13,8 @@ import type { Rational } from '@/shared/timing';
 export const EDGE_PADDING = 56;
 /** The height the content of a weave is fitted to when the reader has not chosen a zoom. */
 export const FIT_HEIGHT = 2000;
+/** A link's window is fitted to about a screen of this height before the screen is measured. */
+export const WINDOW_HEIGHT = 640;
 /** A year of the calendar, in whole seconds (365.2425 days), for the words that name a zoom. */
 const SECONDS_PER_YEAR = 31_556_952n;
 /** The widest view (zoom 0) is this many seconds to a pixel, and each level closes in by 10000/10475. */

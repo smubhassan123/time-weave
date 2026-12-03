@@ -1,0 +1,117 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import type { LinkNotice } from '@/shared/model';
+
+import { ArchivedLink } from './archived-link';
+import { DisplaySettingsButton } from './display-settings-button';
+import { LinkNotices } from './link-notices';
+import { ShareSection } from './share-section';
+
+const A = '00000000-0000-4000-8000-00000000000a';
+const B = '00000000-0000-4000-8000-00000000000b';
+
+describe('LinkNotices', () => {
+  const moved: LinkNotice['moved'] = {
+    from: 'Siege of Medina',
+    to: { title: 'Battle of the Trench', href: `/r/4/events/${B}` },
+  };
+
+  it('says nothing when the link brought no notice', () => {
+    expect(renderToStaticMarkup(<LinkNotices notice={null} />)).toBe('');
+  });
+
+  it('tells the reader the edition is retired, with a way to put the notice away', () => {
+    const html = renderToStaticMarkup(<LinkNotices notice={{ edition: true, moved: null }} />);
+    expect(html).toContain(
+      'This link was made for an earlier edition of the data. You’re seeing the latest edition, so some dates may have been refined since it was shared.',
+    );
+    expect(html).toContain('role="status"');
+    expect(html).toContain('>Got it</button>');
+    expect(html).not.toContain('merged');
+  });
+
+  it('names the item that was merged away and links the one it was merged into', () => {
+    const html = renderToStaticMarkup(<LinkNotices notice={{ edition: false, moved }} />);
+    expect(html).toContain('“Siege of Medina” was merged into ');
+    expect(html).toContain(`<a class="_to_`);
+    expect(html).toContain(`href="/r/4/events/${B}"`);
+    expect(html).toContain(
+      '>Battle of the Trench</a>, so we’ve brought you here. Old links keep working.',
+    );
+    expect(html).not.toContain('Got it');
+  });
+
+  it('shows both when the link had both problems', () => {
+    const html = renderToStaticMarkup(<LinkNotices notice={{ edition: true, moved }} />);
+    expect(html.match(/role="status"/g)).toHaveLength(2);
+  });
+});
+
+describe('ArchivedLink', () => {
+  const html = renderToStaticMarkup(<ArchivedLink title="The Lost Tribe" />);
+
+  it('names what was retired, and is a page, not an error', () => {
+    expect(html).toContain('<h1');
+    expect(html).toContain('“The Lost Tribe” is no longer in the collection');
+  });
+
+  it('leads on to the start and to the lives', () => {
+    expect(html).toContain('href="/"');
+    expect(html).toContain('href="/lives"');
+  });
+});
+
+describe('ShareSection', () => {
+  const props = {
+    address: `/r/7/weave?entities=${A},${B}&mode=lanes&notice=edition`,
+    origin: 'https://time-weave.test',
+    settings: { dates: 'ce', ages: 'solar' },
+    lines: ['Khadījah and ʿAlī', 'About 20 years in view, with your calendar and age choices'],
+  } as const;
+  const html = renderToStaticMarkup(<ShareSection {...props} />);
+
+  it('offers the link to the view as it is, unpinned, with the reader’s display choices', () => {
+    expect(html).toContain(
+      `value="https://time-weave.test/latest/weave?entities=${A},${B}&amp;mode=lanes&amp;dates=ce&amp;ages=solar"`,
+    );
+    expect(html).toContain('readOnly');
+    expect(html).toContain('Share this view');
+    expect(html).toContain('>Copy link</button>');
+    expect(html).toContain('>Share link</button>');
+  });
+
+  it('lists what whoever opens it sees', () => {
+    expect(html).toContain('Whoever opens it sees');
+    expect(html).toContain('<li>Khadījah and ʿAlī</li>');
+    expect(html).toContain('<li>About 20 years in view, with your calendar and age choices</li>');
+  });
+
+  it('offers to keep the exact edition, off to start with', () => {
+    expect(html).toContain('Keep this exact edition of the data');
+    expect(html).toContain(
+      'Useful for citing. If that edition is retired, the link opens the latest one with a note.',
+    );
+    expect(html).toMatch(/<input(?![^>]*\bchecked)[^>]*type="checkbox"/);
+  });
+
+  it('has no list for a page that says nothing about its view, and no download', () => {
+    const bare = renderToStaticMarkup(<ShareSection {...props} lines={[]} />);
+    expect(bare).not.toContain('Whoever opens it sees');
+    expect(html).not.toMatch(/CSV|JSON|Download/);
+  });
+});
+
+describe('DisplaySettingsButton sharing', () => {
+  it('shares the page under the settings', () => {
+    const html = renderToStaticMarkup(<DisplaySettingsButton>Settings</DisplaySettingsButton>);
+    expect(html.indexOf('Appearance')).toBeLessThan(html.indexOf('Share this view'));
+  });
+
+  it('leaves the share section out of a page nobody else can open', () => {
+    const html = renderToStaticMarkup(
+      <DisplaySettingsButton shareable={false}>Settings</DisplaySettingsButton>,
+    );
+    expect(html).not.toContain('Share this view');
+  });
+});

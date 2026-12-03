@@ -7,6 +7,9 @@ import { honorifics } from '@/shared/conventions';
 import UndatedPage from './page';
 
 const mocks = vi.hoisted(() => ({ undated: vi.fn() }));
+vi.mock('../../../open-link', async () => ({
+  openLink: (await import('../../../testing/open-link')).openAsWritten,
+}));
 vi.mock('@/server/public/read-person', () => ({ getLifeUndated: mocks.undated }));
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -37,7 +40,10 @@ const undated: Undated = {
 
 const render = async (params: { release?: string; id?: string } = {}) =>
   renderToStaticMarkup(
-    await UndatedPage({ params: Promise.resolve({ release: '4', id: LIFE, ...params }) }),
+    await UndatedPage({
+      params: Promise.resolve({ release: '4', id: LIFE, ...params }),
+      searchParams: Promise.resolve({}),
+    }),
   );
 
 describe('the page of undated events', () => {

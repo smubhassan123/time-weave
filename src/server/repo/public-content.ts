@@ -18,7 +18,8 @@ import type { PublishedRelease } from './public-release';
  *   addressed by those (id, revision) pairs. A list or a page over version rows goes through a
  *   read-only function that joins `release_items` (`tw_released_*`, migration M32).
  * - Columns are named. From an identity row only `id`, `slug`, `entity_type`,
- *   `lifespan_event_id` and `owner_entity_id` are read (never `readiness` or `archived_at`),
+ *   `lifespan_event_id` and `owner_entity_id` are read (never `readiness`; `archived_at` and
+ *   `redirect_to_*` only by `public-links.ts`, for old links),
  *   and from a participation version no narrative unless a perspective asks for it.
  * - Nothing here writes.
  */
@@ -35,7 +36,8 @@ const SOURCE = 'source_id, revision, kind, title, author, locator, url, note';
 const NARRATIVE = 'participation_id, revision, narrative, narrative_schema_version, narrative_refs';
 const PATH_VERSION = 'path_id, revision, title, summary, perspective_entity_id';
 const PATH_ITEM = 'path_id, revision, item_id, position, event_id, endpoint';
-const FEATURED_VERSION = 'featured_comparison_id, revision, title, entity_ids, mode, view_window';
+const FEATURED_VERSION =
+  'featured_comparison_id, revision, title, entity_ids, mode, display_calendars, view_window';
 const DATE_RULE =
   'rule_id, revision, kind, event_a_id, event_a_endpoint, source_precision, normalization_state, original_text, definition';
 /** The rules that carry a date: an occurrence date, and the date of one endpoint. */
@@ -158,7 +160,7 @@ export interface ReleasedPath {
 /** A comparison the author features: its lives in lane order, and how they are laid out. */
 export type ReleasedFeaturedComparison = Pick<
   Row<'featured_comparison_versions'>,
-  'featured_comparison_id' | 'title' | 'entity_ids' | 'mode'
+  'featured_comparison_id' | 'title' | 'entity_ids' | 'mode' | 'display_calendars'
 > & {
   /** Where the weave opens: `null` lets the app choose. */
   readonly view_window: NumrangeBounds | null;

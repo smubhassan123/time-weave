@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { hrefs } from './hrefs';
-import { compareQuerySchema, comparisonQuerySchema, weaveQuerySchema } from './public-api';
+import {
+  EVERYONE,
+  compareQuerySchema,
+  comparisonQuerySchema,
+  weaveQuerySchema,
+} from './public-api';
 
 const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
@@ -50,6 +55,26 @@ describe('hrefs', () => {
     expect(hrefs.path(7, A, B)).toBe(`/r/7/paths/${A}/read/${B}`);
   });
 
+  it('names the weave and "Compare with…" without their query', () => {
+    expect(hrefs.weavePath(7)).toBe('/r/7/weave');
+    expect(hrefs.comparePath(7)).toBe('/r/7/compare');
+  });
+
+  it('carries the display choices of a weave link, and leaves them out when there are none', () => {
+    const state = { entities: [A], mode: 'lanes', dates: 'ce', ages: 'solar' } as const;
+    expect(hrefs.comparison(7, state)).toBe(
+      `/r/7/weave?entities=${A}&mode=lanes&dates=ce&ages=solar`,
+    );
+    expect(hrefs.comparison(7, { ...state, dates: undefined, ages: undefined })).toBe(
+      `/r/7/weave?entities=${A}&mode=lanes`,
+    );
+    expect(
+      weaveQuerySchema.parse(
+        Object.fromEntries(new URL(hrefs.comparison(7, state), 'https://x.test').searchParams),
+      ),
+    ).toMatchObject({ dates: 'ce', ages: 'solar' });
+  });
+
   it('builds a weave link that the comparison query accepts', () => {
     const href = hrefs.comparison(7, { entities: [B, A], mode: 'merged' });
     expect(href).toBe(`/r/7/weave?entities=${B},${A}&mode=merged`);
@@ -85,6 +110,36 @@ describe('hrefs: weave view state', () => {
     expect(hrefs.comparison(7, { entities: [A], mode: 'lanes', sharedOnly: false })).toBe(
       `/r/7/weave?entities=${A}&mode=lanes`,
     );
+  });
+
+  it('carries the open event and who it is read as, and only when it is open', () => {
+    const base = { entities: [A, B], mode: 'lanes', zoom: 40, eventId: B } as const;
+    const href = hrefs.comparison(7, { ...base, open: B, as: A });
+    expect(href).toBe(
+      `/r/7/weave?entities=${A},${B}&mode=lanes&zoom=40&cursor=event:${B}&open=${B}&as=${A}`,
+    );
+    const parse = (link: string) =>
+      weaveQuerySchema.parse(
+        Object.fromEntries(new URL(link, 'https://example.test').searchParams),
+      );
+    expect(parse(href)).toMatchObject({ open: B, as: A, cursor: { kind: 'event', eventId: B } });
+
+    const everyone = hrefs.comparison(7, { ...base, open: B, as: EVERYONE });
+    expect(everyone.endsWith(`&open=${B}&as=everyone`)).toBe(true);
+    expect(parse(everyone)).toMatchObject({ open: B, as: EVERYONE });
+
+    const closed = hrefs.comparison(7, base);
+    expect(closed).not.toContain('open=');
+    expect(closed).not.toContain('as=');
+    expect(parse(closed).open).toBeUndefined();
+    expect(parse(closed).as).toBeUndefined();
+  });
+
+  it('refuses an open event or a perspective that is not an id', () => {
+    const base = { entities: A };
+    expect(weaveQuerySchema.safeParse({ ...base, open: 'badr' }).success).toBe(false);
+    expect(weaveQuerySchema.safeParse({ ...base, open: B, as: 'nobody' }).success).toBe(false);
+    expect(weaveQuerySchema.safeParse({ ...base, open: B, as: 'everyone' }).success).toBe(true);
   });
 
   it('refuses a zoom outside the levels and a reversed window', () => {

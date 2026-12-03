@@ -54,7 +54,7 @@ export function RichTextPreview({
     <div className={styles.previewFrame}>
       <div className={styles.previewBar}>
         <span>{text.note}</span>
-        <DisplaySettingsButton>{text.settings}</DisplaySettingsButton>
+        <DisplaySettingsButton shareable={false}>{text.settings}</DisplaySettingsButton>
       </div>
       {html === '' || html === null ? (
         <p className={styles.previewEmpty}>{html === null ? text.broken : text.empty}</p>

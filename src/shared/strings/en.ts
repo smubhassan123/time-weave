@@ -148,7 +148,7 @@ export const en = {
       spread: 'Spread them out',
     },
     preview: {
-      read: 'Click to read',
+      read: 'Click to read here',
       roleOf: '{name}: {role}',
     },
     dock: {
@@ -161,6 +161,27 @@ export const en = {
       read: 'Read {title} as {name}',
     },
     current: 'You were reading this event.',
+    // The event opened from the weave (W4, M6): a pane beside the weave, a sheet on a phone.
+    pane: {
+      label: 'Event opened from the weave',
+      close: 'Close',
+      back: 'Back to the weave',
+      readingAs: 'Reading as',
+      others: 'Others in this event',
+      everyone: 'Everyone in this event',
+      more: '{count} more in the full story',
+      readFull: 'Read the full story',
+      readInFull: 'Read in full',
+      earlier: '‹ Earlier',
+      later: 'Later ›',
+      earlierEvent: 'Earlier event in the weave: {title}',
+      laterEvent: 'Later event in the weave: {title}',
+      sources: 'Sources',
+      sourceCount: { one: '{count} source', other: '{count} sources' },
+      loading: 'Loading the story…',
+      failed: 'The story could not be loaded.',
+      retry: 'Try again',
+    },
     legend: {
       heading: 'Marks in this weave',
       items: {
@@ -1337,6 +1358,40 @@ export const en = {
       back: '‹ Event',
       done: 'Done',
       subtitle: '{event} · {state}',
+    },
+  },
+  // Notices on a page an old link brought the reader to (W12), and the page for a retired item.
+  links: {
+    edition: {
+      text: 'This link was made for an earlier edition of the data. You’re seeing the latest edition, so some dates may have been refined since it was shared.',
+      dismiss: 'Got it',
+    },
+    moved: {
+      before: '“{from}” was merged into ',
+      after: ', so we’ve brought you here. Old links keep working.',
+    },
+    archived: {
+      title: '“{title}” is no longer in the collection',
+      text: 'The author retired it and nothing took its place, so there is nothing more to read here. Old links never lead to a dead end, so here is the way on.',
+      home: 'Back to the start',
+      lives: 'All lives',
+    },
+  },
+  // "Share this view" in the display settings panel (W12, M14).
+  share: {
+    heading: 'Share this view',
+    link: 'Link',
+    copy: 'Copy link',
+    copied: 'Link copied',
+    share: 'Share link',
+    sees: 'Whoever opens it sees',
+    pin: 'Keep this exact edition of the data',
+    pinNote:
+      'Useful for citing. If that edition is retired, the link opens the latest one with a note.',
+    // The weave's lines: its lives, then how much time is in view and the choices that come along.
+    weave: {
+      and: ' and ',
+      view: '{span}, with your calendar and age choices',
     },
   },
   settings: {

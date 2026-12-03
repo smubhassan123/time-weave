@@ -10,6 +10,9 @@ import type { Scenario } from '@/server/public/testing/memory-public';
 import ComparePage from './page';
 
 const compare = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock('../open-link', async () => ({
+  openLink: (await import('../testing/open-link')).openAsWritten,
+}));
 vi.mock('@/server/public/pinned-compare', () => ({ getPinnedCompare: compare.get }));
 vi.mock('next/navigation', () => ({
   notFound: vi.fn(() => {

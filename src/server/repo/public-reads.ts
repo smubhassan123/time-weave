@@ -7,6 +7,8 @@ import type { ArtifactRepo } from './artifacts';
 import type { Db } from './db';
 import { createPublicContentRepo } from './public-content';
 import type { PublicContentRepo } from './public-content';
+import { createPublicLinksRepo } from './public-links';
+import type { PublicLinksRepo } from './public-links';
 import { getCurrentRelease, getPublishedRelease } from './public-release';
 import type { PublishedRelease } from './public-release';
 import { createPublicTimingRepo } from './public-timing';
@@ -18,6 +20,7 @@ export interface PublicRepos {
   release(releaseNumber: number): Promise<PublishedRelease>;
   currentRelease(): Promise<PublishedRelease>;
   content: PublicContentRepo;
+  links: PublicLinksRepo;
   timing: PublicTimingRepo;
   artifacts: Pick<ArtifactRepo, 'getJson'>;
 }
@@ -27,6 +30,7 @@ export function createPublicRepos(db: Db): PublicRepos {
     release: (number) => getPublishedRelease(db, number),
     currentRelease: () => getCurrentRelease(db),
     content: createPublicContentRepo(db),
+    links: createPublicLinksRepo(db),
     timing: createPublicTimingRepo(db),
     artifacts: createArtifactRepo(db),
   };

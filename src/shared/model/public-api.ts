@@ -27,7 +27,12 @@ import {
   roleKeySchema,
   slugSchema,
 } from './primitives';
-import { defaultDisplaySettings, displaySettingValues } from './reader-cookie';
+import {
+  defaultDisplaySettings,
+  displayOverridesSchema,
+  displaySettingValues,
+} from './reader-cookie';
+import type { DisplaySettings } from './reader-cookie';
 import { sourcePrecisionSchema } from './rules';
 
 /**
@@ -87,6 +92,24 @@ export const comparisonQuerySchema = z
 
 /** The display calendars a reader can choose (plan 5.2): Hijri (AH) and CE. */
 export const displayCalendarSchema = z.enum(['hijri', 'ce']);
+
+/**
+ * The `dates` setting a featured weave asks its readers for, from the calendars the author
+ * listed (the first one leads). The default pair, Hijri then CE, asks for nothing, so a reader's
+ * own choice stands unless the author chose something else.
+ */
+export function datesSettingOf(
+  calendars: readonly z.infer<typeof displayCalendarSchema>[],
+): DisplaySettings['dates'] | undefined {
+  const [first, second] = calendars;
+  if (first === undefined) {
+    return undefined;
+  }
+  if (second === undefined || second === first) {
+    return first === 'hijri' ? 'ah' : 'ce';
+  }
+  return first === 'hijri' ? undefined : 'ce-ah';
+}
 
 /** Where the bounds come from: the author's own date rules, or inferred by the engine (plan 5.4). */
 export const timingBasisSchema = z.enum(['source', 'inferred']);
@@ -436,7 +459,9 @@ const zoomSchema = z
  * The query of the weave page (plan 9.6): the comparison's lives, mode and window, plus where
  * the view is: `zoom` (a level), `cursor` (`event:{id}`, or `date:` as the cross-section writes
  * it), and `shared=1` for the shared-moments-only filter. `from` and `to` set the window the
- * view first shows, they do not filter what is drawn.
+ * view first shows, they do not filter what is drawn. `open` is the event open in the pane and
+ * `as` the entity it is read as (an id, or `everyone`, which is also what no `as` means). `dates`
+ * and `ages` are the display choices the link was shared with.
  */
 export const weaveQuerySchema = z
   .object({
@@ -447,6 +472,9 @@ export const weaveQuerySchema = z
     zoom: zoomSchema.optional(),
     cursor: crossSectionAtSchema.optional(),
     shared: z.literal('1').optional(),
+    open: idSchema.optional(),
+    as: readAsSchema.optional(),
+    ...displayOverridesSchema.shape,
   })
   .refine(windowStartsBeforeEnd, windowError);
 
