@@ -22,6 +22,8 @@ export {
   personNameParts,
 } from './names';
 export type { EntityNamesV1, PersonNamePart } from './names';
+export { pageLookOf, pageLookSchema, pageLooks } from './page-looks';
+export type { PageLook } from './page-looks';
 export { customRoleSchema, starterRoles } from './roles';
 export type { StarterRole } from './roles';
 export { CONVENTIONS_VERSION } from './version';

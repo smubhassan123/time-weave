@@ -75,7 +75,7 @@ flowchart TB
 |---|---|---|---|---|
 | Calendar | `src/shared/calendar` | Every date and calendar rule: Gregorian, Julian, Hijri, precision windows, age envelopes, labels | Import anything else in the app; use a date library | [M9](m09-calendar-core.md)–[M11](m11-calendar-envelopes.md) |
 | Model | `src/shared/model` | Validated shapes for entities, events, participations, rules, bounds, API responses | Do I/O; import the conventions | [M8](m08-domain-schemas.md) |
-| Conventions | `src/shared/conventions` | Islamic history configuration: name parts, roles and their implied rules, honorifics, eras, imagery policy | Be imported by the timing engine or the model | [M12](m12-conventions.md) |
+| Conventions | `src/shared/conventions` | Islamic history configuration: name parts, roles and their implied rules, honorifics, eras, imagery policy, page looks | Be imported by the timing engine or the model | [M12](m12-conventions.md) |
 | Fixtures | `src/shared/fixtures` | The plan's worked examples and §14.1 correctness rows as data, with expected results | Be imported by anything except test files | [M13](m13-acceptance-fixtures.md) |
 | Timing engine | `src/shared/timing` | Consistency, possible-date windows, order, ages, cross-sections, explanations, exact arithmetic | Use floating point; know calendars, roles, or the database | [M14](m14-exact-arithmetic.md)–[M19](m19-explanations-checker.md) |
 | Editor | `src/shared/editor` | Rich-text (Tiptap/ProseMirror) per-field schemas and extensions, validation, derived search text, the one renderer for previews and public pages | Store names, honorifics, or URLs inside text | [M26](m26-rich-text-foundation.md) |
@@ -134,7 +134,7 @@ The decision records in [`docs/adr`](../adr/README.md) give the detail, and take
 | M9 | [Calendar module: core, Gregorian, and Julian](m09-calendar-core.md) | calendar | M2 | The reusable calendar module: Gregorian, Julian, BCE, precision windows, and every date label. |
 | M10 | [Calendar module: Hijri plug-in](m10-calendar-hijri.md) | calendar | M9 | Arithmetic Hijri dates with the moon-sighting tolerance and AH/CE dual labels. |
 | M11 | [Calendar module: elapsed-year envelopes and ages](m11-calendar-envelopes.md) | calendar | M9, M10 | Safe bounds for ages and year counts such as "died at 63 lunar years". |
-| M12 | [Islamic history conventions](m12-conventions.md) | conventions | M8 | The Islamic history conventions: name parts, roles and their implied rules, honorifics, eras, imagery policy. |
+| M12 | [Islamic history conventions](m12-conventions.md) | conventions | M8 | The Islamic history conventions: name parts, roles and their implied rules, honorifics, eras, imagery policy, page looks. |
 | M13 | [Acceptance fixtures](m13-acceptance-fixtures.md) | fixtures | M8–M12 | The plan's worked examples and correctness table stored as data for every later test. |
 
 ### Timing engine (phase 1)
