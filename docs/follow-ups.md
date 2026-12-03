@@ -29,10 +29,6 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 - **FU-64** (from M38) The weave page passes `from` and `to` to the comparison (events outside the window are not drawn) but the canvas does not scroll to them, and the featured weave link on the home page does not carry the featured comparison's stored `view_window` or `display_calendars` (`getHome` does not read them; read `view_window` in `PublicContentRepo.featuredComparisons` and add `from`/`to` to the link state in `getHome`). → M39
 - **FU-45** (from M25) Entry point to the event editor from the weave: when the author is signed in, a long-press or button on a thread near where the event belongs opens "New event" (`newEventRoute` in `src/client/author/author-routes.ts`), ideally with that person as a participant. → M39
 
-## M42
-
-- **FU-65** (from M38) The "N undated" chip in a lane header is text, not a link: the page of a life's undated events is not built. Link it to that page (`hrefs`) when it exists. → M42
-
 ## M43
 
 - **FU-34** (from M32) The search response schema (lives, events, places, and paths, each with a next step) is not in `src/shared/model/public-api.ts` yet; add it there and the route with `publicRoute` and `pinnedRelease` (`src/server/public/deps.ts`). → M43
@@ -63,5 +59,5 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 - **FU-32** (from M23) `checkWorkspace` (and so every edit's response) runs without the publish limits (`maxGroupPoints`, `maxRuntimeMs`). A very large group runs long inside the request, and a limit would surface as a 500 after the edit was saved. Apply `publishLimits` to the check and answer a reached limit as a check result, not an error. → the milestone that first measures real workspace sizes
 - **FU-17** (from M26a, PR #19) The model's field schemas (`storyFieldSchema` and friends, used by `content.ts` for version rows) accept only the current `RICH_TEXT_SCHEMA_VERSION`. The milestone that bumps it to 2 makes reads of stored rows accept every registered version (`parseRichTextField`) and adds a v2 entry to `RICH_TEXT_DOC_SCHEMAS` beside v1. → first milestone that adds a rich-text node type
-- **FU-3** (from M34, PR #16) The shell links to `/lives`, `/weaves`, `/how-dates-work`, `/search` and `/sources-and-method` (`src/client/components/public-routes.ts`), which 404 until their milestones add the pages. Change a path only in that file. → M42 (`/lives`), M43, M48
+- **FU-3** (from M34, PR #16) The shell links to `/weaves`, `/how-dates-work`, `/search` and `/sources-and-method` (`src/client/components/public-routes.ts`), which 404 until their milestones add the pages. Change a path only in that file. → M43, M48
 - **FU-10** (from M9, PR #14) `src/shared/calendar` exports `AxisWindow`, the ADR 0003 bound object, and `src/shared/model/bounds.ts` (M8) declares its own. Make the model's bound type check against `AxisWindow` (model may import calendar) so the two can't drift. → next change to either module

@@ -227,6 +227,7 @@ describe('the weave page', () => {
     expect(count('edge')).toBe(1); // the tribe goes on
     expect(canvas).toContain('around 625 CE');
     expect(html).toContain('2 undated');
+    expect(html).toContain(`/r/1/lives/${DYNASTY}/undated`);
     expect(html).toContain('4 lives');
     for (const name of ['Ali', 'Abu Bakr', 'The Tribe', 'The Dynasty', 'The first age']) {
       expect(canvas).toContain(name);

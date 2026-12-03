@@ -1,0 +1,149 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { Person } from '@/server/public/person';
+import { honorifics } from '@/shared/conventions';
+
+import PersonPage from './page';
+
+const mocks = vi.hoisted(() => ({ person: vi.fn() }));
+vi.mock('@/server/public/read-person', () => ({ getLifePerson: mocks.person }));
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NOT_FOUND');
+  },
+}));
+
+const LIFE = '00000000-0000-4000-8000-0000000000a1';
+const OTHER = '00000000-0000-4000-8000-0000000000b1';
+const PHASE = '00000000-0000-4000-8000-0000000000c1';
+const FIRST = '00000000-0000-4000-8000-0000000000e1';
+const PATH = '00000000-0000-4000-8000-0000000000d1';
+
+const person: Person = {
+  release: 4,
+  id: LIFE,
+  type: 'person',
+  name: 'Abu Bakr',
+  arabic: 'أبو بكر',
+  honorific: honorifics.companion.forms,
+  summary: 'A cloth merchant of Mecca.',
+  parts: [{ part: 'kunya', value: 'Abū Bakr' }],
+  alsoKnownAs: ['al-ʿAtīq'],
+  events: 31,
+  glance: [
+    {
+      kind: 'born',
+      when: { ah: '572–574 CE', ce: 'Sometime between 572 CE and 574 CE' },
+      range: true,
+    },
+    { kind: 'chapter', id: PHASE, title: 'The Meccan years', when: { ah: '1 AH', ce: '610 CE' } },
+    { kind: 'continues' },
+  ],
+  lived: { lunar: 'Lived about 61 to 63 lunar years', solar: 'Lived about 59 to 61 solar years' },
+  chapters: [
+    {
+      id: PHASE,
+      title: 'The Meccan years',
+      office: false,
+      when: { ah: '1 AH', ce: '610 CE' },
+      events: 9,
+      firstEventId: FIRST,
+    },
+  ],
+  sharedMost: [{ id: OTHER, name: 'ʿUmar', arabic: 'عمر', honorific: undefined, shared: 4 }],
+  undated: { total: 3, named: [{ id: FIRST, title: 'Frees Bilāl' }] },
+  paths: [{ id: PATH, title: 'From Mecca to Medina', steps: 11 }],
+  sources: [
+    {
+      id: '00000000-0000-4000-8000-0000000000f1',
+      kind: 'book',
+      title: 'al-Ṭabaqāt al-Kubrā',
+      author: 'Ibn Saʿd',
+      locator: null,
+      url: null,
+      note: null,
+    },
+  ],
+};
+
+const render = async (params: { release?: string; id?: string } = {}) =>
+  renderToStaticMarkup(
+    await PersonPage({ params: Promise.resolve({ release: '4', id: LIFE, ...params }) }),
+  );
+
+describe('the person page', () => {
+  beforeEach(() => {
+    mocks.person.mockReset();
+    mocks.person.mockResolvedValue(person);
+  });
+
+  it('reads the person in the release of the path, and nothing of the reader', async () => {
+    await render();
+    expect(mocks.person).toHaveBeenCalledWith(4, LIFE);
+  });
+
+  it('has the head, the glance, the chapters, who shared the most, and the sources', async () => {
+    const html = await render();
+    expect(html).toContain('<h1');
+    expect(html).toContain('A cloth merchant of Mecca.');
+    expect(html).toContain('Life at a glance');
+    expect(html).toContain('The Meccan years');
+    expect(html).toContain('Shared the most with');
+    expect(html).toContain('Ibn Saʿd, al-Ṭabaqāt al-Kubrā');
+    expect(html).toContain('Also known as');
+    expect(html).toContain('Reading paths with this life');
+    expect(html).toContain('Continues');
+  });
+
+  it('links every way on: the lives list, reading, a chapter, the weave, the undated events, and a path', async () => {
+    const html = await render();
+    for (const href of [
+      '/lives',
+      `/r/4/lives/${LIFE}/read`,
+      `/r/4/lives/${LIFE}/read/${FIRST}`,
+      `/r/4/weave?entities=${LIFE},${OTHER}&amp;mode=lanes`,
+      `/r/4/weave?entities=${LIFE}&amp;mode=lanes`,
+      `/r/4/lives/${LIFE}/undated`,
+      `/r/4/paths/${PATH}`,
+    ]) {
+      expect(html).toContain(`href="${href}"`);
+    }
+    // The reading bar on a phone and the buttons on the web are the same two links.
+    expect(html.match(new RegExp(`href="/r/4/lives/${LIFE}/read"`, 'g'))).toHaveLength(1);
+  });
+
+  it('leaves out the sections a life has nothing for', async () => {
+    mocks.person.mockResolvedValue({
+      ...person,
+      summary: null,
+      parts: [],
+      alsoKnownAs: [],
+      chapters: [],
+      sharedMost: [],
+      undated: { total: 0, named: [] },
+      paths: [],
+      sources: [],
+      events: 0,
+    });
+    const html = await render();
+    for (const heading of [
+      'Chapters',
+      'Shared the most with',
+      'Also known as',
+      'Sources for this life',
+    ]) {
+      expect(html).not.toContain(heading);
+    }
+    expect(html).not.toContain('/undated');
+    expect(html).not.toContain('/read"');
+    expect(html).toContain('Life at a glance');
+  });
+
+  it('is a 404 for a life or a release that is not there, and for a bad path', async () => {
+    mocks.person.mockResolvedValue(null);
+    await expect(render()).rejects.toThrow('NOT_FOUND');
+    await expect(render({ release: 'x' })).rejects.toThrow('NOT_FOUND');
+    await expect(render({ id: 'not-an-id' })).rejects.toThrow('NOT_FOUND');
+  });
+});

@@ -1,0 +1,108 @@
+/*
+ * The page of undated events, drawn as the boards' sheet: a side sheet on the web (W9) and a
+ * sheet across the screen on a phone (M11). It is a page, not a layer over another page.
+ */
+
+.sheet {
+  max-width: 700px;
+  margin-inline-start: auto;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: -14px 0 40px rgba(42, 36, 32, 0.12);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 24px 28px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.eyebrow {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.heading {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.intro {
+  max-width: 520px;
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  background: var(--chip);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.cross {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 28px;
+}
+
+.empty {
+  margin: 0;
+  color: var(--faded-ink);
+  font-family: var(--font-serif);
+  font-size: 18px;
+}
+
+.note {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+@media (max-width: 719px) {
+  .sheet {
+    box-shadow: 0 -10px 30px rgba(42, 36, 32, 0.12);
+  }
+
+  .head,
+  .body {
+    padding-inline: 18px;
+  }
+
+  .heading {
+    font-size: 24px;
+  }
+}

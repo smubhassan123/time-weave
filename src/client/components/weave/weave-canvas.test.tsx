@@ -100,7 +100,7 @@ const world = comparison({
 });
 
 const layout = layoutWeave(world, new Set([id(C)]));
-const html = renderToStaticMarkup(<WeaveCanvas layout={layout} lives={lives} />);
+const html = renderToStaticMarkup(<WeaveCanvas release={3} layout={layout} lives={lives} />);
 const canvas = html.slice(0, html.indexOf(strings.weave.legend.heading));
 const count = (name: string, text = canvas) =>
   [...text.matchAll(new RegExp(`class="[^"]*\\b_${name}_[0-9a-f]+`, 'g'))].length;
@@ -113,6 +113,14 @@ describe('the weave canvas', () => {
     expect(canvas).toContain(strings.weave.noDates);
     expect(canvas).toContain('2 undated');
     expect(canvas).toContain('2 events with no date');
+  });
+
+  it('links the "undated" chip of a life to the page of its undated events', () => {
+    expect(canvas).toMatch(
+      new RegExp(`<a [^>]*href="/r/3/lives/${id(A)}/undated"[^>]*>2 undated</a>`),
+    );
+    // A life with no undated events has no chip, so no link to an empty page.
+    expect(canvas).not.toContain(`/lives/${id(B)}/undated`);
   });
 
   it('isolates the Arabic of a name', () => {
@@ -170,7 +178,7 @@ describe('the weave canvas', () => {
       }),
       new Set(),
     );
-    const out = renderToStaticMarkup(<WeaveCanvas layout={empty} lives={[quiet]} />);
+    const out = renderToStaticMarkup(<WeaveCanvas release={3} layout={empty} lives={[quiet]} />);
     expect(out).toContain(strings.weave.empty);
     expect(out).not.toContain(strings.weave.legend.heading);
   });

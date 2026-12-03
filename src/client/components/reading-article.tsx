@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { containsArabicScript } from '@/shared/conventions';
 import { fillTemplate, plural } from '@/shared/helpers';
 import { hrefs } from '@/shared/model';
-import type { EventResponse, ParticipationDetail, Source } from '@/shared/model';
+import type { EventResponse, ParticipationDetail } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { ArabicText } from './arabic-text';
@@ -13,6 +13,7 @@ import { Honorific } from './honorific';
 import { publicRoutes } from './public-routes';
 import styles from './reading-article.module.css';
 import { RichText } from './rich-text';
+import { SourceList } from './source-list';
 
 interface Other {
   readonly id: string;
@@ -48,26 +49,6 @@ export interface ReadingArticleProps {
 function sourcesOf(event: ReadingArticleProps['event'], parts: readonly ParticipationDetail[]) {
   const all = [...event.sources, ...parts.flatMap((part) => part.sources)];
   return all.filter((source, index) => all.findIndex((other) => other.id === source.id) === index);
-}
-
-function SourceItem({ source }: { source: Source }) {
-  const text = [source.author, source.title, source.locator].filter((part) => part !== null);
-  const label = text.join(', ');
-  return (
-    <li className={styles.source}>
-      <span className={styles.sourceKind}>{strings.reading.sources.kinds[source.kind]}</span>
-      <span className={styles.sourceText}>
-        {source.url === null ? (
-          label
-        ) : (
-          <a href={source.url} rel="noreferrer noopener" target="_blank">
-            {label}
-          </a>
-        )}
-        {source.note === null ? null : <span className={styles.sourceNote}>{source.note}</span>}
-      </span>
-    </li>
-  );
 }
 
 function HowWeKnow({
@@ -216,11 +197,7 @@ export function ReadingArticle(props: ReadingArticleProps) {
             <h2 id="sources-heading" className={styles.asideHeading}>
               {text.sources.heading}
             </h2>
-            <ul className={styles.sources}>
-              {sources.map((source) => (
-                <SourceItem key={source.id} source={source} />
-              ))}
-            </ul>
+            <SourceList sources={sources} />
           </section>
         )}
       </aside>

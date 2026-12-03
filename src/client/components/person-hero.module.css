@@ -1,0 +1,173 @@
+/*
+ * The head of a person's page. The page places it: the glyph size is the page's `--glyph-size`,
+ * and the buttons are a bar at the foot of the screen on a phone (M9) and under the summary on
+ * the web (W7).
+ */
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+
+.glyph {
+  display: flex;
+  --glyph-size: 104px;
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.eyebrow {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.name {
+  margin: 0;
+  font-size: clamp(36px, 6vw, 56px);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+/* Under the name, as in the design. Once the reader chooses Arabic, the name above shows it. */
+.arabic {
+  align-self: flex-start;
+  color: var(--faded-ink);
+  font-size: 26px;
+}
+
+:global(html[data-names='arabic']) .arabic,
+:global(html[data-names='both']) .arabic {
+  display: none;
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--border);
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--paper);
+}
+
+.partLabel {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.partValue {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 18px;
+}
+
+.summary {
+  max-width: 700px;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.read,
+.weave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 24px;
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.read {
+  background: var(--ink);
+  color: var(--ground);
+  font-weight: 500;
+}
+
+.read:hover {
+  color: var(--ground);
+}
+
+.weave {
+  border: 1px solid var(--rule);
+}
+
+.weaveShort {
+  display: none;
+}
+
+@media (max-width: 719px) {
+  .head {
+    gap: 16px;
+  }
+
+  .glyph {
+    --glyph-size: 64px;
+  }
+
+  .arabic {
+    font-size: 22px;
+  }
+
+  .actions {
+    position: fixed;
+    right: 0;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    left: 0;
+    z-index: 9;
+    flex-wrap: nowrap;
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--paper);
+  }
+
+  .read {
+    flex: 1;
+    padding: 0 12px;
+  }
+
+  .weave {
+    flex: none;
+    padding: 0 18px;
+  }
+
+  .weaveLong {
+    display: none;
+  }
+
+  .weaveShort {
+    display: inline;
+  }
+}
