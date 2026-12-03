@@ -40,8 +40,20 @@ describe('the event pages’ shapes', () => {
             },
           ],
           places: [{ id: uuid(3), name: 'Medina' }],
-          entities: [{ id: uuid(4), entityType: 'person', displayName: 'ʿAlī' }],
+          entities: [
+            {
+              id: uuid(4),
+              entityType: 'person',
+              readiness: 'ready',
+              displayName: 'ʿAlī',
+              aliases: [],
+              names: { version: 1, english: 'ʿAlī' },
+              summary: null,
+              honorificKey: null,
+            },
+          ],
           events: [item],
+          sources: [{ id: uuid(5), title: 'Sira' }],
         },
       }).success,
     ).toBe(true);

@@ -1,0 +1,45 @@
+import { z } from 'zod';
+
+import { idSchema } from './primitives';
+import { accountFieldSchema, storyFieldSchema } from './rich-text';
+
+/**
+ * What the rich-text editor (M27) needs from the workspace besides the people it mentions: the
+ * sources a citation can point at, the working copy the editor restores, and the request that
+ * saves one. The server in `src/server/author` builds them and the browser's API utility parses
+ * them with these schemas.
+ */
+
+/** A source a citation can point at (plan 7.9, "Citations"). */
+export const sourceOptionSchema = z.strictObject({ id: idSchema, title: z.string() });
+export type SourceOption = z.infer<typeof sourceOptionSchema>;
+
+/**
+ * A story's working copy (plan 7.9, "Saving and undo"), as the editor restores it. It exists
+ * only while its text is newer than the saved version: writing a version deletes it.
+ * `baseRevision` is the revision the text was started from.
+ */
+export const storyDraftSchema = storyFieldSchema.extend({
+  baseRevision: z.int().min(1).nullable(),
+});
+export type StoryDraft = z.infer<typeof storyDraftSchema>;
+
+const workingCopyTargetSchema = z.enum(['entity', 'event', 'participation', 'reading_path_item']);
+const workingCopyBase = {
+  targetType: workingCopyTargetSchema,
+  targetId: idSchema,
+  baseRevision: z.int().min(1).nullable(),
+};
+
+/**
+ * `PUT /author/working-copies`: the text of one field of one record. The field says which
+ * schema the document must match: a body is a story, a narrative is an account.
+ */
+export const workingCopyRequestSchema = z.discriminatedUnion('field', [
+  z.strictObject({ ...workingCopyBase, field: z.literal('body'), value: storyFieldSchema }),
+  z.strictObject({ ...workingCopyBase, field: z.literal('narrative'), value: accountFieldSchema }),
+]);
+export type WorkingCopyRequest = z.infer<typeof workingCopyRequestSchema>;
+
+export const workingCopySavedSchema = z.strictObject({ updatedAt: z.string() });
+export type WorkingCopySaved = z.infer<typeof workingCopySavedSchema>;

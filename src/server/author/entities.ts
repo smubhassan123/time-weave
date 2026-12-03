@@ -23,8 +23,11 @@ import type {
   SimilarEntityCandidate,
 } from '@/shared/model';
 
+import { loadBodyDraft } from './body-draft';
+import type { BodyDraftRepos } from './body-draft';
+
 /** The repository methods the entity pages read. A test can supply a smaller set. */
-export interface EntityPageRepos {
+export interface EntityPageRepos extends BodyDraftRepos {
   readonly entities: Pick<Repositories['entities'], 'list' | 'getCurrentMany'>;
   readonly timingRules: Pick<Repositories['timingRules'], 'list' | 'listVersionsReferencingEvent'>;
   readonly sources: Pick<Repositories['sources'], 'listLinksForTarget'>;
@@ -95,11 +98,13 @@ function listItem({ row, version }: Entry): EntityListItem {
   });
 }
 
-function candidateOf(entry: Entry): SimilarEntityCandidate {
+export function candidateOf(entry: Entry): SimilarEntityCandidate {
   return {
     ...listItem(entry),
     aliases: entry.version.aliases,
     names: entityNamesSchema.parse(entry.version.names),
+    summary: entry.version.summary,
+    honorificKey: entry.version.honorific_key,
   };
 }
 
@@ -166,6 +171,8 @@ export async function loadEntityEditor(
     readiness: readinessSchema.parse(row.readiness),
     lifespanEventId: row.lifespan_event_id,
     version: entityVersionOfRow(version),
+    revision: version.revision,
+    bodyDraft: await loadBodyDraft(repos, 'entity', id, version.revision),
     sourceIds: links.map((link) => link.source_id),
     rules,
     others: entries.filter((entry) => entry.row.id !== id).map(candidateOf),

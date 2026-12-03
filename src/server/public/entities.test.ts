@@ -40,7 +40,7 @@ describe('an entity page', () => {
       displayName: 'Ali',
       isOngoing: false,
     });
-    expect(response.entity.bodyHtml).toBe('<p>A cousin of the Prophet.</p>');
+    expect(response.entity.bodyHtml).toBe('<p dir="auto">A cousin of the Prophet.</p>');
     expect(response.lifespan.id).toBe(ALI_LIFE);
     expect(response.phases.map((phase) => phase.id)).toEqual([PHASE]);
     expect(response.tenures).toEqual([]);

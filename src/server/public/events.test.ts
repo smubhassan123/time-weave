@@ -56,7 +56,7 @@ describe('an event', () => {
   it('renders its body with the one shared renderer, linking mentions to the pinned release', async () => {
     const { event: shared } = await event(HIJRA);
     expect(shared.bodyHtml).toContain(`<a class="mention" href="/r/1/lives/${ALI}">`);
-    expect(shared.bodyHtml?.startsWith('<p>After ')).toBe(true);
+    expect(shared.bodyHtml?.startsWith('<p dir="auto">After ')).toBe(true);
   });
 
   it('puts the perspective entity first, with every role in editorial order and its narratives', async () => {
@@ -68,7 +68,7 @@ describe('an event', () => {
     ]);
     expect(response.perspective?.participations.map((part) => part.narrativeHtml)).toEqual([
       null,
-      '<p>Ali held the line at Badr.</p>',
+      '<p dir="auto">Ali held the line at Badr.</p>',
     ]);
     // The others follow, without the perspective's own parts.
     expect(response.participants.items.map((item) => item.entityId)).toEqual([ABU_BAKR]);

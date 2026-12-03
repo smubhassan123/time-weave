@@ -92,11 +92,30 @@ interface World {
   rules: TableRow<'timing_rules'>[];
   ruleVersions: TableRow<'timing_rule_versions'>[];
   links: TableRow<'source_links'>[];
+  workingCopies: TableRow<'rich_text_working_copies'>[];
 }
 
 function repos(world: Partial<World>): EntityPageRepos {
-  const { entities = [], versions = [], rules = [], ruleVersions = [], links = [] } = world;
+  const {
+    entities = [],
+    versions = [],
+    rules = [],
+    ruleVersions = [],
+    links = [],
+    workingCopies = [],
+  } = world;
   return {
+    workingCopies: {
+      get: (targetType, targetId, field) =>
+        Promise.resolve(
+          workingCopies.find(
+            (copy) =>
+              copy.target_type === targetType &&
+              copy.target_id === targetId &&
+              copy.field === field,
+          ) ?? null,
+        ),
+    },
     entities: {
       list: () => Promise.resolve(entities.filter((row) => row.archived_at === null)),
       getCurrentMany: (ids) =>
@@ -256,8 +275,46 @@ describe('loadEntityEditor', () => {
         displayName: 'Abu Hurayra',
         aliases: ['Abd al-Rahman'],
         names: { version: 1, english: 'Abu Hurayra' },
+        summary: null,
+        honorificKey: null,
       },
     ]);
+  });
+
+  describe('the story the editor kept', () => {
+    const storyDoc = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Draft' }] }],
+    };
+    const copy = (patch: Partial<TableRow<'rich_text_working_copies'>> = {}) => ({
+      target_type: 'entity',
+      target_id: id(1),
+      field: 'body',
+      doc: storyDoc,
+      schema_version: 1,
+      base_revision: 2,
+      updated_at: '2026-01-02T00:00:00Z',
+      ...patch,
+    });
+
+    it('is restored when it was started from the current revision', async () => {
+      const data = await loadEntityEditor(repos({ ...base, workingCopies: [copy()] }), id(1));
+      expect(data?.revision).toBe(2);
+      expect(data?.bodyDraft).toEqual({ schemaVersion: 1, doc: storyDoc, baseRevision: 2 });
+    });
+
+    it('is left out when there is none, it is from another revision, or it no longer reads', async () => {
+      for (const copies of [
+        [],
+        [copy({ base_revision: 1 })],
+        [copy({ base_revision: null })],
+        [copy({ doc: { type: 'doc', content: [] } })],
+        [copy({ field: 'narrative' })],
+      ]) {
+        const data = await loadEntityEditor(repos({ ...base, workingCopies: copies }), id(1));
+        expect(data?.bodyDraft).toBeNull();
+      }
+    });
   });
 
   it('loads the active rules of the lifespan event, at their current revision, with their sources', async () => {

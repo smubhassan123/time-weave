@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { entityNamesV1Schema, honorifics, nameTexts } from '@/shared/conventions';
+import { entityNamesV1Schema, honorifics, mentionNames, nameTexts } from '@/shared/conventions';
 import type { EntityNamesV1 } from '@/shared/conventions';
 import type { DeriveLookup } from '@/shared/editor';
 import { normalizeSearchText } from '@/shared/helpers';
@@ -25,7 +25,7 @@ export function lookupEntry(
   names: Partial<EntityNamesV1> | null,
 ) {
   return {
-    transliteration: names?.transliteration ?? displayName,
+    transliteration: mentionNames(displayName, names).transliteration,
     aliases: nameTexts(displayName, aliases, names),
   };
 }

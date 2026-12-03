@@ -27,7 +27,7 @@ describe('stored rich text', () => {
       },
       { field: 'story', doc: null, schemaVersion: null, refs: null },
     ]);
-    expect(html).toEqual(['<p>Hello</p>', null]);
+    expect(html).toEqual(['<p dir="auto">Hello</p>', null]);
   });
 
   it('is rendered the same however many times it is read', async () => {

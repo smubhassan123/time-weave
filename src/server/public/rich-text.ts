@@ -3,8 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 
 import type { PublishedRelease } from '@/server/repo/public-release';
-import { lookupEntry } from '@/server/rich-text-lookup';
-import { entityNamesV1Schema, honorifics } from '@/shared/conventions';
+import { entityNamesV1Schema, honorificForms, mentionNames } from '@/shared/conventions';
 import { parseRichTextField, renderRichText } from '@/shared/editor';
 import type { RenderContext, RichTextField } from '@/shared/editor';
 import { hrefs } from '@/shared/model';
@@ -34,10 +33,6 @@ const refsSchema = z.looseObject({
   sources: z.array(z.string()).default([]),
   assets: z.array(z.string()).default([]),
 });
-
-const HONORIFIC_FORMS: RenderContext['honorifics'] = Object.fromEntries(
-  Object.entries(honorifics).map(([key, honorific]) => [key, honorific.forms]),
-);
 
 /**
  * The links of a text read as `perspective` (plan 2.9), for the events the entity takes part in:
@@ -104,12 +99,7 @@ async function contextOf(
           entity.id,
           {
             href: hrefs.entity(number, entity.id),
-            transliteration: lookupEntry(
-              entity.version.display_name,
-              entity.version.aliases,
-              parsed,
-            ).transliteration,
-            ...(parsed?.arabic === undefined ? {} : { arabic: parsed.arabic }),
+            ...mentionNames(entity.version.display_name, parsed),
             ...(entity.version.honorific_key === null
               ? {}
               : { honorificKey: entity.version.honorific_key }),
@@ -137,7 +127,7 @@ async function contextOf(
         return [id, { src, srcset: `${src} 1x` }];
       }),
     ),
-    honorifics: HONORIFIC_FORMS,
+    honorifics: honorificForms,
   };
 }
 
