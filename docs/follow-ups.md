@@ -43,6 +43,10 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 - **FU-36** (from M32) Rich text links an asset to `/r/{release}/assets/{id}` (`src/shared/model/hrefs.ts`) and no route serves it yet; add the asset route, release-keyed, and with it image widths: the renderer's `srcset` has one `1x` entry and no `sizes` (`contextOf` in `src/server/public/rich-text.ts`), so readers get the same image at every size until then. → M46
 - **FU-20** (from M20) Attaching and detaching event assets goes through the workspace edit service; until then a new event revision only copies the previous revision's assets forward. → M46
 
+## M47
+
+- **FU-70** (from M39) `getSharedMost` (`src/server/public/shared-most.ts`) reads the participations of every released life to rank the lives sharing events with one, once per release (the compare page caches it). There is no read of participations by event for many events at once (`participants` pages one event), so a large release makes the first "Compare with…" slow. Add a by-event read and count from the life's own events only. → M47
+
 ## Any
 
 - **FU-66** (from M39) The event editor opened from the weave ("New event" on a lane) does not know which life it came from, so the person is not a participant to start with. Pass the life through `newEventRoute` (`src/client/author/author-routes.ts`) and prefill the participant. → next change to the event editor
