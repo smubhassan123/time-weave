@@ -5,7 +5,7 @@ import type { comparisonModeSchema } from './public-api';
 /**
  * Where the pages of a release live, for links in published HTML and in client components.
  * Every path is pinned to a release number (plan 9.6), and the id, not the slug, names the item.
- * The reading, path and weave pages arrive with M36, M45 and M38; until then they answer 404.
+ * The reading and path pages arrive with M36 and M45; until then they answer 404.
  */
 
 /** What a weave link carries: the lives in lane order and the display mode (plan 9.6). */

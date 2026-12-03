@@ -29,12 +29,20 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## M36
 
-- **FU-2** (from M34, PR #16) The reading screen's "Aa" button (W2) and the weave's view options (M5) reuse `DisplaySettingsButton`; don't build a second panel. → M36, M38
+- **FU-2** (from M34, PR #16) The reading screen's "Aa" button (W2) reuses `DisplaySettingsButton`; don't build a second panel (the weave page already does). → M36
 - **FU-37** (from M35) The home page and "Continue reading" link to `hrefs.lifeReading(release, lifeId, eventId?)` = `/r/{n}/lives/{id}/read[/{eventId}]` (`src/shared/model/hrefs.ts`), which 404s until this page exists. On each event the reader opens, call `saveProgress` (position is 1-based in the life's reading order, `target` the event id, `release` the number, `title` the event's title) and `markRead` from `src/client/reader/reader-cookie.ts`, and show read marks from `readMarks`/`isRead`; don't write a second cookie writer. "x of N" on the home page counts the events the life takes part in (`HomeLife.events`, `ContinueIndex.lives[id].total`), so use the same count for N, or change `getHome` to the contents count in the same PR. If the saved event is no longer in the life in the newer release, open the life at its start. → M36
 
-## M38
+## M39
 
-- **FU-38** (from M35) Featured weaves link to `hrefs.comparison(release, { entities, mode })` = `/r/{n}/weave?entities=a,b&mode=lanes` (`src/shared/model/hrefs.ts`), which 404s until the weave page exists. The link does not carry the featured comparison's stored `view_window` or `display_calendars` (`getHome` does not read them); if the weave should open at the stored window, add `from`/`to` to the state there (the window is `[from, to)` in the query) and read `view_window` in `PublicContentRepo.featuredComparisons`. Keep the param names of `comparisonQuerySchema`. → M38
+- **FU-60** (from M38) `?mode=merged` draws the same lanes as `?mode=lanes`; no merged board is built yet (`src/app/(public)/r/[release]/weave/page.tsx` reads the mode and passes it on, nothing changes the drawing). → M39
+- **FU-61** (from M38) The Hijri words of a bead are year-level only ("in 2 AH", `labelYears`), because `src/shared/calendar` has no Hijri window label like `labelWindow` has for CE; where the AH year is not known the AH words are the CE words. Add a Hijri `labelWindow` and use it in `src/client/components/weave/date-words.ts` and for the Hijri month ticks. → M39
+- **FU-62** (from M38) The canvas scale is fitted to the lives in the view (`createScale` in `src/client/components/weave/scale.ts`), so adding or removing a life changes every pixel position, though never an event's timing; the `Main` board promises that weaving a life in never moves anyone else's events. Choose the scale from the zoom level, not the selection, when zoom is built. → M39
+- **FU-63** (from M38) A bead shows its title (and an "approximate" or "?" badge) on the canvas; its date in words is in the page for screen readers, in both calendars, but is only visible on the ticks. Show it in the hover and focus previews and the docked card. → M39
+- **FU-64** (from M38) The weave page passes `from` and `to` to the comparison (events outside the window are not drawn) but the canvas does not scroll to them, and the featured weave link on the home page does not carry the featured comparison's stored `view_window` or `display_calendars` (`getHome` does not read them; read `view_window` in `PublicContentRepo.featuredComparisons` and add `from`/`to` to the link state in `getHome`). → M39
+
+## M42
+
+- **FU-65** (from M38) The "N undated" chip in a lane header is text, not a link: the page of a life's undated events is not built. Link it to that page (`hrefs`) when it exists. → M42
 
 ## M43
 

@@ -86,6 +86,89 @@ export const en = {
       events: { one: '{count} event', other: '{count} events' },
     },
   },
+  weave: {
+    title: { one: '{count} life', other: '{count} lives' },
+    livesLabel: 'Lives in this view',
+    canvasLabel: 'Weave of lives. Time runs from top to bottom.',
+    axisLabel: 'Time',
+    empty: 'None of these lives has an event with a date yet.',
+    noDates: 'No dates are known for this life.',
+    undated: '{count} undated',
+    undatedLabel: '{count} events with no date. They are not placed on the calendar.',
+    continues: 'Continues',
+    open: {
+      earlier: 'Nothing known limits it on the earlier side.',
+      later: 'Nothing known limits it on the later side.',
+    },
+    frayed: {
+      start: 'Birth date uncertain.',
+      end: 'Death date uncertain.',
+    },
+    badge: { approximate: 'approximate', pending: '?' },
+    words: {
+      inYears: 'In {years}',
+      sometimeInYears: 'Sometime in {years}',
+      range: '{start} – {end}',
+      from: 'From {when}',
+      until: 'Until {when}',
+      since: 'From {when}, continues',
+      sharedWith: 'Shared with {names}.',
+      role: 'Role: {role}.',
+      approximate: 'Approximate: “{text}”.',
+      approximateBare: 'The date is approximate.',
+      pending: 'Date being worked out: “{text}”.',
+      pendingBare: 'Date being worked out.',
+    },
+    legend: {
+      heading: 'Marks in this weave',
+      items: {
+        'known-day': { name: 'Known day.', text: 'A solid bead.' },
+        'known-period': {
+          name: 'Known month or year.',
+          text: 'The bead stretches across the whole month or year.',
+        },
+        between: {
+          name: 'Sometime between.',
+          text: 'Even, never shaded. It is not a “most likely” date.',
+        },
+        after: {
+          name: 'After.',
+          text: 'One side is open: nothing known limits it on the later side.',
+        },
+        before: {
+          name: 'Before.',
+          text: 'One side is open: nothing known limits it on the earlier side.',
+        },
+        span: { name: 'A span.', text: 'The thread thickens for a tenure or phase.' },
+        'uncertain-span': {
+          name: 'Span with uncertain ends.',
+          text: 'Solid where it is certain, hatched where it might be.',
+        },
+        life: { name: 'A life.', text: 'The thread frays where birth or death is uncertain.' },
+        continues: { name: 'Continues.', text: 'A tribe or group that still exists today.' },
+        shared: {
+          name: 'A shared moment.',
+          text: 'Threads draw together and a gilt stitch ties them. One event; each life keeps its own role and story.',
+        },
+        period: {
+          name: 'A period.',
+          text: 'A wash behind every lane. Its edges move with the events that define them.',
+        },
+        undated: {
+          name: 'Loose beads.',
+          text: 'Events with no date. They are not placed on the calendar.',
+        },
+        approximate: {
+          name: 'Approximate.',
+          text: '“Around” in a source. A word badge only, never a placed range.',
+        },
+        pending: {
+          name: 'Date being worked out.',
+          text: 'The source’s wording is shown until it becomes a rule.',
+        },
+      },
+    },
+  },
   author: {
     signIn: {
       title: 'Author sign-in',

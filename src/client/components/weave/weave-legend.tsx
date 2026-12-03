@@ -1,0 +1,136 @@
+import { CE_LEGEND } from '@/shared/calendar';
+import { strings } from '@/shared/strings';
+
+import type { WeaveLayout } from './layout';
+import type { MarkShape } from './marks';
+import styles from './weave-canvas.module.css';
+
+const text = strings.weave;
+
+/** Every entry the legend can show: the shapes of the marks, and what the layout adds to them. */
+export const LEGEND_KEYS = [
+  'known-day',
+  'known-period',
+  'between',
+  'after',
+  'before',
+  'span',
+  'uncertain-span',
+  'life',
+  'continues',
+  'shared',
+  'period',
+  'undated',
+  'approximate',
+  'pending',
+] as const;
+export type LegendKey = (typeof LEGEND_KEYS)[number];
+
+/** The legend entries for what is on this canvas, in the order of the design board. */
+export function legendKeysOf(
+  layout: WeaveLayout,
+  lives: readonly { readonly undated: number }[],
+): readonly LegendKey[] {
+  const marks = [
+    ...layout.marks.map(({ mark }) => mark),
+    ...layout.lanes.flatMap(({ thread }) => (thread === null ? [] : [thread.mark])),
+  ];
+  const shapes = new Set<MarkShape | 'shared'>(marks.map(({ shape }) => shape));
+  if (layout.stitches.length > 0) {
+    shapes.add('shared');
+  }
+  if (layout.washes.length > 0) {
+    shapes.add('period');
+  }
+  if (lives.some(({ undated }) => undated > 0)) {
+    shapes.add('undated');
+  }
+  const present = new Set<LegendKey>(shapes);
+  if (marks.some(({ approximate }) => approximate.length > 0)) {
+    present.add('approximate');
+  }
+  if (marks.some(({ pending }) => pending.length > 0)) {
+    present.add('pending');
+  }
+  return LEGEND_KEYS.filter((key) => present.has(key));
+}
+
+const cls = (...names: (string | undefined)[]) =>
+  names.filter((name) => name !== undefined).join(' ');
+
+/** A small drawing of the mark, made of the same pieces as the canvas. */
+function Sample({ keyName }: { keyName: LegendKey }) {
+  const mark = (...names: (string | undefined)[]) => cls(styles.mark, ...names);
+  switch (keyName) {
+    case 'known-day':
+      return <span className={mark(styles.knownDay)} />;
+    case 'known-period':
+      return <span className={mark(styles.knownPeriod)} />;
+    case 'between':
+      return <span className={mark(styles.between)} />;
+    case 'after':
+      return <span className={mark(styles.after, styles.openBottom)} />;
+    case 'before':
+      return <span className={mark(styles.before, styles.openTop)} />;
+    case 'span':
+      return <span className={mark(styles.span)} />;
+    case 'uncertain-span':
+      return (
+        <span className={mark(styles.uncertainSpan)}>
+          <span className={styles.hatch} style={{ top: 0, height: 8 }} />
+          <span className={styles.core} style={{ top: 8, height: 8 }} />
+          <span className={styles.hatch} style={{ top: 16, height: 8 }} />
+        </span>
+      );
+    case 'life':
+      return <span className={cls(styles.thread, styles.threadDashed)} />;
+    case 'continues':
+      return <span className={cls(styles.thread, styles.openBottom)} />;
+    case 'shared':
+      return <span className={mark(styles.knownDay, styles.shared)} />;
+    case 'period':
+      return <span className={cls(styles.wash, styles.washSample)} />;
+    case 'undated':
+      return <span className={styles.undated} />;
+    case 'approximate':
+      return <span className={styles.badge}>{text.badge.approximate}</span>;
+    case 'pending':
+      return <span className={styles.pendingBadge}>{text.badge.pending}</span>;
+  }
+}
+
+/**
+ * The legend of the marks on this canvas (the `Main` board's legend). Only the marks in use are
+ * listed, each in words as well as drawn, and the line that says what the CE dates are.
+ */
+export function WeaveLegend({
+  layout,
+  lives,
+}: {
+  layout: WeaveLayout;
+  lives: readonly { readonly undated: number }[];
+}) {
+  const keys = legendKeysOf(layout, lives);
+  if (keys.length === 0) {
+    return null;
+  }
+  return (
+    <section className={styles.legend} aria-labelledby="weave-legend">
+      <h2 id="weave-legend">{text.legend.heading}</h2>
+      <ul className={styles.legendList}>
+        {keys.map((key) => (
+          <li key={key} className={styles.legendItem}>
+            <span className={styles.sample} aria-hidden="true">
+              <Sample keyName={key} />
+            </span>
+            <span>
+              <b>{text.legend.items[key].name}</b>{' '}
+              <span className={styles.legendText}>{text.legend.items[key].text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className={styles.note}>{CE_LEGEND}</p>
+    </section>
+  );
+}
