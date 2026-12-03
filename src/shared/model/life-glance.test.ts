@@ -41,7 +41,7 @@ describe('a life at a glance', () => {
     // A date known to the day is a day, even where the calendar words the day's window.
     const [born, died] = life();
     expect(born).toMatchObject({ kind: 'born', range: false });
-    expect(died).toMatchObject({ kind: 'died', range: false, when: { ah: '11 AH' } });
+    expect(died).toMatchObject({ kind: 'died', range: false, when: { ah: 'In 13 Rabīʿ I 11 AH' } });
   });
 
   it('marks an uncertain birth as a range, and words it as no narrower than the window', () => {
