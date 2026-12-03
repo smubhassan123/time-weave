@@ -18,12 +18,11 @@ import { readEvents } from './events';
 import { releasesFrom } from './releases';
 
 /** The entities, events (not lifespans, which follow their entity), and reading paths as they stand. */
-async function workspaceItems(repos: Repositories): Promise<WorkspaceItem[]> {
-  const [entities, events, paths] = await Promise.all([
-    readEntities(repos),
-    readEvents(repos),
-    repos.readingPaths.list(),
-  ]);
+async function workspaceItems(
+  repos: Repositories,
+  entities: Awaited<ReturnType<typeof readEntities>>,
+): Promise<WorkspaceItem[]> {
+  const [events, paths] = await Promise.all([readEvents(repos), repos.readingPaths.list()]);
   const pathVersions = await inChunks(
     paths.map((row) => row.id),
     (ids) => repos.readingPaths.getCurrentMany(ids),
@@ -91,9 +90,9 @@ async function pinnedRevisions(
  */
 export async function loadOverviewFrom(repos: Repositories): Promise<Overview> {
   const plan = await planRelease(repos);
-  const [entities, items, releases, site] = await Promise.all([
-    readEntities(repos),
-    workspaceItems(repos),
+  const entities = await readEntities(repos);
+  const [items, releases, site] = await Promise.all([
+    workspaceItems(repos, entities),
     releasesFrom(repos),
     repos.siteState.get(),
   ]);
