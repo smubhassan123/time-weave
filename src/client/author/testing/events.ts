@@ -4,6 +4,7 @@ import type {
   EventEditorData,
   EventEditorOptions,
   EventListItem,
+  SimilarEntityCandidate,
 } from '@/shared/model';
 
 /** The event being edited, and the events the tests' rules point at. */
@@ -59,6 +60,8 @@ export function savedEvent(patch: Partial<EventEditorData> = {}): EventEditorDat
   return {
     id: EVENT_ID,
     readiness: 'draft',
+    revision: 1,
+    bodyDraft: null,
     version: {
       eventId: EVENT_ID,
       title: 'The Battle of the Trench',
@@ -106,6 +109,20 @@ export function savedEvent(patch: Partial<EventEditorData> = {}): EventEditorDat
   };
 }
 
+/** A person as the pickers list them. */
+function candidateOf(id: string, displayName: string): SimilarEntityCandidate {
+  return {
+    id,
+    entityType: 'person',
+    readiness: 'ready',
+    displayName,
+    aliases: [],
+    names: { version: 1, english: displayName },
+    summary: null,
+    honorificKey: null,
+  };
+}
+
 export function eventOptions(patch: Partial<EventEditorOptions> = {}): EventEditorOptions {
   return {
     roles: [
@@ -120,11 +137,9 @@ export function eventOptions(patch: Partial<EventEditorOptions> = {}): EventEdit
       { key: 'adviser', label: 'Adviser', timingProperty: 'exists_during', archived: true },
     ],
     places: [{ id: PLACE_ID, name: 'Medina' }],
-    entities: [
-      { id: PERSON_ID, entityType: 'person', displayName: 'The Prophet' },
-      { id: PERSON2_ID, entityType: 'person', displayName: 'Salmān al-Fārisī' },
-    ],
+    entities: [candidateOf(PERSON_ID, 'The Prophet'), candidateOf(PERSON2_ID, 'Salmān al-Fārisī')],
     events: otherEvents,
+    sources: [{ id: SOURCE_ID, title: 'Al-Ṭabarī, Tārīkh' }],
     ...patch,
   };
 }

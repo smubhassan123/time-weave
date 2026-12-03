@@ -30,10 +30,11 @@ function render(props: Parameters<typeof EventEditor>[0]): string {
 describe('the event editor for a new event', () => {
   const html = render({ data: null, options: eventOptions() });
 
-  it('has the three sections of W6t, and a draft that is not saved', () => {
+  it('has the four sections of W6t, and a draft that is not saved', () => {
     expect(html).toContain(text.editor.sections.what);
     expect(html).toContain(text.editor.sections.when);
     expect(html).toContain(text.editor.sections.who);
+    expect(html).toContain(text.editor.sections.story);
     expect(html).toContain(text.editor.newTitle);
     expect(html).toContain(text.editor.notSaved);
     expect(html).toContain(text.editor.readiness.newNote);

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { SyntheticEvent } from 'react';
 
 import { authorApi } from '@/client/api/author-api';
@@ -18,18 +18,31 @@ import { authorRoutes, eventRoute } from './author-routes';
 import { CheckCard } from './check-card';
 import styles from './editor-layout.module.css';
 import { planEventEdit, withReplacedIds } from './event-edit';
-import { SHOWN_AS, formOfEvent, hasErrors, newEventForm, sameEventForm } from './event-form';
+import {
+  SHOWN_AS,
+  formOfEvent,
+  hasErrors,
+  newEventForm,
+  sameEventForm,
+  withBodyDraft,
+} from './event-form';
 import type { EventForm, EventFormErrors } from './event-form';
 import { EventParticipantsSection } from './event-participants-section';
 import { EventRulesSection } from './event-rules-section';
 import controls from './form-controls.module.css';
 import { SegmentedField, SelectField, TextField, choose, optionsOf } from './form-fields';
+import { useNewPeople } from './new-person';
 import { findSimilarEvents } from './similar-events';
 import { SimilarEventsCard } from './similar-events-card';
+import { StorySection } from './story-section';
+import { useSaveOnLeave } from './use-save-on-leave';
 
 const text = strings.author.event.editor;
 
 const KINDS = eventKindSchema.options;
+
+const sameBody = (a: EventForm['body'], b: EventForm['body']): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
 
 function errorMessages(errors: EventFormErrors): string[] {
   return [
@@ -57,12 +70,17 @@ export function EventEditor({
   const [saveState, save] = useApiAction(authorApi.saveEdit);
   const [eventId] = useState(() => data?.id ?? crypto.randomUUID());
   const [form, setForm] = useState<EventForm>(() =>
-    data === null ? newEventForm() : formOfEvent(data),
+    data === null ? newEventForm() : withBodyDraft(formOfEvent(data), data),
   );
   // The form as last saved: what the next save is measured against.
   const [baseline, setBaseline] = useState<EventForm | null>(() =>
     data === null ? null : formOfEvent(data),
   );
+  // The revision the saved version is at: the story's working copy starts from it.
+  const [revision, setRevision] = useState<number | null>(data?.revision ?? null);
+  const [bodyProblem, setBodyProblem] = useState<string | null>(null);
+  const { created, error: addPersonError, addPerson } = useNewPeople();
+  const people = useMemo(() => [...options.entities, ...created], [options.entities, created]);
   const [errors, setErrors] = useState<EventFormErrors | null>(null);
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
 
@@ -93,22 +111,33 @@ export function EventEditor({
     setForm({ ...form, ...change });
   }
 
+  const savedEvent = {
+    eventId,
+    kept: {
+      summary: data?.version.summary ?? null,
+      look: data?.version.look ?? 'default',
+    },
+    sourceIds: data?.sourceIds ?? [],
+  } as const;
+
+  // Leaving with a story that was never saved writes it as a version; the rest of the form
+  // stays as it was last saved.
+  useSaveOnLeave(() => {
+    if (baseline === null || bodyProblem !== null || sameBody(form.body, baseline.body)) {
+      return null;
+    }
+    const plan = planEventEdit({ ...baseline, body: form.body }, baseline, savedEvent, () =>
+      crypto.randomUUID(),
+    );
+    return plan.ok ? plan.edit : null;
+  });
+
   async function submit(submitEvent: SyntheticEvent) {
     submitEvent.preventDefault();
-    const plan = planEventEdit(
-      form,
-      baseline,
-      {
-        eventId,
-        kept: {
-          summary: data?.version.summary ?? null,
-          body: data?.version.body ?? null,
-          look: data?.version.look ?? 'default',
-        },
-        sourceIds: data?.sourceIds ?? [],
-      },
-      () => crypto.randomUUID(),
-    );
+    if (bodyProblem !== null) {
+      return;
+    }
+    const plan = planEventEdit(form, baseline, savedEvent, () => crypto.randomUUID());
     if (!plan.ok) {
       setErrors(plan.errors);
       return;
@@ -123,6 +152,11 @@ export function EventEditor({
       return;
     }
     report(result.data.check);
+    setRevision(
+      result.data.edit.changedRecords.find(
+        (record) => record.type === 'event' && record.id === eventId,
+      )?.revision ?? revision,
+    );
     // A participation whose role changed is a new one: the form carries its new id from now on.
     setBaseline(withReplacedIds(saved, plan.replaced));
     setForm((current) => withReplacedIds(current, plan.replaced));
@@ -248,12 +282,41 @@ export function EventEditor({
         <EventParticipantsSection
           participants={form.participants}
           savedIds={new Set(baseline?.participants.map((row) => row.id))}
-          entities={options.entities}
+          entities={people}
           roles={options.roles}
           errors={errors?.participants ?? {}}
           newParticipationId={() => crypto.randomUUID()}
           onChange={(participants) => {
             update({ participants });
+          }}
+        />
+
+        <StorySection
+          id="story-title"
+          title={text.sections.story}
+          value={form.body}
+          saved={baseline?.body ?? null}
+          onChange={(body) => {
+            setForm((current) => ({ ...current, body }));
+          }}
+          onProblem={setBodyProblem}
+          people={people}
+          events={options.events}
+          sources={options.sources}
+          addPerson={addPerson}
+          error={addPersonError}
+          workingCopy={
+            baseline === null || revision === null
+              ? null
+              : { targetType: 'event', targetId: eventId, field: 'body', baseRevision: revision }
+          }
+          restored={data !== null && data.bodyDraft !== null}
+          fullScreenContext={{
+            back: strings.richTextEditor.fullScreen.back,
+            subtitle: fillTemplate(strings.richTextEditor.fullScreen.subtitle, {
+              event: form.title.trim() === '' ? text.newTitle : form.title.trim(),
+              state: status,
+            }),
           }}
         />
 

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SyntheticEvent } from 'react';
 
 import { authorApi } from '@/client/api/author-api';
@@ -15,7 +15,13 @@ import {
 } from '@/shared/conventions';
 import { fillTemplate } from '@/shared/helpers';
 import { entityTypeSchema } from '@/shared/model';
-import type { EntityEditorData, EntityType, SimilarEntityCandidate } from '@/shared/model';
+import type {
+  EntityEditorData,
+  EntityType,
+  EventListItem,
+  SimilarEntityCandidate,
+  SourceOption,
+} from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { useAuthorCheck } from './author-check';
@@ -23,11 +29,14 @@ import { authorRoutes, entityRoute } from './author-routes';
 import styles from './editor-layout.module.css';
 import { EntityAside } from './entity-aside';
 import { planEntityEdit } from './entity-edit';
-import { formOfEditor, hasErrors, newEntityForm, sameForm } from './entity-form';
+import { formOfEditor, hasErrors, newEntityForm, sameForm, withBodyDraft } from './entity-form';
 import type { EntityForm, FormErrors } from './entity-form';
 import controls from './form-controls.module.css';
 import { SelectField, TextField, choose, optionsOf } from './form-fields';
 import { LifespanSection } from './lifespan-section';
+import { useNewPeople } from './new-person';
+import { StorySection } from './story-section';
+import { useSaveOnLeave } from './use-save-on-leave';
 
 const text = strings.author.entity.editor;
 
@@ -41,6 +50,23 @@ const imageryOptions = Object.entries(imageryPolicies).map(([value, { label }]) 
   value,
   label,
 }));
+
+const sameBody = (a: EntityForm['body'], b: EntityForm['body']): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/** A saved entity as the story's mention picker lists it. */
+function candidateOf(data: EntityEditorData): SimilarEntityCandidate {
+  return {
+    id: data.id,
+    entityType: data.entityType,
+    readiness: data.readiness,
+    displayName: data.version.displayName,
+    aliases: data.version.aliases,
+    names: data.version.names,
+    summary: data.version.summary,
+    honorificKey: data.version.honorificKey,
+  };
+}
 
 function errorMessages(errors: FormErrors): string[] {
   return [
@@ -153,10 +179,15 @@ export function EntityEditor({
   entityType,
   data,
   others,
+  events,
+  sources,
 }: {
   readonly entityType: EntityType;
   readonly data: EntityEditorData | null;
   readonly others: readonly SimilarEntityCandidate[];
+  /** What the story can link to and cite. */
+  readonly events: readonly EventListItem[];
+  readonly sources: readonly SourceOption[];
 }) {
   const router = useRouter();
   const { check, report } = useAuthorCheck();
@@ -166,13 +197,22 @@ export function EntityEditor({
     lifespanEventId: data?.lifespanEventId ?? crypto.randomUUID(),
   }));
   const [form, setForm] = useState<EntityForm>(() =>
-    data === null ? newEntityForm(entityType) : formOfEditor(data),
+    data === null ? newEntityForm(entityType) : withBodyDraft(formOfEditor(data), data),
   );
   // The form as last saved: what the next save is measured against.
   const [baseline, setBaseline] = useState<EntityForm | null>(() =>
     data === null ? null : formOfEditor(data),
   );
   const [errors, setErrors] = useState<FormErrors | null>(null);
+  // The revision the saved version is at: the story's working copy starts from it.
+  const [revision, setRevision] = useState<number | null>(data?.revision ?? null);
+  const [bodyProblem, setBodyProblem] = useState<string | null>(null);
+  const { created, error: addPersonError, addPerson } = useNewPeople();
+  // Everyone the story can mention: the others, the entity itself, and the people just added.
+  const people = useMemo(
+    () => [...(data === null ? [] : [candidateOf(data)]), ...others, ...created],
+    [data, others, created],
+  );
 
   const kind = entityTypeConventions[form.entityType].label;
   const lowerKind = kind.toLowerCase();
@@ -192,13 +232,24 @@ export function EntityEditor({
     setForm({ ...form, ...change });
   }
 
+  const savedEntity = { ...ids, sourceIds: data?.sourceIds ?? [] };
+
+  // Leaving with a story that was never saved writes it as a version; the rest of the form
+  // stays as it was last saved.
+  useSaveOnLeave(() => {
+    if (baseline === null || bodyProblem !== null || sameBody(form.body, baseline.body)) {
+      return null;
+    }
+    const plan = planEntityEdit({ ...baseline, body: form.body }, baseline, savedEntity);
+    return plan.ok ? plan.edit : null;
+  });
+
   async function submit(event: SyntheticEvent) {
     event.preventDefault();
-    const plan = planEntityEdit(form, baseline, {
-      ...ids,
-      body: data?.version.body ?? null,
-      sourceIds: data?.sourceIds ?? [],
-    });
+    if (bodyProblem !== null) {
+      return;
+    }
+    const plan = planEntityEdit(form, baseline, savedEntity);
     if (!plan.ok) {
       setErrors(plan.errors);
       return;
@@ -213,6 +264,11 @@ export function EntityEditor({
       return;
     }
     report(result.data.check);
+    setRevision(
+      result.data.edit.changedRecords.find(
+        (record) => record.type === 'entity' && record.id === ids.entityId,
+      )?.revision ?? revision,
+    );
     setBaseline(saved);
     if (baseline === null) {
       router.replace(entityRoute(ids.entityId));
@@ -381,6 +437,41 @@ export function EntityEditor({
             }}
           />
         </section>
+
+        <StorySection
+          id="story-title"
+          title={text.sections.story}
+          value={form.body}
+          saved={baseline?.body ?? null}
+          onChange={(body) => {
+            setForm((current) => ({ ...current, body }));
+          }}
+          onProblem={setBodyProblem}
+          people={people}
+          events={events}
+          sources={sources}
+          addPerson={addPerson}
+          error={addPersonError}
+          workingCopy={
+            baseline === null || revision === null
+              ? null
+              : {
+                  targetType: 'entity',
+                  targetId: ids.entityId,
+                  field: 'body',
+                  baseRevision: revision,
+                }
+          }
+          restored={data !== null && data.bodyDraft !== null}
+          fullScreenContext={{
+            back: strings.richTextEditor.fullScreen.back,
+            subtitle: fillTemplate(strings.richTextEditor.fullScreen.subtitle, {
+              event:
+                displayName === '' ? fillTemplate(text.newTitle, { kind: lowerKind }) : displayName,
+              state: status,
+            }),
+          }}
+        />
 
         {errors !== null && hasErrors(errors) && (
           <div role="alert" className={styles.problems}>

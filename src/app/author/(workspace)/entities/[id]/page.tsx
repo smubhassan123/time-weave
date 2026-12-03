@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 
 import { EntityEditor } from '@/client/author/entity-editor';
 import { requireAuthorPage } from '@/server/auth';
-import { loadAuthorEntityEditor } from '@/server/author';
+import { listAuthorEvents, listAuthorSourceOptions, loadAuthorEntityEditor } from '@/server/author';
 import { idSchema } from '@/shared/model';
 
 /** The editor of one saved person, polity, or group. */
@@ -16,7 +16,15 @@ export default async function EditEntityPage({ params }: { params: Promise<{ id:
   if (data === null) {
     notFound();
   }
+  const [events, sources] = await Promise.all([listAuthorEvents(db), listAuthorSourceOptions(db)]);
   return (
-    <EntityEditor key={data.id} entityType={data.entityType} data={data} others={data.others} />
+    <EntityEditor
+      key={data.id}
+      entityType={data.entityType}
+      data={data}
+      others={data.others}
+      events={events}
+      sources={sources}
+    />
   );
 }
