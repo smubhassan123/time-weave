@@ -1,3 +1,6 @@
+import { assertNever } from '@/shared/helpers';
+import type { WorkspaceTarget } from '@/shared/model';
+
 /**
  * The author pages the shell links to. The API routes sit beside them (`/author/edits`,
  * `/author/check`, `/author/releases`, `/author/operations`), so no page can use those paths.
@@ -11,6 +14,8 @@ export const authorRoutes = {
   paths: '/author/paths',
   sources: '/author/sources',
   releases: '/author/release-history',
+  /** The publish panel of the overview. */
+  publish: '/author#publish',
   signIn: '/author/sign-in',
 } as const;
 
@@ -26,3 +31,19 @@ export const newEventWithRoute = (entityId: string): string =>
   `${newEventRoute}?with=${encodeURIComponent(entityId)}`;
 
 export const eventRoute = (id: string): string => `${authorRoutes.events}/${id}`;
+
+/** Where an attention row leads: the editor of an entity or event, or the list that has no editor yet. */
+export function targetRoute(target: WorkspaceTarget): string {
+  switch (target.type) {
+    case 'entity':
+      return entityRoute(target.id);
+    case 'event':
+      return eventRoute(target.id);
+    case 'reading_path':
+      return authorRoutes.paths;
+    case 'source':
+      return authorRoutes.sources;
+    default:
+      return assertNever(target.type);
+  }
+}

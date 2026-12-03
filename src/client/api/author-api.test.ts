@@ -107,4 +107,38 @@ describe('authorApi', () => {
     );
     expect(result).toMatchObject({ ok: true, data: { status: 'published', number: 13 } });
   });
+
+  it('sends the notes of a publish', async () => {
+    const fetch = stubFetch({
+      status: 'failed',
+      operationId: '00000000-0000-4000-8000-000000000003',
+      reason: 'processing_error',
+      message: 'No.',
+      report: {},
+    });
+    await authorApi.publish({ notes: 'The Hijra rewritten.' });
+    expect(fetch).toHaveBeenCalledWith(
+      '/author/releases',
+      expect.objectContaining({ body: JSON.stringify({ notes: 'The Hijra rewritten.' }) }),
+    );
+  });
+
+  it('asks for the bounds of an event, and of one entity at it', async () => {
+    const fetch = stubFetch({ status: 'draft' });
+    const event = '00000000-0000-4000-8000-0000000000e1';
+    const entity = '00000000-0000-4000-8000-0000000000a1';
+    expect(await authorApi.bounds({ eventId: event })).toEqual({
+      ok: true,
+      data: { status: 'draft' },
+    });
+    expect(fetch).toHaveBeenLastCalledWith(
+      `/author/bounds?eventId=${event}`,
+      expect.objectContaining({ method: 'GET' }),
+    );
+    await authorApi.bounds({ eventId: event, entityId: entity });
+    expect(fetch).toHaveBeenLastCalledWith(
+      `/author/bounds?eventId=${event}&entityId=${entity}`,
+      expect.objectContaining({ method: 'GET' }),
+    );
+  });
 });

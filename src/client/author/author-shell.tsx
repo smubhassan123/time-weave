@@ -4,16 +4,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { authorApi } from '@/client/api/author-api';
-import { useApiAction } from '@/client/api/use-api-action';
-import { fillTemplate } from '@/shared/helpers';
 import { strings } from '@/shared/strings';
 
 import { AuthorCheckProvider, useAuthorCheck } from './author-check';
 import { authorRoutes } from './author-routes';
 import styles from './author-shell.module.css';
 import { summarizeCheck } from './check-summary';
-import { describePublish } from './publish-outcome';
 
 const text = strings.author.shell;
 
@@ -54,37 +50,9 @@ function CheckStatus() {
   );
 }
 
-function PublishButton() {
-  const [state, publish] = useApiAction(authorApi.publish);
-  const pending = state.status === 'pending';
-  const outcome =
-    state.status !== 'done'
-      ? null
-      : state.result.ok
-        ? describePublish(state.result.data)
-        : fillTemplate(text.publish.error, { message: state.result.error.message });
-  return (
-    <>
-      <button
-        type="button"
-        className={styles.publish}
-        disabled={pending}
-        onClick={() => {
-          void publish();
-        }}
-      >
-        {pending ? text.publish.pending : text.publish.button}
-      </button>
-      <p role="status" className={styles.outcome} hidden={outcome === null}>
-        {outcome}
-      </p>
-    </>
-  );
-}
-
 /**
  * The shell of every author page (W13, W14): the dark header with the navigation, the
- * consistency status, "Publish release", and sign out, over the page. `signOut` is a server
+ * consistency status, a link to the publish panel ("Publish release"), and sign out, over the page. `signOut` is a server
  * action, passed in because client code cannot import the server.
  */
 export function AuthorShell({
@@ -114,7 +82,9 @@ export function AuthorShell({
           </nav>
           <div className={styles.actions}>
             <CheckStatus />
-            <PublishButton />
+            <Link href={authorRoutes.publish} className={styles.publish}>
+              {text.publish.button}
+            </Link>
             <form action={signOut}>
               <button type="submit" className={styles.signOut}>
                 {text.signOut}

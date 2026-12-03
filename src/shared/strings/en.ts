@@ -329,6 +329,7 @@ export const en = {
           removed: 'in the live release, left out of the next while a draft',
         },
         readinessLabel: 'Readiness of {title}',
+        summaries: { ready: 'Marked “{title}” ready', draft: 'Moved “{title}” back to draft' },
         draft: 'Draft',
         ready: 'Ready',
         error: 'The change was not saved. {message}',
@@ -398,7 +399,6 @@ export const en = {
       },
       publish: {
         button: 'Publish release',
-        pending: 'Publishing…',
         published: 'Published as release {number}.',
         publishedWithWarnings: {
           one: 'Published as release {number}, with 1 warning.',
