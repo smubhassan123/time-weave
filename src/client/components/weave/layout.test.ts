@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { xAt } from './drift';
 import { STITCH_SPACING, layoutWeave, LANE_UNITS } from './layout';
-import type { PlacedMark } from './layout';
+import type { PlacedMark, WeaveLayout } from './layout';
 import { between, comparison, day, event, exact, id, note } from './testing/builders';
 
 const A = 1;
@@ -151,12 +151,16 @@ describe('the one time scale', () => {
     ]);
   });
 
-  it('shows the Hijri and CE words of each tick, never one for a day before 1 AH', () => {
+  it('gives each calendar its own ticks, in its own words', () => {
     expect(layout.ticks.length).toBeGreaterThan(2);
-    for (const tick of layout.ticks) {
-      expect(tick.words.ce).toMatch(/CE|BCE/);
-      expect(tick.words.ah).toMatch(/AH|CE|BCE/);
-    }
+    const [ce, ah] = [
+      layout.ticks.filter((tick) => tick.calendar === 'ce'),
+      layout.ticks.filter((tick) => tick.calendar === 'ah'),
+    ];
+    expect(ce.length).toBeGreaterThan(1);
+    expect(ah.length).toBeGreaterThan(1);
+    expect(ce.every((tick) => /CE|BCE/.test(tick.label))).toBe(true);
+    expect(ah.every((tick) => tick.label.endsWith('AH'))).toBe(true);
   });
 });
 
@@ -287,5 +291,109 @@ describe('the labels', () => {
     }
     const ys = dense.labels.map((label) => label.y);
     expect(ys.every((y, index) => index === 0 || y - (ys[index - 1] ?? 0) >= 24)).toBe(true);
+  });
+});
+
+describe('zoom', () => {
+  const zoomed = (zoom: number) => layoutWeave(world, new Set(), { zoom });
+  const ofCalendar = (weave: WeaveLayout, calendar: 'ce' | 'ah') =>
+    weave.ticks.filter((tick) => tick.calendar === calendar);
+
+  it('moves no one’s events relative to time when a life is woven in', () => {
+    const [first, ...rest] = lives;
+    if (first === undefined) {
+      throw new Error('no lives');
+    }
+    const one = layoutWeave(
+      comparison({
+        lives: [first],
+        events: world.events.slice(3),
+        parts: [
+          [A, 10],
+          [A, 12],
+        ],
+      }),
+      new Set(),
+      { zoom: 30 },
+    );
+    const all = layoutWeave(world, new Set(), { zoom: 30 });
+    expect(rest.length).toBe(2);
+    const gap = (weave: WeaveLayout) =>
+      (weave.marks.find((mark) => mark.eventId === id(12))?.y0 ?? 0) -
+      (weave.marks.find((mark) => mark.eventId === id(10))?.y0 ?? 0);
+    expect(gap(one)).toBeCloseTo(gap(all), 2);
+    expect(one.scale.secondsPerPixel).toBe(all.scale.secondsPerPixel);
+  });
+
+  it('keeps the scale and every position when only shared moments are drawn', () => {
+    const shared = layoutWeave(world, new Set(), { zoom: 40, sharedOnly: true });
+    const all = layoutWeave(world, new Set(), { zoom: 40 });
+    expect(shared.height).toBe(all.height);
+    expect(shared.marks.map((mark) => mark.eventId)).toEqual(
+      all.marks.filter((mark) => mark.sharedWith.length > 1).map((mark) => mark.eventId),
+    );
+    expect(shared.marks.every((mark) => mark.sharedWith.length > 1)).toBe(true);
+    const council = (weave: WeaveLayout) => weave.marks.find((mark) => mark.eventId === id(11));
+    expect(council(shared)?.y0).toBe(council(all)?.y0);
+  });
+
+  it('picks finer ticks as the view closes in: years, then months, in both calendars', () => {
+    const far = zoomed(0);
+    const near = zoomed(100);
+    expect(far.zoom).toBe(0);
+    expect(near.zoom).toBe(100);
+    // Zoomed out, a stretch of a year or two has a tick or none; zoomed in there are many.
+    expect(near.ticks.length).toBeGreaterThan(far.ticks.length);
+    expect(ofCalendar(near, 'ce').every((tick) => /^[A-Z][a-z]+ \d+ CE$/.test(tick.label))).toBe(
+      true,
+    );
+    expect(ofCalendar(near, 'ah').every((tick) => /^\S+( \S+)? \d+ AH$/.test(tick.label))).toBe(
+      true,
+    );
+    expect(ofCalendar(near, 'ah').map((tick) => tick.label)).toContain('Muḥarram 2 AH');
+    for (const weave of [far, zoomed(40), near]) {
+      for (const calendar of ['ce', 'ah'] as const) {
+        const ys = ofCalendar(weave, calendar).map((tick) => tick.y);
+        ys.slice(1).forEach((y, index) => {
+          expect(y - (ys[index] ?? 0)).toBeGreaterThanOrEqual(17);
+        });
+      }
+    }
+  });
+
+  it('says what each life did on a label only when zoomed in far enough', () => {
+    const labelOf = (weave: WeaveLayout) => weave.labels.find((label) => label.eventId === id(12));
+    expect(labelOf(zoomed(100))?.roles.map((part) => part.laneIndex)).toEqual([0, 1, 2]);
+    expect(labelOf(zoomed(20))?.roles).toEqual([]);
+  });
+
+  it('tells a mark what every life did in it', () => {
+    expect(only(12).parts).toEqual([
+      { laneIndex: 0, role: 'Participant', headline: null },
+      { laneIndex: 1, role: 'Participant', headline: null },
+      { laneIndex: 2, role: 'Participant', headline: null },
+    ]);
+  });
+});
+
+describe('merged mode', () => {
+  const merged = layoutWeave(world, new Set(), { mode: 'merged' });
+
+  it('draws one stream: one mark for each event, no threads, no stitches', () => {
+    expect(merged.merged).toBe(true);
+    expect(merged.width).toBe(LANE_UNITS);
+    expect(merged.lanes.map((lane) => lane.thread)).toEqual([null, null, null]);
+    expect(merged.stitches).toEqual([]);
+    const ids = merged.marks.map((mark) => mark.eventId);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.length).toBe(new Set(layout.marks.map((mark) => mark.eventId)).size);
+    expect(merged.marks.every((mark) => mark.x === LANE_UNITS / 2)).toBe(true);
+  });
+
+  it('keeps who took part, and puts every event at the same place in time as lanes does', () => {
+    const shared = merged.marks.find((mark) => mark.eventId === id(12));
+    expect(shared?.sharedWith).toEqual([0, 1, 2]);
+    expect(shared?.y0).toBe(only(12).y0);
+    expect(merged.height).toBe(layout.height);
   });
 });
