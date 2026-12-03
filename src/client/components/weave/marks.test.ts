@@ -1,7 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
-import { markOf, occupancyOf, withinDay } from './marks';
+import { HIJRI_DAY_TOLERANCE, normalizeDate } from '@/shared/calendar';
+import type { NumrangeBounds } from '@/shared/model';
+
+import { knownToDay, markOf, occupancyOf } from './marks';
 import { between, day, event, exact, note } from './testing/builders';
+
+/** What the calendar module makes of a Hijri day, as the engine would store it for an event. */
+function hijriDay(day: number): NumrangeBounds {
+  const result = normalizeDate({
+    kind: 'date',
+    date: { calendar: 'hijri', year: 2, month: 9, day },
+    text: `${String(day)} Ramaḍān 2 AH`,
+  });
+  if (result.kind !== 'window') {
+    throw new Error('a Hijri day did not normalize');
+  }
+  return result.window;
+}
 
 const shapeOf = (spec: Parameters<typeof event>[0], dateNote = note({}), ongoing = false) =>
   markOf(event(spec), dateNote, ongoing).shape;
@@ -13,6 +29,15 @@ describe('the mark of a momentary event', () => {
     expect(shapeOf({ n: 1, start: between(5, 6) }, note({ precision: 'instant' }))).toBe(
       'known-day',
     );
+  });
+
+  it('is a known day for a Hijri day, which the calendar widens for the sighting of the moon', () => {
+    const window = hijriDay(17);
+    expect(Number(window.upper) - Number(window.lower)).toBe(
+      (1 + 2 * HIJRI_DAY_TOLERANCE) * 86_400,
+    );
+    const timing = { n: 1, start: window };
+    expect(shapeOf(timing, note({ precision: 'day' }))).toBe('known-day');
   });
 
   it('is a known month or year only while the bound is the author’s own date', () => {
@@ -30,8 +55,10 @@ describe('the mark of a momentary event', () => {
   it('is sometime-between for any other bounded window, never a day it is wider than', () => {
     expect(shapeOf({ n: 1, start: between(5, 20) })).toBe('between');
     expect(shapeOf({ n: 1, start: between(5, 20) }, note({ precision: 'window' }))).toBe('between');
-    // A Hijri day is widened for the sighting of the moon, so it is five days wide, not a day.
-    expect(shapeOf({ n: 1, start: between(3, 8) }, note({ precision: 'day' }))).toBe('between');
+    // A day that is not the author's own date is only a window the engine found.
+    expect(
+      shapeOf({ n: 1, start: between(3, 8), basis: 'inferred' }, note({ precision: 'day' })),
+    ).toBe('between');
   });
 
   it('is open on one side for a lower bound only or an upper bound only', () => {
@@ -99,6 +126,11 @@ describe('the mark of a duration', () => {
     });
   });
 
+  it('is a span, not hatched, for a tenure whose ends are Hijri days', () => {
+    const tenure = { ...duration(hijriDay(3), hijriDay(17)), displayClass: 'tenure' } as const;
+    expect(shapeOf(tenure)).toBe('span');
+  });
+
   it('is a period for a period and a phase-like span for the other display classes', () => {
     const periodShape = (displayClass: 'period' | 'phase' | 'residence' | 'event') =>
       shapeOf({ ...duration(between(10, 11), between(50, 51)), displayClass });
@@ -133,6 +165,15 @@ describe('the mark of a life', () => {
     expect(markOf(event(life(between(10, 11), between(50, null)))).frayedEnd).toBe(true);
   });
 
+  it('does not fray at a birth and a death the sources give to a Hijri day', () => {
+    const exactLife = life(hijriDay(3), hijriDay(17));
+    expect(markOf(event(exactLife))).toMatchObject({
+      shape: 'life',
+      frayedStart: false,
+      frayedEnd: false,
+    });
+  });
+
   it('continues for something that still exists, and then has no end to fray', () => {
     const mark = markOf(event(life(between(10, 40), between(null, null))), note({}), true);
     expect(mark).toMatchObject({ shape: 'continues', frayedStart: true, frayedEnd: false });
@@ -140,10 +181,12 @@ describe('the mark of a life', () => {
 });
 
 describe('a day', () => {
-  it('is within a day only when both sides are known', () => {
-    expect(withinDay(exact(1))).toBe(true);
-    expect(withinDay(between(1, 2))).toBe(true);
-    expect(withinDay(between(1, 3))).toBe(false);
-    expect(withinDay(between(1, null))).toBe(false);
+  it('is known to the day when both sides are known and no wider than a Hijri day', () => {
+    expect(knownToDay(exact(1))).toBe(true);
+    expect(knownToDay(between(1, 2))).toBe(true);
+    expect(knownToDay(between(1, 1 + 1 + 2 * HIJRI_DAY_TOLERANCE))).toBe(true);
+    expect(knownToDay(between(1, 3 + 2 * HIJRI_DAY_TOLERANCE))).toBe(false);
+    expect(knownToDay(between(1, null))).toBe(false);
+    expect(knownToDay(hijriDay(17))).toBe(true);
   });
 });

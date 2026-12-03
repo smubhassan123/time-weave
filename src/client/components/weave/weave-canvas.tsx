@@ -40,6 +40,11 @@ const SHAPE_CLASS = {
   'uncertain-span': styles.uncertainSpan,
 } as const;
 
+/** Both calendars, or the one text when they say the same thing. */
+function Dates({ ah, ce }: { ah: string; ce: string }) {
+  return ah === ce ? <span>{ce}</span> : <DateLabel ah={ah} ce={ce} />;
+}
+
 function Name({ life }: { life: WeaveLifeView }) {
   return (
     <>
@@ -85,7 +90,7 @@ function MarkWords({
   ];
   return (
     <span className="visually-hidden">
-      <Name life={life} />: {placed.title}. <DateLabel {...placed.words} />. {sentences.join(' ')}
+      <Name life={life} />: {placed.title}. <Dates {...placed.words} />. {sentences.join(' ')}
     </span>
   );
 }
@@ -281,7 +286,7 @@ export function WeaveCanvas({
                   aria-hidden="true"
                 >
                   <span className={styles.tickLabel}>
-                    <DateLabel {...tick.words} />
+                    <Dates {...tick.words} />
                   </span>
                 </div>
               ))}
@@ -306,7 +311,7 @@ export function WeaveCanvas({
                     ))}
                     <span className={styles.washName}>{wash.title}</span>
                     <span className="visually-hidden">
-                      {wash.title}. <DateLabel {...wash.words} />.
+                      {wash.title}. <Dates {...wash.words} />.
                       {wash.openTop ? ` ${text.open.earlier}` : ''}
                       {wash.openBottom ? ` ${text.open.later}` : ''}
                     </span>

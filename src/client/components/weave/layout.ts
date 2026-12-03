@@ -239,8 +239,10 @@ function placeLabels(
 
 function placeTicks(scale: TimeScale): PlacedTick[] {
   return axisTicks(scale.first, scale.last, MAX_TICKS).map((tick) => {
-    const ah = labelYears(exactInstant(tick.value), 'hijri');
-    // A day before 1 AH has no Hijri label: that slot shows the CE one.
+    const instant = exactInstant(tick.value);
+    // The Hijri side is a year, so only a year tick has one (FU-61); any other tick, and a day
+    // before 1 AH, shows the CE label in that slot.
+    const ah = labelYears(instant, 'ce') === tick.label ? labelYears(instant, 'hijri') : null;
     return {
       y: scale.toPx(tick.value),
       value: tick.value,

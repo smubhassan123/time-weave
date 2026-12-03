@@ -1,4 +1,4 @@
-import { SECONDS_PER_DAY } from '@/shared/calendar';
+import { HIJRI_DAY_TOLERANCE, SECONDS_PER_DAY } from '@/shared/calendar';
 import { assertNever } from '@/shared/helpers';
 import type {
   DateNote,
@@ -44,15 +44,24 @@ export interface Mark {
 }
 
 const NO_NOTE: DateNote = { precision: null, approximate: [], pending: [] };
-const DAY = parseRational(String(SECONDS_PER_DAY));
+/**
+ * The widest window a single known day normalizes to: a Hijri day is widened by the day
+ * tolerance at each end for the sighting of the moon, so it is `1 + 2 × tolerance` days wide.
+ */
+const KNOWN_DAY = parseRational(
+  String(BigInt(1 + 2 * HIJRI_DAY_TOLERANCE) * BigInt(SECONDS_PER_DAY)),
+);
 
-/** Both sides are known and no more than a day apart: a known day, whatever the clock says. */
-export function withinDay(window: NumrangeBounds): boolean {
+/** Both sides are known and no wider than a known day can be: an end the sources give to the day. */
+export function knownToDay(window: NumrangeBounds): boolean {
   if (window.lower === null || window.upper === null) {
     return false;
   }
   return (
-    compareRational(addRational(parseRational(window.lower), DAY), parseRational(window.upper)) >= 0
+    compareRational(
+      addRational(parseRational(window.lower), KNOWN_DAY),
+      parseRational(window.upper),
+    ) >= 0
   );
 }
 
@@ -118,8 +127,8 @@ function momentaryShape(timing: EventTiming, note: DateNote): MarkShape {
       if (precision === 'month' || precision === 'year') {
         return 'known-period';
       }
-      const knownDay = precision === 'day' || precision === 'instant';
-      return knownDay && withinDay(extentOf(timing)) ? 'known-day' : 'between';
+      // The window of a known day is the calendar's own day window, whatever its width.
+      return precision === 'day' || precision === 'instant' ? 'known-day' : 'between';
     }
     default:
       return assertNever(timing.status);
@@ -141,7 +150,7 @@ function durationShape(event: EventSummary, ongoing: boolean): MarkShape {
     case 'tenure':
     case 'residence':
       // Solid all the way only when both ends are known to a day; otherwise the ends are hatched.
-      return withinDay(timing.start) && (ongoing || withinDay(timing.end))
+      return knownToDay(timing.start) && (ongoing || knownToDay(timing.end))
         ? 'span'
         : 'uncertain-span';
     default:
@@ -159,8 +168,8 @@ export function markOf(event: EventSummary, note: DateNote = NO_NOTE, ongoing = 
   const isLife = shape === 'life' || shape === 'continues';
   return {
     shape,
-    frayedStart: isLife && !withinDay(event.timing.start),
-    frayedEnd: shape === 'life' && !withinDay(event.timing.end),
+    frayedStart: isLife && !knownToDay(event.timing.start),
+    frayedEnd: shape === 'life' && !knownToDay(event.timing.end),
     approximate: note.approximate,
     pending: note.pending,
   };
