@@ -220,6 +220,7 @@ describe('the home page data', () => {
             title: 'Two empires',
             entity_ids: [CAROL, ALI, DAVE],
             mode: 'merged',
+            view_window: null,
           },
         ]),
     });
@@ -228,6 +229,29 @@ describe('the home page data', () => {
       count: 3,
       kind: 'polities',
     });
+  });
+
+  it('opens a featured weave at the window the author stored', async () => {
+    const deps = withRepos({
+      featuredComparisons: () =>
+        Promise.resolve([
+          {
+            featured_comparison_id: FEATURED,
+            title: 'The first two caliphs',
+            entity_ids: [ABU_BAKR, ALI],
+            mode: 'lanes',
+            view_window: {
+              lower: '-1000',
+              lowerInclusive: true,
+              upper: '2000',
+              upperInclusive: false,
+            },
+          },
+        ]),
+    });
+    expect((await home(deps)).weaves[0]?.href).toBe(
+      `/r/1/weave?entities=${ABU_BAKR},${ALI}&mode=lanes&from=-1000&to=2000`,
+    );
   });
 
   it('lists the author’s tellings with their number of events', async () => {

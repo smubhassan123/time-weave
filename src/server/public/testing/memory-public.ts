@@ -682,6 +682,7 @@ function memoryContent(
           title: 'The first two caliphs',
           entity_ids: [ABU_BAKR, ALI],
           mode: 'lanes',
+          view_window: null,
         },
       ]),
   };

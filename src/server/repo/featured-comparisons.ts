@@ -5,6 +5,7 @@ import { latestBy } from '@/server/helpers/latest-by';
 import type { NumrangeBounds } from '@/shared/model';
 
 import type { Db, TableInsert, TableRow, TableUpdate } from './db';
+import type { RepoErrorContext } from './errors';
 import { decode, maybeRow, row, listAll } from './outcome';
 
 export type FeaturedComparisonRow = TableRow<'featured_comparisons'>;
@@ -30,24 +31,36 @@ export type NewFeaturedComparisonVersion = Omit<
 
 const at = (table: string, operation: string) => ({ table, operation });
 
+/** The `view_window` column as PostgreSQL prints it: `null` when the author set none. */
+export function decodeViewWindow(
+  raw: unknown,
+  context: RepoErrorContext,
+  what: string,
+): NumrangeBounds | null {
+  return decode(
+    () => {
+      if (raw === null || raw === undefined) {
+        return null;
+      }
+      if (typeof raw !== 'string') {
+        throw new TypeError('view_window is not text');
+      }
+      return parseNonEmptyNumrange(raw);
+    },
+    context,
+    what,
+  );
+}
+
 function decodeVersion(
   raw: TableRow<'featured_comparison_versions'>,
   operation: string,
 ): FeaturedComparisonVersion {
-  const context = at('featured_comparison_versions', operation);
   return {
     ...raw,
-    view_window: decode(
-      () => {
-        if (raw.view_window === null || raw.view_window === undefined) {
-          return null;
-        }
-        if (typeof raw.view_window !== 'string') {
-          throw new TypeError('view_window is not text');
-        }
-        return parseNonEmptyNumrange(raw.view_window);
-      },
-      context,
+    view_window: decodeViewWindow(
+      raw.view_window,
+      at('featured_comparison_versions', operation),
       `view_window of ${raw.featured_comparison_id} revision ${String(raw.revision)}`,
     ),
   };
