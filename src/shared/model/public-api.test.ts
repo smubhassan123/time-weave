@@ -47,6 +47,7 @@ const comparison = {
     },
   ],
   periods: [{ id: uuid(20), eventId: uuid(20) }],
+  dateNotes: {},
   orderSummary: { [`${uuid(21)},${HIJRA}.start`]: 'after' },
   nextCursor: null,
 };
@@ -75,6 +76,7 @@ describe('comparison response', () => {
         events: [],
         participations: [],
         periods: [],
+        dateNotes: {},
         orderSummary: {},
         nextCursor: 'abc',
       }).success,
@@ -150,6 +152,41 @@ describe('comparison response', () => {
         ...comparison,
         lanes: [{ ...comparison.lanes[0], type: 'city' }],
       }).success,
+    ).toBe(false);
+  });
+});
+
+describe('date notes of a comparison', () => {
+  const note = {
+    precision: 'month',
+    approximate: [{ endpoint: 'start', text: 'around 595' }],
+    pending: [{ endpoint: null, text: '3 Rabīʿ I 2 AH' }],
+  };
+
+  it('carry the precision, the approximate wording, and the pending text of an event', () => {
+    const withNote = { ...comparison, dateNotes: { [HIJRA]: note } };
+    expect(comparisonResponseSchema.parse(withNote)).toEqual(withNote);
+  });
+
+  it('keep the wording of a date whose text was not kept as null, never as a made-up phrase', () => {
+    const bare = { precision: null, approximate: [{ endpoint: null, text: null }], pending: [] };
+    expect(
+      comparisonResponseSchema.safeParse({ ...comparison, dateNotes: { [HIJRA]: bare } }).success,
+    ).toBe(true);
+  });
+
+  it('reject an unknown precision, a made-up field such as a midpoint, and a key that is not an id', () => {
+    for (const bad of [
+      { ...note, precision: 'decade' },
+      { ...note, midpoint: '100' },
+      { ...note, approximate: [{ endpoint: 'middle', text: 'x' }] },
+    ]) {
+      expect(
+        comparisonResponseSchema.safeParse({ ...comparison, dateNotes: { [HIJRA]: bad } }).success,
+      ).toBe(false);
+    }
+    expect(
+      comparisonResponseSchema.safeParse({ ...comparison, dateNotes: { hijra: note } }).success,
     ).toBe(false);
   });
 });

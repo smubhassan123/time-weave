@@ -11,6 +11,7 @@ import type { ComparisonResponse, OrderAnswer } from '@/shared/model';
 import { pointId } from '@/shared/timing';
 
 import { decodeCursor, encodeCursor } from './cursor';
+import { dateNotesOf } from './date-notes';
 import type { PublicDeps } from './deps';
 import { compareInTime, extentsOverlap, timeKeyOf } from './extent';
 import { loadQueries } from './stored-graph';
@@ -103,7 +104,8 @@ async function orderSummaryOf(
 /**
  * `GET /r/{release}/comparison?entities=&from=&to=&mode=&cursor=` (plan 9.2, 9.5, 6.8). Lanes
  * for the selected lives, a page of their events with timing, their participations in those
- * events (role and headline, never a narrative), the period bands, and the known order between
+ * events (role and headline, never a narrative), the period bands, what the date rules say
+ * beside the bounds (precision, approximate wording, pending dates), and the known order between
  * overlapping events. Adding or removing a life changes which events are listed, never an
  * event's timing, which comes from the release.
  */
@@ -170,13 +172,17 @@ export async function getComparison(
   const onPage = new Set(page.map((event) => event.eventId));
   const shown = [...page, ...periods.filter((period) => !onPage.has(period.eventId))];
 
-  const [events, marks, orderSummary] = await Promise.all([
+  const [events, marks, orderSummary, dateRules] = await Promise.all([
     summariesOf(deps, release, shown),
     summariesOfParticipations(
       deps,
       participations.filter((row) => onPage.has(row.event_id)),
     ),
     orderSummaryOf(deps, release, page),
+    content.dateRules(
+      release,
+      shown.map((event) => event.eventId),
+    ),
   ]);
 
   return {
@@ -190,6 +196,7 @@ export async function getComparison(
     events,
     participations: marks,
     periods: periods.map((period) => ({ id: period.eventId, eventId: period.eventId })),
+    dateNotes: dateNotesOf(dateRules),
     orderSummary,
     nextCursor,
   };
