@@ -26,7 +26,7 @@ import type {
   ParticipationVersion,
 } from '@/shared/model';
 
-import { loadBodyDraft } from './body-draft';
+import { loadBodyDraft, loadNarrativeDraft } from './body-draft';
 import { candidateOf, readEntities } from './entities';
 import type { EntityEntry, EntityPageRepos } from './entities';
 import { listSourceOptionsFrom } from './source-options';
@@ -276,6 +276,8 @@ async function loadParticipations(
       return authoredParticipationSchema.parse({
         participationId: row.id,
         version: participationVersionOfRow(version),
+        revision: version.revision,
+        narrativeDraft: await loadNarrativeDraft(repos, row.id, version.revision),
         sourceIds: links.map((link) => link.source_id),
       });
     }),

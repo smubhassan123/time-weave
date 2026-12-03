@@ -1,5 +1,5 @@
 import { fillTemplate } from '@/shared/helpers';
-import type { Operation, WorkspaceEdit } from '@/shared/model';
+import type { ChangedRecord, Operation, WorkspaceEdit } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { slugOf } from './entity-edit';
@@ -8,7 +8,7 @@ import type { EventForm, EventFormErrors, KeptEventFields } from './event-form';
 import { participationVersionOf } from './event-participants';
 import type { ParticipantDraft } from './event-participants';
 import { ruleOfDraft } from './event-rules';
-import type { EventRuleDraft } from './event-rules';
+import type { EventRuleContext, EventRuleDraft } from './event-rules';
 
 const text = strings.author.event.editor.summaries;
 
@@ -17,8 +17,6 @@ export interface SavedEvent {
   readonly eventId: string;
   /** What this editor leaves as it is. */
   readonly kept: KeptEventFields;
-  /** The sources the event cites; a new version keeps them. */
-  readonly sourceIds: readonly string[];
 }
 
 export type EventEditPlan =
@@ -38,8 +36,9 @@ export type EventEditPlan =
 const summaryOf = (form: EventForm, verb: string): string =>
   fillTemplate(verb, { title: form.title.trim() });
 
-function ruleOperation(draft: EventRuleDraft, eventId: string, form: EventForm): Operation {
-  const result = ruleOfDraft(draft, { eventId, kind: form.kind });
+/** The operation that saves a rule of an event (the caller has checked that the draft is a rule). */
+export function ruleOperation(draft: EventRuleDraft, ctx: EventRuleContext): Operation {
+  const result = ruleOfDraft(draft, ctx);
   if (!result.ok) {
     // `validateEventForm` has already refused a draft that is not a rule.
     throw new Error(`Rule ${draft.id} is not valid: ${result.message}`);
@@ -47,7 +46,7 @@ function ruleOperation(draft: EventRuleDraft, eventId: string, form: EventForm):
   return { op: 'save_rule', ruleId: draft.id, rule: result.rule, sourceIds: [...draft.sourceIds] };
 }
 
-const participationOperation = (draft: ParticipantDraft, eventId: string): Operation => ({
+export const participationOperation = (draft: ParticipantDraft, eventId: string): Operation => ({
   op: 'save_participation',
   participationId: draft.id,
   version: participationVersionOf(draft, eventId),
@@ -66,10 +65,10 @@ function createEdit(form: EventForm, eventId: string, kept: KeptEventFields): Wo
         op: 'create_event',
         slug: slugOf(form.title, eventId, 'event'),
         version: eventVersionOfForm(form, eventId, kept),
-        sourceIds: [],
+        sourceIds: [...form.sourceIds],
       },
       ...form.participants.map((draft) => participationOperation(draft, eventId)),
-      ...form.rules.map((draft) => ruleOperation(draft, eventId, form)),
+      ...form.rules.map((draft) => ruleOperation(draft, { eventId, kind: form.kind })),
     ],
   };
 }
@@ -108,9 +107,12 @@ function participantOperations(
   return { operations, replaced };
 }
 
-/** The stored rule of each draft, to tell a rule that changed from one that only reads the same. */
+/**
+ * The stored rule of each draft and the sources it cites, to tell a rule that changed from one
+ * that only reads the same.
+ */
 function ruleOf(draft: EventRuleDraft, eventId: string, form: EventForm): string {
-  return JSON.stringify(ruleOfDraft(draft, { eventId, kind: form.kind }));
+  return JSON.stringify([ruleOfDraft(draft, { eventId, kind: form.kind }), draft.sourceIds]);
 }
 
 function ruleOperations(form: EventForm, baseline: EventForm, eventId: string): Operation[] {
@@ -121,7 +123,7 @@ function ruleOperations(form: EventForm, baseline: EventForm, eventId: string): 
     // Compared as stored: a lasting event turned into a moment re-saves its dates, whose
     // stored shape depends on the kind, though the drafts read the same.
     if (was === undefined || ruleOf(draft, eventId, form) !== ruleOf(was, eventId, baseline)) {
-      operations.push(ruleOperation(draft, eventId, form));
+      operations.push(ruleOperation(draft, { eventId, kind: form.kind }));
     }
   }
   const kept = new Set(form.rules.map((draft) => draft.id));
@@ -134,7 +136,7 @@ function ruleOperations(form: EventForm, baseline: EventForm, eventId: string): 
 }
 
 /**
- * The edit that brings a saved event to the form: its new version when the fields changed, the
+ * The edit that brings a saved event to the form: its new version when the fields or the sources changed, the
  * participants that were added, changed, or removed, a new revision of each rule that changed
  * (the same rule id), the rules that are new or removed, and its readiness.
  */
@@ -147,8 +149,11 @@ function saveEdit(
   const { eventId, kept } = saved;
   const operations: Operation[] = [];
   const version = eventVersionOfForm(form, eventId, kept);
-  if (JSON.stringify(version) !== JSON.stringify(eventVersionOfForm(baseline, eventId, kept))) {
-    operations.push({ op: 'save_event', version, sourceIds: [...saved.sourceIds] });
+  if (
+    JSON.stringify([version, form.sourceIds]) !==
+    JSON.stringify([eventVersionOfForm(baseline, eventId, kept), baseline.sourceIds])
+  ) {
+    operations.push({ op: 'save_event', version, sourceIds: [...form.sourceIds] });
   }
   const participants = participantOperations(form, baseline, eventId, allocateId);
   operations.push(...participants.operations, ...ruleOperations(form, baseline, eventId));
@@ -200,4 +205,11 @@ export function withReplacedIds(
       id: replaced[draft.id] ?? draft.id,
     })),
   };
+}
+
+/** The revision each participation was written at by an edit: where its working copy starts from. */
+export function participationRevisions(records: readonly ChangedRecord[]): Record<string, number> {
+  return Object.fromEntries(
+    records.filter((record) => record.type === 'participation').map((r) => [r.id, r.revision]),
+  );
 }

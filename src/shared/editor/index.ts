@@ -6,6 +6,8 @@ export type { RichTextField } from './extensions';
 export { renderRichText } from './render';
 export type { RenderContext } from './render';
 export { richTextSchemas } from './prosemirror-schemas';
+export { splitAccount } from './split-account';
+export type { AccountSplit, TextRange } from './split-account';
 export { RICH_TEXT_DOC_SCHEMAS } from './schema-versions';
 export { parseRichTextField, validateRichTextField } from './validate';
 export type { RichTextIssue, RichTextResult, RichTextValue } from './validate';

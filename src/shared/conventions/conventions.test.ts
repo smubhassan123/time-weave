@@ -13,11 +13,12 @@ import {
   imageryPolicyIssue,
   imageryPolicySchema,
 } from './imagery';
+import { pageLookOf, pageLookSchema, pageLooks } from './page-looks';
 import { CONVENTIONS_VERSION } from './version';
 
 describe('conventions version', () => {
   it('is a non-empty string', () => {
-    expect(CONVENTIONS_VERSION).toBe('islamic-history-1');
+    expect(CONVENTIONS_VERSION).toBe('islamic-history-2');
   });
 });
 
@@ -110,5 +111,25 @@ describe('display defaults', () => {
     expect(defaultDisplayCalendars).toEqual(['hijri', 'ce']);
     expect(displayDefaults.ages).toBe(defaultDisplaySettings.ages);
     expect(displayDefaults.ages).toBe('lunar');
+  });
+});
+
+describe('page looks', () => {
+  it('start with the default look, which is the database default', () => {
+    expect(Object.keys(pageLooks)[0]).toBe('default');
+    expect(pageLooks.default.label).toBe('Plain vellum');
+  });
+
+  it('are keys the database accepts for an event look', () => {
+    for (const key of Object.keys(pageLooks)) {
+      expect(key).toMatch(/^[a-z][a-z0-9_-]*$/);
+      expect(identifierSchema.safeParse(key).success).toBe(true);
+    }
+  });
+
+  it('read a stored key, and say so when a key is not one of them', () => {
+    expect(pageLookSchema.options).toEqual(['default', 'night_stars', 'earth_dust']);
+    expect(pageLookOf('night_stars')).toBe('night_stars');
+    expect(pageLookOf('vellum')).toBeNull();
   });
 });

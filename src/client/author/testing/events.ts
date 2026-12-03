@@ -77,6 +77,8 @@ export function savedEvent(patch: Partial<EventEditorData> = {}): EventEditorDat
     participations: [
       {
         participationId: PARTICIPATION_ID,
+        revision: 1,
+        narrativeDraft: null,
         sourceIds: [SOURCE_ID],
         version: {
           entityId: PERSON_ID,
@@ -91,6 +93,8 @@ export function savedEvent(patch: Partial<EventEditorData> = {}): EventEditorDat
       },
       {
         participationId: PARTICIPATION2_ID,
+        revision: 1,
+        narrativeDraft: null,
         sourceIds: [],
         version: {
           entityId: PERSON2_ID,

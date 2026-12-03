@@ -7,6 +7,7 @@ import type { SyntheticEvent } from 'react';
 
 import { authorApi } from '@/client/api/author-api';
 import { useApiAction } from '@/client/api/use-api-action';
+import type { TextRange } from '@/shared/editor';
 import { fillTemplate } from '@/shared/helpers';
 import { eventKindSchema } from '@/shared/model';
 import type { EventEditorData, EventEditorOptions } from '@/shared/model';
@@ -17,14 +18,15 @@ import { useAuthorCheck } from './author-check';
 import { authorRoutes, eventRoute } from './author-routes';
 import { CheckCard } from './check-card';
 import styles from './editor-layout.module.css';
-import { planEventEdit, withReplacedIds } from './event-edit';
+import { participationRevisions, planEventEdit, withReplacedIds } from './event-edit';
 import {
   SHOWN_AS,
   formOfEvent,
   hasErrors,
-  newEventForm,
+  lookOptions,
+  newEventFormWith,
   sameEventForm,
-  withBodyDraft,
+  withDrafts,
 } from './event-form';
 import type { EventForm, EventFormErrors } from './event-form';
 import { EventParticipantsSection } from './event-participants-section';
@@ -32,12 +34,16 @@ import { EventRulesSection } from './event-rules-section';
 import controls from './form-controls.module.css';
 import { SegmentedField, SelectField, TextField, choose, optionsOf } from './form-fields';
 import { useNewPeople } from './new-person';
+import { previewAs } from './perspective-preview';
 import { findSimilarEvents } from './similar-events';
 import { SimilarEventsCard } from './similar-events-card';
+import { SourceCitations } from './source-citations-field';
 import { StorySection } from './story-section';
+import { planSubEvent, withKeptAccount } from './sub-event';
 import { useSaveOnLeave } from './use-save-on-leave';
 
 const text = strings.author.event.editor;
+const subEventText = text.who.subEvent;
 
 const KINDS = eventKindSchema.options;
 
@@ -61,16 +67,22 @@ function errorMessages(errors: EventFormErrors): string[] {
 export function EventEditor({
   data,
   options,
+  withEntityId = null,
 }: {
   readonly data: EventEditorData | null;
   readonly options: EventEditorOptions;
+  /** For a new event: the entity it starts with as a participant (from the weave). */
+  readonly withEntityId?: string | null;
 }) {
   const router = useRouter();
   const { check, report } = useAuthorCheck();
   const [saveState, save] = useApiAction(authorApi.saveEdit);
+  const [subEventState, saveSubEvent] = useApiAction(authorApi.saveEdit);
   const [eventId] = useState(() => data?.id ?? crypto.randomUUID());
   const [form, setForm] = useState<EventForm>(() =>
-    data === null ? newEventForm() : withBodyDraft(formOfEvent(data), data),
+    data === null
+      ? newEventFormWith(withEntityId, options.entities, crypto.randomUUID())
+      : withDrafts(formOfEvent(data), data),
   );
   // The form as last saved: what the next save is measured against.
   const [baseline, setBaseline] = useState<EventForm | null>(() =>
@@ -78,13 +90,32 @@ export function EventEditor({
   );
   // The revision the saved version is at: the story's working copy starts from it.
   const [revision, setRevision] = useState<number | null>(data?.revision ?? null);
+  // The revision each saved participation is at: its account's working copy starts from it.
+  const [revisions, setRevisions] = useState<Readonly<Record<string, number>>>(() =>
+    Object.fromEntries(
+      (data?.participations ?? []).map((part) => [part.participationId, part.revision]),
+    ),
+  );
+  // The parts whose account the author last left unsaved; they open showing it.
+  const restoredIds = useMemo(
+    () =>
+      new Set(
+        (data?.participations ?? [])
+          .filter((part) => part.narrativeDraft !== null)
+          .map((part) => part.participationId),
+      ),
+    [data],
+  );
+  // Starts the account editors again when a sub-event takes text out from under them.
+  const [editorKey, setEditorKey] = useState(0);
+  const [madeSubEvent, setMadeSubEvent] = useState<{ id: string; title: string } | null>(null);
   const [bodyProblem, setBodyProblem] = useState<string | null>(null);
   const { created, error: addPersonError, addPerson } = useNewPeople();
   const people = useMemo(() => [...options.entities, ...created], [options.entities, created]);
   const [errors, setErrors] = useState<EventFormErrors | null>(null);
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
 
-  const saving = saveState.status === 'pending';
+  const saving = saveState.status === 'pending' || subEventState.status === 'pending';
   const status = saving
     ? text.saving
     : baseline === null
@@ -113,12 +144,16 @@ export function EventEditor({
 
   const savedEvent = {
     eventId,
-    kept: {
-      summary: data?.version.summary ?? null,
-      look: data?.version.look ?? 'default',
-    },
-    sourceIds: data?.sourceIds ?? [],
+    kept: { summary: data?.version.summary ?? null },
   } as const;
+
+  const fullScreenContext = {
+    back: strings.richTextEditor.fullScreen.back,
+    subtitle: fillTemplate(strings.richTextEditor.fullScreen.subtitle, {
+      event: form.title.trim() === '' ? text.newTitle : form.title.trim(),
+      state: status,
+    }),
+  };
 
   // Leaving with a story that was never saved writes it as a version; the rest of the form
   // stays as it was last saved.
@@ -157,12 +192,50 @@ export function EventEditor({
         (record) => record.type === 'event' && record.id === eventId,
       )?.revision ?? revision,
     );
+    setRevisions((current) => ({
+      ...current,
+      ...participationRevisions(result.data.edit.changedRecords),
+    }));
     // A participation whose role changed is a new one: the form carries its new id from now on.
     setBaseline(withReplacedIds(saved, plan.replaced));
     setForm((current) => withReplacedIds(current, plan.replaced));
     if (baseline === null) {
       router.replace(eventRoute(eventId));
     }
+  }
+
+  /** Makes a part its own event inside this one, from what is saved (W6t section 3). */
+  async function makeSubEvent(request: {
+    readonly participationId: string;
+    readonly title: string;
+    readonly range: TextRange | null;
+  }): Promise<string | null> {
+    const ids = {
+      eventId: crypto.randomUUID(),
+      participationId: crypto.randomUUID(),
+      ruleId: crypto.randomUUID(),
+    };
+    const plan = planSubEvent(form, eventId, request, ids);
+    if (!plan.ok) {
+      return plan.message;
+    }
+    const result = await saveSubEvent(plan.edit);
+    if (!result.ok) {
+      return fillTemplate(text.error, { message: result.error.message });
+    }
+    report(result.data.check);
+    setRevisions((current) => ({
+      ...current,
+      ...participationRevisions(result.data.edit.changedRecords),
+    }));
+    // The form was as saved when this began, and still is but for the account that was moved.
+    const kept = (current: EventForm) =>
+      withKeptAccount(current, request.participationId, plan.kept);
+    setForm(kept);
+    setBaseline((current) => (current === null ? current : kept(current)));
+    setEditorKey((key) => key + 1);
+    setMadeSubEvent({ id: ids.eventId, title: request.title.trim() });
+    return null;
   }
 
   return (
@@ -272,6 +345,7 @@ export function EventEditor({
           kind={form.kind}
           rules={form.rules}
           events={options.events}
+          sources={options.sources}
           ruleErrors={errors?.rules ?? {}}
           newRuleId={() => crypto.randomUUID()}
           onRulesChange={(rules) => {
@@ -281,15 +355,44 @@ export function EventEditor({
 
         <EventParticipantsSection
           participants={form.participants}
-          savedIds={new Set(baseline?.participants.map((row) => row.id))}
+          saved={new Map(baseline?.participants.map((row) => [row.id, row]))}
+          revisions={revisions}
+          restoredIds={restoredIds}
+          editorKey={editorKey}
           entities={people}
           roles={options.roles}
+          world={{
+            people,
+            events: options.events,
+            sources: options.sources,
+            addPerson,
+            fullScreenContext,
+          }}
+          event={{
+            title: form.title,
+            previewAs: (entityId) =>
+              previewAs(form, entityId, {
+                people,
+                roles: options.roles,
+                summary: data?.version.summary ?? null,
+              }),
+            world: { people, events: options.events, sources: options.sources },
+            canMakeSubEvent:
+              baseline !== null && sameEventForm(form, baseline) && bodyProblem === null && !saving,
+            makeSubEvent,
+          }}
           errors={errors?.participants ?? {}}
           newParticipationId={() => crypto.randomUUID()}
           onChange={(participants) => {
             update({ participants });
           }}
         />
+        {madeSubEvent !== null && (
+          <p role="status" className={controls.note}>
+            {fillTemplate(subEventText.made, { title: madeSubEvent.title })}{' '}
+            <Link href={eventRoute(madeSubEvent.id)}>{subEventText.open}</Link>
+          </p>
+        )}
 
         <StorySection
           id="story-title"
@@ -311,14 +414,38 @@ export function EventEditor({
               : { targetType: 'event', targetId: eventId, field: 'body', baseRevision: revision }
           }
           restored={data !== null && data.bodyDraft !== null}
-          fullScreenContext={{
-            back: strings.richTextEditor.fullScreen.back,
-            subtitle: fillTemplate(strings.richTextEditor.fullScreen.subtitle, {
-              event: form.title.trim() === '' ? text.newTitle : form.title.trim(),
-              state: status,
-            }),
-          }}
+          fullScreenContext={fullScreenContext}
         />
+
+        <section aria-labelledby="look-title" className={controls.card}>
+          <h2 id="look-title" className={controls.sectionTitle}>
+            {text.sections.look}
+          </h2>
+          <SegmentedField
+            label={text.look.label}
+            value={form.look}
+            options={lookOptions(form.look)}
+            note={text.look.note}
+            onChange={(look) => {
+              update({ look });
+            }}
+          />
+        </section>
+
+        <section aria-labelledby="sources-title" className={controls.card}>
+          <h2 id="sources-title" className={controls.sectionTitle}>
+            {text.sections.sources}
+          </h2>
+          <SourceCitations
+            label={text.sources.event}
+            note={text.sources.eventNote}
+            sources={options.sources}
+            value={form.sourceIds}
+            onChange={(sourceIds) => {
+              update({ sourceIds });
+            }}
+          />
+        </section>
 
         {errors !== null && hasErrors(errors) && (
           <div role="alert" className={styles.problems}>

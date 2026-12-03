@@ -536,6 +536,45 @@ describe('loadEventEditor for a saved event', () => {
     expect((await loadEventEditor(repos(withRules), id(TRENCH)))?.data?.bodyDraft).toBeNull();
   });
 
+  it('restores a participant\u2019s account only when it started from that participation\u2019s current revision', async () => {
+    const doc = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'His part' }] }],
+    };
+    const copy = (targetId: string, baseRevision: number | null, field = 'narrative') => ({
+      target_type: 'participation',
+      target_id: targetId,
+      field,
+      doc,
+      schema_version: 1,
+      base_revision: baseRevision,
+      updated_at: AT,
+    });
+    const draftsOf = async (workingCopies: TableRow<'rich_text_working_copies'>[]) => {
+      const page = await loadEventEditor(repos({ ...withRules, workingCopies }), id(TRENCH));
+      return page?.data?.participations.map((p) => [
+        p.participationId,
+        p.revision,
+        p.narrativeDraft,
+      ]);
+    };
+    expect(await draftsOf([copy(id(30), 1)])).toEqual([
+      [id(31), 1, null],
+      [id(30), 1, { schemaVersion: 1, doc, baseRevision: 1 }],
+    ]);
+    // A copy that started from an older revision, or from none, is not offered; nor is another field's.
+    expect(await draftsOf([copy(id(30), 2), copy(id(31), null), copy(id(31), 1, 'body')])).toEqual([
+      [id(31), 1, null],
+      [id(30), 1, null],
+    ]);
+    // A copy that no longer reads as an account is not offered.
+    const broken = { ...copy(id(30), 1), doc: { type: 'doc', content: [{ type: 'heading' }] } };
+    expect(await draftsOf([broken])).toEqual([
+      [id(31), 1, null],
+      [id(30), 1, null],
+    ]);
+  });
+
   it('lists the participants in their order, each with the sources it cites', async () => {
     const page = await loadEventEditor(repos(withRules), id(TRENCH));
     expect(page?.data?.participations.map((p) => [p.participationId, p.sourceIds])).toEqual([

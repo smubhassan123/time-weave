@@ -230,7 +230,11 @@ function Turn({
   );
 }
 
-function PartSection({ part, index, children }: PartProps) {
+/**
+ * One part of an event, led by its role: the headline, and the account. The author's preview of
+ * an event read as someone draws parts with it too, so what is previewed is what is published.
+ */
+export function PartSection({ part, index, children }: PartProps) {
   return (
     <section className={styles.part} aria-labelledby={`part-${String(index)}`}>
       <div className={styles.partHead}>
@@ -246,7 +250,7 @@ function PartSection({ part, index, children }: PartProps) {
 }
 
 interface PartProps {
-  readonly part: ParticipationDetail;
+  readonly part: Pick<ParticipationDetail, 'roleLabel' | 'headline' | 'narrativeHtml'>;
   readonly index: number;
   readonly children?: ReactNode;
 }

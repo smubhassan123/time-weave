@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { authoredRuleSchema, similarEntityCandidateSchema } from './author-entities';
-import { sourceOptionSchema, storyDraftSchema } from './author-rich-text';
+import { accountDraftSchema, sourceOptionSchema, storyDraftSchema } from './author-rich-text';
 import {
   displayClassSchema,
   eventKindSchema,
@@ -60,10 +60,16 @@ export const eventEditorOptionsSchema = z.strictObject({
 });
 export type EventEditorOptions = z.infer<typeof eventEditorOptionsSchema>;
 
-/** An active participation with the sources its current revision cites. */
+/**
+ * An active participation with the sources its current revision cites, the revision the narrative
+ * editor's working copy starts from, and the narrative as the editor last kept it, when that is
+ * newer than the version.
+ */
 export const authoredParticipationSchema = z.strictObject({
   participationId: idSchema,
   version: participationVersionSchema,
+  revision: z.int().min(1),
+  narrativeDraft: accountDraftSchema.nullable(),
   sourceIds: z.array(idSchema),
 });
 export type AuthoredParticipation = z.infer<typeof authoredParticipationSchema>;
