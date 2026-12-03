@@ -503,7 +503,13 @@ export function EntityEditor({
         </div>
       </form>
 
-      <EntityAside form={form} entityId={ids.entityId} others={others} check={check} />
+      <EntityAside
+        form={form}
+        entityId={ids.entityId}
+        lifespanEventId={data === null ? null : ids.lifespanEventId}
+        others={others}
+        check={check}
+      />
     </div>
   );
 }

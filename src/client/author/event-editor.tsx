@@ -370,6 +370,7 @@ export function EventEditor({
           }}
           event={{
             title: form.title,
+            eventId: data?.id ?? null,
             previewAs: (entityId) =>
               previewAs(form, entityId, {
                 people,

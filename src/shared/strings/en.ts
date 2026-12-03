@@ -239,6 +239,13 @@ export const en = {
         refused: 'That email and password do not match the author account.',
       },
     },
+    bounds: {
+      none: 'The rules give no date yet. A missing date stays missing.',
+      draft: 'A draft is not part of the next release, so its dates are not worked out.',
+      validation: 'Dates are worked out once the problems that stop a release are fixed.',
+      contradiction: 'Dates are worked out once the rules that cannot all be true are fixed.',
+      lifespan: 'Its lifespan, as the rules place it',
+    },
     workspace: {
       heading: 'Workspace',
       stats: {
