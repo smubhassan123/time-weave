@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useId, useRef } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 
 import { fillTemplate, plural } from '@/shared/helpers';
 import { hrefs } from '@/shared/model';
@@ -58,9 +58,6 @@ function ReadingAs({
   perspective,
   onPerspective,
 }: Pick<WeavePaneProps, 'mark' | 'lives' | 'perspective' | 'onPerspective'>) {
-  if (mark.sharedWith.length < 2) {
-    return null;
-  }
   return (
     <div className={styles.readingAs} role="group" aria-label={strings.reading.readAs.label}>
       <span className={styles.label}>{text.readingAs}</span>
@@ -107,8 +104,9 @@ function Lead({
   if (life === undefined || data.perspective === null) {
     return null;
   }
-  return data.perspective.participations.map((part) => (
-    <div key={`${part.role}-${part.headline ?? ''}`} className={styles.lead}>
+  return data.perspective.participations.map((part, index) => (
+    // A life can have the same role and headline twice, so only the position tells the parts apart.
+    <div key={index} className={styles.lead}>
       <span className={styles.leadWho}>
         <Dot lane={lane} />
         <span>
@@ -123,6 +121,7 @@ function Lead({
 
 /** Who else is in the event, a few rows, with a pointer to the rest. */
 function Others({ data, lives }: { data: EventResponse; lives: readonly WeaveLifeView[] }) {
+  const id = useId();
   const { items, entities, total } = data.participants;
   const byId = new Map<string, ParticipantEntity>(entities.map((entity) => [entity.id, entity]));
   const shown = items.slice(0, ROWS_SHOWN);
@@ -130,8 +129,8 @@ function Others({ data, lives }: { data: EventResponse; lives: readonly WeaveLif
     return null;
   }
   return (
-    <section className={styles.others} aria-labelledby="pane-others">
-      <h3 id="pane-others" className={styles.label}>
+    <section className={styles.others} aria-labelledby={`${id}-others`}>
+      <h3 id={`${id}-others`} className={styles.label}>
         {data.perspective === null ? text.everyone : text.others}
       </h3>
       <ul>
@@ -165,13 +164,14 @@ function Others({ data, lives }: { data: EventResponse; lives: readonly WeaveLif
 }
 
 function Story({ data }: { data: EventResponse }) {
+  const id = useId();
   const { bodyHtml, summary } = data.event;
   if (bodyHtml === null && summary === null) {
     return null;
   }
   return (
-    <section className={styles.story} aria-labelledby="pane-story">
-      <h3 id="pane-story" className={styles.label}>
+    <section className={styles.story} aria-labelledby={`${id}-story`}>
+      <h3 id={`${id}-story`} className={styles.label}>
         {strings.reading.event.heading}
       </h3>
       {bodyHtml === null ? <p>{summary}</p> : <RichText html={bodyHtml} />}
@@ -190,6 +190,12 @@ export function WeavePane(props: WeavePaneProps) {
   const life = perspective === null ? undefined : lives[perspective];
   const loaded = usePaneEvent(release, mark.eventId, life?.id ?? null);
   const root = useRef<HTMLDivElement>(null);
+  // Escape closes only while focus is in the pane, so it never closes under another dialog.
+  const closeOnEscape = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      onClose();
+    }
+  };
 
   // Opening moves the reader into the pane; closing hands focus back to the mark (the weave).
   useEffect(() => {
@@ -339,12 +345,27 @@ export function WeavePane(props: WeavePaneProps) {
   return sheet ? (
     <>
       <div className={styles.scrim} aria-hidden="true" />
-      <div ref={root} tabIndex={-1} role="dialog" aria-label={mark.title} className={styles.sheet}>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape from inside the dialog closes it */}
+      <div
+        ref={root}
+        tabIndex={-1}
+        role="dialog"
+        aria-label={mark.title}
+        className={styles.sheet}
+        onKeyDown={closeOnEscape}
+      >
         {content}
       </div>
     </>
   ) : (
-    <aside ref={root} tabIndex={-1} aria-label={text.label} className={styles.pane}>
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape from inside the pane closes it
+    <aside
+      ref={root}
+      tabIndex={-1}
+      aria-label={text.label}
+      className={styles.pane}
+      onKeyDown={closeOnEscape}
+    >
       {content}
     </aside>
   );

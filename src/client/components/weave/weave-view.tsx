@@ -252,21 +252,6 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
     opener.current = null;
   }, []);
 
-  useEffect(() => {
-    if (openEventId === null) {
-      return;
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        closePane();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [openEventId, closePane]);
-
   const onActivate = (event: MouseEvent<HTMLElement>, key: MarkKey) => {
     if (!isPlainClick(event)) {
       return;

@@ -194,11 +194,20 @@ describe('opening an event from the weave', () => {
     expect(events.read).toHaveBeenCalledWith(1, BADR, ABU_BAKR);
   });
 
-  it('reads an event with one life as that life, with no one to switch to', async () => {
+  it('offers Everyone and the one life for an event only one life takes part in', async () => {
     await mount();
     await click(dot(ALI, id(20)));
-    expect(pane()?.querySelector('[role="group"]')).toBeNull();
+    expect(pane()?.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe(
+      'Read this event as',
+    );
+    expect(pressed()).toEqual(['Ali']);
     expect(pane()?.textContent).toContain('Fought');
+
+    await click(button('Everyone'));
+    expect(pressed()).toEqual(['Everyone']);
+    expect(events.read).toHaveBeenLastCalledWith(1, id(20), undefined);
+    await click(button('Ali'));
+    expect(pressed()).toEqual(['Ali']);
   });
 
   it('switches the perspective with the chips, and the timing never changes', async () => {
@@ -285,7 +294,7 @@ describe('the pane state in the address', () => {
     await mount({ open: DUELS, as: ALI });
     expect(pane()?.textContent).toContain('The opening single combats');
     expect(events.read).toHaveBeenCalledWith(1, DUELS, undefined);
-    expect(pane()?.textContent).not.toContain('Reading as');
+    expect(pressed()).toEqual(['Everyone']);
   });
 
   it('reads as everyone when the life in the address is not in the weave', async () => {
@@ -347,7 +356,9 @@ describe('closing the pane', () => {
     expect(pane()?.contains(document.activeElement)).toBe(true);
 
     act(() => {
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
     });
     expect(pane()).toBeNull();
     expect(document.activeElement).toBe(mark);
@@ -361,6 +372,17 @@ describe('closing the pane', () => {
     await click(dot(ALI, BADR));
     await click(button('Close'));
     expect(pane()).toBeNull();
+  });
+});
+
+describe('Escape', () => {
+  it('does nothing while focus is outside the pane, such as in another dialog', async () => {
+    await mount();
+    await click(dot(ALI, BADR));
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(pane()).not.toBeNull();
   });
 });
 
