@@ -23,6 +23,14 @@ const LEVEL_DENOMINATOR = 10_475n;
 const MILLI = 1000n;
 const MIN_SPAN: Rational = parseRational(String(SECONDS_PER_DAY));
 
+/** The seconds to a pixel of every level, worked out once: levels are asked for on every frame. */
+const SECONDS_PER_PIXEL: readonly bigint[] = Array.from(
+  { length: ZOOM_MAX + 1 },
+  (_, level) =>
+    (WIDEST_SECONDS_PER_PIXEL * LEVEL_NUMERATOR ** BigInt(level)) /
+    LEVEL_DENOMINATOR ** BigInt(level),
+);
+
 /**
  * Seconds to one pixel at a zoom level, a whole number. The levels are geometric (each is
  * 10000/10475 of the one before, which is about 100 times closer over `ZOOM_MAX` levels) and
@@ -30,8 +38,8 @@ const MIN_SPAN: Rational = parseRational(String(SECONDS_PER_DAY));
  * depends on the level and on nothing else: adding a life to a weave moves no one's events.
  */
 export function secondsPerPixel(zoom: number): bigint {
-  const level = BigInt(Math.min(Math.max(Math.round(zoom), 0), ZOOM_MAX));
-  return (WIDEST_SECONDS_PER_PIXEL * LEVEL_NUMERATOR ** level) / LEVEL_DENOMINATOR ** level;
+  const level = Math.min(Math.max(Math.round(zoom), 0), ZOOM_MAX);
+  return SECONDS_PER_PIXEL[level] ?? WIDEST_SECONDS_PER_PIXEL;
 }
 
 /** The axis value at `top` and at `bottom` of what a weave shows, as exact decimal strings. */
