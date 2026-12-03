@@ -241,8 +241,140 @@ export const en = {
     },
     workspace: {
       heading: 'Workspace',
-      placeholder: 'The workspace screen is still to come. For now, start with the entities.',
-      toEntities: 'Go to Entities',
+      stats: {
+        ready: 'ready to publish',
+        drafts: { one: 'draft', other: 'drafts' },
+        clashes: { one: 'clash', other: 'clashes' },
+        pending: { one: 'date pending', other: 'dates pending' },
+      },
+      attention: {
+        heading: 'Needs attention before publishing',
+        empty: 'Nothing needs attention.',
+        invalidNote: 'Clashes between rules are checked once these problems are fixed.',
+        kinds: {
+          clash: 'Clash',
+          draft_link: 'Draft link',
+          draft_mention: 'Draft mention',
+          image: 'Image',
+          problem: 'Problem',
+          pending: 'Pending',
+          name_as_text: 'Plain name',
+          honorific: 'Honorific',
+          unresolved: 'Unresolved',
+        },
+        actions: {
+          clash: 'Open',
+          draft_link: 'Resolve',
+          draft_mention: 'Resolve',
+          image: 'Open',
+          problem: 'Open',
+          pending: 'Interpret',
+          name_as_text: 'Open',
+          honorific: 'Open',
+          unresolved: 'Open',
+        },
+        clash: {
+          detail: 'These rules cannot all be true together:',
+          builtinMoment: '“{title}” is a moment, so it starts and ends together',
+          builtinSpan: '“{title}” lasts a while, so it starts before it ends',
+          builtinYears: 'The year count of a rule on “{title}”',
+          builtinRole: '{name}’s role in “{title}” implies when the life was lived',
+          rule: 'The rule “{text}” on “{title}”',
+          ruleUnworded: 'A {kind} rule on “{title}”',
+          unknown: 'A rule that is no longer in the workspace',
+          others: 'The timing rules around “{title}”',
+        },
+        draft: {
+          rule: 'A ready rule on “{title}” points at this draft. Mark it ready, or point the rule elsewhere.',
+        },
+        pending: {
+          detail:
+            'Saved as “{text}”. Readers see “date being worked out” until you turn it into a rule.',
+          noText:
+            'Its date is saved as text. Readers see “date being worked out” until you turn it into a rule.',
+        },
+        quiet: {
+          nameAsText: {
+            one: '“{names}” reads as the name of someone in the workspace but is plain text. Make it a mention, or leave it.',
+            other:
+              '{count} plain names read as people in the workspace, such as “{names}”. Make them mentions, or leave them.',
+          },
+          honorific:
+            'An honorific is typed as letters, so it will not follow a reader’s settings. Use the honorific control.',
+          unresolved: {
+            one: '“{names}” was not matched to a person on import. Make it a mention, or rewrite it.',
+            other:
+              '{count} names from an import were not matched to a person, such as “{names}”. Make them mentions, or rewrite them.',
+          },
+        },
+        textOf: 'The {where} of “{title}”',
+      },
+      changes: {
+        heading: 'Changed since release {number}',
+        headingNone: 'Not yet released',
+        note: 'Only items marked Ready go into the next release',
+        empty: 'Nothing has changed since this release.',
+        emptyNone: 'Nothing has been written yet.',
+        more: 'and {count} more',
+        kinds: {
+          person: 'Person',
+          polity: 'Polity',
+          group: 'Group',
+          event: 'Event',
+          reading_path: 'Path',
+        },
+        what: {
+          new: 'new',
+          changed: 'changed',
+          removed: 'in the live release, left out of the next while a draft',
+        },
+        readinessLabel: 'Readiness of {title}',
+        draft: 'Draft',
+        ready: 'Ready',
+        error: 'The change was not saved. {message}',
+      },
+      publish: {
+        heading: 'Publish release {number}',
+        notes: 'Notes for readers (optional)',
+        checks: {
+          ok: {
+            one: '1 ready item, all references found',
+            other: '{count} ready items, all references found',
+          },
+          clashes: {
+            one: '1 set of rules can’t all be true',
+            other: '{count} sets of rules can’t all be true',
+          },
+          problems: {
+            one: '1 problem stops a release',
+            other: '{count} problems stop a release',
+          },
+          pending: {
+            one: '1 date waiting for interpretation (doesn’t block)',
+            other: '{count} dates waiting for interpretation (don’t block)',
+          },
+        },
+        button: 'Publish',
+        pending: 'Publishing…',
+        fixFirst: {
+          one: 'Publish · fix 1 issue first',
+          other: 'Publish · fix {count} issues first',
+        },
+        saved:
+          'Your work is saved either way. Readers keep seeing release {number} until a publish fully succeeds; nobody ever sees half of one.',
+        savedFirst:
+          'Your work is saved either way. Nobody sees anything until a publish fully succeeds; nobody ever sees half of one.',
+      },
+      releases: {
+        heading: 'Releases',
+        release: 'Release {number}',
+        empty: 'Nothing has been published yet.',
+        noNotes: 'No notes.',
+        all: 'Release history',
+      },
+      history: {
+        heading: 'Release history',
+      },
     },
     shell: {
       title: 'Author workspace',

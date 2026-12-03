@@ -18,3 +18,4 @@ export { fieldOfEditorDoc } from './editor-field';
 export { createMentionIndex, findPossibleMentions, matchMentions } from './mention-match';
 export type { MentionIndex, MentionTarget, PossibleMention } from './mention-match';
 export type { Block, Doc, Inline, ListItem } from './doc-types';
+export { ATOM, textBlocksOf } from './text-blocks';

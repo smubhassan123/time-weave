@@ -4,6 +4,7 @@ import type { CheckResponse } from '@/shared/model';
 
 import type { ReleaseRepos } from './deps';
 import { planRelease } from './plan';
+import type { ReleasePlan } from './plan';
 
 /**
  * The workspace check (plan 7.2): a dry run of what a publish would hold, which is the ready
@@ -17,7 +18,11 @@ import { planRelease } from './plan';
  * normalization are listed in every case the engine ran in (`pendingRuleIds`).
  */
 export async function checkWorkspace(repos: ReleaseRepos): Promise<CheckResponse> {
-  const plan = await planRelease(repos);
+  return checkOfPlan(await planRelease(repos));
+}
+
+/** The check of a plan already made, for a caller that needs the plan as well. */
+export function checkOfPlan(plan: ReleasePlan): CheckResponse {
   const pendingRuleIds = [...plan.pendingRuleIds];
   if (plan.status === 'ready') {
     return { status: 'consistent', problems: [], contradictions: [], pendingRuleIds };
