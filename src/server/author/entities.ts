@@ -49,13 +49,14 @@ export function entityVersionOfRow(row: EntityVersionRow): EntityVersion {
   });
 }
 
-interface Entry {
+export interface EntityEntry {
   readonly row: EntityRow;
   readonly version: EntityVersionRow;
 }
+type Entry = EntityEntry;
 
 /** Every entity that is not archived, with its current version, by display name. */
-async function readEntities(repos: EntityPageRepos): Promise<Entry[]> {
+export async function readEntities(repos: EntityPageRepos): Promise<Entry[]> {
   const rows = await repos.entities.list();
   const versions = new Map(
     (

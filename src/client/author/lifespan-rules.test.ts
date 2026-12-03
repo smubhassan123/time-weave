@@ -4,7 +4,7 @@ import { AXIS_POLICY_ID } from '@/shared/calendar';
 import { normalizeProductRule, timingRuleSchema } from '@/shared/model';
 import type { DateRuleFields, TimingRule } from '@/shared/model';
 
-import { emptyDateForm, emptyDateParts } from './date-form';
+import { dateRuleFields, emptyDateForm, emptyDateParts } from './date-form';
 import { draftOfRule, newRuleDraft, ruleOfDraft } from './lifespan-rules';
 import type { LifespanRuleDraft } from './lifespan-rules';
 import {
@@ -159,6 +159,35 @@ describe('draftOfRule', () => {
     }
   });
 
+  it('shows approximate and pending dates as dates the editor can change', () => {
+    for (const date of [
+      { approximate: true, toleranceYears: '5', intercalationUncertain: false },
+      { approximate: true, toleranceYears: '', intercalationUncertain: false },
+      { approximate: false, toleranceYears: '', intercalationUncertain: true },
+    ]) {
+      const form = {
+        ...emptyDateForm(),
+        calendar: date.intercalationUncertain ? ('hijri' as const) : ('julian' as const),
+        from: { ...emptyDateParts(), year: '570' },
+        ...date,
+      };
+      const fields = dateRuleFields(form);
+      if (!fields.ok) {
+        throw new Error(fields.message);
+      }
+      const stored = normalizeProductRule({
+        kind: 'endpoint_date',
+        x: { eventId: LIFESPAN_ID, endpoint: 'start' },
+        date: fields.fields,
+      });
+      expect(draftOfRule({ ruleId: ID, rule: stored, sourceIds: [] }, LIFESPAN_ID)).toMatchObject({
+        kind: 'date',
+        endpoint: 'start',
+        date: form,
+      });
+    }
+  });
+
   it('keeps every other rule as it is: one the editor does not know is never rewritten', () => {
     const birth = { eventId: LIFESPAN_ID, endpoint: 'start' } as const;
     const date = (fields: DateRuleFields): TimingRule =>
@@ -170,17 +199,6 @@ describe('draftOfRule', () => {
         normalizationState: 'pending',
         normalizationPolicyVersion: null,
         definition: { original: null, bound: null, approximate: false },
-      }),
-      // "Around 570", with no tolerance, so no bound.
-      date({
-        originalText: 'around 570 CE',
-        normalizationState: 'not_required',
-        normalizationPolicyVersion: null,
-        definition: {
-          original: { form: 'date', calendar: 'julian', precision: 'year', year: 570 },
-          bound: null,
-          approximate: true,
-        },
       }),
       // A normalized date that does not read as the editor's own (it names no original).
       date({

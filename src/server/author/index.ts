@@ -7,6 +7,7 @@ import 'server-only';
  */
 export { checkAuthorWorkspace } from './check';
 export { listAuthorEntities, listAuthorEntityCandidates, loadAuthorEntityEditor } from './entities';
+export { listAuthorEvents, loadAuthorEventEditor } from './events';
 export { saveAuthorEdit } from './edit';
 export { getPublishOperation } from './operations';
 export { publishAsAuthor } from './publish';

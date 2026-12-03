@@ -61,6 +61,27 @@ export type {
 } from './author-entities';
 
 export {
+  authoredParticipationSchema,
+  entityOptionSchema,
+  eventEditorDataSchema,
+  eventEditorOptionsSchema,
+  eventEditorPageSchema,
+  eventListItemSchema,
+  placeOptionSchema,
+  roleOptionSchema,
+} from './author-events';
+export type {
+  AuthoredParticipation,
+  EntityOption,
+  EventEditorData,
+  EventEditorOptions,
+  EventEditorPage,
+  EventListItem,
+  PlaceOption,
+  RoleOption,
+} from './author-events';
+
+export {
   displayClassSchema,
   entityNamesSchema,
   entityVersionSchema,

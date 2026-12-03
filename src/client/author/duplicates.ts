@@ -50,13 +50,31 @@ function sharedWords(a: string, b: string): number {
   return common / (first.size + second.size - common);
 }
 
+/** How alike two sets of normalized forms are: the best match among all of them. */
+export function bestSimilarity(a: readonly string[], b: readonly string[]): number {
+  return Math.max(0, ...a.flatMap((form) => b.map((other) => sharedWords(form, other))));
+}
+
 /** How alike two entities' names are: the best match among all their forms. */
 export function nameSimilarity(a: NamedEntity, b: NamedEntity): number {
-  const others = identifyingForms(b);
-  return Math.max(
-    0,
-    ...identifyingForms(a).flatMap((form) => others.map((other) => sharedWords(form, other))),
-  );
+  return bestSimilarity(identifyingForms(a), identifyingForms(b));
+}
+
+/** What `mostAlike` ranks: something found by a name, with how alike it is. */
+export interface Scored<T> {
+  readonly item: T;
+  readonly score: number;
+  /** The name shown for it, which breaks a tie in score. */
+  readonly name: string;
+}
+
+/** The items alike enough to be mentioned, most alike first, and at most a few of them. */
+export function mostAlike<T>(scored: readonly Scored<T>[]): T[] {
+  return scored
+    .filter(({ score }) => score >= SIMILARITY_THRESHOLD)
+    .sort((a, b) => b.score - a.score || compareText(a.name, b.name))
+    .slice(0, MAX_SUGGESTIONS)
+    .map(({ item }) => item);
 }
 
 export type SimilarEntity = Pick<EntityListItem, 'id' | 'displayName' | 'readiness'>;
@@ -69,15 +87,13 @@ export function findPossibleDuplicates(
   entity: NamedEntity & { readonly id?: string; readonly entityType: EntityType },
   candidates: readonly SimilarEntityCandidate[],
 ): SimilarEntity[] {
-  return candidates
-    .filter((other) => other.id !== entity.id && other.entityType === entity.entityType)
-    .map((other) => ({ other, score: nameSimilarity(entity, other) }))
-    .filter(({ score }) => score >= SIMILARITY_THRESHOLD)
-    .sort((a, b) => b.score - a.score || compareText(a.other.displayName, b.other.displayName))
-    .slice(0, MAX_SUGGESTIONS)
-    .map(({ other }) => ({
-      id: other.id,
-      displayName: other.displayName,
-      readiness: other.readiness,
-    }));
+  return mostAlike(
+    candidates
+      .filter((other) => other.id !== entity.id && other.entityType === entity.entityType)
+      .map((other) => ({
+        item: { id: other.id, displayName: other.displayName, readiness: other.readiness },
+        score: nameSimilarity(entity, other),
+        name: other.displayName,
+      })),
+  );
 }
