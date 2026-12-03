@@ -19,9 +19,12 @@ import {
 import { beforeRule, entityVersion, eventVersion, id } from '@/server/workspace/testing/builders';
 import type { ParticipationVersion, TimingRule } from '@/shared/model';
 
+import { openAsWritten } from '../testing/open-link';
+
 import WeavePage from './page';
 
-const weave = vi.hoisted(() => ({ get: vi.fn() }));
+const weave = vi.hoisted(() => ({ get: vi.fn(), open: vi.fn() }));
+vi.mock('../open-link', () => ({ openLink: weave.open }));
 vi.mock('@/server/public/pinned-weave', () => ({ getPinnedWeave: weave.get }));
 vi.mock('next/navigation', () => ({
   notFound: vi.fn(() => {
@@ -192,6 +195,8 @@ const render = async (searchParams: Record<string, string | string[] | undefined
   );
 
 beforeEach(() => {
+  weave.open.mockReset();
+  weave.open.mockImplementation(openAsWritten);
   weave.get.mockReset();
   weave.get.mockImplementation((release: number, request: WeaveRequest) =>
     getWeave(scenario.deps, { ...scenario.release, number: release }, request),
@@ -277,6 +282,58 @@ describe('the weave page', () => {
     weave.get.mockRejectedValue(new AppError('not_found', 'No such life'));
     await expect(render()).rejects.toThrow('NEXT_NOT_FOUND');
     expect(notFound).toHaveBeenCalled();
+  });
+
+  it('opens a link that carries display choices, and ignores a choice that is not allowed', async () => {
+    await render({ ...query, dates: 'ce', ages: 'bogus', utm_source: 'mail' });
+    expect(weave.get).toHaveBeenCalledWith(1, expect.objectContaining({ entities: LIVES }));
+  });
+
+  describe('an old link', () => {
+    it('asks for the lives of the query, and the event the weave opens at', async () => {
+      await render({ entities: `${ALI},${ABU_BAKR}`, cursor: `event:${SHARED}`, zoom: '40' });
+      const [input] = weave.open.mock.calls[0] as [
+        {
+          release: string;
+          refs: unknown;
+          address: (release: number, ids: string[]) => { pathname: string; query: unknown };
+        },
+      ];
+      expect(input.release).toBe('1');
+      expect(input.refs).toEqual([
+        { type: 'entity', ref: ALI },
+        { type: 'entity', ref: ABU_BAKR },
+        { type: 'event', ref: SHARED, lenient: true },
+      ]);
+      // The lives and the event are put back where they were, and the rest of the query stays.
+      expect(input.address(5, [ALI, ABU_BAKR, DYNASTY])).toEqual({
+        pathname: '/r/5/weave',
+        query: {
+          entities: `${ALI},${ABU_BAKR}`,
+          cursor: `event:${DYNASTY}`,
+          zoom: '40',
+        },
+      });
+    });
+
+    it('shows the notice it brought the reader with, and offers to share the view', async () => {
+      weave.open.mockResolvedValue({
+        kind: 'open',
+        release: 1,
+        ids: LIVES,
+        notice: { edition: true, moved: null },
+      });
+      const html = await render();
+      expect(html).toContain('This link was made for an earlier edition of the data');
+      expect(html).toContain('Share this view');
+    });
+
+    it('is a notice, not a missing page, for a life the author retired', async () => {
+      weave.open.mockResolvedValue({ kind: 'archived', type: 'entity', title: 'The Lost Tribe' });
+      const html = await render();
+      expect(html).toContain('“The Lost Tribe” is no longer in the collection');
+      expect(weave.get).not.toHaveBeenCalled();
+    });
   });
 
   it('lets any other failure through', async () => {

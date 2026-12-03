@@ -3,14 +3,19 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 
+import { ArchivedLink } from '@/client/components/archived-link';
 import { compositionText } from '@/client/components/composition-text';
 import { DateLabel } from '@/client/components/date-label';
 import { EventCast } from '@/client/components/event-cast';
+import { LinkNotices } from '@/client/components/link-notices';
 import { titled } from '@/client/components/page-title';
 import { getEventCast } from '@/server/public/read-life';
 import { fillTemplate } from '@/shared/helpers';
 import { hrefs, idSchema, releaseParamSchema } from '@/shared/model';
 import { strings } from '@/shared/strings';
+
+import type { Query } from '../../../link-address';
+import { openLink } from '../../../open-link';
 
 import styles from './page.module.css';
 
@@ -24,14 +29,10 @@ const querySchema = z.object({ life: idSchema.optional().catch(undefined) });
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
-const castOf = async (params: Params, searchParams: Params) => {
-  const parsed = paramsSchema.safeParse(await params);
-  if (!parsed.success) {
-    return null;
-  }
-  const { life } = querySchema.parse(await searchParams);
-  const cast = await getEventCast(parsed.data.release, parsed.data.id, life ?? null);
-  return cast === null ? null : { ...parsed.data, cast };
+const castOf = async (release: number, id: string, query: Query) => {
+  const { life } = querySchema.parse(query);
+  const cast = await getEventCast(release, id, life ?? null);
+  return cast === null ? null : { release, id, cast };
 };
 
 export async function generateMetadata({
@@ -41,7 +42,10 @@ export async function generateMetadata({
   params: Params;
   searchParams: Params;
 }): Promise<Metadata> {
-  const found = await castOf(params, searchParams);
+  const parsed = paramsSchema.safeParse(await params);
+  const found = parsed.success
+    ? await castOf(parsed.data.release, parsed.data.id, await searchParams)
+    : null;
   return found === null ? {} : titled(found.cast.event.title, strings.people.title);
 }
 
@@ -54,51 +58,72 @@ export default async function EventPeoplePage({
   params,
   searchParams,
 }: {
-  params: Params;
-  searchParams: Params;
+  params: Promise<{ release: string; id: string }>;
+  searchParams: Promise<Query>;
 }) {
-  const found = await castOf(params, searchParams);
+  const { release: releaseParam, id: ref } = await params;
+  const query = await searchParams;
+  const link = await openLink({
+    release: releaseParam,
+    query,
+    refs: [{ type: 'event', ref }],
+    address: (release, [id]) => ({ pathname: hrefs.eventPeople(release, id), query }),
+  });
+  if (link.kind === 'archived') {
+    return <ArchivedLink title={link.title} />;
+  }
+  const {
+    release,
+    ids: [id],
+    notice,
+  } = link;
+  const found = await castOf(release, id, query);
   if (found === null) {
     notFound();
   }
-  const { release, id, cast } = found;
+  const { cast } = found;
   const lifeId = cast.life?.id ?? null;
   const text = strings.people;
   return (
-    <div className={styles.people}>
-      <header className={styles.head}>
-        <div className={styles.titles}>
-          <span className={styles.eyebrow}>
-            {cast.event.title}
-            {cast.dates === null ? null : (
-              <>
-                {' · '}
-                <DateLabel {...cast.dates} />
-              </>
-            )}
-          </span>
-          <h1 className={styles.title}>{text.title}</h1>
-          <span className={styles.summary}>
-            {fillTemplate(text.summary, { composition: compositionText(cast.composition) })}
-          </span>
-        </div>
-        <Link
-          href={lifeId === null ? hrefs.event(release, id) : hrefs.lifeReading(release, lifeId, id)}
-          className={styles.close}
-        >
-          {text.close}
-        </Link>
-      </header>
-      <EventCast
-        place={{ release, lifeId, order: 'time' }}
-        event={cast.event}
-        mode="people"
-        exclude={null}
-        weaveWith={lifeId}
-        life={cast.life}
-        composition={cast.composition}
-        initial={cast.participants}
-      />
-    </div>
+    <>
+      <LinkNotices notice={notice} />
+      <div className={styles.people}>
+        <header className={styles.head}>
+          <div className={styles.titles}>
+            <span className={styles.eyebrow}>
+              {cast.event.title}
+              {cast.dates === null ? null : (
+                <>
+                  {' · '}
+                  <DateLabel {...cast.dates} />
+                </>
+              )}
+            </span>
+            <h1 className={styles.title}>{text.title}</h1>
+            <span className={styles.summary}>
+              {fillTemplate(text.summary, { composition: compositionText(cast.composition) })}
+            </span>
+          </div>
+          <Link
+            href={
+              lifeId === null ? hrefs.event(release, id) : hrefs.lifeReading(release, lifeId, id)
+            }
+            className={styles.close}
+          >
+            {text.close}
+          </Link>
+        </header>
+        <EventCast
+          place={{ release, lifeId, order: 'time' }}
+          event={cast.event}
+          mode="people"
+          exclude={null}
+          weaveWith={lifeId}
+          life={cast.life}
+          composition={cast.composition}
+          initial={cast.participants}
+        />
+      </div>
+    </>
   );
 }

@@ -9,9 +9,12 @@ import { readReaderCookie, saveDisplaySettings } from '@/client/reader/reader-co
 import { containsArabicScript } from '@/shared/conventions';
 import {
   defaultDisplaySettings,
+  displayOverridesOf,
   displaySettingKeys,
   displaySettingValues,
   displaySettingsSchema,
+  withOverrides,
+  withoutParams,
   type DisplaySettingKey,
   type DisplaySettings,
 } from '@/shared/model';
@@ -19,6 +22,7 @@ import { strings } from '@/shared/strings';
 
 import { ArabicText } from './arabic-text';
 import styles from './display-settings-button.module.css';
+import { ShareSection } from './share-section';
 
 /** Compile-time check that the strings label every value the cookie schema allows. */
 const optionLabels: { [K in DisplaySettingKey]: Record<DisplaySettings[K], string> } = {
@@ -43,17 +47,46 @@ function OptionLabel({ label }: { label: string }) {
   return containsArabicScript(label) ? <ArabicText>{label}</ArabicText> : label;
 }
 
+export interface DisplaySettingsButtonProps {
+  readonly children: ReactNode;
+  /**
+   * What whoever opens the shared link sees, one line each, read when the panel opens (the
+   * address is then the view as it is). Without it the panel shares the address alone.
+   */
+  readonly summary?: () => readonly string[];
+  /** False for a page nobody else can open (the author's preview): there is nothing to share. */
+  readonly shareable?: boolean;
+}
+
 /**
- * A button that opens the display settings panel (W12 on the web, M14 on narrow screens).
- * Choosing an option saves it to the reader cookie and applies it to the page at once.
+ * A button that opens the display settings panel (W12 on the web, M14 on narrow screens), with
+ * "Share this view" under the settings. Choosing an option saves it to the reader cookie and
+ * applies it to the page at once. A page opened from a link that carries `dates` or `ages` shows
+ * those for this view only: the panel shows them as chosen, and they are not saved unless the
+ * reader chooses them.
  */
-export function DisplaySettingsButton({ children }: { children: ReactNode }) {
+export function DisplaySettingsButton({
+  children,
+  summary,
+  shareable = true,
+}: DisplaySettingsButtonProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [settings, setSettings] = useState<DisplaySettings>(defaultDisplaySettings);
+  const [address, setAddress] = useState('');
+  const [origin, setOrigin] = useState('');
+  const [lines, setLines] = useState<readonly string[]>([]);
 
   function open() {
-    setSettings(readReaderCookie(document.cookie).settings);
+    setSettings(
+      withOverrides(
+        readReaderCookie(document.cookie).settings,
+        displayOverridesOf(window.location.search),
+      ),
+    );
+    setAddress(`${window.location.pathname}${window.location.search}`);
+    setOrigin(window.location.origin);
+    setLines(summary?.() ?? []);
     dialogRef.current?.showModal();
   }
 
@@ -64,8 +97,9 @@ export function DisplaySettingsButton({ children }: { children: ReactNode }) {
   function choose(key: DisplaySettingKey, value: string) {
     const next = displaySettingsSchema.parse({ ...settings, [key]: value });
     setSettings(next);
+    // What is saved is the reader's own settings with this choice, never a link's.
     saveDisplaySettings(
-      next,
+      displaySettingsSchema.parse({ ...readReaderCookie(document.cookie).settings, [key]: value }),
       document.cookie,
       (cookie) => {
         document.cookie = cookie;
@@ -73,6 +107,12 @@ export function DisplaySettingsButton({ children }: { children: ReactNode }) {
       window.location.protocol === 'https:',
     );
     applyDisplaySettings(document.documentElement, next);
+    // The address says what the link chose; the reader has now chosen otherwise.
+    const own = withoutParams(address, [key]);
+    if (own !== address) {
+      window.history.replaceState(window.history.state, '', own);
+      setAddress(own);
+    }
   }
 
   function onKeyDown(
@@ -146,6 +186,9 @@ export function DisplaySettingsButton({ children }: { children: ReactNode }) {
             <span className={styles.note}>{group.note}</span>
           </div>
         ))}
+        {shareable ? (
+          <ShareSection address={address} origin={origin} settings={settings} lines={lines} />
+        ) : null}
       </dialog>
     </>
   );

@@ -2,10 +2,15 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 
+import { ArchivedLink } from '@/client/components/archived-link';
+import { LinkNotices } from '@/client/components/link-notices';
 import { titled } from '@/client/components/page-title';
 import { ReadingArticle } from '@/client/components/reading-article';
 import { getEventReading } from '@/server/public/read-life';
-import { EVERYONE, idSchema, readAsSchema, releaseParamSchema } from '@/shared/model';
+import { EVERYONE, hrefs, idSchema, readAsSchema, releaseParamSchema } from '@/shared/model';
+
+import type { Query } from '../../link-address';
+import { openLink } from '../../open-link';
 
 import styles from './page.module.css';
 
@@ -19,19 +24,15 @@ const querySchema = z.object({ as: readAsSchema.optional().catch(undefined) });
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
-const readOf = async (params: Params, searchParams: Params) => {
-  const parsed = paramsSchema.safeParse(await params);
-  if (!parsed.success) {
-    return null;
-  }
-  const { as } = querySchema.parse(await searchParams);
+const readOf = async (release: number, id: string, query: Query) => {
+  const { as } = querySchema.parse(query);
   const reading = await getEventReading(
-    parsed.data.release,
-    parsed.data.id,
+    release,
+    id,
     as === undefined || as === EVERYONE ? null : as,
     null,
   );
-  return reading === null ? null : { release: parsed.data.release, reading };
+  return reading === null ? null : { release, reading };
 };
 
 export async function generateMetadata({
@@ -41,7 +42,10 @@ export async function generateMetadata({
   params: Params;
   searchParams: Params;
 }): Promise<Metadata> {
-  const found = await readOf(params, searchParams);
+  const parsed = paramsSchema.safeParse(await params);
+  const found = parsed.success
+    ? await readOf(parsed.data.release, parsed.data.id, await searchParams)
+    : null;
   return found === null ? {} : titled(found.reading.event.title);
 }
 
@@ -53,21 +57,40 @@ export default async function EventPage({
   params,
   searchParams,
 }: {
-  params: Params;
-  searchParams: Params;
+  params: Promise<{ release: string; id: string }>;
+  searchParams: Promise<Query>;
 }) {
-  const found = await readOf(params, searchParams);
+  const { release: releaseParam, id: ref } = await params;
+  const query = await searchParams;
+  const link = await openLink({
+    release: releaseParam,
+    query,
+    refs: [{ type: 'event', ref }],
+    address: (release, [id]) => ({ pathname: hrefs.event(release, id), query }),
+  });
+  if (link.kind === 'archived') {
+    return <ArchivedLink title={link.title} />;
+  }
+  const {
+    release,
+    ids: [id],
+    notice,
+  } = link;
+  const found = await readOf(release, id, query);
   if (found === null) {
     notFound();
   }
   return (
-    <div className={styles.event}>
-      <ReadingArticle
-        reading={found.reading}
-        place={{ release: found.release, lifeId: null, order: 'time' }}
-        eyebrow={null}
-        turns={null}
-      />
-    </div>
+    <>
+      <LinkNotices notice={notice} />
+      <div className={styles.event}>
+        <ReadingArticle
+          reading={found.reading}
+          place={{ release: found.release, lifeId: null, order: 'time' }}
+          eyebrow={null}
+          turns={null}
+        />
+      </div>
+    </>
   );
 }

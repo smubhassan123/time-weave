@@ -4,9 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Person } from '@/server/public/person';
 import { honorifics } from '@/shared/conventions';
 
+import { openAsWritten } from '../../testing/open-link';
+
 import PersonPage from './page';
 
-const mocks = vi.hoisted(() => ({ person: vi.fn() }));
+const mocks = vi.hoisted(() => ({ person: vi.fn(), open: vi.fn() }));
+vi.mock('../../open-link', () => ({ openLink: mocks.open }));
 vi.mock('@/server/public/read-person', () => ({ getLifePerson: mocks.person }));
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -69,13 +72,60 @@ const person: Person = {
 
 const render = async (params: { release?: string; id?: string } = {}) =>
   renderToStaticMarkup(
-    await PersonPage({ params: Promise.resolve({ release: '4', id: LIFE, ...params }) }),
+    await PersonPage({
+      params: Promise.resolve({ release: '4', id: LIFE, ...params }),
+      searchParams: Promise.resolve({}),
+    }),
   );
 
 describe('the person page', () => {
   beforeEach(() => {
     mocks.person.mockReset();
     mocks.person.mockResolvedValue(person);
+    mocks.open.mockReset();
+    mocks.open.mockImplementation(openAsWritten);
+  });
+
+  describe('an old link', () => {
+    it('opens the life by the id or slug of the path, in the address of this page', async () => {
+      mocks.open.mockResolvedValue({ kind: 'open', release: 4, ids: [LIFE], notice: null });
+      await render({ id: 'abu-bakr' });
+      const [input] = mocks.open.mock.calls[0] as [
+        {
+          release: string;
+          refs: unknown;
+          address: (release: number, ids: [string]) => unknown;
+        },
+      ];
+      expect(input.release).toBe('4');
+      expect(input.refs).toEqual([{ type: 'entity', ref: 'abu-bakr' }]);
+      expect(input.address(9, [LIFE])).toEqual({ pathname: `/r/9/lives/${LIFE}`, query: {} });
+    });
+
+    it('shows the notice it brought the reader with', async () => {
+      mocks.open.mockResolvedValue({
+        kind: 'open',
+        release: 4,
+        ids: [LIFE],
+        notice: {
+          edition: false,
+          moved: {
+            from: 'Abu Bakr al-Siddiq',
+            to: { title: 'Abu Bakr', href: `/r/4/lives/${LIFE}` },
+          },
+        },
+      });
+      const html = await render();
+      expect(html).toContain('“Abu Bakr al-Siddiq” was merged into ');
+      expect(html).toContain('<h1');
+    });
+
+    it('is a notice, not a missing page, for a life the author retired', async () => {
+      mocks.open.mockResolvedValue({ kind: 'archived', type: 'entity', title: 'The Lost Tribe' });
+      const html = await render();
+      expect(html).toContain('“The Lost Tribe” is no longer in the collection');
+      expect(mocks.person).not.toHaveBeenCalled();
+    });
   });
 
   it('reads the person in the release of the path, and nothing of the reader', async () => {

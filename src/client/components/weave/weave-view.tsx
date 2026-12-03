@@ -7,7 +7,7 @@ import type { MouseEvent, UIEvent } from 'react';
 import { useIsAuthor } from '@/client/api/use-is-author';
 import { newEventRoute } from '@/client/author/author-routes';
 import { fillTemplate, plural } from '@/shared/helpers';
-import { ZOOM_MAX, hrefs } from '@/shared/model';
+import { ZOOM_MAX, displayOverridesOf, hrefs } from '@/shared/model';
 import type { ComparisonResponse, ComparisonState } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -15,8 +15,8 @@ import { DateLabel } from '../date-label';
 
 import { findCrowd } from './crowd';
 import { focusOrder, neighbourMark } from './focus-order';
-import { PIGMENTS, defaultZoom, layoutWeave } from './layout';
-import { viewSpan, zoomToFit } from './scale';
+import { PIGMENTS, initialZoom, layoutWeave } from './layout';
+import { WINDOW_HEIGHT, viewSpan } from './scale';
 import { WeaveCanvas } from './weave-canvas';
 import type { MarkKey, WeaveLifeView } from './weave-canvas';
 import styles from './weave-view.module.css';
@@ -25,8 +25,6 @@ const text = strings.weave;
 
 /** How many zoom levels the − and + buttons move: about 1.6 times closer, as in W3. */
 const ZOOM_STEP = 10;
-/** A link's window is fitted to about a screen of this height before the screen is measured. */
-const WINDOW_HEIGHT = 640;
 /** The space left above the start of a link's window, so it is not under the lane headers. */
 const WINDOW_MARGIN = 96;
 /** Where in the visible stretch an event is put when the weave scrolls to it. */
@@ -64,13 +62,7 @@ const sameMark = (a: MarkKey | null, b: MarkKey | null) =>
  * in focus, the filter) is kept in the address, so a link to it opens the same view.
  */
 export function WeaveView({ release, comparison, lives, ongoing, initial }: WeaveViewProps) {
-  const [zoom, setZoom] = useState(
-    () =>
-      initial.zoom ??
-      (initial.from !== null && initial.to !== null
-        ? zoomToFit(initial.from, initial.to, WINDOW_HEIGHT)
-        : defaultZoom(comparison)),
-  );
+  const [zoom, setZoom] = useState(() => initialZoom(initial, comparison));
   const [mode, setMode] = useState(initial.mode);
   const [sharedOnly, setSharedOnly] = useState(initial.sharedOnly);
   const [cursor, setCursor] = useState(initial.eventId);
@@ -144,6 +136,8 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
         zoom,
         ...(cursor === null ? {} : { eventId: cursor }),
         sharedOnly,
+        // The display choices the link carries stay in the address while they are in force.
+        ...displayOverridesOf(window.location.search),
       }),
     );
   }, [release, ids, mode, zoom, cursor, sharedOnly]);

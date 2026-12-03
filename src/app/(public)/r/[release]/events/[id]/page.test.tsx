@@ -6,6 +6,9 @@ import type { ReadingEvent } from '@/shared/model';
 import EventPage, { generateMetadata } from './page';
 
 const mocks = vi.hoisted(() => ({ reading: vi.fn() }));
+vi.mock('../../open-link', async () => ({
+  openLink: (await import('../../testing/open-link')).openAsWritten,
+}));
 vi.mock('@/server/public/read-life', () => ({ getEventReading: mocks.reading }));
 vi.mock('next/navigation', () => ({
   notFound: () => {
