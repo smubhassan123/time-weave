@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RepoError } from '@/server/repo';
 
-import { getLifeContents, getLifeEvent } from './read-life';
+import { getEventCast, getEventReading, getLifeContents } from './read-life';
 
 const mocks = vi.hoisted(() => ({
   pinned: vi.fn(),
   contents: vi.fn(),
   event: vi.fn(),
+  people: vi.fn(),
   keys: [] as string[][],
 }));
 
@@ -22,6 +23,7 @@ vi.mock('./reading', () => ({
   getReadingContents: mocks.contents,
   getReadingEvent: mocks.event,
 }));
+vi.mock('./people', () => ({ getEventPeople: mocks.people }));
 
 const notFound = () => new RepoError('not_found', { table: 'releases', operation: 'x' }, 'none');
 
@@ -30,6 +32,7 @@ describe('the reading data of a release', () => {
     mocks.pinned.mockReset();
     mocks.contents.mockReset();
     mocks.event.mockReset();
+    mocks.people.mockReset();
     mocks.pinned.mockResolvedValue({ deps: 'deps', release: 'release-3' });
   });
 
@@ -41,11 +44,30 @@ describe('the reading data of a release', () => {
     expect(mocks.keys).toContainEqual(['reading-contents']);
   });
 
-  it('reads one event of a life in the pinned release, kept per release', async () => {
+  it('reads one event read as someone in the pinned release, kept per release', async () => {
     mocks.event.mockResolvedValue({ release: 3 });
-    expect(await getLifeEvent(3, 'life', 'event')).toEqual({ release: 3 });
-    expect(mocks.event).toHaveBeenCalledWith('deps', 'release-3', 'life', 'event');
+    expect(await getEventReading(3, 'event', 'someone', 'life')).toEqual({ release: 3 });
+    expect(mocks.event).toHaveBeenCalledWith('deps', 'release-3', 'event', {
+      perspective: 'someone',
+      life: 'life',
+    });
     expect(mocks.keys).toContainEqual(['reading-event']);
+  });
+
+  it('reads an event as everyone, with no life, when the page names neither', async () => {
+    mocks.event.mockResolvedValue({ release: 3 });
+    await getEventReading(3, 'event', null, null);
+    expect(mocks.event).toHaveBeenCalledWith('deps', 'release-3', 'event', {
+      perspective: undefined,
+      life: undefined,
+    });
+  });
+
+  it('reads everyone in an event in the pinned release, kept per release', async () => {
+    mocks.people.mockResolvedValue({ release: 3 });
+    expect(await getEventCast(3, 'event', 'life')).toEqual({ release: 3 });
+    expect(mocks.people).toHaveBeenCalledWith('deps', 'release-3', 'event', 'life');
+    expect(mocks.keys).toContainEqual(['event-people']);
   });
 
   it('is null for a release, life, or event that is not there', async () => {
@@ -53,7 +75,7 @@ describe('the reading data of a release', () => {
     expect(await getLifeContents(9, 'life', 'time')).toBeNull();
     mocks.pinned.mockResolvedValue({ deps: 'deps', release: 'release-3' });
     mocks.event.mockRejectedValue(notFound());
-    expect(await getLifeEvent(3, 'life', 'event')).toBeNull();
+    expect(await getEventReading(3, 'event', null, 'life')).toBeNull();
   });
 
   it('does not hide a failure that is not a missing item', async () => {

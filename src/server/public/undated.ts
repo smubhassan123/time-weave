@@ -7,9 +7,8 @@ import { branchingOrder } from '@/shared/model';
 import type { OrderEdge } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
-import { chapterClasses } from './entities';
 import { getUnplaced } from './unplaced';
-import { namesOf } from './views';
+import { chapterClasses, namesOf } from './views';
 
 /** An event the release has no date for. */
 export interface UndatedEvent {

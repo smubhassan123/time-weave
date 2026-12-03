@@ -16,19 +16,40 @@ export interface ComparisonState {
 
 const root = (release: number) => `/r/${String(release)}`;
 
+/** The query part of a link: the parameters that are set, in the order given. */
+const query = (params: readonly (readonly [string, string | undefined])[]) => {
+  const set = params.flatMap(([name, value]) => (value === undefined ? [] : [`${name}=${value}`]));
+  return set.length === 0 ? '' : `?${set.join('&')}`;
+};
+
 export const hrefs = {
   entity: (release: number, id: string) => `${root(release)}/lives/${id}`,
   /** The events of a life that have no date, drawn by their order alone. */
   undated: (release: number, lifeId: string) => `${root(release)}/lives/${lifeId}/undated`,
-  event: (release: number, id: string) => `${root(release)}/events/${id}`,
+  /** An event on its own, read as the entity `as` when given (an id, or `everyone`). */
+  event: (release: number, id: string, as?: string) =>
+    `${root(release)}/events/${id}${query([['as', as]])}`,
+  /** Everyone in an event, with the life in view when there is one. */
+  eventPeople: (release: number, id: string, lifeId?: string) =>
+    `${root(release)}/events/${id}/people${query([['life', lifeId]])}`,
   source: (release: number, id: string) => `${root(release)}/sources/${id}`,
   asset: (release: number, id: string) => `${root(release)}/assets/${id}`,
   /**
    * A life read event by event, opening at `eventId` when given, in the author's telling when
-   * `order` says so (time order is the default and has no query).
+   * `order` says so (time order is the default and has no query), and read as the entity `as`
+   * when given (an id, or `everyone`; the default is the life itself).
    */
-  lifeReading: (release: number, lifeId: string, eventId?: string, order: ContentsOrder = 'time') =>
-    `${root(release)}/lives/${lifeId}/read${eventId === undefined ? '' : `/${eventId}`}${order === 'telling' ? '?order=telling' : ''}`,
+  lifeReading: (
+    release: number,
+    lifeId: string,
+    eventId?: string,
+    order: ContentsOrder = 'time',
+    as?: string,
+  ) =>
+    `${root(release)}/lives/${lifeId}/read${eventId === undefined ? '' : `/${eventId}`}${query([
+      ['order', order === 'telling' ? order : undefined],
+      ['as', as],
+    ])}`,
   /** A reading path, opening at the step `itemId` when given. */
   path: (release: number, id: string, itemId?: string) =>
     `${root(release)}/paths/${id}${itemId === undefined ? '' : `/read/${itemId}`}`,

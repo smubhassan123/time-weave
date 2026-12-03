@@ -90,6 +90,44 @@
   background: var(--wash-1);
 }
 
+.partHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.readAs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.readAsLead {
+  color: var(--faded-ink);
+  font-size: 12px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--rule);
+  border-radius: 15px;
+  color: var(--ink);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+
+.choice[aria-current='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+
 .partHeading {
   margin: 0;
   color: var(--faded-ink);
@@ -103,6 +141,56 @@
   font-family: var(--font-serif);
   font-size: 26px;
   line-height: 1.2;
+}
+
+.within {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.withinList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.withinRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--paper);
+  text-decoration: none;
+}
+
+.withinText {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.withinTitle {
+  font-family: var(--font-serif);
+  font-size: 18px;
+}
+
+.withinLine {
+  color: var(--faded-ink);
+  font-size: 12.5px;
+}
+
+.withinOpen {
+  color: var(--gilt);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .story {
@@ -146,9 +234,55 @@
 }
 
 .how {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.howHeading {
   margin: 0;
-  font-size: 13px;
+  font-size: 21px;
+  font-weight: 500;
+}
+
+.claims {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claim {
+  display: flex;
+  gap: 10px;
+}
+
+.claimNumber {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--chip);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.claimText {
+  font-size: 13.5px;
   line-height: 1.5;
+}
+
+.claimBasis {
+  color: var(--faded-ink);
 }
 
 .howLink {
@@ -163,99 +297,6 @@
   gap: 18px;
   min-width: 0;
   max-width: 760px;
-}
-
-.others {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--paper);
-}
-
-.othersHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px 12px;
-}
-
-.othersTitle {
-  font-family: var(--font-serif);
-  font-size: 20px;
-}
-
-.othersHint {
-  color: var(--faded-ink);
-  font-size: 12.5px;
-}
-
-.people {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: 0 24px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.person {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  border-top: 1px solid var(--border);
-}
-
-.glyph {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1.5px solid var(--muted);
-  border-radius: 50%;
-  font-family: var(--font-arabic);
-  font-size: 17px;
-}
-
-.personText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.personName {
-  font-family: var(--font-serif);
-  font-size: 17px;
-}
-
-.personRole {
-  color: var(--faded-ink);
-  font-size: 12.5px;
-}
-
-.weave {
-  display: flex;
-  flex: none;
-  align-items: center;
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--rule);
-  border-radius: 17px;
-  font-size: 12.5px;
-  text-decoration: none;
-}
-
-.othersMore {
-  margin: 0;
-  color: var(--faded-ink);
-  font-size: 13px;
 }
 
 .turns {

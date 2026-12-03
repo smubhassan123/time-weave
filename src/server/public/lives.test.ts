@@ -15,7 +15,7 @@ describe('every life of a release', () => {
     const lives = await getLives(scenario.deps, scenario.release);
     expect(lives.release).toBe(1);
     expect(lives.tabs.map((tab) => tab.type)).toEqual(['person']);
-    expect(lives.tabs[0]?.lives.map((life) => life.id)).toEqual([CAROL, ALI, ABU_BAKR, DAVE]);
+    expect(lives.tabs[0]?.lives.map((life) => life.id)).toEqual([CAROL, ABU_BAKR, ALI, DAVE]);
     expect(lives.tabs).toEqual((await getHome(scenario.deps, scenario.release)).tabs);
   });
 

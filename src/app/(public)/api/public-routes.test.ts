@@ -129,6 +129,19 @@ describe('the public read routes', () => {
     expect(unknownLifeAt.headers.get('cache-control')).toBe(CACHE_CONTROL.noStore);
   });
 
+  it('answer a cursor replayed with other filters with 400, and a page of the filters with 200', async () => {
+    const first = await call(participants, { release: '1', id: BIG }, { role: 'combatant' });
+    expect(first.status).toBe(200);
+    const body = (await first.json()) as { participants: { nextCursor: string } };
+    const cursor = body.participants.nextCursor;
+    const same = await call(participants, { release: '1', id: BIG }, { cursor, role: 'combatant' });
+    expect(same.status).toBe(200);
+    const other = await call(participants, { release: '1', id: BIG }, { cursor, role: 'witness' });
+    expect(other.status).toBe(400);
+    const tooLong = await call(participants, { release: '1', id: BIG }, { q: 'x'.repeat(101) });
+    expect(tooLong.status).toBe(400);
+  });
+
   it('answer a cursor that is not valid with 400', async () => {
     const response = await call(participants, { release: '1', id: BIG }, { cursor: 'junk' });
     expect(response.status).toBe(400);

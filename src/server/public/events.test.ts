@@ -1,9 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { eventResponseSchema, participantsResponseSchema } from '@/shared/model';
+import {
+  PARTICIPANT_PAGE_SIZE,
+  eventResponseSchema,
+  participantsResponseSchema,
+} from '@/shared/model';
 
 import { encodeCursor } from './cursor';
-import { getEvent, getParticipants, PARTICIPANT_PAGE_SIZE } from './events';
+import { getEvent, getParticipants, participantsScope } from './events';
 import {
   ABU_BAKR,
   ALI,
@@ -12,6 +16,7 @@ import {
   BIG_PARTICIPANTS,
   CAROL,
   HIJRA,
+  PERIOD,
   createScenario,
 } from './testing/memory-public';
 import type { Scenario } from './testing/memory-public';
@@ -115,7 +120,7 @@ describe('the participants of an event with 300 participants', () => {
     let pages = 1;
     while (cursor !== null) {
       const page = participantsResponseSchema.parse(
-        await getParticipants(scenario.deps, scenario.release, BIG, cursor),
+        await getParticipants(scenario.deps, scenario.release, BIG, { cursor, exclude: ALI }),
       );
       expect(page.participants.items.length).toBeLessThanOrEqual(PARTICIPANT_PAGE_SIZE);
       expect(page.participants.total).toBe(BIG_PARTICIPANTS);
@@ -134,7 +139,7 @@ describe('the participants of an event with 300 participants', () => {
   });
 
   it('starts at the first page without a cursor, listing every participant including the one who led', async () => {
-    const page = await getParticipants(scenario.deps, scenario.release, BIG, undefined);
+    const page = await getParticipants(scenario.deps, scenario.release, BIG, {});
     expect(page.participants.total).toBe(BIG_PARTICIPANTS + 1);
     expect(page.participants.items).toHaveLength(PARTICIPANT_PAGE_SIZE);
   });
@@ -142,21 +147,28 @@ describe('the participants of an event with 300 participants', () => {
 
 describe('a participants cursor', () => {
   async function aCursor(): Promise<string> {
-    const { participants } = await event(BIG);
+    const { participants } = await event(BIG, ALI);
     if (participants.nextCursor === null) {
       throw new Error('expected a next page');
     }
     return participants.nextCursor;
   }
   const page = (id: string, cursor: string) =>
-    getParticipants(scenario.deps, scenario.release, id, cursor);
+    getParticipants(scenario.deps, scenario.release, id, { cursor, exclude: ALI });
+  /** The scope the cursors of the big event's list, without ʿAlī, are made for. */
+  const scope = participantsScope({
+    eventId: BIG,
+    role: undefined,
+    query: undefined,
+    exclude: ALI,
+  });
 
   it('is refused when its body or signature is edited, or when it is not a cursor', async () => {
     const cursor = await aCursor();
     const [body = '', signature = ''] = cursor.split('.');
-    const edited = Buffer.from(
-      JSON.stringify({ v: 1, release: 1, scope: `participants:${BIG}`, position: {} }),
-    ).toString('base64url');
+    const edited = Buffer.from(JSON.stringify({ v: 1, release: 1, scope, position: {} })).toString(
+      'base64url',
+    );
     for (const bad of [`${edited}.${signature}`, `${body}.AAAA`, body, 'junk', '']) {
       await expect(page(BIG, bad)).rejects.toMatchObject({ code: 'bad_request' });
     }
@@ -166,7 +178,9 @@ describe('a participants cursor', () => {
     const cursor = await aCursor();
     await expect(page(BADR, cursor)).rejects.toMatchObject({ code: 'bad_request' });
     const other = { ...scenario.release, number: 2 };
-    await expect(getParticipants(scenario.deps, other, BIG, cursor)).rejects.toMatchObject({
+    await expect(
+      getParticipants(scenario.deps, other, BIG, { cursor, exclude: ALI }),
+    ).rejects.toMatchObject({
       code: 'bad_request',
     });
   });
@@ -174,15 +188,136 @@ describe('a participants cursor', () => {
   it('is refused when it is signed with another key, or carries a position of another shape', async () => {
     const foreign = encodeCursor(Buffer.from('another key'), {
       release: 1,
-      scope: `participants:${BIG}`,
-      position: { editorialOrder: 1, entityId: ALI, participationId: ALI, exclude: null },
+      scope,
+      position: { editorialOrder: 1, entityId: ALI, participationId: ALI },
     });
     await expect(page(BIG, foreign)).rejects.toMatchObject({ code: 'bad_request' });
     const shapeless = encodeCursor(scenario.deps.cursorKey, {
       release: 1,
-      scope: `participants:${BIG}`,
+      scope,
       position: 'start',
     });
     await expect(page(BIG, shapeless)).rejects.toMatchObject({ code: 'bad_request' });
+  });
+});
+
+describe('a participants list with filters', () => {
+  const list = (query: Parameters<typeof getParticipants>[3]) =>
+    getParticipants(scenario.deps, scenario.release, BIG, query);
+
+  /** Every page of a list, following its cursors with the same filters. */
+  async function everyPage(query: { role?: string; q?: string; exclude?: string }) {
+    const pages = [participantsResponseSchema.parse(await list(query))];
+    for (let last = pages[0]; last?.participants.nextCursor; last = pages[pages.length - 1]) {
+      pages.push(
+        participantsResponseSchema.parse(
+          await list({ ...query, cursor: last.participants.nextCursor }),
+        ),
+      );
+    }
+    return pages;
+  }
+
+  it('keeps one role, with the total of that role, a page at a time', async () => {
+    const pages = await everyPage({ role: 'combatant', exclude: ALI });
+    expect(pages.map((page) => page.participants.total)).toEqual(pages.map(() => BIG_PARTICIPANTS));
+    expect(pages.flatMap((page) => page.participants.items)).toHaveLength(BIG_PARTICIPANTS);
+    const none = await list({ role: 'witness', exclude: ALI });
+    expect(none.participants).toMatchObject({ items: [], total: 0, nextCursor: null });
+  });
+
+  it('searches the names of the participants, whatever the case or marks of the text', async () => {
+    const found = await list({ q: '  FIGHTER 12 ', exclude: ALI });
+    // "Fighter 12" and Fighter 120 to 129.
+    expect(found.participants.total).toBe(11);
+    expect(found.participants.items.map((item) => item.headline)).toContain('Fighter 129');
+    expect(
+      found.participants.entities.every((entity) => entity.name.startsWith('Fighter 12')),
+    ).toBe(true);
+  });
+
+  it('searches the part played as well as the name', async () => {
+    const found = await getParticipants(scenario.deps, scenario.release, BADR, { q: 'wit' });
+    expect(found.participants.items.map((item) => [item.entityId, item.role])).toEqual([
+      [ALI, 'witness'],
+    ]);
+    expect(found.participants.total).toBe(1);
+  });
+
+  it('combines a role and a search, and leaves the participants it names in the page', async () => {
+    const found = await list({ role: 'combatant', q: 'fighter 29', exclude: ALI });
+    expect(found.participants.total).toBe(11);
+    expect(found.participants.entities).toHaveLength(11);
+    expect(found.participants.entities.map((entity) => entity.type)).toContain('person');
+  });
+
+  it('is a page of the whole list when the search text has nothing to match on', async () => {
+    const found = await list({ q: ' ʿ ', exclude: ALI });
+    expect(found.participants.total).toBe(BIG_PARTICIPANTS);
+  });
+
+  it('refuses a cursor replayed with another role, search, or entity left out', async () => {
+    const first = await list({ role: 'combatant', q: 'fighter', exclude: ALI });
+    const cursor = first.participants.nextCursor ?? '';
+    expect(cursor).not.toBe('');
+    const same = { cursor, role: 'combatant', q: 'fighter', exclude: ALI };
+    await expect(list(same)).resolves.toBeDefined();
+    for (const changed of [
+      { ...same, role: 'witness' },
+      { ...same, q: 'fighter 1' },
+      { ...same, exclude: ABU_BAKR },
+      { cursor },
+      { cursor, role: 'combatant', q: 'fighter' },
+    ]) {
+      await expect(list(changed)).rejects.toMatchObject({ code: 'bad_request' });
+    }
+  });
+
+  it('normalizes the search text before binding it, so the same search is the same list', async () => {
+    const first = await list({ q: 'FIGHTER', exclude: ALI });
+    const cursor = first.participants.nextCursor ?? '';
+    await expect(list({ cursor, q: 'fighter', exclude: ALI })).resolves.toBeDefined();
+  });
+});
+
+describe('who is in an event, by role', () => {
+  const composition = async (eventId: string, perspective?: string) =>
+    (await getEvent(scenario.deps, scenario.release, eventId, perspective)).composition;
+
+  it('counts the participations of each role, in the author’s order, and people apart from groups', async () => {
+    expect(await composition(BADR)).toEqual({
+      people: 3,
+      groups: 0,
+      roles: [
+        { role: 'companion', roleLabel: 'Companion', count: 1 },
+        { role: 'witness', roleLabel: 'Witness', count: 1 },
+        { role: 'combatant', roleLabel: 'Combatant', count: 1 },
+      ],
+    });
+    expect(await composition(BIG)).toEqual({
+      people: 300,
+      groups: 1,
+      roles: [{ role: 'combatant', roleLabel: 'Combatant', count: 301 }],
+    });
+  });
+
+  it('leaves out the perspective entity’s own parts, which are shown apart', async () => {
+    expect(await composition(BADR, ALI)).toEqual({
+      people: 1,
+      groups: 0,
+      roles: [{ role: 'companion', roleLabel: 'Companion', count: 1 }],
+    });
+    expect((await composition(BIG, ALI)).people).toBe(299);
+  });
+
+  it('adds up to the total of the unfiltered list', async () => {
+    const response = await getEvent(scenario.deps, scenario.release, BIG, ALI);
+    const counted = response.composition.roles.reduce((sum, role) => sum + role.count, 0);
+    expect(counted).toBe(response.participants.total);
+    expect(response.composition.people + response.composition.groups).toBe(counted);
+  });
+
+  it('is empty for an event nobody took part in', async () => {
+    expect(await composition(PERIOD)).toEqual({ people: 0, groups: 0, roles: [] });
   });
 });
