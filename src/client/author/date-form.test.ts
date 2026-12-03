@@ -152,6 +152,167 @@ describe('dateRuleFields', () => {
   });
 });
 
+describe('dateRuleFields: approximate wording and the intercalation flag', () => {
+  const around = (patch: Partial<DateForm>) =>
+    form({ calendar: 'gregorian', approximate: true, from: parts({ year: '1250' }), ...patch });
+
+  it('saves "around 1250" with no tolerance as a label only, with no bound (plan 5.12)', () => {
+    expect(dateRuleFields(around({}))).toEqual({
+      ok: true,
+      fields: {
+        originalText: 'Around 1250 CE',
+        normalizationState: 'not_required',
+        normalizationPolicyVersion: null,
+        definition: {
+          original: { form: 'date', calendar: 'gregorian', precision: 'year', year: 1250 },
+          bound: null,
+          approximate: true,
+        },
+      },
+    });
+  });
+
+  it('bounds an approximate year only by the tolerance the author gave, and keeps it', () => {
+    const result = dateRuleFields(around({ toleranceYears: '5' }));
+    const fixture = dateCases.find(({ id }) => id === 'date-around-with-tolerance');
+    expect(result).toMatchObject({
+      ok: true,
+      fields: {
+        originalText: 'Around 1250 CE (± 5 years)',
+        normalizationState: 'normalized',
+        definition: {
+          original: {
+            form: 'date',
+            calendar: 'gregorian',
+            precision: 'year',
+            year: 1250,
+            toleranceYears: 5,
+          },
+          bound: fixture?.window,
+          approximate: true,
+        },
+      },
+    });
+    expect(result.ok && dateFieldsSchema.safeParse(result.fields).success).toBe(true);
+  });
+
+  it('refuses a tolerance that is not a whole number, or on a date finer than a year', () => {
+    expect(dateRuleFields(around({ toleranceYears: 'five' }))).toEqual({
+      ok: false,
+      message: text.tolerance,
+    });
+    expect(
+      dateRuleFields(
+        around({
+          toleranceYears: '5',
+          from: parts({ precision: 'month', year: '1250', month: '3' }),
+        }),
+      ),
+    ).toEqual({ ok: false, message: text.toleranceNeedsYear });
+  });
+
+  it('ignores a tolerance left over after the wording stopped being approximate', () => {
+    expect(dateRuleFields(around({ approximate: false, toleranceYears: '5' }))).toMatchObject({
+      ok: true,
+      fields: { definition: { approximate: false, original: { year: 1250 } } },
+    });
+    expect(dateRuleFields(around({ approximate: false, toleranceYears: '5' }))).not.toMatchObject({
+      fields: { definition: { original: { toleranceYears: 5 } } },
+    });
+  });
+
+  describe('an early Hijri date with intercalation uncertain (plan 5.3)', () => {
+    const uncertain = (patch: Partial<DateForm> = {}) =>
+      form({
+        calendar: 'hijri',
+        intercalationUncertain: true,
+        from: parts({ year: '2' }),
+        ...patch,
+      });
+
+    it('stays pending with its words and its original when no days are given', () => {
+      expect(dateRuleFields(uncertain())).toEqual({
+        ok: true,
+        fields: {
+          originalText: '2 AH',
+          normalizationState: 'pending',
+          normalizationPolicyVersion: null,
+          definition: {
+            original: {
+              form: 'date',
+              calendar: 'hijri',
+              precision: 'year',
+              year: 2,
+              intercalationUncertain: true,
+            },
+            bound: null,
+            approximate: false,
+          },
+        },
+      });
+    });
+
+    it('widens by the days the author chose, wider than the sighting tolerance', () => {
+      const known = dateRuleFields(form({ calendar: 'hijri', from: parts({ year: '2' }) }));
+      const widened = dateRuleFields(uncertain({ intercalationDays: '30' }));
+      expect(widened).toMatchObject({
+        ok: true,
+        fields: {
+          normalizationState: 'normalized',
+          definition: {
+            original: { intercalationUncertain: true, intercalationToleranceDays: 30 },
+            approximate: false,
+          },
+        },
+      });
+      expect(widened.ok && known.ok && widened.fields.definition.bound).not.toEqual(
+        known.ok && known.fields.definition.bound,
+      );
+    });
+
+    it('refuses days below the sighting tolerance, and the flag together with "around"', () => {
+      expect(dateRuleFields(uncertain({ intercalationDays: '1' }))).toEqual({
+        ok: false,
+        message: 'Enter the days either way as a whole number, 2 or more.',
+      });
+      expect(dateRuleFields(uncertain({ approximate: true }))).toEqual({
+        ok: false,
+        message: text.approximateAndIntercalation,
+      });
+    });
+
+    it('ignores the flag once the calendar is not Hijri', () => {
+      expect(
+        dateRuleFields(uncertain({ calendar: 'julian', from: parts({ year: '570' }) })),
+      ).toMatchObject({ ok: true, fields: { normalizationState: 'normalized' } });
+    });
+  });
+
+  it('shows each of them again in the form, and enters them as the same date', () => {
+    const forms = [
+      around({}),
+      around({ toleranceYears: '5' }),
+      form({ calendar: 'hijri', intercalationUncertain: true, from: parts({ year: '2' }) }),
+      form({
+        calendar: 'hijri',
+        intercalationUncertain: true,
+        intercalationDays: '30',
+        from: parts({ year: '2' }),
+      }),
+    ];
+    for (const input of forms) {
+      const saved = dateRuleFields(input);
+      if (!saved.ok || saved.fields.definition.original === null) {
+        throw new Error('expected a saved date');
+      }
+      const { original, approximate } = saved.fields.definition;
+      const shown = dateFormOfOriginal(original, approximate);
+      expect(shown).toEqual(input);
+      expect(shown && dateRuleFields(shown)).toEqual(saved);
+    }
+  });
+});
+
 describe('the date cases of the acceptance fixtures', () => {
   // An instant, and a tolerance, are not dates this form enters.
   const enterable = dateCases.filter(
@@ -167,7 +328,7 @@ describe('the date cases of the acceptance fixtures', () => {
   it.each(enterable.map((fixture) => [fixture.id, fixture] as const))(
     '%s: the form shows the stored date, and enters it again as the same window',
     (_id, fixture) => {
-      const shown = dateFormOfOriginal(fixture.original);
+      const shown = dateFormOfOriginal(fixture.original, false);
       expect(shown).not.toBeNull();
       const result = shown === null ? null : dateRuleFields(shown);
       expect(result).toMatchObject({
@@ -181,6 +342,6 @@ describe('the date cases of the acceptance fixtures', () => {
     const instant = dateCases.find(
       ({ original }) => original.form === 'date' && original.precision === 'instant',
     );
-    expect(instant && dateFormOfOriginal(instant.original)).toBeNull();
+    expect(instant && dateFormOfOriginal(instant.original, false)).toBeNull();
   });
 });

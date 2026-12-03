@@ -1,0 +1,295 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import type { SyntheticEvent } from 'react';
+
+import { authorApi } from '@/client/api/author-api';
+import { useApiAction } from '@/client/api/use-api-action';
+import { fillTemplate } from '@/shared/helpers';
+import { eventKindSchema } from '@/shared/model';
+import type { EventEditorData, EventEditorOptions } from '@/shared/model';
+import { strings } from '@/shared/strings';
+
+import asideStyles from './aside.module.css';
+import { useAuthorCheck } from './author-check';
+import { authorRoutes, eventRoute } from './author-routes';
+import { CheckCard } from './check-card';
+import styles from './editor-layout.module.css';
+import { planEventEdit, withReplacedIds } from './event-edit';
+import { SHOWN_AS, formOfEvent, hasErrors, newEventForm, sameEventForm } from './event-form';
+import type { EventForm, EventFormErrors } from './event-form';
+import { EventParticipantsSection } from './event-participants-section';
+import { EventRulesSection } from './event-rules-section';
+import controls from './form-controls.module.css';
+import { SegmentedField, SelectField, TextField, choose, optionsOf } from './form-fields';
+import { findSimilarEvents } from './similar-events';
+import { SimilarEventsCard } from './similar-events-card';
+
+const text = strings.author.event.editor;
+
+const KINDS = eventKindSchema.options;
+
+function errorMessages(errors: EventFormErrors): string[] {
+  return [
+    ...(errors.title === undefined ? [] : [errors.title]),
+    ...(errors.titleAr === undefined ? [] : [errors.titleAr]),
+    ...Object.values(errors.rules),
+    ...Object.values(errors.participants),
+  ];
+}
+
+/**
+ * The event editor (W6t, sections 1 to 3): what happened, when, and who was there. A new event
+ * (`data` is `null`) is created with its participants and rules in one edit; a saved one is
+ * edited in place. Saving posts one workspace edit and shows what the check made of it.
+ */
+export function EventEditor({
+  data,
+  options,
+}: {
+  readonly data: EventEditorData | null;
+  readonly options: EventEditorOptions;
+}) {
+  const router = useRouter();
+  const { check, report } = useAuthorCheck();
+  const [saveState, save] = useApiAction(authorApi.saveEdit);
+  const [eventId] = useState(() => data?.id ?? crypto.randomUUID());
+  const [form, setForm] = useState<EventForm>(() =>
+    data === null ? newEventForm() : formOfEvent(data),
+  );
+  // The form as last saved: what the next save is measured against.
+  const [baseline, setBaseline] = useState<EventForm | null>(() =>
+    data === null ? null : formOfEvent(data),
+  );
+  const [errors, setErrors] = useState<EventFormErrors | null>(null);
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
+
+  const saving = saveState.status === 'pending';
+  const status = saving
+    ? text.saving
+    : baseline === null
+      ? text.notSaved
+      : sameEventForm(form, baseline)
+        ? text.saved
+        : text.unsaved;
+  const saveError =
+    saveState.status === 'done' && !saveState.result.ok ? saveState.result.error : null;
+  // Only a new event is checked against the ones that exist; a saved one is already one of them.
+  const similar =
+    data === null
+      ? findSimilarEvents(
+          {
+            title: form.title,
+            titleAr: form.titleAr,
+            participantIds: form.participants.map((row) => row.entityId).filter((id) => id !== ''),
+          },
+          options.events,
+        ).filter((event) => !dismissed.has(event.id))
+      : [];
+
+  function update(change: Partial<EventForm>) {
+    setForm({ ...form, ...change });
+  }
+
+  async function submit(submitEvent: SyntheticEvent) {
+    submitEvent.preventDefault();
+    const plan = planEventEdit(
+      form,
+      baseline,
+      {
+        eventId,
+        kept: {
+          summary: data?.version.summary ?? null,
+          body: data?.version.body ?? null,
+          look: data?.version.look ?? 'default',
+        },
+        sourceIds: data?.sourceIds ?? [],
+      },
+      () => crypto.randomUUID(),
+    );
+    if (!plan.ok) {
+      setErrors(plan.errors);
+      return;
+    }
+    setErrors(null);
+    if (plan.edit === null) {
+      return;
+    }
+    const saved = form;
+    const result = await save(plan.edit);
+    if (!result.ok) {
+      return;
+    }
+    report(result.data.check);
+    // A participation whose role changed is a new one: the form carries its new id from now on.
+    setBaseline(withReplacedIds(saved, plan.replaced));
+    setForm((current) => withReplacedIds(current, plan.replaced));
+    if (baseline === null) {
+      router.replace(eventRoute(eventId));
+    }
+  }
+
+  return (
+    <div className={styles.layout}>
+      <form className={styles.main} noValidate onSubmit={(event) => void submit(event)}>
+        <header className={styles.heading}>
+          <div className={styles.titleBlock}>
+            <nav aria-label={text.breadcrumbRoot} className={styles.breadcrumb}>
+              <Link href={authorRoutes.events}>{text.breadcrumbRoot}</Link> ›{' '}
+              {form.title.trim() === '' ? text.newTitle : form.title.trim()}
+            </nav>
+            <div className={styles.titleRow}>
+              <h1 className={styles.title}>
+                {form.title.trim() === '' ? text.newTitle : form.title.trim()}
+              </h1>
+              <span className={form.readiness === 'ready' ? styles.ready : styles.draft}>
+                {text.readiness[form.readiness]}
+              </span>
+            </div>
+          </div>
+          <span role="status" className={styles.status}>
+            {status}
+          </span>
+        </header>
+
+        <div className={styles.readiness}>
+          {data === null ? (
+            <p className={controls.note}>{text.readiness.newNote}</p>
+          ) : (
+            <button
+              type="button"
+              className={controls.pillButton}
+              onClick={() => {
+                update({ readiness: form.readiness === 'ready' ? 'draft' : 'ready' });
+              }}
+            >
+              {form.readiness === 'ready' ? text.readiness.markDraft : text.readiness.markReady}
+            </button>
+          )}
+        </div>
+
+        <section aria-labelledby="what-title" className={controls.card}>
+          <h2 id="what-title" className={controls.sectionTitle}>
+            {text.sections.what}
+          </h2>
+          <div className={controls.gridWide}>
+            <TextField
+              label={text.what.title}
+              value={form.title}
+              error={errors?.title}
+              onChange={(title) => {
+                update({ title });
+              }}
+            />
+            <TextField
+              label={text.what.titleAr}
+              value={form.titleAr}
+              error={errors?.titleAr}
+              arabic
+              onChange={(titleAr) => {
+                update({ titleAr });
+              }}
+            />
+          </div>
+          <SimilarEventsCard
+            similar={similar}
+            onDismiss={(id) => {
+              setDismissed(new Set([...dismissed, id]));
+            }}
+          />
+          <div className={controls.gridWide}>
+            <SegmentedField
+              label={text.what.kind}
+              value={form.kind}
+              options={optionsOf(KINDS, text.what.kinds)}
+              onChange={(raw) => {
+                update({ kind: choose(KINDS, raw) ?? form.kind });
+              }}
+            />
+            <SelectField
+              label={text.what.showAs}
+              value={form.kind === 'momentary' ? 'event' : form.displayClass}
+              options={optionsOf(SHOWN_AS, text.what.displayClasses)}
+              disabled={form.kind === 'momentary'}
+              note={form.kind === 'momentary' ? text.what.showAsMoment : undefined}
+              onChange={(raw) => {
+                update({ displayClass: choose(SHOWN_AS, raw) ?? form.displayClass });
+              }}
+            />
+            <SelectField
+              label={text.what.place}
+              value={form.placeId}
+              options={[
+                { value: '', label: text.what.placeNone },
+                ...options.places.map((place) => ({ value: place.id, label: place.name })),
+              ]}
+              note={text.what.placeNote}
+              onChange={(placeId) => {
+                update({ placeId });
+              }}
+            />
+          </div>
+        </section>
+
+        <EventRulesSection
+          eventId={eventId}
+          kind={form.kind}
+          rules={form.rules}
+          events={options.events}
+          ruleErrors={errors?.rules ?? {}}
+          newRuleId={() => crypto.randomUUID()}
+          onRulesChange={(rules) => {
+            update({ rules });
+          }}
+        />
+
+        <EventParticipantsSection
+          participants={form.participants}
+          savedIds={new Set(baseline?.participants.map((row) => row.id))}
+          entities={options.entities}
+          roles={options.roles}
+          errors={errors?.participants ?? {}}
+          newParticipationId={() => crypto.randomUUID()}
+          onChange={(participants) => {
+            update({ participants });
+          }}
+        />
+
+        {errors !== null && hasErrors(errors) && (
+          <div role="alert" className={styles.problems}>
+            <p>{text.fixFirst}</p>
+            <ul>
+              {errorMessages(errors).map((message, index) => (
+                <li key={index}>{message}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {saveError !== null && (
+          <div role="alert" className={styles.problems}>
+            <p>{fillTemplate(text.error, { message: saveError.message })}</p>
+            {saveError.details.length > 0 && (
+              <ul>
+                {saveError.details.map((detail, index) => (
+                  <li key={index}>{detail.message}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        <div className={styles.saveBar}>
+          <button type="submit" className={styles.save} disabled={saving}>
+            {saving ? text.saving : text.save}
+          </button>
+        </div>
+      </form>
+
+      <aside className={asideStyles.aside}>
+        <CheckCard check={check} />
+      </aside>
+    </div>
+  );
+}

@@ -1,11 +1,11 @@
 import type { z } from 'zod';
 
-import type { comparisonModeSchema } from './public-api';
+import type { ContentsOrder, comparisonModeSchema } from './public-api';
 
 /**
  * Where the pages of a release live, for links in published HTML and in client components.
  * Every path is pinned to a release number (plan 9.6), and the id, not the slug, names the item.
- * The reading and path pages arrive with M36 and M45; until then they answer 404.
+ * The path page arrives with M45; until then it answers 404.
  */
 
 /** What a weave link carries: the lives in lane order and the display mode (plan 9.6). */
@@ -21,9 +21,12 @@ export const hrefs = {
   event: (release: number, id: string) => `${root(release)}/events/${id}`,
   source: (release: number, id: string) => `${root(release)}/sources/${id}`,
   asset: (release: number, id: string) => `${root(release)}/assets/${id}`,
-  /** A life read event by event, opening at `eventId` when given. */
-  lifeReading: (release: number, lifeId: string, eventId?: string) =>
-    `${root(release)}/lives/${lifeId}/read${eventId === undefined ? '' : `/${eventId}`}`,
+  /**
+   * A life read event by event, opening at `eventId` when given, in the author's telling when
+   * `order` says so (time order is the default and has no query).
+   */
+  lifeReading: (release: number, lifeId: string, eventId?: string, order: ContentsOrder = 'time') =>
+    `${root(release)}/lives/${lifeId}/read${eventId === undefined ? '' : `/${eventId}`}${order === 'telling' ? '?order=telling' : ''}`,
   /** A reading path, opening at the step `itemId` when given. */
   path: (release: number, id: string, itemId?: string) =>
     `${root(release)}/paths/${id}${itemId === undefined ? '' : `/read/${itemId}`}`,

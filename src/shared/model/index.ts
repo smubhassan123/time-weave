@@ -61,6 +61,27 @@ export type {
 } from './author-entities';
 
 export {
+  authoredParticipationSchema,
+  entityOptionSchema,
+  eventEditorDataSchema,
+  eventEditorOptionsSchema,
+  eventEditorPageSchema,
+  eventListItemSchema,
+  placeOptionSchema,
+  roleOptionSchema,
+} from './author-events';
+export type {
+  AuthoredParticipation,
+  EntityOption,
+  EventEditorData,
+  EventEditorOptions,
+  EventEditorPage,
+  EventListItem,
+  PlaceOption,
+  RoleOption,
+} from './author-events';
+
+export {
   displayClassSchema,
   entityNamesSchema,
   entityVersionSchema,
@@ -267,6 +288,16 @@ export type {
   ReaderCookie,
   ReaderProgress,
 } from './reader-cookie';
+
+export {
+  groupByChapter,
+  openingPlace,
+  readCount,
+  readingOrder,
+  readingPlace,
+  readStateOf,
+} from './reading-order';
+export type { ChapterRun, ReadState, ReadingPlace, ReadingStep } from './reading-order';
 
 export {
   nextWorkspaceState,

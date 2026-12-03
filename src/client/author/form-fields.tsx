@@ -117,6 +117,48 @@ export function SelectField({
   );
 }
 
+/** Two or three exclusive choices as pill buttons (W6t "Kind"): a labelled group of toggle buttons. */
+export function SegmentedField({
+  label,
+  value,
+  options,
+  onChange,
+  error,
+  note,
+}: FieldFrameProps & {
+  readonly value: string;
+  readonly options: readonly { readonly value: string; readonly label: string }[];
+  readonly onChange: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className={styles.field}>
+      <span id={id}>{label}</span>
+      <div role="group" aria-labelledby={id} className={styles.segmented}>
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={option.value === value}
+            className={styles.segment}
+            onClick={() => {
+              onChange(option.value);
+            }}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      {note !== undefined && <span className={styles.note}>{note}</span>}
+      {error !== undefined && (
+        <span role="alert" className={styles.error}>
+          {error}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** The options of a select over a fixed set of values, labelled from the strings. */
 export function optionsOf<T extends string>(
   values: readonly T[],

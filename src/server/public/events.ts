@@ -109,25 +109,30 @@ export async function getEvent(
     participantsPage(deps, release, eventId, { exclude, after: undefined }),
   ]);
 
-  const [bodyHtml, ...narrativeHtml] = await renderStored(deps, release, [
-    {
-      field: 'story',
-      doc: detail.body,
-      schemaVersion: detail.body_schema_version,
-      refs: detail.body_refs,
-    },
-    ...own.map((row) => {
-      const stored = narratives.find(
-        (narrative) => narrative.participation_id === row.participation_id,
-      );
-      return {
-        field: 'account' as const,
-        doc: stored?.narrative ?? null,
-        schemaVersion: stored?.narrative_schema_version ?? null,
-        refs: stored?.narrative_refs ?? null,
-      };
-    }),
-  ]);
+  const [bodyHtml, ...narrativeHtml] = await renderStored(
+    deps,
+    release,
+    [
+      {
+        field: 'story',
+        doc: detail.body,
+        schemaVersion: detail.body_schema_version,
+        refs: detail.body_refs,
+      },
+      ...own.map((row) => {
+        const stored = narratives.find(
+          (narrative) => narrative.participation_id === row.participation_id,
+        );
+        return {
+          field: 'account' as const,
+          doc: stored?.narrative ?? null,
+          schemaVersion: stored?.narrative_schema_version ?? null,
+          refs: stored?.narrative_refs ?? null,
+        };
+      }),
+    ],
+    exclude ?? undefined,
+  );
   const marks = await summariesOfParticipations(deps, own);
 
   const [placeRecord] = place;

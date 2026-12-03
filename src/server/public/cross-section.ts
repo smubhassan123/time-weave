@@ -3,8 +3,7 @@ import 'server-only';
 import { AppError } from '@/server/http';
 import type { PublishedRelease } from '@/server/repo/public-release';
 import type { PublicResolvedEvent } from '@/server/repo/public-timing';
-import { CalendarError, elapsedToYears } from '@/shared/calendar';
-import type { CalendarId } from '@/shared/calendar';
+import { ageYears } from '@/shared/calendar';
 import { assertNever } from '@/shared/helpers';
 import { eventKindSchema } from '@/shared/model';
 import type {
@@ -30,12 +29,6 @@ export interface CrossSectionRequest {
   readonly at: CrossSectionAt;
   readonly ages: 'lunar' | 'solar';
 }
-
-/** The calendar whose years an age is read in (lunar years are Hijri's, solar are Gregorian's). */
-const AGE_CALENDAR = { lunar: 'hijri', solar: 'gregorian' } as const satisfies Record<
-  CrossSectionRequest['ages'],
-  CalendarId
->;
 
 const atText = (at: CrossSectionAt): string => {
   switch (at.kind) {
@@ -68,22 +61,6 @@ function windowOf(at: Exclude<CrossSectionAt, { kind: 'event' }>): NumrangeBound
   return at.kind === 'instant'
     ? { lower: at.at, lowerInclusive: true, upper: at.at, upperInclusive: true }
     : { lower: at.from, lowerInclusive: true, upper: at.to, upperInclusive: false };
-}
-
-/**
- * The whole years an age allows in the chosen year type, rounded outward. The calendar has no
- * reading of an age before birth or beyond its range, and that is `null`, not an error.
- */
-function yearsOf(age: NumrangeBounds, ages: CrossSectionRequest['ages']) {
-  try {
-    const { minYears, maxYears } = elapsedToYears(AGE_CALENDAR[ages], age);
-    return { minYears, maxYears };
-  } catch (error) {
-    if (error instanceof CalendarError) {
-      return null;
-    }
-    throw error;
-  }
 }
 
 /**
@@ -244,7 +221,7 @@ export async function getCrossSection(
       entityId: life.id,
       status: entry?.status ?? ('possibly' as const),
       known: entry?.known ?? NOTHING_KNOWN(life.version.is_ongoing),
-      age: seconds === null ? null : { seconds, years: yearsOf(seconds, request.ages) },
+      age: seconds === null ? null : { seconds, years: ageYears(seconds, request.ages) },
       // As the engine lists its roles.
       roles:
         entry === undefined

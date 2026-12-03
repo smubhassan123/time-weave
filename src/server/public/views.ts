@@ -19,7 +19,13 @@ import {
   eventKindSchema,
   sourceKindSchema,
 } from '@/shared/model';
-import type { EventSummary, EventTiming, ParticipationSummary, Source } from '@/shared/model';
+import type {
+  EventSummary,
+  EventTiming,
+  NumrangeBounds,
+  ParticipationSummary,
+  Source,
+} from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import type { PublicDeps } from './deps';
@@ -71,6 +77,16 @@ export function timingOf(
     status: boundKind(event.possibleExtent),
     basis: ordered.length > 0 && ordered.every(isFromSource) ? 'source' : 'inferred',
     explanationId: ordered[0]?.id ?? null,
+  };
+}
+
+/** The window an event may fall in: from the earliest its start can be to the latest its end can be. */
+export function extentOfTiming(timing: EventTiming): NumrangeBounds {
+  return {
+    lower: timing.start.lower,
+    lowerInclusive: timing.start.lowerInclusive,
+    upper: timing.end.upper,
+    upperInclusive: timing.end.upperInclusive,
   };
 }
 

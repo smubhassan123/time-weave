@@ -253,6 +253,39 @@ describe('date rules', () => {
     ).toBe(false);
   });
 
+  describe('a tolerance and the intercalation flag in the original date', () => {
+    const yearOf = (calendar: string, extra: Record<string, unknown>) =>
+      date({
+        sourceCalendar: calendar,
+        sourcePrecision: 'year',
+        definition: {
+          ...DATE.definition,
+          original: { form: 'date', calendar, precision: 'year', year: 5, ...extra },
+        },
+      });
+
+    it('keeps the years either side of a year, and only for a date known to the year', () => {
+      expect(accepts(yearOf('gregorian', { toleranceYears: 5 }))).toBe(true);
+      expect(accepts(yearOf('gregorian', { toleranceYears: -1 }))).toBe(false);
+      expect(accepts(date({ definition: original({ toleranceYears: 5 }) }))).toBe(false);
+    });
+
+    it('keeps the intercalation flag and its days for a Hijri date only', () => {
+      expect(accepts(yearOf('hijri', { intercalationUncertain: true }))).toBe(true);
+      expect(
+        accepts(yearOf('hijri', { intercalationUncertain: true, intercalationToleranceDays: 10 })),
+      ).toBe(true);
+      expect(accepts(yearOf('julian', { intercalationUncertain: true }))).toBe(false);
+    });
+
+    it('needs the flag for the days, and at least the sighting tolerance', () => {
+      expect(accepts(yearOf('hijri', { intercalationToleranceDays: 10 }))).toBe(false);
+      expect(
+        accepts(yearOf('hijri', { intercalationUncertain: true, intercalationToleranceDays: 1 })),
+      ).toBe(false);
+    });
+  });
+
   it('accepts an explicit window between two dates', () => {
     expect(
       accepts(

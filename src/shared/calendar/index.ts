@@ -2,12 +2,13 @@
 export { AXIS_POLICY_ID, exactInstant, validateWindow } from './axis';
 export { getCalendar, isCalendarId } from './calendars';
 export { CE_LEGEND, ceLabelOfDay } from './ce-display';
-export { elapsedToYears, yearCountEnvelope } from './elapsed';
+export { ageYears, elapsedToYears, yearCountEnvelope } from './elapsed';
 export type { YearCountForm, YearRange } from './elapsed';
 export { CalendarError } from './errors';
 export { HIJRI_DAY_TOLERANCE, hijriDualLabel } from './hijri';
 export { exactInstantOnDay } from './instant';
-export { aboutYearsLabel, labelWindow, labelYears } from './labels';
+export { aboutYearsLabel, labelDateYears, labelDates, labelWindow, labelYears } from './labels';
+export type { DateWords } from './labels';
 export { endedOn, labelNormalizedDate, normalizeDate } from './normalize';
 export type { DateFields, DateInput, NormalizedDate } from './normalize';
 export { axisTicks } from './ticks';

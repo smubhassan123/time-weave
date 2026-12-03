@@ -1,0 +1,141 @@
+import { containsArabicScript } from '@/shared/conventions';
+import { displayClassSchema } from '@/shared/model';
+import type {
+  DisplayClass,
+  EventEditorData,
+  EventKind,
+  EventVersion,
+  Readiness,
+} from '@/shared/model';
+import { strings } from '@/shared/strings';
+
+import { participantDraftOf, validateParticipants } from './event-participants';
+import type { ParticipantDraft } from './event-participants';
+import { draftOfRule, ruleOfDraft } from './event-rules';
+import type { EventRuleDraft } from './event-rules';
+
+const text = strings.author.event.editor.what;
+
+/** What "show it as" offers: every way to show an event but a lifespan, which only entities have. */
+export const SHOWN_AS = displayClassSchema.options.filter(
+  (displayClass) => displayClass !== 'lifespan',
+);
+
+/**
+ * The event editor's form (W6t sections 1 to 3), as the author fills it in: strings and flags,
+ * no model objects. `event-edit.ts` turns it into a workspace edit.
+ */
+export interface EventForm {
+  readonly title: string;
+  readonly titleAr: string;
+  readonly kind: EventKind;
+  readonly displayClass: DisplayClass;
+  /** A place's id, or empty for none. */
+  readonly placeId: string;
+  readonly readiness: Readiness;
+  readonly rules: readonly EventRuleDraft[];
+  readonly participants: readonly ParticipantDraft[];
+}
+
+/** A new event: empty, a draft, a moment. */
+export function newEventForm(): EventForm {
+  return {
+    title: '',
+    titleAr: '',
+    kind: 'momentary',
+    displayClass: 'event',
+    placeId: '',
+    readiness: 'draft',
+    rules: [],
+    participants: [],
+  };
+}
+
+/** The form of a stored event. */
+export function formOfEvent(data: EventEditorData): EventForm {
+  const { version } = data;
+  const ctx = { eventId: data.id, kind: version.kind };
+  return {
+    title: version.title,
+    titleAr: version.titleAr ?? '',
+    kind: version.kind,
+    displayClass: version.displayClass,
+    placeId: version.placeId ?? '',
+    readiness: data.readiness,
+    rules: data.rules.map((rule) => draftOfRule(rule, ctx)),
+    participants: data.participations.map(participantDraftOf),
+  };
+}
+
+/**
+ * The fields of the event that this editor leaves as they are: the summary and story (M26 and
+ * M27 edit them) and the look of its page.
+ */
+export interface KeptEventFields {
+  readonly summary: EventVersion['summary'];
+  readonly body: EventVersion['body'];
+  readonly look: EventVersion['look'];
+}
+
+export const NEW_EVENT_FIELDS: KeptEventFields = { summary: null, body: null, look: 'default' };
+
+/** A moment is always shown as an event; a lasting event as the author chose. */
+export function eventVersionOfForm(
+  form: EventForm,
+  eventId: string,
+  kept: KeptEventFields,
+): EventVersion {
+  const titleAr = form.titleAr.trim();
+  return {
+    eventId,
+    title: form.title.trim(),
+    titleAr: titleAr === '' ? null : titleAr,
+    summary: kept.summary,
+    body: kept.body,
+    kind: form.kind,
+    displayClass: form.kind === 'momentary' ? 'event' : form.displayClass,
+    placeId: form.placeId === '' ? null : form.placeId,
+    look: kept.look,
+  };
+}
+
+export interface EventFormErrors {
+  readonly title?: string;
+  readonly titleAr?: string;
+  /** By rule id. */
+  readonly rules: Readonly<Record<string, string>>;
+  /** By participation id. */
+  readonly participants: Readonly<Record<string, string>>;
+}
+
+export function hasErrors(errors: EventFormErrors): boolean {
+  return (
+    errors.title !== undefined ||
+    errors.titleAr !== undefined ||
+    Object.keys(errors.rules).length > 0 ||
+    Object.keys(errors.participants).length > 0
+  );
+}
+
+/** Everything that stops a save, in words the author can act on. */
+export function validateEventForm(form: EventForm, eventId: string): EventFormErrors {
+  const rules: Record<string, string> = {};
+  for (const draft of form.rules) {
+    const result = ruleOfDraft(draft, { eventId, kind: form.kind });
+    if (!result.ok) {
+      rules[draft.id] = result.message;
+    }
+  }
+  const titleAr = form.titleAr.trim();
+  return {
+    ...(form.title.trim() === '' ? { title: text.errors.title } : {}),
+    ...(titleAr !== '' && !containsArabicScript(titleAr) ? { titleAr: text.errors.titleAr } : {}),
+    rules,
+    participants: validateParticipants(form.participants),
+  };
+}
+
+/** True when two forms say the same thing: the same fields, in the order the editor writes them. */
+export function sameEventForm(a: EventForm, b: EventForm): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}

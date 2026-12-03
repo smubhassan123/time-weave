@@ -1,0 +1,112 @@
+import { readMarkOf } from './reader-cookie';
+
+/**
+ * Reading a life event by event (M36): the order its events are read in, where the reader is in
+ * it, which chapters its events fall under, and what has been read. Plain functions over lists,
+ * so the server page and the browser work out the same answers.
+ */
+
+/** One event of a life's reading order, with the chapter the engine entails it lies in, if any. */
+export interface ReadingStep {
+  readonly id: string;
+  readonly chapterId: string | null;
+}
+
+/**
+ * The events in the order they are read: those the order places, then the undated ones, which
+ * the time order lists last and the author's telling never has.
+ */
+export function readingOrder<T>(contents: {
+  readonly items: readonly T[];
+  readonly unplaced: readonly T[];
+}): T[] {
+  return [...contents.items, ...contents.unplaced];
+}
+
+/** Where one event is in the reading order: the event, its 1-based position, and its neighbours. */
+export interface ReadingPlace<T> {
+  readonly current: T;
+  readonly position: number;
+  readonly total: number;
+  readonly previous: T | null;
+  readonly next: T | null;
+}
+
+/** The place of `eventId` in `steps`, or `null` when the life's order does not have it. */
+export function readingPlace<T extends { readonly id: string }>(
+  steps: readonly T[],
+  eventId: string,
+): ReadingPlace<T> | null {
+  const index = steps.findIndex((step) => step.id === eventId);
+  const current = steps[index];
+  return current === undefined
+    ? null
+    : {
+        current,
+        position: index + 1,
+        total: steps.length,
+        previous: steps[index - 1] ?? null,
+        next: steps[index + 1] ?? null,
+      };
+}
+
+/**
+ * Where reading opens: at `eventId` when the order has it, else at the first event (a saved
+ * place from an older release may name an event the life no longer has). `null` for no events.
+ */
+export function openingPlace<T extends { readonly id: string }>(
+  steps: readonly T[],
+  eventId: string | undefined,
+): ReadingPlace<T> | null {
+  const first = steps[0];
+  const wanted = eventId === undefined ? null : readingPlace(steps, eventId);
+  return wanted ?? (first === undefined ? null : readingPlace(steps, first.id));
+}
+
+/** A run of consecutive events under one chapter (`null`: none the engine entails). */
+export interface ChapterRun<T> {
+  readonly chapterId: string | null;
+  readonly steps: readonly T[];
+}
+
+/**
+ * The events grouped as the contents shows them: a new group starts whenever the chapter
+ * changes, so the events stay in reading order and a chapter heading never covers an event the
+ * engine does not entail is inside it.
+ */
+export function groupByChapter<T extends ReadingStep>(steps: readonly T[]): ChapterRun<T>[] {
+  const runs: { chapterId: string | null; steps: T[] }[] = [];
+  for (const step of steps) {
+    const last = runs[runs.length - 1];
+    if (last?.chapterId !== step.chapterId) {
+      runs.push({ chapterId: step.chapterId, steps: [step] });
+    } else {
+      last.steps.push(step);
+    }
+  }
+  return runs;
+}
+
+/** What the contents shows beside an event: the one being read, one read before, or not yet. */
+export type ReadState = 'current' | 'read' | 'unread';
+
+/** `marks` are the short read marks of the reader cookie (`readMarks`). */
+export function readStateOf(
+  eventId: string,
+  currentId: string,
+  marks: ReadonlySet<string>,
+): ReadState {
+  if (eventId === currentId) {
+    return 'current';
+  }
+  return marks.has(readMarkOf(eventId)) ? 'read' : 'unread';
+}
+
+/** How many of the events are read, counting the one being read (opening it marks it). */
+export function readCount(
+  steps: readonly { readonly id: string }[],
+  currentId: string,
+  marks: ReadonlySet<string>,
+): number {
+  return steps.filter((step) => readStateOf(step.id, currentId, marks) !== 'unread').length;
+}

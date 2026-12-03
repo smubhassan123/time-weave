@@ -152,3 +152,49 @@ export function yearRangeLabel(
   // A range is always plural, and its larger count ends the phrase: "between 0 and 1 solar years".
   return `between ${String(minYears)} and ${yearsWords(calendarId, maxYears, true)}`;
 }
+
+/** What a window reads as in both calendars: "AH" and "CE" slots for the reader's choice of order. */
+export interface DateWords {
+  readonly ah: string;
+  readonly ce: string;
+}
+
+/**
+ * The precision a window is worded at: its day for a window of a week or less (a Hijri day is
+ * five days wide), its month for up to two months, and its year otherwise. A window with an open
+ * side is worded at its year.
+ */
+function wordingPrecision(window: AxisWindow): Precision {
+  if (window.lower === null || window.upper === null) {
+    return 'year';
+  }
+  const days = floorDay(window.upper) - floorDay(window.lower);
+  if (days <= 7) {
+    return 'day';
+  }
+  return days <= 62 ? 'month' : 'year';
+}
+
+/**
+ * The words for when an event may have been, in both calendars: `labelWindow` in CE and the
+ * Hijri years the window touches. A window with no bound at all is `null` (a missing date stays
+ * missing). The Hijri words fall back to the CE words where there is no Hijri label (a side is
+ * open, or the window starts before 1 AH), so the AH slot is never empty or narrower.
+ */
+export function labelDates(window: AxisWindow): DateWords | null {
+  if (window.lower === null && window.upper === null) {
+    return null;
+  }
+  const ce = labelWindow(window, wordingPrecision(window));
+  return { ah: labelYears(window, 'hijri') ?? ce, ce };
+}
+
+/**
+ * The years of a window in both calendars, short enough for a list row: "610–612 CE" and the
+ * Hijri years of the same days. `null` when the window has an open side (see `labelYears`). The
+ * Hijri words fall back to the CE words before 1 AH.
+ */
+export function labelDateYears(window: AxisWindow): DateWords | null {
+  const ce = labelYears(window, 'ce');
+  return ce === null ? null : { ah: labelYears(window, 'hijri') ?? ce, ce };
+}

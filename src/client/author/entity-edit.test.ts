@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { workspaceEditSchema } from '@/shared/model';
 import type { Operation, WorkspaceEdit } from '@/shared/model';
 
+import { emptyDateForm } from './date-form';
 import { planEntityEdit, slugOf } from './entity-edit';
 import type { EditPlan, SavedEntity } from './entity-edit';
 import { formOfEditor, newEntityForm } from './entity-form';
@@ -62,6 +63,7 @@ const birthDraft = (): LifespanRuleDraft => ({
   sourceIds: [],
   endpoint: 'start',
   date: {
+    ...emptyDateForm(),
     calendar: 'julian',
     mode: 'between',
     from: { precision: 'year', era: 'ce', year: '572', month: '', day: '' },
