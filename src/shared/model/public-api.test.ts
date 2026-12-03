@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   comparisonResponseSchema,
+  crossSectionAtSchema,
+  crossSectionAtText,
   currentReleaseResponseSchema,
   endpointRefSchema,
   eventResponseSchema,
@@ -290,5 +292,13 @@ describe('endpoint references', () => {
     expect(endpointRefSchema.safeParse(`${HIJRA}.start`).success).toBe(true);
     expect(endpointRefSchema.safeParse(`${HIJRA}.middle`).success).toBe(false);
     expect(endpointRefSchema.safeParse(HIJRA).success).toBe(false);
+  });
+});
+
+describe('crossSectionAtText', () => {
+  it('writes each cursor as the route reads it', () => {
+    for (const text of [`event:${HIJRA}`, 'date:-86400', 'date:0..31536000']) {
+      expect(crossSectionAtText(crossSectionAtSchema.parse(text))).toBe(text);
+    }
   });
 });

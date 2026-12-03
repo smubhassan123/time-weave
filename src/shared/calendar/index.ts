@@ -2,7 +2,7 @@
 export { AXIS_POLICY_ID, exactInstant, validateWindow } from './axis';
 export { getCalendar, isCalendarId } from './calendars';
 export { CE_LEGEND, ceLabelOfDay } from './ce-display';
-export { ageYears, elapsedToYears, yearCountEnvelope } from './elapsed';
+export { ageLabel, ageYears, elapsedToYears, yearCountEnvelope } from './elapsed';
 export type { YearCountForm, YearRange } from './elapsed';
 export { CalendarError } from './errors';
 export { HIJRI_DAY_TOLERANCE, hijriDualLabel } from './hijri';
@@ -23,6 +23,8 @@ export { axisTicks, hijriTicks } from './ticks';
 export type { AxisTick } from './ticks';
 export { CALENDAR_IDS, MAX_YEAR, MIN_YEAR, SECONDS_PER_DAY } from './types';
 export { NORMALIZER_VERSION } from './version';
+export { readYear } from './year-window';
+export type { NamedYear } from './year-window';
 export type {
   AxisWindow,
   Bucket,

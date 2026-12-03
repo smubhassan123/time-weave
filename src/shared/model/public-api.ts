@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { assertNever } from '@/shared/helpers';
+
 import {
   boundKindSchema,
   compareDecimalStrings,
@@ -421,6 +423,20 @@ export const crossSectionAtSchema = z.union(
   { error: 'Expected event:<id>, date:<seconds>, or date:<from>..<to>' },
 );
 export type CrossSectionAt = z.infer<typeof crossSectionAtSchema>;
+
+/** A cross-section's cursor as `at=` and `cursor=` write it: the inverse of `crossSectionAtSchema`. */
+export function crossSectionAtText(at: CrossSectionAt): string {
+  switch (at.kind) {
+    case 'event':
+      return `event:${at.eventId}`;
+    case 'instant':
+      return `date:${at.at}`;
+    case 'span':
+      return `date:${at.from}..${at.to}`;
+    default:
+      return assertNever(at);
+  }
+}
 
 /** Zoom levels of the weave: 0 is the widest view, `ZOOM_MAX` the closest (plan 9.6, 10.2). */
 export const ZOOM_MAX = 100;

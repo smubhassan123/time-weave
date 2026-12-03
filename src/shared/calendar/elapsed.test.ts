@@ -5,7 +5,7 @@ import { floorDay } from './axis';
 import type { ToDay } from './bucket';
 import { getCalendar } from './calendars';
 import { gregorianToDay, julianToDay } from './day-number';
-import { ageYears, elapsedToYears, yearCountEnvelope } from './elapsed';
+import { ageLabel, ageYears, elapsedToYears, yearCountEnvelope } from './elapsed';
 import { CalendarError } from './errors';
 import { HIJRI_DAY_TOLERANCE, hijriToDay, isHijriLeapYear } from './hijri';
 import { aboutYearsLabel } from './labels';
@@ -429,6 +429,17 @@ describe('elapsedToYears: rounds outward', () => {
     expect(() =>
       elapsedToYears('hijri', { ...dayWindow(0, 0), lower: String(9_999 * 366 * SECONDS_PER_DAY) }),
     ).toThrow(CalendarError);
+  });
+});
+
+describe('ageLabel', () => {
+  it('words the years of an age in the kind of year the reader chose', () => {
+    expect(ageLabel('lunar', { minYears: 63, maxYears: 63 })).toBe('63 lunar years');
+    expect(ageLabel('solar', { minYears: 23, maxYears: 26 })).toBe('between 23 and 26 solar years');
+    expect(ageLabel('lunar', { minYears: 23, maxYears: null })).toBe('at least 23 lunar years');
+    expect(ageLabel('solar', { minYears: 0, maxYears: null })).toBe(
+      'an unknown number of solar years',
+    );
   });
 });
 

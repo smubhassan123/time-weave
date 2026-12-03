@@ -115,6 +115,24 @@ describe('hrefs: weave view state', () => {
     expect(parse(closed).as).toBeUndefined();
   });
 
+  it('carries the moment at the reading line as a date cursor, unless an event is the cursor', () => {
+    const parse = (link: string) =>
+      weaveQuerySchema.parse(
+        Object.fromEntries(new URL(link, 'https://example.test').searchParams),
+      );
+    const base = { entities: [A], mode: 'lanes', zoom: 40 } as const;
+
+    const instant = hrefs.comparison(7, { ...base, date: '-86400' });
+    expect(instant).toBe(`/r/7/weave?entities=${A}&mode=lanes&zoom=40&cursor=date:-86400`);
+    expect(parse(instant).cursor).toEqual({ kind: 'instant', at: '-86400' });
+
+    const span = hrefs.comparison(7, { ...base, date: '0..31536000' });
+    expect(parse(span).cursor).toEqual({ kind: 'span', from: '0', to: '31536000' });
+
+    expect(hrefs.comparison(7, { ...base, eventId: B, date: '0' })).toContain(`cursor=event:${B}`);
+    expect(hrefs.comparison(7, { ...base, eventId: B, date: '0' })).not.toContain('date:');
+  });
+
   it('refuses an open event or a perspective that is not an id', () => {
     const base = { entities: A };
     expect(weaveQuerySchema.safeParse({ ...base, open: 'badr' }).success).toBe(false);

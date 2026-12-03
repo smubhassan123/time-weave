@@ -134,3 +134,12 @@ export function ageYears(
     throw error;
   }
 }
+
+/**
+ * An age or an elapsed time in words, from the years `ageYears` read: "63 lunar years",
+ * "between 23 and 26 solar years", "at least 23 lunar years", or "an unknown number of solar
+ * years" when nothing bounds it.
+ */
+export function ageLabel(kind: YearKind, years: Pick<YearRange, 'minYears' | 'maxYears'>): string {
+  return yearRangeLabel(AGE_CALENDAR[kind], years.minYears, years.maxYears);
+}
