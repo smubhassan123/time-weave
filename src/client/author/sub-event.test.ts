@@ -148,7 +148,7 @@ describe('making a sub-event from a part', () => {
       entityId: ALI,
       eventId: NEW.eventId,
       roleKey: 'combatant',
-      roleLabel: null,
+      roleLabel: 'Fought in the line',
       headline: null,
       narrative: NARRATIVE,
       editorialOrder: 0,

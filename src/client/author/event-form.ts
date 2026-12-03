@@ -10,6 +10,7 @@ import type {
 import { strings } from '@/shared/strings';
 
 import {
+  newParticipantDraft,
   participantDraftOf,
   validateParticipants,
   withNarrativeDrafts,
@@ -71,6 +72,21 @@ export function newEventForm(): EventForm {
     participants: [],
     body: null,
   };
+}
+
+/**
+ * A new event that starts with an entity as its first participant, in the role a new row gets,
+ * when that entity is one the author can choose; an id that is not one is ignored.
+ */
+export function newEventFormWith(
+  entityId: string | null,
+  entities: readonly { readonly id: string }[],
+  participationId: string,
+): EventForm {
+  const form = newEventForm();
+  return entityId !== null && entities.some((entity) => entity.id === entityId)
+    ? { ...form, participants: [{ ...newParticipantDraft(participationId, []), entityId }] }
+    : form;
 }
 
 /** The form of a stored event. */

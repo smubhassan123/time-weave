@@ -175,6 +175,39 @@ describe('making a sub-event in the event editor', () => {
     expect(button(/^Account · /)).not.toBeNull();
   });
 
+  it('makes the sub-event on Enter in the title, and never submits the event form', async () => {
+    saveEdit.mockResolvedValue(saved([]));
+    await mount();
+    const title = await openSubEventForm();
+    await type(title, 'The Prophet meets Salmān');
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    await act(async () => {
+      title.dispatchEvent(enter);
+      await Promise.resolve();
+    });
+    // Enter would otherwise submit the form the field is in, which saves the whole event.
+    expect(enter.defaultPrevented).toBe(true);
+    expect(saveEdit).toHaveBeenCalledTimes(1);
+    expect((saveEdit.mock.calls[0]?.[0] as WorkspaceEdit).operations[0]?.op).toBe('create_event');
+  });
+
+  it('does nothing on Enter while the event has changes that are not saved', async () => {
+    await mount();
+    const title = await openSubEventForm();
+    const headline = container.querySelector<HTMLInputElement>('input[value="Led the defence"]');
+    if (headline === null) {
+      throw new Error('no headline field');
+    }
+    await type(headline, 'Led the whole defence');
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    await act(async () => {
+      title.dispatchEvent(enter);
+      await Promise.resolve();
+    });
+    expect(enter.defaultPrevented).toBe(true);
+    expect(saveEdit).not.toHaveBeenCalled();
+  });
+
   it('asks for a title first', async () => {
     await mount();
     await openSubEventForm();

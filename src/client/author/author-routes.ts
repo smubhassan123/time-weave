@@ -21,4 +21,8 @@ export const entityRoute = (id: string): string => `${authorRoutes.entities}/${i
 
 export const newEventRoute = `${authorRoutes.events}/new`;
 
+/** A new event that starts with this entity as a participant (`?with=<entity id>`). */
+export const newEventWithRoute = (entityId: string): string =>
+  `${newEventRoute}?with=${encodeURIComponent(entityId)}`;
+
 export const eventRoute = (id: string): string => `${authorRoutes.events}/${id}`;

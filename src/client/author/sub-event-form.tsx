@@ -63,6 +63,11 @@ export function SubEventForm({
         error={error ?? undefined}
         placeholder={text.titlePlaceholder}
         onChange={setTitle}
+        onEnter={() => {
+          if (canMake && !making) {
+            void submit();
+          }
+        }}
       />
       <label className={styles.checkbox}>
         <input

@@ -8,6 +8,7 @@ import {
   hasErrors,
   lookOptions,
   newEventForm,
+  newEventFormWith,
   SHOWN_AS,
   validateEventForm,
   withDrafts,
@@ -22,6 +23,7 @@ import {
   PERSON_ID,
   PLACE_ID,
   SOURCE_ID,
+  eventOptions,
   savedEvent,
 } from './testing/events';
 
@@ -169,5 +171,23 @@ describe('lookOptions', () => {
 
   it('shows a stored look the conventions do not name, so saving never changes it unasked', () => {
     expect(lookOptions('vellum').at(-1)).toEqual({ value: 'vellum', label: 'vellum' });
+  });
+});
+
+describe('a new event started from the weave', () => {
+  const options = eventOptions();
+
+  it('starts with that entity as a participant, in the role a new row gets', () => {
+    const form = newEventFormWith(PERSON_ID, options.entities, 'p1');
+    expect(form.participants).toEqual([{ ...newParticipantDraft('p1', []), entityId: PERSON_ID }]);
+    expect(form.participants[0]?.roleKey).toBe('participant');
+    expect({ ...form, participants: [] }).toEqual(newEventForm());
+  });
+
+  it('ignores an entity that is not one the author can choose, and no entity', () => {
+    expect(
+      newEventFormWith('00000000-0000-4000-8000-00000000ffff', options.entities, 'p1'),
+    ).toEqual(newEventForm());
+    expect(newEventFormWith(null, options.entities, 'p1')).toEqual(newEventForm());
   });
 });

@@ -9,7 +9,14 @@ import { eventLabels } from './event-labels';
 import { EventRuleCard } from './event-rule-card';
 import { newEventRuleDraft } from './event-rules';
 import { SimilarEventsCard } from './similar-events-card';
-import { EVENT_ID, UHUD_ID, eventOptions, otherEvents, savedEvent } from './testing/events';
+import {
+  EVENT_ID,
+  PERSON_ID,
+  UHUD_ID,
+  eventOptions,
+  otherEvents,
+  savedEvent,
+} from './testing/events';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -49,6 +56,18 @@ describe('the event editor for a new event', () => {
     expect(html).toContain(text.editor.look.note);
     expect(html).toContain(text.editor.sections.sources);
     expect(html).toContain(text.editor.sources.event);
+  });
+
+  it('starts with the person it was opened for as a participant, when they exist', () => {
+    const started = render({ data: null, options: eventOptions(), withEntityId: PERSON_ID });
+    expect(started).toContain('Move The Prophet up');
+    expect(started).not.toContain(text.editor.who.empty);
+    const unknown = render({
+      data: null,
+      options: eventOptions(),
+      withEntityId: '00000000-0000-4000-8000-00000000ffff',
+    });
+    expect(unknown).toContain(text.editor.who.empty);
   });
 
   it('asks for the title and the Arabic title, right to left', () => {

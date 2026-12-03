@@ -24,7 +24,7 @@ import {
   formOfEvent,
   hasErrors,
   lookOptions,
-  newEventForm,
+  newEventFormWith,
   sameEventForm,
   withDrafts,
 } from './event-form';
@@ -67,9 +67,12 @@ function errorMessages(errors: EventFormErrors): string[] {
 export function EventEditor({
   data,
   options,
+  withEntityId = null,
 }: {
   readonly data: EventEditorData | null;
   readonly options: EventEditorOptions;
+  /** For a new event: the entity it starts with as a participant (from the weave). */
+  readonly withEntityId?: string | null;
 }) {
   const router = useRouter();
   const { check, report } = useAuthorCheck();
@@ -77,7 +80,9 @@ export function EventEditor({
   const [subEventState, saveSubEvent] = useApiAction(authorApi.saveEdit);
   const [eventId] = useState(() => data?.id ?? crypto.randomUUID());
   const [form, setForm] = useState<EventForm>(() =>
-    data === null ? newEventForm() : withDrafts(formOfEvent(data), data),
+    data === null
+      ? newEventFormWith(withEntityId, options.entities, crypto.randomUUID())
+      : withDrafts(formOfEvent(data), data),
   );
   // The form as last saved: what the next save is measured against.
   const [baseline, setBaseline] = useState<EventForm | null>(() =>

@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, UIEvent } from 'react';
 
 import { useIsAuthor } from '@/client/api/use-is-author';
-import { newEventRoute } from '@/client/author/author-routes';
+import { newEventWithRoute } from '@/client/author/author-routes';
 import { fillTemplate, plural } from '@/shared/helpers';
 import { ZOOM_MAX, hrefs } from '@/shared/model';
 import type { ComparisonResponse, ComparisonState } from '@/shared/model';
@@ -337,7 +337,7 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
           onActivate={onActivate}
           scrollerRef={scroller}
           onScroll={onScroll}
-          newEventHref={isAuthor ? newEventRoute : null}
+          newEventHref={isAuthor ? newEventWithRoute : null}
         />
         {crowd === null ? null : (
           <div className={styles.crowd}>

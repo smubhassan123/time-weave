@@ -108,7 +108,6 @@ export function planSubEvent(
             {
               ...part,
               id: ids.participationId,
-              roleLabel: '',
               headline: '',
               narrative: split.moved,
               editorialOrder: 0,
