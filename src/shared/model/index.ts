@@ -61,8 +61,20 @@ export type {
 } from './author-entities';
 
 export {
+  sourceOptionSchema,
+  storyDraftSchema,
+  workingCopyRequestSchema,
+  workingCopySavedSchema,
+} from './author-rich-text';
+export type {
+  SourceOption,
+  StoryDraft,
+  WorkingCopyRequest,
+  WorkingCopySaved,
+} from './author-rich-text';
+
+export {
   authoredParticipationSchema,
-  entityOptionSchema,
   eventEditorDataSchema,
   eventEditorOptionsSchema,
   eventEditorPageSchema,
@@ -72,7 +84,6 @@ export {
 } from './author-events';
 export type {
   AuthoredParticipation,
-  EntityOption,
   EventEditorData,
   EventEditorOptions,
   EventEditorPage,

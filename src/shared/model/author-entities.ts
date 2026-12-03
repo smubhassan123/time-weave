@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
+import { storyDraftSchema } from './author-rich-text';
 import { entityNamesSchema, entityVersionSchema } from './content';
-import { entityTypeSchema, idSchema, readinessSchema } from './primitives';
+import { entityTypeSchema, identifierSchema, idSchema, readinessSchema } from './primitives';
 import { timingRuleSchema } from './rules';
 
 /**
@@ -27,10 +28,15 @@ export const authoredRuleSchema = z.strictObject({
 });
 export type AuthoredRule = z.infer<typeof authoredRuleSchema>;
 
-/** Another entity's names, for the duplicate warning (plan 7.1). */
+/**
+ * Another entity, as a duplicate warning (plan 7.1) and the mention picker (plan 7.9) read it:
+ * every name form, the one-line summary that tells it from a namesake, and its honorific key.
+ */
 export const similarEntityCandidateSchema = entityListItemSchema.extend({
   aliases: z.array(z.string()),
   names: entityNamesSchema,
+  summary: z.string().nullable(),
+  honorificKey: identifierSchema.nullable(),
 });
 export type SimilarEntityCandidate = z.infer<typeof similarEntityCandidateSchema>;
 
@@ -41,6 +47,9 @@ export const entityEditorDataSchema = z.strictObject({
   lifespanEventId: idSchema,
   /** The current version, as the editor starts from it. */
   version: entityVersionSchema,
+  revision: z.int().min(1),
+  /** The story as the editor last kept it, when that is newer than the version. */
+  bodyDraft: storyDraftSchema.nullable(),
   /** The sources the current version cites; a save keeps them. */
   sourceIds: z.array(idSchema),
   /** Every active rule that has the lifespan event as its first event. */

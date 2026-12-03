@@ -74,21 +74,21 @@ const ABU_BAKR_LINK =
 // is retained. Any change to the output for version 1 must fail here, so change it only with a
 // deliberate schema version bump that keeps the old output.
 const STORY_V1_GOLDEN =
-  '<h2>Before Badr</h2>' +
-  `<p>${ABU_BAKR_LINK} ${HONORIFIC_RADI} marched with the Muslims.` +
+  '<h2 dir="auto">Before Badr</h2>' +
+  `<p dir="auto">${ABU_BAKR_LINK} ${HONORIFIC_RADI} marched with the Muslims.` +
   '<sup class="citation"><a href="/r/7/sources/ibn-hisham" aria-label="Source, Sīrat Ibn Hishām, vol. 2, p. 14">1</a></sup></p>' +
-  '<h3>Those who marched</h3>' +
-  '<ul><li><p><a class="mention" href="/r/7/lives/ali"><span class="name-latin" data-solo="">ʿAlī</span></a></p></li></ul>' +
-  '<ol><li><p>Scouts</p></li></ol>' +
+  '<h3 dir="auto">Those who marched</h3>' +
+  '<ul><li dir="auto"><p dir="auto"><a class="mention" href="/r/7/lives/ali"><span class="name-latin" data-solo="">ʿAlī</span></a></p></li></ul>' +
+  '<ol><li dir="auto"><p dir="auto">Scouts</p></li></ol>' +
   '<blockquote class="quotation">' +
-  `<p class="quotation-original">${ARABIC('وَلَقَدْ نَصَرَكُمُ اللَّهُ بِبَدْرٍ')}</p>` +
-  '<p class="quotation-translation">God had already given you victory at Badr.</p>' +
-  '<cite>Qur&#39;an 3:123</cite></blockquote>' +
-  '<figure class="image image-full"><img src="/img/r/7/badr-800.jpg" srcset="/img/r/7/badr-400.jpg 400w, /img/r/7/badr-800.jpg 800w" loading="lazy" alt="The wells of Badr"><figcaption>The wells of Badr</figcaption></figure>' +
+  `<p class="quotation-original" dir="rtl">${ARABIC('وَلَقَدْ نَصَرَكُمُ اللَّهُ بِبَدْرٍ')}</p>` +
+  '<p class="quotation-translation" dir="auto">God had already given you victory at Badr.</p>' +
+  '<cite dir="auto">Qur&#39;an 3:123</cite></blockquote>' +
+  '<figure class="image image-full"><img src="/img/r/7/badr-800.jpg" srcset="/img/r/7/badr-400.jpg 400w, /img/r/7/badr-800.jpg 800w" loading="lazy" alt="The wells of Badr"><figcaption dir="auto">The wells of Badr</figcaption></figure>' +
   '<figure class="video" data-provider="youtube" data-video-id="dQw4w9WgXcQ" data-start="10" data-end="20"><button type="button" class="video-play">Play video</button></figure>';
 
 const ACCOUNT_V1_GOLDEN =
-  `<p>${ABU_BAKR_LINK} ${HONORIFIC_RADI} stayed beside the Prophet at ` +
+  `<p dir="auto">${ABU_BAKR_LINK} ${HONORIFIC_RADI} stayed beside the Prophet at ` +
   '<a class="event-ref" href="/r/7/events/badr"><strong>Badr</strong></a>' +
   '<em> while </em>' +
   '<a class="mention" href="/r/7/lives/ali"><span class="name-latin" data-solo="">ʿAlī</span></a> held the line.</p>';
@@ -112,7 +112,7 @@ describe('renderRichText', () => {
     const marks = (...list: unknown[]) =>
       renderRichText(parsed(doc(paragraph(text('Badr', list)))), context());
     const expected =
-      '<p><a class="event-ref" href="/r/7/events/badr"><strong><em>Badr</em></strong></a></p>';
+      '<p dir="auto"><a class="event-ref" href="/r/7/events/badr"><strong><em>Badr</em></strong></a></p>';
     expect(marks({ type: 'bold' }, { type: 'italic' }, eventRef(BADR))).toBe(expected);
     expect(marks(eventRef(BADR), { type: 'italic' }, { type: 'bold' })).toBe(expected);
   });
@@ -208,7 +208,7 @@ describe('renderRichText', () => {
         parsed(doc(paragraph(mention(ALI), text(' (pbuh) ﷺ peace be upon him')))),
         context(),
       );
-      expect(html).toContain('</a> (pbuh) ﷺ peace be upon him</p>');
+      expect(html).toContain(`</a> (pbuh) ${ARABIC('ﷺ')} peace be upon him</p>`);
       expect(html).not.toContain('class="honorific"');
     });
 
@@ -304,8 +304,8 @@ describe('renderRichText', () => {
       context(),
     );
     expect(html).toBe(
-      '<blockquote class="quotation"><p class="quotation-translation">Indeed</p>' +
-        '<cite><a href="/r/7/sources/ibn-hisham">Sīrat Ibn Hishām</a></cite></blockquote>',
+      '<blockquote class="quotation"><p class="quotation-translation" dir="auto">Indeed</p>' +
+        '<cite dir="auto"><a href="/r/7/sources/ibn-hisham">Sīrat Ibn Hishām</a></cite></blockquote>',
     );
   });
 
@@ -327,6 +327,51 @@ describe('renderRichText', () => {
     expect(html).not.toContain('figcaption');
     expect(html).toContain('data-start="0"><button');
     expect(html).not.toContain('data-end');
+  });
+
+  describe('mixed directions (plan 7.9)', () => {
+    it('gives every block a direction taken from its content', () => {
+      const html = renderRichText(parsed(STORY_DOC), context());
+      for (const tag of ['<h2 ', '<h3 ', '<p ', '<li ']) {
+        for (const opening of html.split(tag).slice(1)) {
+          expect(opening.startsWith('dir="auto"') || opening.startsWith('class=')).toBe(true);
+        }
+      }
+      expect(html).toContain('<p dir="auto">');
+      expect(html).not.toMatch(/<(p|h2|h3|li)>/);
+      expect(html).toContain('<p class="quotation-original" dir="rtl">');
+    });
+
+    it('isolates an Arabic phrase typed in English text, with its words together', () => {
+      const html = renderRichText(
+        parsed(doc(paragraph(text('He said قال أبو بكر (twice) in 2025.', [{ type: 'bold' }])))),
+        context(),
+      );
+      expect(html).toBe(
+        `<p dir="auto"><strong>He said ${ARABIC('قال أبو بكر')} (twice) in 2025.</strong></p>`,
+      );
+    });
+
+    it('leaves text with no Arabic as it was, and isolates each separate phrase', () => {
+      const plain = renderRichText(parsed(doc(paragraph(text('Plain & simple.')))), context());
+      expect(plain).toBe('<p dir="auto">Plain &amp; simple.</p>');
+      const two = renderRichText(parsed(doc(paragraph(text('a بدر b أحد c')))), context());
+      expect(two).toBe(`<p dir="auto">a ${ARABIC('بدر')} b ${ARABIC('أحد')} c</p>`);
+    });
+
+    it('isolates Arabic in a translation, a caption, and a reference', () => {
+      const html = renderRichText(
+        parsed(
+          doc({
+            type: 'quotation',
+            attrs: { translation: 'Read اقرأ', original: null, reference: { text: 'سورة 96' } },
+          }),
+        ),
+        context(),
+      );
+      expect(html).toContain(`Read ${ARABIC('اقرأ')}</p>`);
+      expect(html).toContain(`<cite dir="auto">${ARABIC('سورة')} 96</cite>`);
+    });
   });
 
   it('numbers citations in order of appearance', () => {

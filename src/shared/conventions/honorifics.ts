@@ -60,6 +60,14 @@ export const honorificKeySchema = z.enum(
   Object.keys(honorifics) as [HonorificKey, ...HonorificKey[]],
 );
 
+/**
+ * Every honorific's display forms by key: the table the renderer (`RenderContext.honorifics`)
+ * and the editor are given, so both read the forms from here and nowhere else.
+ */
+export const honorificForms: Readonly<Record<string, Honorific['forms']>> = Object.fromEntries(
+  Object.entries(honorifics).map(([key, honorific]) => [key, honorific.forms]),
+);
+
 /** Honorific text that is not one of the four display forms, but must also stay out of names. */
 const extraHonorificText = ['ﷻ', 'صلى الله عليه وسلم'];
 
