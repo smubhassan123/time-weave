@@ -19,6 +19,14 @@ describe('hrefs', () => {
     expect(hrefs.lifeReading(7, A, B)).toBe(`/r/7/lives/${A}/read/${B}`);
   });
 
+  it('opens a life in the author’s telling only when asked, and keeps it in the query', () => {
+    expect(hrefs.lifeReading(7, A, B, 'time')).toBe(`/r/7/lives/${A}/read/${B}`);
+    expect(hrefs.lifeReading(7, A, B, 'telling')).toBe(`/r/7/lives/${A}/read/${B}?order=telling`);
+    expect(hrefs.lifeReading(7, A, undefined, 'telling')).toBe(
+      `/r/7/lives/${A}/read?order=telling`,
+    );
+  });
+
   it('opens a path at its start, or at a step', () => {
     expect(hrefs.path(7, A)).toBe(`/r/7/paths/${A}`);
     expect(hrefs.path(7, A, B)).toBe(`/r/7/paths/${A}/read/${B}`);

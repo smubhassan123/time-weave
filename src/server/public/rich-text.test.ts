@@ -1,10 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { accountOf, storyOf, textNode } from '@/server/workspace/testing/builders';
+import { hrefs } from '@/shared/model';
 import type { Json } from '@/shared/types';
 
 import { renderStored } from './rich-text';
-import { ALI, createScenario } from './testing/memory-public';
+import { ALI, BADR, CAROL, HIJRA, createScenario } from './testing/memory-public';
 import type { Scenario } from './testing/memory-public';
 
 let scenario: Scenario;
@@ -50,5 +51,42 @@ describe('stored rich text', () => {
         { field: 'story', doc: { type: 'nonsense' }, schemaVersion: 1, refs: refs([ALI]) },
       ]),
     ).rejects.toBeInstanceOf(RangeError);
+  });
+});
+
+describe('an event link', () => {
+  const linked = (eventId: string) => {
+    const story = storyOf({
+      type: 'text',
+      text: 'a battle',
+      marks: [{ type: 'eventRef', attrs: { eventId } }],
+    });
+    return {
+      field: 'story' as const,
+      doc: story.doc as Json,
+      schemaVersion: story.schemaVersion,
+      refs: { entities: [], events: [eventId], sources: [], assets: [] } as Json,
+    };
+  };
+  const hrefOf = async (eventId: string, perspective?: string) => {
+    const [html] = await renderStored(
+      scenario.deps,
+      scenario.release,
+      [linked(eventId)],
+      perspective,
+    );
+    return html;
+  };
+
+  it('keeps the perspective when that entity took part in the linked event', async () => {
+    expect(await hrefOf(BADR, ALI)).toContain(`href="${hrefs.lifeReading(1, ALI, BADR)}"`);
+  });
+
+  it('is the neutral event when the entity did not take part in it', async () => {
+    expect(await hrefOf(HIJRA, CAROL)).toContain(`href="${hrefs.event(1, HIJRA)}"`);
+  });
+
+  it('is the neutral event when nobody is read as', async () => {
+    expect(await hrefOf(BADR)).toContain(`href="${hrefs.event(1, BADR)}"`);
   });
 });
