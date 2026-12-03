@@ -4,9 +4,11 @@ import { participationVersionSchema } from '@/shared/model';
 
 import {
   DEFAULT_ROLE_KEY,
+  moveParticipant,
   newParticipantDraft,
   participantDraftOf,
   participationVersionOf,
+  withNarrativeDrafts,
 } from './event-participants';
 import { EVENT_ID, PERSON_ID, SOURCE_ID, savedEvent } from './testing/events';
 
@@ -62,5 +64,65 @@ describe('a participant row', () => {
       editorialOrder: 2,
     });
     expect(newParticipantDraft('x', []).editorialOrder).toBe(0);
+  });
+});
+
+describe('moving a participant', () => {
+  const row = (id: string, editorialOrder: number) => ({
+    ...newParticipantDraft(id, []),
+    entityId: PERSON_ID,
+    editorialOrder,
+  });
+  const orders = (rows: readonly { id: string; editorialOrder: number }[]) =>
+    rows.map((r) => [r.id, r.editorialOrder]);
+
+  it('trades places and numbers with its neighbour, and touches no other row', () => {
+    const rows = [row('a', 0), row('b', 1), row('c', 5)];
+    expect(orders(moveParticipant(rows, 'c', 'up'))).toEqual([
+      ['a', 0],
+      ['c', 1],
+      ['b', 5],
+    ]);
+    expect(orders(moveParticipant(rows, 'a', 'down'))).toEqual([
+      ['b', 0],
+      ['a', 1],
+      ['c', 5],
+    ]);
+  });
+
+  it('leaves the rows as they are at either end', () => {
+    const rows = [row('a', 0), row('b', 1)];
+    expect(moveParticipant(rows, 'a', 'up')).toBe(rows);
+    expect(moveParticipant(rows, 'b', 'down')).toBe(rows);
+    expect(moveParticipant(rows, 'missing', 'up')).toBe(rows);
+  });
+
+  it('gives every row its position when the numbers tie, so the order shown is the order kept', () => {
+    const rows = [row('a', 0), row('b', 0), row('c', 0)];
+    expect(orders(moveParticipant(rows, 'c', 'up'))).toEqual([
+      ['a', 0],
+      ['c', 1],
+      ['b', 2],
+    ]);
+  });
+});
+
+describe('the account a part was last left with', () => {
+  const draft = {
+    schemaVersion: 1 as const,
+    doc: {
+      type: 'doc' as const,
+      content: [
+        { type: 'paragraph' as const, content: [{ type: 'text' as const, text: 'Draft' }] },
+      ],
+    },
+  };
+
+  it('replaces the saved account of the part it belongs to, and no other', () => {
+    const parts = savedEvent().participations.map((part, index) =>
+      index === 0 ? { ...part, narrativeDraft: { ...draft, baseRevision: 1 } } : part,
+    );
+    const rows = withNarrativeDrafts(parts.map(participantDraftOf), parts);
+    expect(rows.map((row) => row.narrative)).toEqual([draft, null]);
   });
 });

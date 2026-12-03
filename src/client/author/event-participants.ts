@@ -7,9 +7,9 @@ const text = strings.author.event.editor.who;
 const HEADLINE_LENGTH = 200;
 
 /**
- * One row of "Who was there" (plan 2.4), as the author fills it in. The narrative, the sources,
- * and the order among participants are not edited here (the narrative is M27's); a row keeps what
- * was saved so a save writes them back unchanged.
+ * One row of "Who was there" (plan 2.4), as the author fills it in: who, in what role, the
+ * headline, the account of their part (the narrative, written in the rich-text editor), the
+ * sources for it, and the place among the participants.
  */
 export interface ParticipantDraft {
   /** The participation's id; a new row has one allocated before it is saved. */
@@ -81,6 +81,57 @@ export function participationVersionOf(
     editorialOrder: draft.editorialOrder,
     impliedRulesEnabled: draft.impliedRulesEnabled,
   };
+}
+
+/**
+ * The rows with the account of each as the author last left it, where that is newer than the
+ * saved one (a working copy, plan 7.9).
+ */
+export function withNarrativeDrafts(
+  rows: readonly ParticipantDraft[],
+  saved: readonly AuthoredParticipation[],
+): ParticipantDraft[] {
+  const drafts = new Map(saved.map((part) => [part.participationId, part.narrativeDraft]));
+  return rows.map((row) => {
+    const draft = drafts.get(row.id);
+    return draft === undefined || draft === null
+      ? row
+      : { ...row, narrative: { schemaVersion: draft.schemaVersion, doc: draft.doc } };
+  });
+}
+
+/**
+ * The rows with one moved a place up or down (W6t: "Move up", "Move down"). The order is stored
+ * as the position, so the two that swap trade their numbers, and only those two change. Where the
+ * numbers are not distinct and rising (a tie, or rows entered before the order was kept) every
+ * row is given its position instead, so the order shown is the order stored.
+ */
+export function moveParticipant(
+  rows: readonly ParticipantDraft[],
+  id: string,
+  direction: 'up' | 'down',
+): readonly ParticipantDraft[] {
+  const from = rows.findIndex((row) => row.id === id);
+  const to = direction === 'up' ? from - 1 : from + 1;
+  const moved = rows[from];
+  const other = rows[to];
+  if (moved === undefined || other === undefined) {
+    return rows;
+  }
+  const rising = rows.every((row, index) => {
+    const before = rows[index - 1];
+    return before === undefined || before.editorialOrder < row.editorialOrder;
+  });
+  const next = rows.map((row, index) => (index === from ? other : index === to ? moved : row));
+  return rising
+    ? next.map((row) =>
+        row === moved
+          ? { ...row, editorialOrder: other.editorialOrder }
+          : row === other
+            ? { ...row, editorialOrder: moved.editorialOrder }
+            : row,
+      )
+    : next.map((row, index) => ({ ...row, editorialOrder: index }));
 }
 
 /** What is wrong with each row, by row id. An entity cannot have one role twice in an event. */

@@ -1,0 +1,74 @@
+/* "Preview as" (W6t section 3): the event read as one participant, inside the participant's row. */
+
+.frame {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 22px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.heading {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.note {
+  margin: 0;
+  color: var(--faded-ink);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+}
+
+.eventTitle {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.summary {
+  margin: 0;
+  color: var(--faded-ink);
+  font-family: var(--font-serif);
+  font-size: 16px;
+}
+
+.label {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.others {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+.headline {
+  color: var(--faded-ink);
+}

@@ -6,14 +6,24 @@ import {
   eventVersionOfForm,
   formOfEvent,
   hasErrors,
+  lookOptions,
   newEventForm,
   SHOWN_AS,
   validateEventForm,
+  withDrafts,
 } from './event-form';
 import type { EventForm } from './event-form';
 import { newParticipantDraft } from './event-participants';
 import { newEventRuleDraft } from './event-rules';
-import { EVENT_ID, PERSON_ID, PLACE_ID, savedEvent } from './testing/events';
+import {
+  EVENT_ID,
+  PARTICIPATION2_ID,
+  PARTICIPATION_ID,
+  PERSON_ID,
+  PLACE_ID,
+  SOURCE_ID,
+  savedEvent,
+} from './testing/events';
 
 const what = strings.author.event.editor.what.errors;
 const who = strings.author.event.editor.who.errors;
@@ -34,6 +44,8 @@ describe('formOfEvent', () => {
       displayClass: 'period',
       placeId: PLACE_ID,
       readiness: 'draft',
+      look: 'vellum',
+      sourceIds: [SOURCE_ID],
     });
     expect(form.rules).toMatchObject([{ kind: 'order', relation: 'after' }]);
     expect(form.participants).toMatchObject([
@@ -44,11 +56,14 @@ describe('formOfEvent', () => {
 });
 
 describe('eventVersionOfForm', () => {
-  const kept = { summary: 'A siege of Medina.', look: 'vellum' };
+  const kept = { summary: 'A siege of Medina.' };
 
-  it('keeps the summary and look the editor does not edit, and stores the story the form holds', () => {
+  it('keeps the summary the editor does not edit, and stores the story and look the form holds', () => {
     const version = eventVersionOfForm(formOfEvent(savedEvent()), EVENT_ID, kept);
     expect(version).toMatchObject({ summary: 'A siege of Medina.', look: 'vellum', body: null });
+    expect(eventVersionOfForm(filled({ look: 'night_stars' }), EVENT_ID, kept).look).toBe(
+      'night_stars',
+    );
   });
 
   it('shows a moment as an event, whatever “show it as” held', () => {
@@ -96,5 +111,63 @@ describe('validateEventForm', () => {
     expect(errors([{ ...row, headline: 'ص'.repeat(200) }])).toEqual({});
     expect(errors([row, { ...row, id: 'p2' }])).toEqual({ p2: who.duplicate });
     expect(errors([row, { ...row, id: 'p2', roleKey: 'commander' }])).toEqual({});
+  });
+});
+
+describe('a new event', () => {
+  it('has the default look and cites nothing', () => {
+    expect(newEventForm()).toMatchObject({ look: 'default', sourceIds: [] });
+  });
+});
+
+describe('withDrafts', () => {
+  const doc = (text: string) => ({
+    schemaVersion: 1 as const,
+    doc: {
+      type: 'doc' as const,
+      content: [{ type: 'paragraph' as const, content: [{ type: 'text' as const, text }] }],
+    },
+  });
+
+  it('shows the story and the account of each part as the author last left them', () => {
+    const data = savedEvent({
+      bodyDraft: { ...doc('Story draft'), baseRevision: 1 },
+    });
+    const [first, second] = data.participations;
+    if (first === undefined || second === undefined) {
+      throw new Error('expected two participations');
+    }
+    const withDraft = {
+      ...data,
+      participations: [
+        { ...first, narrativeDraft: { ...doc('Account draft'), baseRevision: 1 } },
+        second,
+      ],
+    };
+    const form = withDrafts(formOfEvent(withDraft), withDraft);
+    expect(form.body).toEqual(doc('Story draft'));
+    expect(form.participants.map((row) => [row.id, row.narrative])).toEqual([
+      [PARTICIPATION_ID, doc('Account draft')],
+      [PARTICIPATION2_ID, null],
+    ]);
+  });
+
+  it('is the saved form when nothing was kept', () => {
+    const data = savedEvent();
+    expect(withDrafts(formOfEvent(data), data)).toEqual(formOfEvent(data));
+  });
+});
+
+describe('lookOptions', () => {
+  it('offers the conventions looks by name', () => {
+    expect(lookOptions('default')).toEqual([
+      { value: 'default', label: 'Plain vellum' },
+      { value: 'night_stars', label: 'Night, star pattern' },
+      { value: 'earth_dust', label: 'Earth and dust' },
+    ]);
+  });
+
+  it('shows a stored look the conventions do not name, so saving never changes it unasked', () => {
+    expect(lookOptions('vellum').at(-1)).toEqual({ value: 'vellum', label: 'vellum' });
   });
 });

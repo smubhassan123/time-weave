@@ -26,6 +26,7 @@ const CALENDARS = sourceCalendarSchema.options;
  */
 export function RuleCardFrame({
   words,
+  cited = null,
   error,
   startsEditing,
   editable,
@@ -33,6 +34,8 @@ export function RuleCardFrame({
   children,
 }: {
   readonly words: RuleText;
+  /** The sources the rule cites, in a line; `null` for none. */
+  readonly cited?: string | null;
   readonly error: string | undefined;
   readonly startsEditing: boolean;
   readonly editable: boolean;
@@ -45,6 +48,7 @@ export function RuleCardFrame({
     <li className={styles.ruleCard}>
       <span className={styles.ruleSentence}>{words.sentence}</span>
       <span className={styles.note}>{words.means}</span>
+      {cited === null ? null : <span className={styles.note}>{cited}</span>}
       {editing && editable && children}
       {error !== undefined && (
         <span role="alert" className={styles.error}>

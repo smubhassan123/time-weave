@@ -5,16 +5,13 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## M13
 
 
-## M28
-
-- **FU-66** (from M27) The participant narrative (`participation.narrative`, field `narrative`) can be mounted with `RichTextFieldEditor` (`field="account"`) and kept as a working copy (`PUT /author/working-copies` accepts `targetType: 'participation'`), but nothing loads a participation's working copy back yet: `loadBodyDraft` (`src/server/author/body-draft.ts`) reads entities and events only, and the event editor's data has no per-participation draft. Add the participation case and a `narrativeDraft` on each `authoredParticipation`. → M28
-
 ## M29
 
 - **FU-38** (from M24) The Releases nav entry goes to `/author/release-history`, which 404s until the release-history page exists (`/author/releases` is the publish API route). → M29
 - **FU-39** (from M24) The person editor has no "Archive or merge into…" button; the editor's aside (`entity-aside.tsx`) leaves it out until the workspace screen's archive and merge flow exists. → M29
 - **FU-41** (from M24) The editor's aside shows the consistency check's findings but not each entity's resulting bounds (the window its lifespan rules solve to). Add it when the screen reads the solved bounds. → M29
 - **FU-67** (from M27) The event picker (`#`, "Link an event") shows an event's kind and readiness but not its date range and placement (plan 7.9), which need the solved bounds; `eventLine` in `src/client/components/rich-text-editor/people.ts` is where they go. → M29
+- **FU-76** (from M28) "Preview as" (`PerspectivePreviewPanel`, `src/client/author/perspective-preview-panel.tsx`) draws the part, the story, and the others as the public page does, but not the event's dates or the person's age: those need the solved bounds, which the screen reads when the engine runs in the browser. Add them beside the title when the workspace has the bounds, using the same words as the reading page (`ReadingEvent.dates`, `age`). → M29
 - **FU-68** (from M27) The attention list (W13) does not yet list the editor's quiet findings: plain names that look like mentions (`findPossibleMentions`, `src/shared/editor/mention-match.ts`, skips a name two people share), text with a literal honorific, and mentions of or links to draft items. → M29
 
 ## M31
@@ -48,10 +45,15 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 - **FU-36** (from M32) Rich text links an asset to `/r/{release}/assets/{id}` (`src/shared/model/hrefs.ts`) and no route serves it yet; add the asset route, release-keyed, and with it image widths: the renderer's `srcset` has one `1x` entry and no `sizes` (`contextOf` in `src/server/public/rich-text.ts`), so readers get the same image at every size until then. → M46
 - **FU-69** (from M27) The story editor keeps an image or video block it loads and shows it read-only, with no way to insert one; it counts them in the status line. The Media menu, drag and paste of images, the drawing tool, YouTube links, and the media list are M46's. The editor's preview (`previewContext` in `src/client/components/rich-text-editor/text-summary.ts`) gives every image an empty `data:,` source; give it the asset's real URL when assets can be read from the workspace. → M46
+- **FU-72** (from M28) "The look of its page" offers the plain, patterned, and earth looks (`pageLooks`, `src/shared/conventions/page-looks.ts`) but not the board's fourth, "from an image" (one of the event's own images, under a darkening layer so the title reads), which needs the event's attachments. Add it to `lookOptions` (`src/client/author/event-form.ts`) and the conventions when images can be stored, and bump `CONVENTIONS_VERSION`. → M46
+- **FU-77** (from M28) The event editor numbers "The look of its page" 6 and "Sources" 7, as W6t does; section 5, "Media and drawings", is M46's, and the numbers leave a gap until it arrives (`sections` in `src/shared/strings/en.ts`). → M46
 - **FU-20** (from M20) Attaching and detaching event assets goes through the workspace edit service; until then a new event revision only copies the previous revision's assets forward. → M46
 
 ## Any
 
+- **FU-73** (from M28) The page look is saved and released with the event (`event_versions.look`) but no public page draws it: the reading and perspective pages look the same for every event. Draw the look in the event page (patterns geometric only, plan 7.9) and in the author's preview of it. → the next change to the public event page
+- **FU-74** (from M28) A citation is a source and nothing more: `source_links` has no page or locator per citation, so the board's "al-Wāqidī, p. [page]" cannot be written; the cite control (`SourceCitations`, `src/client/author/source-citations-field.tsx`) lists sources only. A locator on a citation needs a column on `source_links`, a place in the edit operations (`sourceIds` today), and its words on the reading page. → the Sources editor's milestone
+- **FU-75** (from M28) "+ Cite a book, article, video or page" can only cite a source that already exists; there is no author screen that makes a source, so the cite control says so when the workspace has none (`strings.author.citations.noSources`). Add "new source" to the control when the Sources editor exists (`save_source` is already an edit operation). → the Sources editor's milestone
 - **FU-70** (from M27) A new event or entity has no working copy until its first save: the server's copy is keyed by the record's id and revision, and the record does not exist yet, so a story typed before the first save is lost if the tab closes. The status line says it is kept once the record is saved. A browser-only copy would cover it. → whichever milestone next touches the editor's autosave
 - **FU-71** (from M27) A working copy written after the version it belongs to (the editor's last write races a save on leave) stays in `rich_text_working_copies`; `loadBodyDraft` ignores it because its `baseRevision` is old, but nothing deletes it. Remove copies whose base revision is behind the record's. → the milestone that cleans up workspace data
 - **FU-21** (from M12 FU-13 / M20, moved by M25) New author roles go through the conventions' `customRoleSchema` when role creation is added. M25 uses vocabulary roles plus the participation's free-text `roleLabel`, so it creates none. → whichever milestone first adds custom roles

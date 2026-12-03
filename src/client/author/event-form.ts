@@ -1,4 +1,4 @@
-import { containsArabicScript } from '@/shared/conventions';
+import { containsArabicScript, pageLookOf, pageLooks } from '@/shared/conventions';
 import { displayClassSchema } from '@/shared/model';
 import type {
   DisplayClass,
@@ -9,7 +9,11 @@ import type {
 } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { participantDraftOf, validateParticipants } from './event-participants';
+import {
+  participantDraftOf,
+  validateParticipants,
+  withNarrativeDrafts,
+} from './event-participants';
 import type { ParticipantDraft } from './event-participants';
 import { draftOfRule, ruleOfDraft } from './event-rules';
 import type { EventRuleDraft } from './event-rules';
@@ -32,11 +36,24 @@ export interface EventForm {
   readonly displayClass: DisplayClass;
   /** A place's id, or empty for none. */
   readonly placeId: string;
+  /** The page look (W6t section 6): a key from the conventions' page looks. */
+  readonly look: string;
   readonly readiness: Readiness;
+  /** The sources the event as a whole cites (W6t section 7). */
+  readonly sourceIds: readonly string[];
   readonly rules: readonly EventRuleDraft[];
   readonly participants: readonly ParticipantDraft[];
   /** The story (M27): written in the rich-text editor, which reports each text it can save. */
   readonly body: EventVersion['body'];
+}
+
+/**
+ * What "The look of its page" offers: the conventions' looks, and a stored look the conventions
+ * do not name (shown by its key, so saving never changes it unasked).
+ */
+export function lookOptions(current: string): { value: string; label: string }[] {
+  const known = Object.entries(pageLooks).map(([value, { label }]) => ({ value, label }));
+  return pageLookOf(current) === null ? [...known, { value: current, label: current }] : known;
 }
 
 /** A new event: empty, a draft, a moment. */
@@ -47,7 +64,9 @@ export function newEventForm(): EventForm {
     kind: 'momentary',
     displayClass: 'event',
     placeId: '',
+    look: 'default',
     readiness: 'draft',
+    sourceIds: [],
     rules: [],
     participants: [],
     body: null,
@@ -64,28 +83,37 @@ export function formOfEvent(data: EventEditorData): EventForm {
     kind: version.kind,
     displayClass: version.displayClass,
     placeId: version.placeId ?? '',
+    look: version.look,
     readiness: data.readiness,
+    sourceIds: data.sourceIds,
     rules: data.rules.map((rule) => draftOfRule(rule, ctx)),
     participants: data.participations.map(participantDraftOf),
     body: version.body,
   };
 }
 
-/** The form with the story as the author last left it, when that is newer than the saved one. */
-export function withBodyDraft(form: EventForm, data: EventEditorData): EventForm {
+/**
+ * The form with the story and each participant's account as the author last left them, where
+ * that is newer than the saved one.
+ */
+export function withDrafts(form: EventForm, data: EventEditorData): EventForm {
   const draft = data.bodyDraft;
-  return draft === null
-    ? form
-    : { ...form, body: { schemaVersion: draft.schemaVersion, doc: draft.doc } };
+  const withStory =
+    draft === null
+      ? form
+      : { ...form, body: { schemaVersion: draft.schemaVersion, doc: draft.doc } };
+  return {
+    ...withStory,
+    participants: withNarrativeDrafts(withStory.participants, data.participations),
+  };
 }
 
-/** The fields of the event that this editor leaves as they are: the summary (M26) and the look. */
+/** The fields of the event that this editor leaves as they are: the summary (M26). */
 export interface KeptEventFields {
   readonly summary: EventVersion['summary'];
-  readonly look: EventVersion['look'];
 }
 
-export const NEW_EVENT_FIELDS: KeptEventFields = { summary: null, look: 'default' };
+export const NEW_EVENT_FIELDS: KeptEventFields = { summary: null };
 
 /** A moment is always shown as an event; a lasting event as the author chose. */
 export function eventVersionOfForm(
@@ -103,7 +131,7 @@ export function eventVersionOfForm(
     kind: form.kind,
     displayClass: form.kind === 'momentary' ? 'event' : form.displayClass,
     placeId: form.placeId === '' ? null : form.placeId,
-    look: kept.look,
+    look: form.look,
   };
 }
 

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import type { EventKind, EventListItem } from '@/shared/model';
+import type { EventKind, EventListItem, SourceOption } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { eventLabels } from './event-labels';
@@ -23,6 +23,7 @@ export function EventRulesSection({
   kind,
   rules,
   events,
+  sources,
   ruleErrors,
   newRuleId,
   onRulesChange,
@@ -32,6 +33,8 @@ export function EventRulesSection({
   readonly rules: readonly EventRuleDraft[];
   /** The events a rule can point at: every other event, lifespans included. */
   readonly events: readonly EventListItem[];
+  /** The sources a rule can cite. */
+  readonly sources: readonly SourceOption[];
   readonly ruleErrors: Readonly<Record<string, string>>;
   /** A fresh id for a rule the author adds. */
   readonly newRuleId: () => string;
@@ -67,6 +70,7 @@ export function EventRulesSection({
               draft={draft}
               ctx={ctx}
               events={events}
+              sources={sources}
               labels={labels}
               error={ruleErrors[draft.id]}
               startsEditing={added.has(draft.id)}
