@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { EntityRecord } from '@/server/repo/public-content';
+import type { EntityRecord, ReleasedParticipation } from '@/server/repo/public-content';
 import type { PublishedRelease } from '@/server/repo/public-release';
 import { compareText } from '@/shared/helpers';
 import { MAX_SELECTED_ENTITIES, comparisonModeSchema, hrefs } from '@/shared/model';
@@ -66,25 +66,14 @@ export interface Home {
 const TAB_ORDER: readonly EntityType[] = ['person', 'polity', 'group'];
 
 /**
- * The home page's data for one release (plan 9.5 has no route for it; the page reads it
- * directly): the lives to start with (those with the most events first), the featured weaves,
- * and the author's reading paths. A release with no lives, weaves, or paths gives empty lists.
+ * How many events each life has to read: those it takes part in, apart from its chapters and
+ * its own lifespan (the count of its contents, `getContents`).
  */
-export async function getHome(deps: PublicDeps, release: PublishedRelease): Promise<Home> {
-  const { content, timing } = deps.repos;
-  const [entities, paths, featured, phaseIds, tenureIds] = await Promise.all([
-    content.releasedEntities(release),
-    content.releasedPaths(release),
-    content.featuredComparisons(release),
-    content.eventIdsOfClass(release, 'phase'),
-    content.eventIdsOfClass(release, 'tenure'),
-  ]);
-  const participations = await content.participations(
-    release,
-    entities.map((entity) => entity.id),
-  );
-  // The count is the life's contents (`getContents`): its chapters and its own lifespan are not events to read.
-  const chapterIds = new Set([...phaseIds, ...tenureIds]);
+export function eventCountsOf(
+  entities: readonly EntityRecord[],
+  participations: readonly ReleasedParticipation[],
+  chapterIds: ReadonlySet<string>,
+): (entity: EntityRecord) => number {
   const lifespanEventOf = new Map(entities.map((entity) => [entity.id, entity.lifespan_event_id]));
   const eventsOf = new Map<string, Set<string>>();
   for (const row of participations) {
@@ -92,8 +81,20 @@ export async function getHome(deps: PublicDeps, release: PublishedRelease): Prom
       eventsOf.set(row.entity_id, (eventsOf.get(row.entity_id) ?? new Set()).add(row.event_id));
     }
   }
-  const counts = (entity: EntityRecord) => eventsOf.get(entity.id)?.size ?? 0;
+  return (entity) => eventsOf.get(entity.id)?.size ?? 0;
+}
 
+/**
+ * The lives as cards, a tab for each kind that has any, in the order of the tabs and with the
+ * most events first, then by name. `perTab` keeps the first few of each kind.
+ */
+export async function lifeTabs(
+  deps: PublicDeps,
+  release: PublishedRelease,
+  entities: readonly EntityRecord[],
+  counts: (entity: EntityRecord) => number,
+  perTab: number,
+): Promise<HomeTab[]> {
   const byType = (type: EntityType) =>
     entities
       .filter((entity) => entity.entity_type === type)
@@ -105,14 +106,14 @@ export async function getHome(deps: PublicDeps, release: PublishedRelease): Prom
       );
   const shown = TAB_ORDER.map((type) => ({
     type,
-    entities: byType(type).slice(0, HOME_LIVES_PER_TAB),
+    entities: byType(type).slice(0, perTab),
   })).filter((tab) => tab.entities.length > 0);
 
-  const resolved = await timing.resolved(
+  const resolved = await deps.repos.timing.resolved(
     release,
     shown.flatMap((tab) => tab.entities.map((entity) => entity.lifespan_event_id)),
   );
-  const tabs = shown.map(({ type, entities: chosen }) => ({
+  return shown.map(({ type, entities: chosen }) => ({
     type,
     lives: chosen.map((entity): HomeLife => {
       const lifespan = resolved.find((event) => event.eventId === entity.lifespan_event_id);
@@ -125,6 +126,40 @@ export async function getHome(deps: PublicDeps, release: PublishedRelease): Prom
       };
     }),
   }));
+}
+
+/** Every life of the release, and how many events each has to read (`eventCountsOf`). */
+export async function releasedLives(deps: PublicDeps, release: PublishedRelease) {
+  const { content } = deps.repos;
+  const [entities, phaseIds, tenureIds] = await Promise.all([
+    content.releasedEntities(release),
+    content.eventIdsOfClass(release, 'phase'),
+    content.eventIdsOfClass(release, 'tenure'),
+  ]);
+  const participations = await content.participations(
+    release,
+    entities.map((entity) => entity.id),
+  );
+  return {
+    entities,
+    participations,
+    counts: eventCountsOf(entities, participations, new Set([...phaseIds, ...tenureIds])),
+  };
+}
+
+/**
+ * The home page's data for one release (plan 9.5 has no route for it; the page reads it
+ * directly): the lives to start with (those with the most events first), the featured weaves,
+ * and the author's reading paths. A release with no lives, weaves, or paths gives empty lists.
+ */
+export async function getHome(deps: PublicDeps, release: PublishedRelease): Promise<Home> {
+  const { content } = deps.repos;
+  const [{ entities, counts }, paths, featured] = await Promise.all([
+    releasedLives(deps, release),
+    content.releasedPaths(release),
+    content.featuredComparisons(release),
+  ]);
+  const tabs = await lifeTabs(deps, release, entities, counts, HOME_LIVES_PER_TAB);
 
   const typeOf = new Map(entities.map((entity) => [entity.id, entity.entity_type]));
   const weaves = featured.map((comparison): HomeWeave => {

@@ -2,10 +2,10 @@ import 'server-only';
 
 import { unstable_cache } from 'next/cache';
 
-import { toAppError } from '@/server/http';
 import type { ContentsOrder } from '@/shared/model';
 
 import { pinnedRelease } from './deps';
+import { orNull } from './or-null';
 import { getReadingContents, getReadingEvent } from './reading';
 import type { ReadingContents, ReadingEvent } from './reading';
 
@@ -28,18 +28,6 @@ const readEvent = unstable_cache(
   },
   ['reading-event'],
 );
-
-/** The answer, or `null` when the release, the life, or the event is not there (a 404). */
-async function orNull<T>(read: () => Promise<T>): Promise<T | null> {
-  try {
-    return await read();
-  } catch (error) {
-    if (toAppError(error).code === 'not_found') {
-      return null;
-    }
-    throw error;
-  }
-}
 
 export const getLifeContents = (
   release: number,
