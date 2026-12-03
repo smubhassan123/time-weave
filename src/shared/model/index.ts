@@ -188,6 +188,7 @@ export {
   currentReleaseResponseSchema,
   dateNoteSchema,
   dateWordingSchema,
+  datesSettingOf,
   displayCalendarSchema,
   endpointRefSchema,
   entityListSchema,
@@ -300,7 +301,20 @@ export { hrefs } from './hrefs';
 export type { ComparisonState } from './hrefs';
 
 export {
+  displayOverridesOf,
+  latestAddress,
+  LATEST_PATH,
+  latestPathSchema,
+  noticeParams,
+  noticeQuerySchema,
+  shareLink,
+  withoutParams,
+} from './share-link';
+export type { LinkNotice, NoticeQuery } from './share-link';
+
+export {
   defaultDisplaySettings,
+  displayOverridesSchema,
   displaySettingKeys,
   displaySettingValues,
   displaySettingsSchema,
@@ -312,9 +326,11 @@ export {
   readerCookieSchema,
   readerProgressSchema,
   readMarkOf,
+  withOverrides,
 } from './reader-cookie';
 export type {
   ContinueIndex,
+  DisplayOverrides,
   DisplaySettingKey,
   DisplaySettings,
   ReaderCookie,

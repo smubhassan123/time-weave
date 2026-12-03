@@ -50,6 +50,26 @@ describe('hrefs', () => {
     expect(hrefs.path(7, A, B)).toBe(`/r/7/paths/${A}/read/${B}`);
   });
 
+  it('names the weave and "Compare with…" without their query', () => {
+    expect(hrefs.weavePath(7)).toBe('/r/7/weave');
+    expect(hrefs.comparePath(7)).toBe('/r/7/compare');
+  });
+
+  it('carries the display choices of a weave link, and leaves them out when there are none', () => {
+    const state = { entities: [A], mode: 'lanes', dates: 'ce', ages: 'solar' } as const;
+    expect(hrefs.comparison(7, state)).toBe(
+      `/r/7/weave?entities=${A}&mode=lanes&dates=ce&ages=solar`,
+    );
+    expect(hrefs.comparison(7, { ...state, dates: undefined, ages: undefined })).toBe(
+      `/r/7/weave?entities=${A}&mode=lanes`,
+    );
+    expect(
+      weaveQuerySchema.parse(
+        Object.fromEntries(new URL(hrefs.comparison(7, state), 'https://x.test').searchParams),
+      ),
+    ).toMatchObject({ dates: 'ce', ages: 'solar' });
+  });
+
   it('builds a weave link that the comparison query accepts', () => {
     const href = hrefs.comparison(7, { entities: [B, A], mode: 'merged' });
     expect(href).toBe(`/r/7/weave?entities=${B},${A}&mode=merged`);
