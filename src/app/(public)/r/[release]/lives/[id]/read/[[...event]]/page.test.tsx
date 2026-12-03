@@ -178,8 +178,15 @@ describe('the reading page', () => {
 
   it('weaves another life in through the weave link of the release', async () => {
     const html = await render({ event: [BADR] });
-    expect(html).toContain(`href="/r/4/weave?entities=${LIFE},${OTHER}&amp;mode=lanes"`);
+    expect(html).toContain(
+      `href="/r/4/weave?entities=${LIFE},${OTHER}&amp;mode=lanes&amp;cursor=event:${BADR}"`,
+    );
     expect(html).toContain('and 8 more');
+  });
+
+  it('offers "Compare with…" for the life, from the event being read', async () => {
+    const html = await render({ event: [BADR] });
+    expect(html).toContain(`href="/r/4/compare?entities=${LIFE}&amp;event=${BADR}">Compare with…`);
   });
 
   it('opens the life at its first event when no event is named', async () => {

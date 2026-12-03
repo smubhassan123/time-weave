@@ -236,6 +236,12 @@ export function ReadingArticle(props: ReadingArticleProps) {
                 )}
               </span>
               <span className={styles.othersHint}>{text.others.hint}</span>
+              <Link
+                href={hrefs.compare(release, { entities: [lifeId], eventId: props.event.id })}
+                className={styles.compare}
+              >
+                {text.others.compareWith}
+              </Link>
             </div>
             <ul className={styles.people}>
               {others.shown.map((other) => (
@@ -266,6 +272,7 @@ export function ReadingArticle(props: ReadingArticleProps) {
                     href={hrefs.comparison(release, {
                       entities: [lifeId, other.id],
                       mode: 'lanes',
+                      eventId: props.event.id,
                     })}
                     className={styles.weave}
                     aria-label={fillTemplate(text.others.weaveInLabel, { name: other.name })}
