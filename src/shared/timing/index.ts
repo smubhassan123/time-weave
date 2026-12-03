@@ -22,6 +22,8 @@ export {
   ZERO_WEIGHT,
 } from './weight';
 export type { Weight } from './weight';
+export { builtinRuleId, parseBuiltinRuleId } from './builtin-rule';
+export type { BuiltinRule, BuiltinRuleKind } from './builtin-rule';
 export { COMPILER_VERSION, compileRules } from './compile';
 export { groupEvents } from './groups';
 export { ORIGIN, pointId } from './points';
