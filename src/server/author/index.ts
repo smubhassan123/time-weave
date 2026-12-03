@@ -10,6 +10,7 @@ export { checkAuthorWorkspace } from './check';
 export { listAuthorEntities, listAuthorEntityCandidates, loadAuthorEntityEditor } from './entities';
 export { listAuthorEvents, loadAuthorEventEditor } from './events';
 export { saveAuthorEdit } from './edit';
+export { importAuthorFile } from './import';
 export { loadAuthorOverview } from './overview';
 export { listAuthorSourceOptions } from './source-options';
 export { saveAuthorWorkingCopy } from './working-copies';

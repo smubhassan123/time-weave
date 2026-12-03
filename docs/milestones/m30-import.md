@@ -12,6 +12,8 @@ The author screens follow the designs marked "Build" in [`docs/design`](../desig
 
 **Scope:** `POST /author/imports` and the import panel; files mirror the API schemas; records land as drafts; stable ids and slugs update rather than duplicate; a summary such as "296 people added as drafts · 3 rows need fixing" (§7.8). Rich-text columns accept Markdown, converted to schema JSON; `[[Name]]` becomes a mention when exactly one entity matches, otherwise stays plain text and is flagged (§7.10).
 
+**Format reference:** [`docs/import-format.md`](../import-format.md). The starter dataset is `data/starter-dataset.json`.
+
 **Unit tests:** valid files import; Markdown converts to schema JSON; `[[ʿAlī]]` becomes a mention and an ambiguous `[[Abū Sufyān]]` is flagged; invalid rows report row-level errors without partial writes; re-importing the same file changes nothing; an updated file creates new versions.
 
 **Acceptance criteria**

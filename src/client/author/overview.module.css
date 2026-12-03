@@ -358,3 +358,59 @@
   color: var(--faded-ink);
   font-size: 12.5px;
 }
+
+/* "Import from a spreadsheet or JSON": dashed, because it never blocks a publish. */
+
+.importPanel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  padding: 20px;
+  border: 1.5px dashed var(--rule);
+  border-radius: 16px;
+}
+
+.importText {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.importTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.importButton {
+  height: 42px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 21px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.importButton:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.importReport {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+}
+
+.importList {
+  margin: 0;
+  padding-left: 18px;
+}

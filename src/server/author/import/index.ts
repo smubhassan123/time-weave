@@ -1,0 +1,80 @@
+import 'server-only';
+
+import { createRepositories } from '@/server/repo';
+import type { Repositories } from '@/server/repo';
+import type { SessionClient } from '@/server/supabase/session-client';
+import { fillTemplate } from '@/shared/helpers';
+import { importResponseSchema } from '@/shared/model';
+import type { ImportRequest, ImportResponse, ImportRowError } from '@/shared/model';
+import { strings } from '@/shared/strings';
+
+import { saveEditFrom } from '../edit';
+
+import { planImport } from './plan';
+import { readImportFile } from './read-file';
+import { loadWorld } from './world';
+
+const none = { person: 0, polity: 0, group: 0, event: 0, participation: 0, rule: 0, source: 0 };
+
+const rejected = (request: ImportRequest, errors: readonly ImportRowError[]): ImportResponse =>
+  importResponseSchema.parse({
+    fileName: request.fileName,
+    status: 'rejected',
+    added: none,
+    updated: none,
+    unchanged: none,
+    errors,
+    flagged: [],
+    editId: null,
+    check: null,
+  });
+
+/**
+ * `POST /author/imports` (plan 7.8): reads the file, works out what it changes against the
+ * workspace, and saves the changes as one workspace edit, so they are written together or not at
+ * all and go through the checks every edit goes through. A file with any row error writes
+ * nothing, and a file that says what the workspace already says writes nothing either.
+ * `newId` allocates the id of each new record.
+ */
+export async function importFrom(
+  repos: Repositories,
+  request: ImportRequest,
+  newId: () => string,
+): Promise<ImportResponse> {
+  const file = readImportFile(request);
+  if (file.errors.length > 0) {
+    return rejected(request, file.errors);
+  }
+  const plan = planImport(file.records, await loadWorld(repos), newId);
+  if (plan.errors.length > 0) {
+    return rejected(request, plan.errors);
+  }
+  const { added, updated, unchanged, flagged } = plan;
+  const response = { fileName: request.fileName, added, updated, unchanged, errors: [], flagged };
+  if (plan.operations.length === 0) {
+    return importResponseSchema.parse({
+      ...response,
+      status: 'unchanged',
+      editId: null,
+      check: null,
+    });
+  }
+  const saved = await saveEditFrom(repos, {
+    summary: fillTemplate(strings.author.workspace.import.summary, { file: request.fileName }),
+    operations: [...plan.operations],
+  });
+  return importResponseSchema.parse({
+    ...response,
+    status: 'imported',
+    editId: saved.edit.editId,
+    check: saved.check,
+  });
+}
+
+/** The service the route calls: the author's own session, and uuids from the platform. */
+export function importAuthorFile(
+  db: SessionClient,
+  request: ImportRequest,
+): Promise<ImportResponse> {
+  return importFrom(createRepositories(db), request, () => crypto.randomUUID());
+}

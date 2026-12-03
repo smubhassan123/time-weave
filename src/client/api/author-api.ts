@@ -3,9 +3,11 @@ import {
   boundsResponseSchema,
   checkResponseSchema,
   editResponseSchema,
+  importResponseSchema,
   publishResponseSchema,
   workingCopySavedSchema,
   type BoundsQuery,
+  type ImportRequest,
   type PublishRequest,
   type WorkingCopyRequest,
   type WorkspaceEdit,
@@ -36,6 +38,13 @@ export const authorApi = {
       schema: editResponseSchema,
       ...(options.keepalive === true ? { keepalive: true } : {}),
     }),
+
+  /**
+   * Imports a JSON or CSV file as drafts (plan 7.8). A file with a bad row is data, not an error:
+   * the report says nothing was written and lists each row to fix.
+   */
+  importFile: (request: ImportRequest) =>
+    apiFetch('/author/imports', { method: 'POST', body: request, schema: importResponseSchema }),
 
   /** Keeps the editor's text for one field of one record. It never writes a version. */
   saveWorkingCopy: (copy: WorkingCopyRequest) =>
