@@ -24,6 +24,7 @@ import { readAsHref } from './read-as';
 import type { EventPlace } from './read-as';
 import styles from './reading-article.module.css';
 import { RichText } from './rich-text';
+import { SourceList } from './source-list';
 
 interface Neighbour {
   readonly title: string;
@@ -46,39 +47,14 @@ function distinctSources(sources: readonly Source[]): Source[] {
   );
 }
 
-function SourceList({ heading, sources }: { heading: string; sources: readonly Source[] }) {
+function SourcesSection({ heading, sources }: { heading: string; sources: readonly Source[] }) {
   if (sources.length === 0) {
     return null;
   }
   return (
     <section className={styles.asideSection} aria-label={heading}>
       <h2 className={styles.asideHeading}>{heading}</h2>
-      <ul className={styles.sources}>
-        {sources.map((source) => {
-          const label = [source.author, source.title, source.locator]
-            .filter((part) => part !== null)
-            .join(', ');
-          return (
-            <li key={source.id} className={styles.source}>
-              <span className={styles.sourceKind}>
-                {strings.reading.sources.kinds[source.kind]}
-              </span>
-              <span className={styles.sourceText}>
-                {source.url === null ? (
-                  label
-                ) : (
-                  <a href={source.url} rel="noreferrer noopener" target="_blank">
-                    {label}
-                  </a>
-                )}
-                {source.note === null ? null : (
-                  <span className={styles.sourceNote}>{source.note}</span>
-                )}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      <SourceList sources={sources} />
     </section>
   );
 }
@@ -357,11 +333,11 @@ export function ReadingArticle({ reading, place, eyebrow, turns }: ReadingArticl
       <aside className={styles.aside}>
         <HowWeKnow claims={reading.claims} />
         <OrderTabs eventTitle={event.title} comparisons={reading.comparisons} />
-        <SourceList
+        <SourcesSection
           heading={text.sources.part}
           sources={distinctSources(parts.flatMap((part) => part.sources))}
         />
-        <SourceList heading={text.sources.event} sources={distinctSources(event.sources)} />
+        <SourcesSection heading={text.sources.event} sources={distinctSources(event.sources)} />
       </aside>
 
       <div className={styles.more}>

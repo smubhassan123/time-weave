@@ -370,12 +370,21 @@ describe('the lists of the home page', () => {
       title: 'The four caliphs',
       entity_ids: [A, B],
       mode: 'lanes',
+      view_window: '[-1000,2000)',
     };
     const { db, queries } = createMockClient(
       respond([{ item_id: PART, revision: 3 }]),
       respond([row]),
     );
-    expect(await createPublicContentRepo(db).featuredComparisons(release)).toEqual([row]);
+    expect(await createPublicContentRepo(db).featuredComparisons(release)).toEqual([
+      {
+        featured_comparison_id: PART,
+        title: 'The four caliphs',
+        entity_ids: [A, B],
+        mode: 'lanes',
+        view_window: { lower: '-1000', lowerInclusive: true, upper: '2000', upperInclusive: false },
+      },
+    ]);
     expect(queries[0]?.calls).toContainEqual({
       method: 'eq',
       args: ['item_type', 'featured_comparison'],
@@ -384,6 +393,24 @@ describe('the lists of the home page', () => {
     expect(queries[1]?.calls.find((call) => call.method === 'or')?.args).toEqual([
       `and(featured_comparison_id.eq.${PART},revision.eq.3)`,
     ]);
+  });
+
+  it('leaves the window of a featured comparison without one empty', async () => {
+    const { db } = createMockClient(
+      respond([{ item_id: PART, revision: 1 }]),
+      respond([
+        {
+          featured_comparison_id: PART,
+          revision: 1,
+          title: 'T',
+          entity_ids: [A],
+          mode: 'lanes',
+          view_window: null,
+        },
+      ]),
+    );
+    const [weave] = await createPublicContentRepo(db).featuredComparisons(release);
+    expect(weave?.view_window).toBeNull();
   });
 
   it('read nothing when the release pins none', async () => {

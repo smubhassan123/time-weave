@@ -235,6 +235,18 @@
   text-decoration: none;
 }
 
+.compare {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: none;
+}
+
 .foot {
   display: flex;
   flex-wrap: wrap;

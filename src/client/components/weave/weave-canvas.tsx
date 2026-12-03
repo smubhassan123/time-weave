@@ -1,6 +1,10 @@
-import type { CSSProperties } from 'react';
+'use client';
+
+import Link from 'next/link';
+import type { CSSProperties, MouseEvent, Ref, UIEvent } from 'react';
 
 import { fillTemplate, plural } from '@/shared/helpers';
+import { hrefs } from '@/shared/model';
 import type { DateWording } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -9,6 +13,8 @@ import { EntityName } from '../entity-name';
 import { Honorific } from '../honorific';
 
 import { xAt } from './drift';
+import { focusOrder } from './focus-order';
+import { PIGMENTS } from './layout';
 import type { LaneLayout, PlacedMark, WeaveLayout } from './layout';
 import styles from './weave-canvas.module.css';
 import { WeaveLegend } from './weave-legend';
@@ -23,6 +29,16 @@ export interface WeaveLifeView {
   readonly honorific: Parameters<typeof Honorific>[0]['forms'] | undefined;
   readonly lifespan: { readonly ah: string; readonly ce: string } | null;
   readonly undated: number;
+  /** Where reading this life on its own is (the name is a link to it). */
+  readonly readHref: string;
+  /** The weave without this life, or `null` when it is the only one. */
+  readonly removeHref: string | null;
+}
+
+/** A mark of the weave: one event in one life's lane. */
+export interface MarkKey {
+  readonly eventId: string;
+  readonly laneIndex: number;
 }
 
 /** CSS custom properties are not in `CSSProperties`; this is the one place that says so. */
@@ -65,19 +81,27 @@ function Name({ life }: { life: WeaveLifeView }) {
 const wordings = (items: readonly DateWording[], bare: string, template: string) =>
   items.map((item) => (item.text === null ? bare : fillTemplate(template, { text: item.text })));
 
+/** The names of the other lives in an event, for the words of a mark (all of them in one stream). */
+const othersOf = (placed: PlacedMark, lives: readonly WeaveLifeView[], merged: boolean) =>
+  placed.sharedWith
+    .filter((index) => merged || index !== placed.laneIndex)
+    .map((index) => lives[index]?.name ?? '');
+
 /** What a mark says in words for a reader who cannot see it, in both calendars (never by colour alone). */
 function MarkWords({
   placed,
   lives,
   life,
+  merged,
+  current,
 }: {
   placed: PlacedMark;
   lives: readonly WeaveLifeView[];
   life: WeaveLifeView;
+  merged: boolean;
+  current: boolean;
 }) {
-  const others = placed.sharedWith
-    .filter((index) => index !== placed.laneIndex)
-    .map((index) => lives[index]?.name ?? '');
+  const others = othersOf(placed, lives, merged);
   const sentences = [
     ...(placed.roleLabel === '' ? [] : [fillTemplate(text.words.role, { role: placed.roleLabel })]),
     ...(others.length === 0
@@ -87,10 +111,27 @@ function MarkWords({
     ...wordings(placed.mark.pending, text.words.pendingBare, text.words.pending),
     ...(placed.openTop ? [text.open.earlier] : []),
     ...(placed.openBottom ? [text.open.later] : []),
+    ...(current ? [text.current] : []),
   ];
   return (
     <span className="visually-hidden">
-      <Name life={life} />: {placed.title}. <Dates {...placed.words} />. {sentences.join(' ')}
+      {merged ? null : (
+        <>
+          <Name life={life} />:{' '}
+        </>
+      )}
+      {placed.title}. <Dates {...placed.words} />. {sentences.join(' ')}
+    </span>
+  );
+}
+
+/** The dots of the lives that took part in an event: colour here is only a second cue, the words say who. */
+function Badges({ placed, pigmentOf }: { placed: PlacedMark; pigmentOf: (n: number) => string }) {
+  return (
+    <span className={styles.badges} aria-hidden="true">
+      {placed.sharedWith.map((index) => (
+        <span key={index} className={[styles.dot, pigmentOf((index % PIGMENTS) + 1)].join(' ')} />
+      ))}
     </span>
   );
 }
@@ -100,19 +141,32 @@ function Mark({
   lives,
   lane,
   pigment,
+  pigmentOf,
   width,
+  merged,
+  href,
+  current,
+  onFocus,
+  onActivate,
 }: {
   placed: PlacedMark;
   lives: readonly WeaveLifeView[];
   lane: LaneLayout;
   pigment: string;
+  pigmentOf: (n: number) => string;
   width: number;
+  merged: boolean;
+  href: string;
+  current: boolean;
+  onFocus: (key: MarkKey | null) => void;
+  onActivate: (event: MouseEvent, key: MarkKey) => void;
 }) {
   const life = lives[placed.laneIndex];
   const { shape } = placed.mark;
   if (life === undefined || !(shape in SHAPE_CLASS)) {
     return null;
   }
+  const key: MarkKey = { eventId: placed.eventId, laneIndex: placed.laneIndex };
   const open = [placed.openTop ? styles.openTop : '', placed.openBottom ? styles.openBottom : ''];
   return (
     <li
@@ -120,8 +174,9 @@ function Mark({
         styles.mark,
         SHAPE_CLASS[shape as keyof typeof SHAPE_CLASS],
         placed.sharedWith.length > 1 ? styles.shared : '',
+        current ? styles.current : '',
         ...open,
-        pigment,
+        merged ? styles.neutral : pigment,
       ].join(' ')}
       style={{
         top: px(placed.y0),
@@ -130,7 +185,27 @@ function Mark({
       }}
       data-lane={lane.index}
     >
-      <MarkWords placed={placed} lives={lives} life={life} />
+      <a
+        href={href}
+        className={styles.hit}
+        onMouseEnter={() => {
+          onFocus(key);
+        }}
+        onMouseLeave={() => {
+          onFocus(null);
+        }}
+        onFocus={() => {
+          onFocus(key);
+        }}
+        onBlur={() => {
+          onFocus(null);
+        }}
+        onClick={(event) => {
+          onActivate(event, key);
+        }}
+      >
+        <MarkWords placed={placed} lives={lives} life={life} merged={merged} current={current} />
+      </a>
       {placed.hatches.map((hatch) => (
         <span
           key={hatch.y0}
@@ -154,6 +229,7 @@ function Mark({
           {text.badge.pending}
         </span>
       ) : null}
+      {merged ? <Badges placed={placed} pigmentOf={pigmentOf} /> : null}
     </li>
   );
 }
@@ -212,42 +288,151 @@ function Threads({ layout, pigmentOf }: { layout: WeaveLayout; pigmentOf: (n: nu
   );
 }
 
+const pigmentClass = (laneIndex: number) => styles[`p${String((laneIndex % PIGMENTS) + 1)}`] ?? '';
+
 /**
- * The weave canvas (W3, M5): one thread per life down a shared calendar, every event as the
- * mark its timing earns, gilt stitches where lives shared a moment, period washes behind the
- * lanes, and a legend for the marks in use. The page is the same on web and mobile; CSS sets
- * the lane width. Dates are in words in the page for every mark, in both calendars, and the
- * reader's display settings choose which shows.
+ * The preview of a mark (W3): its title, its date in both calendars, and what each life did,
+ * beside the mark on the side with room. The marks carry the same words for a screen reader, so
+ * this is for the eye and hidden from assistive technology.
  */
-export function WeaveCanvas({
+function Preview({
   layout,
   lives,
+  anchor,
 }: {
   layout: WeaveLayout;
   lives: readonly WeaveLifeView[];
+  anchor: PlacedMark;
 }) {
+  const across = Math.round((anchor.x / layout.width) * 100000) / 1000;
+  const side =
+    across > 58
+      ? { right: `calc(${String(Math.round((100 - across) * 1000) / 1000)}% + 20px)` }
+      : { left: `calc(${String(across)}% + 20px)` };
+  return (
+    <div
+      className={styles.preview}
+      aria-hidden="true"
+      style={{ top: px(Math.max(anchor.y0 - 12, 0)), ...side }}
+    >
+      <span className={styles.previewTitle}>{anchor.title}</span>
+      <span className={styles.previewDate}>
+        <Dates {...anchor.words} />
+      </span>
+      {anchor.parts.map(({ laneIndex, role, headline }) => {
+        const life = lives[laneIndex];
+        return life === undefined ? null : (
+          <span key={laneIndex} className={styles.previewPart}>
+            <span className={[styles.dot, pigmentClass(laneIndex)].join(' ')} />
+            <b>
+              <Name life={life} />
+            </b>
+            {role === '' ? null : <span>{role}</span>}
+            {headline === null ? null : <span className={styles.previewHeadline}>{headline}</span>}
+          </span>
+        );
+      })}
+      <span className={styles.previewHint}>{text.preview.read}</span>
+    </div>
+  );
+}
+
+export interface WeaveCanvasProps {
+  /** The release the weave is of: a lane's "N undated" chip opens that life's undated events. */
+  readonly release: number;
+  readonly layout: WeaveLayout;
+  readonly lives: readonly WeaveLifeView[];
+  /** Where reading the life of a mark at its event is (a bead is a link to it). */
+  readonly hrefOf: (key: MarkKey) => string;
+  /** The mark under the pointer or keyboard focus, which gets the preview. */
+  readonly focus: MarkKey | null;
+  /** The event the weave was opened at, which is marked as where the reader was. */
+  readonly currentEventId: string | null;
+  readonly onFocus: (key: MarkKey | null) => void;
+  readonly onActivate: (event: MouseEvent, key: MarkKey) => void;
+  readonly scrollerRef: Ref<HTMLDivElement>;
+  readonly onScroll: (event: UIEvent<HTMLDivElement>) => void;
+  /** Where writing a new event is, for the signed-in author; `null` for everyone else. */
+  readonly newEventHref: string | null;
+}
+
+/**
+ * The weave canvas (W3, M5): one thread per life down a shared calendar, every event as the
+ * mark its timing earns (a link to read it), gilt stitches where lives shared a moment, period
+ * washes behind the lanes, and a legend for the marks in use. The page is the same on web and
+ * mobile; CSS sets the lane width. Dates are in words in the page for every mark, in both
+ * calendars, and the reader's display settings choose which shows. The canvas scrolls in its own
+ * frame, so wheel, trackpad, keys, scrollbar, and thumb all move time.
+ */
+export function WeaveCanvas({
+  release,
+  layout,
+  lives,
+  hrefOf,
+  focus,
+  currentEventId,
+  onFocus,
+  onActivate,
+  scrollerRef,
+  onScroll,
+  newEventHref,
+}: WeaveCanvasProps) {
   const pigmentOf = (n: number) => styles[`p${String(n)}`] ?? '';
-  const { width, height } = layout;
+  const { width, height, merged } = layout;
   const percent = (x: number) => `${String(Math.round((x / width) * 100000) / 1000)}%`;
   const placedLabels = layout.labels.flatMap((label) => {
     const placed = layout.marks.find((candidate) => candidate.eventId === label.eventId);
     return placed === undefined ? [] : [{ label, placed }];
   });
   const hasMarks = layout.marks.length > 0 || layout.lanes.some((lane) => lane.thread !== null);
+  const anchor =
+    focus === null
+      ? undefined
+      : (layout.marks.find(
+          (mark) => mark.eventId === focus.eventId && mark.laneIndex === focus.laneIndex,
+        ) ?? layout.marks.find((mark) => mark.eventId === focus.eventId));
 
   return (
     <div className={styles.weave}>
-      <div className={styles.scroller}>
-        <div className={styles.canvas} style={vars({ '--lanes': lives.length })}>
-          <ul className={styles.heads} aria-label={text.livesLabel}>
-            <li aria-hidden="true" />
+      <div
+        className={styles.scroller}
+        ref={scrollerRef}
+        onScroll={onScroll}
+        // A scrolling region needs the keyboard to scroll it (WCAG 2.1.1); it has no other way in.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- region is a landmark that scrolls
+        tabIndex={0}
+        role="region"
+        aria-label={text.scroller}
+      >
+        <div className={styles.canvas} style={vars({ '--lanes': merged ? 1 : lives.length })}>
+          <ul
+            className={[styles.heads, merged ? styles.headsMerged : ''].join(' ')}
+            aria-label={text.livesLabel}
+          >
+            <li aria-hidden="true" className={styles.headGutter} />
             {lives.map((life, index) => (
-              <li key={life.id} className={[styles.head, pigmentOf((index % 7) + 1)].join(' ')}>
+              <li
+                key={life.id}
+                className={[styles.head, pigmentOf((index % PIGMENTS) + 1)].join(' ')}
+              >
                 <span className={styles.headName}>
                   <span className={styles.swatch} aria-hidden="true" />
-                  <span>
+                  <a
+                    className={styles.headLink}
+                    href={life.readHref}
+                    aria-label={fillTemplate(text.lane.read, { name: life.name })}
+                  >
                     <Name life={life} />
-                  </span>
+                  </a>
+                  {life.removeHref === null ? null : (
+                    <a
+                      className={styles.remove}
+                      href={life.removeHref}
+                      aria-label={fillTemplate(text.lane.removeLabel, { name: life.name })}
+                    >
+                      {text.lane.removeMark}
+                    </a>
+                  )}
                 </span>
                 {life.lifespan === null ? (
                   <span className={styles.headNote}>{text.noDates}</span>
@@ -257,7 +442,8 @@ export function WeaveCanvas({
                   </span>
                 )}
                 {life.undated === 0 ? null : (
-                  <span
+                  <Link
+                    href={hrefs.undated(release, life.id)}
                     className={styles.undated}
                     aria-label={plural(life.undated, {
                       one: text.undatedLabel.replace('{count} events', '{count} event'),
@@ -265,7 +451,16 @@ export function WeaveCanvas({
                     })}
                   >
                     {fillTemplate(text.undated, { count: life.undated })}
-                  </span>
+                  </Link>
+                )}
+                {newEventHref === null ? null : (
+                  <a
+                    className={styles.newEvent}
+                    href={newEventHref}
+                    aria-label={fillTemplate(text.lane.newEventLabel, { name: life.name })}
+                  >
+                    {text.lane.newEvent}
+                  </a>
                 )}
               </li>
             ))}
@@ -280,14 +475,16 @@ export function WeaveCanvas({
               <div className={styles.gutter} aria-hidden="true" />
               {layout.ticks.map((tick) => (
                 <div
-                  key={tick.value}
-                  className={styles.tick}
+                  key={`${tick.calendar}-${tick.value}`}
+                  className={[
+                    styles.tick,
+                    tick.calendar === 'ah' ? styles.tickAh : styles.tickCe,
+                  ].join(' ')}
                   style={{ top: px(tick.y), left: 0 }}
                   aria-hidden="true"
+                  data-calendar={tick.calendar}
                 >
-                  <span className={styles.tickLabel}>
-                    <Dates {...tick.words} />
-                  </span>
+                  <span className={styles.tickLabel}>{tick.label}</span>
                 </div>
               ))}
               <div className={styles.field}>
@@ -367,7 +564,7 @@ export function WeaveCanvas({
                   );
                 })}
                 <ul className={styles.marks}>
-                  {layout.marks.map((placed) => {
+                  {focusOrder(layout.marks).map((placed) => {
                     const lane = layout.lanes[placed.laneIndex];
                     return lane === undefined ? null : (
                       <Mark
@@ -376,7 +573,13 @@ export function WeaveCanvas({
                         lives={lives}
                         lane={lane}
                         pigment={pigmentOf(lane.pigment)}
+                        pigmentOf={pigmentOf}
                         width={width}
+                        merged={merged}
+                        href={hrefOf({ eventId: placed.eventId, laneIndex: placed.laneIndex })}
+                        current={placed.eventId === currentEventId}
+                        onFocus={onFocus}
+                        onActivate={onActivate}
                       />
                     );
                   })}
@@ -386,22 +589,40 @@ export function WeaveCanvas({
                     key={label.eventId}
                     className={[
                       styles.label,
-                      pigmentOf(layout.lanes[label.laneIndex]?.pigment ?? 1),
+                      label.roles.length > 0 ? styles.labelRoles : '',
+                      merged ? '' : pigmentOf(layout.lanes[label.laneIndex]?.pigment ?? 1),
                     ].join(' ')}
                     style={{ top: px(label.y), left: percent(label.x) }}
                     aria-hidden="true"
                   >
-                    <span className={styles.labelTitle}>{placed.title}</span>
-                    {placed.mark.approximate.map((wording) => (
-                      <span
-                        key={`${String(wording.endpoint)}${String(wording.text)}`}
-                        className={styles.badge}
-                      >
-                        {wording.text ?? text.badge.approximate}
+                    <span className={styles.labelHead}>
+                      <span className={styles.labelTitle}>{placed.title}</span>
+                      {placed.mark.approximate.map((wording) => (
+                        <span
+                          key={`${String(wording.endpoint)}${String(wording.text)}`}
+                          className={styles.badge}
+                        >
+                          {wording.text ?? text.badge.approximate}
+                        </span>
+                      ))}
+                    </span>
+                    {label.roles.length === 0 ? null : (
+                      <span className={styles.labelParts}>
+                        {label.roles
+                          .map(({ laneIndex, role }) =>
+                            fillTemplate(text.preview.roleOf, {
+                              name: lives[laneIndex]?.name ?? '',
+                              role,
+                            }),
+                          )
+                          .join(' · ')}
                       </span>
-                    ))}
+                    )}
                   </div>
                 ))}
+                {anchor === undefined ? null : (
+                  <Preview layout={layout} lives={lives} anchor={anchor} />
+                )}
               </div>
             </div>
           ) : (

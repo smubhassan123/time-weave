@@ -103,8 +103,10 @@ CE display follows the historians' convention: Julian dates before 15 October 15
 
 - `ceLabelOfDay(day, precision = 'day')` labels an axis day number in the CE convention. The era is always shown ("1250 CE", "2 BCE").
 - `labelYears(window, 'ce' | 'hijri')` is the short form for a card: "570 CE", "605–615 CE" (every year the window touches, so never narrower), or "11 AH". A window with an open side, or a Hijri label of a day before 1 AH, gives `null`: a missing date stays missing.
-- `labelDates(window)` and `labelDateYears(window)` give an event's dates in both calendars (`{ ah, ce }`), for a page that shows both and lets the reader choose. `labelDates` words the window at its day, month or year, by how wide it is (`labelWindow` in CE, the Hijri years of the window in AH); `labelDateYears` is the short form of `labelYears` in both. A window with no bound at all is `null`, and the AH slot falls back to the CE words where there is no Hijri label.
+- `labelDates(window)` and `labelDateYears(window)` give an event's dates in both calendars (`{ ah, ce }`), for a page that shows both and lets the reader choose. `labelDates` words the window at its day, month or year, by how wide it is (`labelWindow` in CE, `labelHijriWindow` in AH); `labelDateYears` is the short form of `labelYears` in both. A window with no bound at all is `null`, and the AH slot falls back to the CE words where there is no Hijri label (a window before 1 AH).
+- `isOneDay(window)` is true for a window within one calendar day (a date known to the day) and false for a range or an open side, so a page can mark a range apart from a day.
 - `ageYears(window, 'lunar' | 'solar')` reads an age bound as completed years in lunar (Hijri) or solar (Gregorian) years, or `null` where the calendar has no reading of it.
+- `labelHijriWindow(window, precision)` is `labelWindow` in Hijri words ("Rabīʿ I 1 AH", "Rabīʿ I 1 AH – Jumādā II 3 AH"), with the same outward rounding. It is `null` where the window starts before 1 AH, which has no Hijri date; an invalid window still throws.
 - `labelWindow(window, precision)` words a window at a display precision (`'day' | 'month' | 'year'`):
 
 | Window          | Label                                                                                                             |
@@ -124,6 +126,8 @@ An exclusive upper bound on a bucket boundary shows as the last included bucket.
 
 `axisTicks(startAxis, endAxis, maxTicks)` returns `{ value, label }[]` for a visible range. It tries steps from coarsest to finest (1000, 500, 250, 100, 50, 25, 10, 5, 2, 1 years; 6, 3, 1 months; 10, 5, 2, 1 days) and keeps the finest one with at most `maxTicks` ticks. Ticks sit on the first instant of a CE-convention bucket inside the range, `value` is an exact axis value, and the label is at the step's precision. Year steps count display years ("500 BCE", "1500 CE"; there is no year 0). Day steps count from the 1st of each month. It returns `[]` when even the coarsest step has too many ticks or the range holds no bucket start. Ticks are for drawing only, never a date claim.
 
+`hijriTicks(startAxis, endAxis, maxTicks)` is the same for the Hijri calendar: steps of 1000 down to 1 year, then 6, 3, and 1 months, labels like "Rabīʿ I 1 AH", on the first instant of the arithmetic (tabular) month, not widened by the sighting tolerance. There are no ticks before 1 AH. The weave draws both sets and CSS on `data-dates` shows the reader's.
+
 ## Decisions the docs do not make
 
 - Integer arithmetic only; `BigInt` for axis values, safe-integer day numbers for calendar math.
@@ -139,3 +143,4 @@ An exclusive upper bound on a bucket boundary shows as the last included bucket.
 - `elapsedToYears` ignores the inclusivity of a bound (it only widens the result), and rejects a window wholly before 0 days rather than guess an age.
 - A date at `instant` precision has a `secondOfDay`; Hijri has no instant precision.
 - `NORMALIZER_VERSION` is one version for the whole module, recorded on releases and component results. Bump it with any of the policy versions above; a test lists them so a change cannot pass unnoticed.
+- A Hijri tick sits on the arithmetic first day of its bucket, because a tick is a place to draw, not a date claim, so the tolerance of a date does not move it.

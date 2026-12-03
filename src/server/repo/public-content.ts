@@ -2,9 +2,10 @@ import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
 import { roleTimingPropertySchema } from '@/shared/model';
-import type { RoleTimingProperty } from '@/shared/model';
+import type { NumrangeBounds, RoleTimingProperty } from '@/shared/model';
 
 import type { Db, TableRow } from './db';
+import { decodeViewWindow } from './featured-comparisons';
 import { listAll, rows } from './outcome';
 import { allPinsOf, orPinned, pairsOf, pinsOf } from './public-pins';
 import type { Pins } from './public-pins';
@@ -34,7 +35,7 @@ const SOURCE = 'source_id, revision, kind, title, author, locator, url, note';
 const NARRATIVE = 'participation_id, revision, narrative, narrative_schema_version, narrative_refs';
 const PATH_VERSION = 'path_id, revision, title, summary, perspective_entity_id';
 const PATH_ITEM = 'path_id, revision, item_id, position, event_id, endpoint';
-const FEATURED_VERSION = 'featured_comparison_id, revision, title, entity_ids, mode';
+const FEATURED_VERSION = 'featured_comparison_id, revision, title, entity_ids, mode, view_window';
 const DATE_RULE =
   'rule_id, revision, kind, event_a_id, event_a_endpoint, source_precision, normalization_state, original_text, definition';
 /** The rules that carry a date: an occurrence date, and the date of one endpoint. */
@@ -158,7 +159,10 @@ export interface ReleasedPath {
 export type ReleasedFeaturedComparison = Pick<
   Row<'featured_comparison_versions'>,
   'featured_comparison_id' | 'title' | 'entity_ids' | 'mode'
->;
+> & {
+  /** Where the weave opens: `null` lets the app choose. */
+  readonly view_window: NumrangeBounds | null;
+};
 
 export interface ParticipantsPage {
   readonly items: readonly ReleasedParticipation[];
@@ -616,9 +620,16 @@ export function createPublicContentRepo(db: Db) {
           at('featured_comparison_versions', 'featuredComparisons'),
         ),
       );
-      return versions.sort((a, b) =>
-        a.featured_comparison_id < b.featured_comparison_id ? -1 : 1,
-      );
+      return versions
+        .map(({ revision, view_window: window, ...version }) => ({
+          ...version,
+          view_window: decodeViewWindow(
+            window,
+            at('featured_comparison_versions', 'featuredComparisons'),
+            `view_window of ${version.featured_comparison_id} revision ${String(revision)}`,
+          ),
+        }))
+        .sort((a, b) => (a.featured_comparison_id < b.featured_comparison_id ? -1 : 1));
     },
   };
 }

@@ -4,7 +4,14 @@ import { dayToAxisValue } from './axis';
 import { getCalendar } from './calendars';
 import { CE_LEGEND, ceLabelOfDay } from './ce-display';
 import { CalendarError } from './errors';
-import { labelDateYears, labelDates, labelWindow, labelYears } from './labels';
+import {
+  isOneDay,
+  labelDateYears,
+  labelDates,
+  labelHijriWindow,
+  labelWindow,
+  labelYears,
+} from './labels';
 import type { AxisWindow, Bucket, CalendarId, Precision } from './types';
 
 const julian = getCalendar('julian');
@@ -221,6 +228,31 @@ describe('labelWindow: guards', () => {
   });
 });
 
+describe('isOneDay', () => {
+  it('is true for an instant and for the window of one day', () => {
+    expect(isOneDay(window('0', true, '0', true))).toBe(true);
+    expect(isOneDay(julian.toAxis(julianDay(570, 4, 20)))).toBe(true);
+  });
+
+  it('is false for a window over two days or more, and for one with an open side', () => {
+    const [first, second] = [julianStart(570, 4, 20), julianStart(570, 4, 22)];
+    expect(isOneDay(window(first, true, second, false))).toBe(false);
+    expect(isOneDay(window(first, true, second, true))).toBe(false);
+    expect(isOneDay(window(first, true, null, false))).toBe(false);
+    expect(isOneDay(window(null, false, second, false))).toBe(false);
+  });
+
+  it('puts an exclusive upper bound at midnight in the day before', () => {
+    const [first, next] = [julianStart(570, 4, 20), julianStart(570, 4, 21)];
+    expect(isOneDay(window(first, true, next, false))).toBe(true);
+    expect(isOneDay(window(first, true, next, true))).toBe(false);
+  });
+
+  it('refuses an invalid window', () => {
+    expect(() => isOneDay(window('2', true, '1', true))).toThrow(CalendarError);
+  });
+});
+
 describe('labelYears', () => {
   const year = (calendar: CalendarId, y: number) =>
     getCalendar(calendar).toAxis({ precision: 'year', year: y });
@@ -275,11 +307,11 @@ describe('labelDates and labelDateYears', () => {
     window(julian.toAxis(from).lower, true, julian.toAxis(to).upper, false);
   const yearOf = (year: number): Bucket => ({ precision: 'year', year });
 
-  it('word a Hijri day at its day, in both calendars, with the Hijri years of the same days', () => {
+  it('word a Hijri day at its day, in both calendars, with the Hijri days it can fall on', () => {
     const day = getCalendar('hijri').toAxis({ precision: 'day', year: 1, month: 3, day: 1 });
     expect(labelDates(day)).toEqual({
       ce: labelWindow(day, 'day'),
-      ah: '1 AH',
+      ah: 'Sometime between 28 Ṣafar 1 AH and 3 Rabīʿ I 1 AH',
     });
     expect(labelDates(day)?.ce).toMatch(/^Sometime between \d+ \w+ 622 CE and \d+ \w+ 622 CE$/);
   });
@@ -302,5 +334,40 @@ describe('labelDates and labelDateYears', () => {
       ce: '640–642 CE',
       ah: '18–22 AH',
     });
+  });
+});
+
+describe('labelHijriWindow', () => {
+  const hijri = getCalendar('hijri');
+  const month = (year: number, m: number) => hijri.toAxis({ precision: 'month', year, month: m });
+
+  it('words a Hijri month the way it was entered, the tolerance carried into its neighbours', () => {
+    // [1 Rabīʿ I - 2 days, 1 Rabīʿ II + 2 days) touches Ṣafar, Rabīʿ I and Rabīʿ II.
+    expect(labelHijriWindow(month(1, 3), 'month')).toBe(
+      'Sometime between Ṣafar 1 AH and Rabīʿ II 1 AH',
+    );
+    expect(labelHijriWindow(month(1, 3), 'year')).toBe('In 1 AH');
+  });
+
+  it('is exact for one instant, and "In" a bucket for a window inside it', () => {
+    const instant = '-42521587200';
+    expect(labelHijriWindow(window(instant, true, instant, true), 'day')).toBe('1 Muḥarram 1 AH');
+    const inside = window(instant, true, String(Number(instant) + 3 * 86_400), false);
+    expect(labelHijriWindow(inside, 'month')).toBe('In Muḥarram 1 AH');
+  });
+
+  it('rounds an open side outward and never names a midpoint', () => {
+    const start = '-42521587200';
+    expect(labelHijriWindow(window(start, true, null, false), 'month')).toBe(
+      'On or after Muḥarram 1 AH',
+    );
+    expect(labelHijriWindow(window(null, false, start, false), 'month')).toBe(
+      'Before Muḥarram 1 AH',
+    );
+  });
+
+  it('has no words for a window that reaches back before 1 AH', () => {
+    expect(labelHijriWindow(window('-42521672000', true, '-42521500800', false), 'day')).toBeNull();
+    expect(() => labelHijriWindow(window('5', true, '1', true), 'day')).toThrow(CalendarError);
   });
 });

@@ -1,0 +1,35 @@
+/* The size is set by the page that places the glyph (`--glyph-size`); a card is 52px. */
+.glyph {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--glyph-size, 52px);
+  height: var(--glyph-size, 52px);
+  border-radius: 50%;
+  color: var(--ground);
+  font-size: calc(var(--glyph-size, 52px) / 2);
+  line-height: 1;
+}
+
+.tone1 {
+  background: var(--thread-1);
+}
+.tone2 {
+  background: var(--thread-2);
+}
+.tone3 {
+  background: var(--thread-3);
+}
+.tone4 {
+  background: var(--thread-4);
+}
+.tone5 {
+  background: var(--thread-5);
+}
+.tone6 {
+  background: var(--thread-6);
+}
+.tone7 {
+  background: var(--thread-7);
+}

@@ -4,10 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { strings } from '@/shared/strings';
 
 import { layoutWeave } from './layout';
+import type { WeaveLayout } from './layout';
 import { MARK_SHAPES } from './marks';
 import { between, comparison, event, exact, id, note } from './testing/builders';
 import { WeaveCanvas } from './weave-canvas';
-import type { WeaveLifeView } from './weave-canvas';
+import type { WeaveCanvasProps, WeaveLifeView } from './weave-canvas';
 import { LEGEND_KEYS, legendKeysOf } from './weave-legend';
 
 const A = 1;
@@ -22,6 +23,8 @@ const lives: WeaveLifeView[] = [
     honorific: undefined,
     lifespan: { ah: '23 BH – 40 AH', ce: '600 – 661 CE' },
     undated: 2,
+    readHref: `/r/1/lives/${id(A)}/read`,
+    removeHref: `/r/1/weave?entities=${id(B)},${id(C)}&mode=lanes`,
   },
   {
     id: id(B),
@@ -30,6 +33,8 @@ const lives: WeaveLifeView[] = [
     honorific: undefined,
     lifespan: null,
     undated: 0,
+    readHref: '/r/1/lives/x/read',
+    removeHref: null,
   },
   {
     id: id(C),
@@ -38,6 +43,8 @@ const lives: WeaveLifeView[] = [
     honorific: undefined,
     lifespan: null,
     undated: 0,
+    readHref: '/r/1/lives/x/read',
+    removeHref: null,
   },
 ];
 
@@ -48,6 +55,8 @@ const quiet: WeaveLifeView = {
   honorific: undefined,
   lifespan: null,
   undated: 0,
+  readHref: '/r/1/lives/x/read',
+  removeHref: null,
 };
 
 const world = comparison({
@@ -99,8 +108,31 @@ const world = comparison({
   },
 });
 
+const none = () => undefined;
+const canvasOf = (
+  weave: WeaveLayout,
+  people: readonly WeaveLifeView[],
+  extra: Partial<WeaveCanvasProps> = {},
+) =>
+  renderToStaticMarkup(
+    <WeaveCanvas
+      release={3}
+      layout={weave}
+      lives={people}
+      hrefOf={({ eventId }) => `/r/1/lives/x/read/${eventId}`}
+      focus={null}
+      currentEventId={null}
+      onFocus={none}
+      onActivate={none}
+      scrollerRef={null}
+      onScroll={none}
+      newEventHref={null}
+      {...extra}
+    />,
+  );
+
 const layout = layoutWeave(world, new Set([id(C)]));
-const html = renderToStaticMarkup(<WeaveCanvas layout={layout} lives={lives} />);
+const html = canvasOf(layout, lives);
 const canvas = html.slice(0, html.indexOf(strings.weave.legend.heading));
 const count = (name: string, text = canvas) =>
   [...text.matchAll(new RegExp(`class="[^"]*\\b_${name}_[0-9a-f]+`, 'g'))].length;
@@ -113,6 +145,14 @@ describe('the weave canvas', () => {
     expect(canvas).toContain(strings.weave.noDates);
     expect(canvas).toContain('2 undated');
     expect(canvas).toContain('2 events with no date');
+  });
+
+  it('links the "undated" chip of a life to the page of its undated events', () => {
+    expect(canvas).toMatch(
+      new RegExp(`<a [^>]*href="/r/3/lives/${id(A)}/undated"[^>]*>2 undated</a>`),
+    );
+    // A life with no undated events has no chip, so no link to an empty page.
+    expect(canvas).not.toContain(`/lives/${id(B)}/undated`);
   });
 
   it('isolates the Arabic of a name', () => {
@@ -170,9 +210,82 @@ describe('the weave canvas', () => {
       }),
       new Set(),
     );
-    const out = renderToStaticMarkup(<WeaveCanvas layout={empty} lives={[quiet]} />);
+    const out = canvasOf(empty, [quiet]);
     expect(out).toContain(strings.weave.empty);
     expect(out).not.toContain(strings.weave.legend.heading);
+  });
+});
+
+describe('the weave canvas, interactive', () => {
+  it('makes every mark a link that reads that life at the event, in the order a reader walks', () => {
+    const links = [...canvas.matchAll(/<a href="(\/r\/1\/lives\/x\/read\/[^"]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(links).toHaveLength(layout.marks.length);
+    expect(links[0]).toBe(`/r/1/lives/x/read/${id(13)}`);
+  });
+
+  it('links each life’s name to reading that life, and offers a button to remove it', () => {
+    expect(canvas).toContain(`href="/r/1/lives/${id(A)}/read"`);
+    expect(canvas).toContain(`href="/r/1/weave?entities=${id(B)},${id(C)}&amp;mode=lanes"`);
+    expect(canvas).toContain('Remove ʿAlī from this weave');
+    expect(count('remove')).toBe(1);
+  });
+
+  it('shows a button to write a new event only when it is given where, for the author', () => {
+    expect(canvas).not.toContain(strings.weave.lane.newEvent);
+    const author = canvasOf(layout, lives, { newEventHref: '/author/events/new' });
+    expect(author).toContain('href="/author/events/new"');
+    expect(author.split(strings.weave.lane.newEvent)).toHaveLength(lives.length + 1);
+  });
+
+  it('shows the preview of the mark in focus, with its date in both calendars and each life’s part', () => {
+    const shared = layout.marks.find((mark) => mark.eventId === id(11));
+    expect(shared).toBeDefined();
+    const out = canvasOf(layout, lives, {
+      focus: { eventId: id(11), laneIndex: shared?.laneIndex ?? 0 },
+    });
+    const preview = out.slice(out.indexOf('_preview_'));
+    expect(preview).toContain('The council');
+    expect(preview).toContain('class="date-ah"');
+    expect(preview).toContain('class="date-ce"');
+    expect(preview).toContain(strings.weave.preview.read);
+    expect(canvas).not.toContain('_preview_');
+  });
+
+  it('marks the event the weave was opened at, in words as well as with a ring', () => {
+    const out = canvasOf(layout, lives, { currentEventId: id(10) });
+    expect(count('current', out)).toBe(
+      layout.marks.filter((mark) => mark.eventId === id(10)).length,
+    );
+    expect(out).toContain(strings.weave.current);
+  });
+
+  it('gives each calendar its own ticks', () => {
+    expect(count('tickCe')).toBeGreaterThan(0);
+    expect(count('tickAh')).toBeGreaterThan(0);
+  });
+
+  it('says what each life did on a label, once zoomed in far enough', () => {
+    const near = layoutWeave(world, new Set(), { zoom: 100 });
+    const out = canvasOf(near, lives);
+    expect(count('labelParts', out)).toBeGreaterThan(0);
+    expect(out).toContain('Guest');
+    expect(count('labelParts', canvasOf(layoutWeave(world, new Set(), { zoom: 20 }), lives))).toBe(
+      0,
+    );
+  });
+
+  it('draws one stream in merged mode: one mark for each event, with a dot for each life in it', () => {
+    const merged = layoutWeave(world, new Set(), { mode: 'merged' });
+    const out = canvasOf(merged, lives);
+    expect(merged.marks.map((mark) => mark.eventId)).toEqual([
+      ...new Set(merged.marks.map((mark) => mark.eventId)),
+    ]);
+    expect(count('stitch', out)).toBe(0);
+    expect(count('solid', out)).toBe(0);
+    expect(count('badges', out)).toBe(merged.marks.length);
+    expect(out).toContain('Shared with ʿAlī, Abu Bakr');
   });
 });
 

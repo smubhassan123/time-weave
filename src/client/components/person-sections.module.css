@@ -1,0 +1,192 @@
+/* The sections of a person's page beside the head: the main column's, and the aside's. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 26px;
+}
+
+.chapters,
+.shared,
+.paths {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chapters {
+  border-bottom: 1px solid var(--border);
+}
+
+.chapter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  text-decoration: none;
+}
+
+.chapterName {
+  flex: 0 0 240px;
+  max-width: 100%;
+  font-family: var(--font-serif);
+  font-size: 20px;
+}
+
+.tag {
+  margin-inline-start: 10px;
+  padding: 1px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  color: var(--faded-ink);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  vertical-align: middle;
+}
+
+.chapterWhen {
+  flex: 1 1 260px;
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.count {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sharedHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hint {
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.shared {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+}
+
+.sharedCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--paper);
+  text-decoration: none;
+}
+
+.sharedGlyph {
+  display: flex;
+  --glyph-size: 40px;
+}
+
+.sharedText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sharedName {
+  font-family: var(--font-serif);
+  font-size: 18px;
+}
+
+.sharedCount {
+  color: var(--faded-ink);
+  font-size: 12.5px;
+}
+
+.weave {
+  color: var(--gilt);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.undated {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px dashed var(--rule);
+  border-radius: 14px;
+  text-decoration: none;
+}
+
+.undatedHeading {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.undatedBody {
+  color: var(--faded-ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.undatedLink {
+  color: var(--ink);
+}
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.asideTitle {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.names {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.paths {
+  border-bottom: 1px solid var(--border);
+}
+
+.path {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.pathSteps {
+  color: var(--faded-ink);
+  white-space: nowrap;
+}

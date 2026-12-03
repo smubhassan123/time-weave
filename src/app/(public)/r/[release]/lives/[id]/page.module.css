@@ -1,0 +1,104 @@
+/*
+ * A person's page. The web (W7) is a main column and an aside; a phone (M9) is one column in
+ * the order of the board, so the two wrappers drop out and each part takes its place by `order`.
+ */
+
+.person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px 48px;
+}
+
+.crumbs {
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.main,
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+}
+
+.aside {
+  gap: 22px;
+}
+
+.more {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.sources {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sourcesHeading {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+@media (min-width: 960px) {
+  .person {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    align-items: start;
+  }
+
+  .crumbs {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 719px) {
+  .person {
+    gap: 22px;
+    /* Room above the tab bar for the bar of buttons. */
+    padding-bottom: 72px;
+  }
+
+  .main,
+  .aside {
+    display: contents;
+  }
+
+  .hero {
+    order: 1;
+    gap: 22px;
+  }
+
+  .glance {
+    order: 2;
+  }
+
+  .undated {
+    order: 3;
+  }
+
+  .chapters {
+    order: 4;
+  }
+
+  .shared {
+    order: 5;
+  }
+
+  .more {
+    order: 6;
+  }
+}

@@ -265,6 +265,8 @@ interface ContentWorld {
     slug: string;
     name: string;
     ongoing: boolean;
+    /** What the author saved, when a scenario states more than the name. */
+    version?: EntityVersion;
   }[];
   /** Every event, lifespans included. */
   readonly events: readonly Row[];
@@ -395,6 +397,7 @@ export async function createScenarioFrom(input: WorldInput): Promise<Scenario> {
       slug: entity.id,
       name: entity.version.displayName,
       ongoing: entity.version.isOngoing,
+      version: entity.version,
     })),
     participations,
     containments: input.rules.flatMap(({ rule }) =>
@@ -518,7 +521,7 @@ function memoryContent(
    * The 300 who fill the big event are entities a point lookup finds (the lists of the home page
    * read `people` only). The last of them is a group, so the cast has both kinds.
    */
-  const fillers = () =>
+  const fillers = (): (ContentWorld['people'][number] & { type: string })[] =>
     Array.from({ length: BIG_PARTICIPANTS }, (_, index) => ({
       id: bigParticipant(index),
       life: id(3000 + index),
@@ -572,9 +575,9 @@ function memoryContent(
             version: {
               revision: 1,
               display_name: person.name,
-              names: { version: 1, english: person.name },
-              aliases: [],
-              summary: null,
+              names: (person.version?.names ?? { version: 1, english: person.name }) as never,
+              aliases: person.version?.aliases ?? [],
+              summary: person.version?.summary ?? null,
               ...doc(person.id === ALI ? storyOf(textNode('A cousin of the Prophet.')) : null, {
                 entities: [],
                 events: [],
@@ -582,7 +585,7 @@ function memoryContent(
                 assets: [],
               }),
               is_ongoing: person.ongoing,
-              honorific_key: null,
+              honorific_key: person.version?.honorificKey ?? null,
             },
           })),
       ),
@@ -782,6 +785,7 @@ function memoryContent(
           title: 'The first two caliphs',
           entity_ids: [ABU_BAKR, ALI],
           mode: 'lanes',
+          view_window: null,
         },
       ]),
   };
