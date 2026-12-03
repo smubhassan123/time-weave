@@ -14,6 +14,10 @@ describe('hrefs', () => {
     expect(hrefs.asset(3, A)).toBe(`/r/3/assets/${A}`);
   });
 
+  it('opens the undated events of a life under the life’s own page', () => {
+    expect(hrefs.undated(3, A)).toBe(`${hrefs.entity(3, A)}/undated`);
+  });
+
   it('opens a life at its start, or at an event', () => {
     expect(hrefs.lifeReading(7, A)).toBe(`/r/7/lives/${A}/read`);
     expect(hrefs.lifeReading(7, A, B)).toBe(`/r/7/lives/${A}/read/${B}`);

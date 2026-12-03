@@ -65,8 +65,11 @@ function describeOriginal(original: DateOriginal): { wording: string; precision:
 function lifespanNames(entityType: EntityType) {
   const { lifespan } = entityTypeConventions[entityType];
   return {
-    start: { name: lifespan.start.label.toLowerCase(), verb: text.verbs[lifespan.start.key] },
-    end: { name: lifespan.end.label.toLowerCase(), verb: text.verbs[lifespan.end.key] },
+    start: {
+      name: lifespan.start.label.toLowerCase(),
+      verb: strings.lifespanVerbs[lifespan.start.key],
+    },
+    end: { name: lifespan.end.label.toLowerCase(), verb: strings.lifespanVerbs[lifespan.end.key] },
   };
 }
 

@@ -4,7 +4,7 @@ import { dayToAxisValue } from './axis';
 import { getCalendar } from './calendars';
 import { CE_LEGEND, ceLabelOfDay } from './ce-display';
 import { CalendarError } from './errors';
-import { labelDateYears, labelDates, labelWindow, labelYears } from './labels';
+import { isOneDay, labelDateYears, labelDates, labelWindow, labelYears } from './labels';
 import type { AxisWindow, Bucket, CalendarId, Precision } from './types';
 
 const julian = getCalendar('julian');
@@ -218,6 +218,31 @@ describe('labelWindow: guards', () => {
       'year',
     );
     expect(text).toMatch(/^Sometime between \d+ (CE|BCE) and \d+ (CE|BCE)$/);
+  });
+});
+
+describe('isOneDay', () => {
+  it('is true for an instant and for the window of one day', () => {
+    expect(isOneDay(window('0', true, '0', true))).toBe(true);
+    expect(isOneDay(julian.toAxis(julianDay(570, 4, 20)))).toBe(true);
+  });
+
+  it('is false for a window over two days or more, and for one with an open side', () => {
+    const [first, second] = [julianStart(570, 4, 20), julianStart(570, 4, 22)];
+    expect(isOneDay(window(first, true, second, false))).toBe(false);
+    expect(isOneDay(window(first, true, second, true))).toBe(false);
+    expect(isOneDay(window(first, true, null, false))).toBe(false);
+    expect(isOneDay(window(null, false, second, false))).toBe(false);
+  });
+
+  it('puts an exclusive upper bound at midnight in the day before', () => {
+    const [first, next] = [julianStart(570, 4, 20), julianStart(570, 4, 21)];
+    expect(isOneDay(window(first, true, next, false))).toBe(true);
+    expect(isOneDay(window(first, true, next, true))).toBe(false);
+  });
+
+  it('refuses an invalid window', () => {
+    expect(() => isOneDay(window('2', true, '1', true))).toThrow(CalendarError);
   });
 });
 

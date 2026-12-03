@@ -56,7 +56,11 @@ export default async function WeavePage({
         <h1>{plural(weave.lives.length, strings.weave.title)}</h1>
         <DisplaySettingsButton>{strings.footer.displaySettings}</DisplaySettingsButton>
       </div>
-      <WeaveCanvas layout={layoutWeave(weave.comparison, ongoing)} lives={weave.lives} />
+      <WeaveCanvas
+        release={weave.release}
+        layout={layoutWeave(weave.comparison, ongoing)}
+        lives={weave.lives}
+      />
     </div>
   );
 }

@@ -21,14 +21,23 @@ export interface LifeTab {
  * panel is in the server HTML (the others are only hidden), so the page reads without scripts.
  * A tab with no lives is left out by the caller.
  */
-export function LifeTabs({ tabs }: { tabs: readonly LifeTab[] }) {
+export function LifeTabs({
+  tabs,
+  heading = strings.home.start.heading,
+  showAllLink = true,
+}: {
+  tabs: readonly LifeTab[];
+  heading?: string;
+  /** The link to the page of all lives, left out on that page. */
+  showAllLink?: boolean;
+}) {
   const [chosen, choose] = useState(tabs[0]?.id);
   const panelId = useId();
   return (
     <section className={styles.tabs} aria-labelledby={`${panelId}-heading`}>
       <div className={styles.head}>
         <h2 id={`${panelId}-heading`} className={styles.heading}>
-          {strings.home.start.heading}
+          {heading}
         </h2>
         <div className={styles.side}>
           {tabs.length > 1 ? (
@@ -49,9 +58,11 @@ export function LifeTabs({ tabs }: { tabs: readonly LifeTab[] }) {
               ))}
             </div>
           ) : null}
-          <Link href={publicRoutes.lives} className={styles.all}>
-            {strings.home.start.allLives}
-          </Link>
+          {showAllLink ? (
+            <Link href={publicRoutes.lives} className={styles.all}>
+              {strings.home.start.allLives}
+            </Link>
+          ) : null}
         </div>
       </div>
       {tabs.map((tab) => (

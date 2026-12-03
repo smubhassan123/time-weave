@@ -1,0 +1,22 @@
+import 'server-only';
+
+import { unstable_cache } from 'next/cache';
+
+import { pinnedRelease } from './deps';
+import { getLives } from './lives';
+import type { Lives } from './lives';
+import { orNull } from './or-null';
+import { getCurrentReleaseNumber } from './release';
+
+/** Every life of one release, kept per release number like the home page's data. */
+const readLives = unstable_cache(
+  async (releaseNumber: number): Promise<Lives> => {
+    const { deps, release } = await pinnedRelease(releaseNumber);
+    return getLives(deps, release);
+  },
+  ['lives'],
+);
+
+/** The lives of the live release, or `null` before the first release is published. */
+export const getCurrentLives = (): Promise<Lives | null> =>
+  orNull(async () => readLives((await getCurrentReleaseNumber()).release));

@@ -8,17 +8,7 @@ import { DateLabel } from './date-label';
 import { EntityName } from './entity-name';
 import { Honorific } from './honorific';
 import styles from './life-card.module.css';
-
-const TONES = 7;
-
-/** The class of one of the seven thread pigments, the same for the same id every time. */
-function toneOf(id: string): string {
-  let sum = 0;
-  for (const letter of id) {
-    sum += letter.charCodeAt(0);
-  }
-  return styles[`tone${String((sum % TONES) + 1)}`] ?? '';
-}
+import { LifeGlyph } from './life-glyph';
 
 export interface LifeCardProps {
   readonly href: string;
@@ -46,12 +36,9 @@ export function LifeCard({
   feature = false,
 }: LifeCardProps) {
   const eventsLabel = plural(events, strings.home.start.events);
-  const glyph = Array.from(arabic ?? name)[0] ?? '';
   return (
     <Link href={href} className={[styles.card, feature ? styles.feature : ''].join(' ')}>
-      <span className={[styles.glyph, toneOf(id)].join(' ')} aria-hidden="true">
-        {arabic === undefined ? glyph : <ArabicText>{glyph}</ArabicText>}
-      </span>
+      <LifeGlyph id={id} name={name} arabic={arabic} />
       <span className={styles.main}>
         <span className={styles.names}>
           <span className={styles.name}>

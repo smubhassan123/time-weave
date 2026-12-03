@@ -1,6 +1,8 @@
+import Link from 'next/link';
 import type { CSSProperties } from 'react';
 
 import { fillTemplate, plural } from '@/shared/helpers';
+import { hrefs } from '@/shared/model';
 import type { DateWording } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -220,9 +222,12 @@ function Threads({ layout, pigmentOf }: { layout: WeaveLayout; pigmentOf: (n: nu
  * reader's display settings choose which shows.
  */
 export function WeaveCanvas({
+  release,
   layout,
   lives,
 }: {
+  /** The release the weave is of: a lane's "N undated" chip opens that life's undated events. */
+  release: number;
   layout: WeaveLayout;
   lives: readonly WeaveLifeView[];
 }) {
@@ -257,7 +262,8 @@ export function WeaveCanvas({
                   </span>
                 )}
                 {life.undated === 0 ? null : (
-                  <span
+                  <Link
+                    href={hrefs.undated(release, life.id)}
                     className={styles.undated}
                     aria-label={plural(life.undated, {
                       one: text.undatedLabel.replace('{count} events', '{count} event'),
@@ -265,7 +271,7 @@ export function WeaveCanvas({
                     })}
                   >
                     {fillTemplate(text.undated, { count: life.undated })}
-                  </span>
+                  </Link>
                 )}
               </li>
             ))}
