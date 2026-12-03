@@ -24,6 +24,12 @@ export const storyDraftSchema = storyFieldSchema.extend({
 });
 export type StoryDraft = z.infer<typeof storyDraftSchema>;
 
+/** A participation narrative's working copy: the same, for an account. */
+export const accountDraftSchema = accountFieldSchema.extend({
+  baseRevision: z.int().min(1).nullable(),
+});
+export type AccountDraft = z.infer<typeof accountDraftSchema>;
+
 const workingCopyTargetSchema = z.enum(['entity', 'event', 'participation', 'reading_path_item']);
 const workingCopyBase = {
   targetType: workingCopyTargetSchema,

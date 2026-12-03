@@ -61,12 +61,14 @@ export type {
 } from './author-entities';
 
 export {
+  accountDraftSchema,
   sourceOptionSchema,
   storyDraftSchema,
   workingCopyRequestSchema,
   workingCopySavedSchema,
 } from './author-rich-text';
 export type {
+  AccountDraft,
   SourceOption,
   StoryDraft,
   WorkingCopyRequest,

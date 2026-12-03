@@ -1,8 +1,8 @@
 import 'server-only';
 
 import type { Repositories } from '@/server/repo';
-import { storyDraftSchema } from '@/shared/model';
-import type { StoryDraft } from '@/shared/model';
+import { accountDraftSchema, storyDraftSchema } from '@/shared/model';
+import type { AccountDraft, StoryDraft } from '@/shared/model';
 
 /** What reading a working copy needs from the repositories. */
 export interface BodyDraftRepos {
@@ -10,24 +10,51 @@ export interface BodyDraftRepos {
 }
 
 /**
- * The story the editor last kept for a record, to restore it (plan 7.9, "Saving and undo").
- * Writing a version deletes the working copy, so one that exists is newer than the version. A
- * copy started from another revision, or one that no longer reads as a story, is not offered.
+ * The text the editor last kept for a field of a record, to restore it (plan 7.9, "Saving and
+ * undo"). Writing a version deletes the working copy, so one that exists is newer than the
+ * version. A copy started from another revision, or one that no longer reads as the field's
+ * text, is not offered.
  */
-export async function loadBodyDraft(
+async function loadDraft<T extends { baseRevision: number | null }>(
   repos: BodyDraftRepos,
-  targetType: 'entity' | 'event',
+  schema: { safeParse: (value: unknown) => { success: true; data: T } | { success: false } },
+  target: { type: 'entity' | 'event' | 'participation'; field: 'body' | 'narrative' },
   id: string,
   revision: number,
-): Promise<StoryDraft | null> {
-  const copy = await repos.workingCopies.get(targetType, id, 'body');
+): Promise<T | null> {
+  const copy = await repos.workingCopies.get(target.type, id, target.field);
   if (copy === null) {
     return null;
   }
-  const draft = storyDraftSchema.safeParse({
+  const draft = schema.safeParse({
     schemaVersion: copy.schema_version,
     doc: copy.doc,
     baseRevision: copy.base_revision,
   });
   return draft.success && draft.data.baseRevision === revision ? draft.data : null;
+}
+
+/** The story an entity or event was last left with. */
+export function loadBodyDraft(
+  repos: BodyDraftRepos,
+  targetType: 'entity' | 'event',
+  id: string,
+  revision: number,
+): Promise<StoryDraft | null> {
+  return loadDraft(repos, storyDraftSchema, { type: targetType, field: 'body' }, id, revision);
+}
+
+/** The account a participation was last left with (plan 7.9: the narrative of a part). */
+export function loadNarrativeDraft(
+  repos: BodyDraftRepos,
+  id: string,
+  revision: number,
+): Promise<AccountDraft | null> {
+  return loadDraft(
+    repos,
+    accountDraftSchema,
+    { type: 'participation', field: 'narrative' },
+    id,
+    revision,
+  );
 }
