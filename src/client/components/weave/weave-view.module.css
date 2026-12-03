@@ -128,9 +128,18 @@
   white-space: nowrap;
 }
 
+/* The canvas, and beside it the pane of the event that is open (W4), which narrows the canvas. */
+.workspace {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
 /* The canvas, with the pill that offers to spread a crowd out laid over its top corner. */
 .stage {
   position: relative;
+  flex: 1;
+  min-width: 0;
 }
 
 .crowd {

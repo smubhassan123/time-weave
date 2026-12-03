@@ -11,7 +11,8 @@ import type { ContentsOrder, comparisonModeSchema } from './public-api';
 /**
  * What a weave link carries (plan 9.6): the lives in lane order and the display mode, and
  * optionally where the view is: the window it first shows, the zoom level, the event the weave
- * opens at (`cursor=event:{id}`), and whether only shared moments are drawn.
+ * opens at (`cursor=event:{id}`), whether only shared moments are drawn, and the event open in
+ * the pane (`open={id}`) with the entity it is read as (`as=`, an id or `everyone`).
  */
 export interface ComparisonState {
   readonly entities: readonly string[];
@@ -21,6 +22,8 @@ export interface ComparisonState {
   readonly zoom?: number;
   readonly eventId?: string;
   readonly sharedOnly?: boolean;
+  readonly open?: string;
+  readonly as?: string;
 }
 
 /** What the "Compare with…" page carries: the lives in view, the event read, and the zoom to keep. */
@@ -79,6 +82,8 @@ export const hrefs = {
       ...(state.zoom === undefined ? [] : [`zoom=${String(state.zoom)}`]),
       ...(state.eventId === undefined ? [] : [`cursor=event:${state.eventId}`]),
       ...(state.sharedOnly === true ? ['shared=1'] : []),
+      ...(state.open === undefined ? [] : [`open=${state.open}`]),
+      ...(state.as === undefined ? [] : [`as=${state.as}`]),
     ].join('&')}`,
   /** "Compare with…": pick lives to weave in beside the ones in view. */
   compare: (release: number, state: CompareState) =>

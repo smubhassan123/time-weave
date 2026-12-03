@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, UIEvent } from 'react';
 
 import { useIsAuthor } from '@/client/api/use-is-author';
 import { newEventWithRoute } from '@/client/author/author-routes';
+import { useMediaQuery } from '@/client/helpers/use-media-query';
 import { fillTemplate, plural } from '@/shared/helpers';
-import { ZOOM_MAX, hrefs } from '@/shared/model';
+import { EVERYONE, ZOOM_MAX, hrefs } from '@/shared/model';
 import type { ComparisonResponse, ComparisonState } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -19,6 +20,7 @@ import { PIGMENTS, defaultZoom, layoutWeave } from './layout';
 import { viewSpan, zoomToFit } from './scale';
 import { WeaveCanvas } from './weave-canvas';
 import type { MarkKey, WeaveLifeView } from './weave-canvas';
+import { WeavePane } from './weave-pane';
 import styles from './weave-view.module.css';
 
 const text = strings.weave;
@@ -31,7 +33,7 @@ const WINDOW_HEIGHT = 640;
 const WINDOW_MARGIN = 96;
 /** Where in the visible stretch an event is put when the weave scrolls to it. */
 const READING_FRACTION = 0.4;
-/** Narrower than this the docked card replaces the preview, and a first tap only focuses. */
+/** Narrower than this the docked card replaces the preview, a first tap only focuses, and an event opens as a sheet. */
 const DOCKED_QUERY = '(max-width: 719px)';
 
 /** A life as the page sends it: its names and dates, before the links that depend on the view. */
@@ -49,10 +51,17 @@ export interface WeaveViewProps {
     readonly zoom: number | null;
     readonly sharedOnly: boolean;
     readonly eventId: string | null;
+    /** The event open in the pane, and the entity it is read as (an id, or `everyone`). */
+    readonly open: string | null;
+    readonly as: string;
     readonly from: string | null;
     readonly to: string | null;
   };
 }
+
+/** A click that means "open it here", not "open it in a new tab or window". */
+const isPlainClick = (event: MouseEvent) =>
+  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 const sameMark = (a: MarkKey | null, b: MarkKey | null) =>
   a !== null && b !== null && a.eventId === b.eventId && a.laneIndex === b.laneIndex;
@@ -60,8 +69,10 @@ const sameMark = (a: MarkKey | null, b: MarkKey | null) =>
 /**
  * The weave with its controls (W3, M5): scrolling, zoom, the preview of the mark in focus (a
  * card beside it on the web and docked below on a phone), "Spread them out", the shared-only
- * filter, lanes or merged, and weaving another life in. The view (lives, mode, zoom, the event
- * in focus, the filter) is kept in the address, so a link to it opens the same view.
+ * filter, lanes or merged, and weaving another life in. A mark opens its event in a pane beside
+ * the weave (a full sheet on a phone), read as the life whose dot it is (W4, M6). The view
+ * (lives, mode, zoom, the event in focus, the filter, the open event and who it is read as) is
+ * kept in the address, so a link to it opens the same view.
  */
 export function WeaveView({ release, comparison, lives, ongoing, initial }: WeaveViewProps) {
   const [zoom, setZoom] = useState(
@@ -73,16 +84,20 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
   );
   const [mode, setMode] = useState(initial.mode);
   const [sharedOnly, setSharedOnly] = useState(initial.sharedOnly);
-  const [cursor, setCursor] = useState(initial.eventId);
+  const [cursor, setCursor] = useState(initial.open ?? initial.eventId);
+  const [openId, setOpenId] = useState(initial.open);
+  const [readAs, setReadAs] = useState(initial.as);
   const [focus, setFocus] = useState<MarkKey | null>(null);
   const [picked, setPicked] = useState<MarkKey | null>(null);
   const [view, setView] = useState({ top: 0, bottom: WINDOW_HEIGHT });
   const isAuthor = useIsAuthor();
+  const docked = useMediaQuery(DOCKED_QUERY);
 
   const scroller = useRef<HTMLDivElement>(null);
   const anchor = useRef<string | null>(null);
   const opened = useRef(false);
   const frame = useRef(0);
+  const opener = useRef<HTMLElement | null>(null);
 
   const ongoingIds = useMemo(() => new Set(ongoing), [ongoing]);
   const layout = useMemo(
@@ -104,6 +119,13 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
       : (order.find(
           (mark) => mark.eventId === shown.eventId && mark.laneIndex === shown.laneIndex,
         ) ?? order.find((mark) => mark.eventId === shown.eventId));
+
+  // The pane shows an event that is drawn, read as a life that takes part in it, else as everyone.
+  const openMark = openId === null ? undefined : order.find((mark) => mark.eventId === openId);
+  const readAsLane = lives.findIndex((life) => life.id === readAs);
+  const perspective = openMark?.sharedWith.includes(readAsLane) === true ? readAsLane : null;
+  const openEventId = openMark?.eventId ?? null;
+  const perspectiveId = perspective === null ? null : (lives[perspective]?.id ?? null);
 
   /** The event to open a life's reading at: the one being read, when that life took part in it. */
   const readingAt = (life: string): string | undefined =>
@@ -144,9 +166,11 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
         zoom,
         ...(cursor === null ? {} : { eventId: cursor }),
         sharedOnly,
+        ...(openEventId === null ? {} : { open: openEventId }),
+        ...(perspectiveId === null ? {} : { as: perspectiveId }),
       }),
     );
-  }, [release, ids, mode, zoom, cursor, sharedOnly]);
+  }, [release, ids, mode, zoom, cursor, sharedOnly, openEventId, perspectiveId]);
 
   const scrollTo = (y: number) => {
     scroller.current?.scrollTo({
@@ -212,24 +236,49 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
     setZoom(next);
   };
 
-  const onActivate = (event: MouseEvent, key: MarkKey) => {
-    // On a phone the first tap puts the event on the docked card; the card (or a second tap) opens it.
-    if (!window.matchMedia(DOCKED_QUERY).matches || sameMark(picked, key)) {
-      return;
-    }
-    event.preventDefault();
+  /** Opens an event in the pane, read as the life whose dot it is (in one stream, as everyone). */
+  const openEvent = (key: MarkKey, trigger: HTMLElement) => {
+    opener.current = trigger;
+    setOpenId(key.eventId);
+    setReadAs(mode === 'merged' ? EVERYONE : (lives[key.laneIndex]?.id ?? EVERYONE));
     setPicked(key);
     setCursor(key.eventId);
   };
 
+  const closePane = useCallback(() => {
+    setOpenId(null);
+    setReadAs(EVERYONE);
+    opener.current?.focus();
+    opener.current = null;
+  }, []);
+
+  const onActivate = (event: MouseEvent<HTMLElement>, key: MarkKey) => {
+    if (!isPlainClick(event)) {
+      return;
+    }
+    event.preventDefault();
+    // On a phone the first tap puts the event on the docked card; the card (or a second tap) opens it.
+    if (docked && !sameMark(picked, key)) {
+      setPicked(key);
+      setCursor(key.eventId);
+      return;
+    }
+    openEvent(key, event.currentTarget);
+  };
+
+  /** Moves the dock, or the pane when one is open, to the event before or after, and scrolls there. */
   const step = (direction: 1 | -1) => {
-    const next = shown === null ? null : neighbourMark(order, shown.eventId, direction);
+    const from = openEventId ?? shown?.eventId;
+    const next = from === undefined ? null : neighbourMark(order, from, direction);
     if (next === null) {
       return;
     }
     const key = { eventId: next.eventId, laneIndex: next.laneIndex };
     setPicked(key);
     setCursor(next.eventId);
+    if (openEventId !== null) {
+      setOpenId(next.eventId);
+    }
     scrollTo((next.y0 + next.y1) / 2);
   };
 
@@ -325,27 +374,45 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
           </span>
         </div>
       </div>
-      <div className={styles.stage}>
-        <WeaveCanvas
-          release={release}
-          layout={layout}
-          lives={lifeViews}
-          hrefOf={hrefOf}
-          focus={focus}
-          currentEventId={cursor}
-          onFocus={setFocus}
-          onActivate={onActivate}
-          scrollerRef={scroller}
-          onScroll={onScroll}
-          newEventHref={isAuthor ? newEventWithRoute : null}
-        />
-        {crowd === null ? null : (
-          <div className={styles.crowd}>
-            <span>{fillTemplate(text.crowd.text, { count: crowd.count })}</span>
-            <button type="button" onClick={spread}>
-              {text.crowd.spread}
-            </button>
-          </div>
+      <div className={styles.workspace}>
+        <div className={styles.stage}>
+          <WeaveCanvas
+            release={release}
+            layout={layout}
+            lives={lifeViews}
+            hrefOf={hrefOf}
+            focus={focus}
+            currentEventId={cursor}
+            onFocus={setFocus}
+            onActivate={onActivate}
+            scrollerRef={scroller}
+            onScroll={onScroll}
+            newEventHref={isAuthor ? newEventWithRoute : null}
+          />
+          {crowd === null ? null : (
+            <div className={styles.crowd}>
+              <span>{fillTemplate(text.crowd.text, { count: crowd.count })}</span>
+              <button type="button" onClick={spread}>
+                {text.crowd.spread}
+              </button>
+            </div>
+          )}
+        </div>
+        {openMark === undefined ? null : (
+          <WeavePane
+            release={release}
+            mark={openMark}
+            lives={lifeViews}
+            perspective={perspective}
+            sheet={docked}
+            previous={neighbourMark(order, openMark.eventId, -1)}
+            next={neighbourMark(order, openMark.eventId, 1)}
+            onPerspective={(lane) => {
+              setReadAs(lane === null ? EVERYONE : (lives[lane]?.id ?? EVERYONE));
+            }}
+            onStep={step}
+            onClose={closePane}
+          />
         )}
       </div>
       <section className={styles.dock} aria-label={text.dock.label} aria-live="polite">
@@ -365,6 +432,15 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
           <Link
             href={hrefOf({ eventId: shownMark.eventId, laneIndex: shownMark.laneIndex })}
             className={styles.dockBody}
+            onClick={(event) => {
+              if (isPlainClick(event)) {
+                event.preventDefault();
+                openEvent(
+                  { eventId: shownMark.eventId, laneIndex: shownMark.laneIndex },
+                  event.currentTarget,
+                );
+              }
+            }}
             aria-label={fillTemplate(text.dock.read, {
               title: shownMark.title,
               name: shownLife.name,

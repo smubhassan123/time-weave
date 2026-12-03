@@ -1,0 +1,390 @@
+/*
+ * An event opened from the weave (W4, M6): a pane beside the canvas from 720px, a full sheet
+ * over a dimmed weave on a phone. Both share the plate, the body, and the footer.
+ */
+
+.pane,
+.sheet {
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.pane:focus,
+.sheet:focus {
+  outline: none;
+}
+
+.pane {
+  position: sticky;
+  top: 16px;
+  flex: none;
+  width: 400px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(42 36 32 / 55%);
+}
+
+.sheet {
+  position: fixed;
+  inset: 96px 0 0;
+  z-index: 41;
+  overflow: hidden;
+  border-radius: 22px 22px 0 0;
+}
+
+.p1 {
+  --pigment: var(--thread-1);
+}
+.p2 {
+  --pigment: var(--thread-2);
+}
+.p3 {
+  --pigment: var(--thread-3);
+}
+.p4 {
+  --pigment: var(--thread-4);
+}
+.p5 {
+  --pigment: var(--thread-5);
+}
+.p6 {
+  --pigment: var(--thread-6);
+}
+.p7 {
+  --pigment: var(--thread-7);
+}
+
+.neutral {
+  --pigment: var(--muted);
+}
+
+.dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--pigment, var(--ink));
+}
+
+.plate {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 172px;
+  padding: 18px 20px;
+  background: var(--night-plate);
+  color: #faf7f2;
+}
+
+.sheet .plate {
+  height: 176px;
+  padding: 16px 18px;
+}
+
+.grab {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 38px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(245 240 230 / 50%);
+  transform: translateX(-50%);
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: rgb(245 240 230 / 18%);
+  cursor: pointer;
+}
+
+.close path {
+  fill: none;
+  stroke: #faf7f2;
+  stroke-width: 1.6;
+}
+
+.arabic {
+  align-self: flex-start;
+  color: #e7c98a;
+  font-family: var(--font-arabic);
+  font-size: 24px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+.date {
+  font-size: 12.5px;
+  opacity: 0.9;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 14px 22px 8px;
+}
+
+.sheet .body {
+  flex: 1;
+  gap: 14px;
+  padding: 14px 18px 0;
+  overflow: hidden;
+}
+
+.label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.readingAs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.readingAs .label {
+  margin-right: 4px;
+}
+
+.readingAs button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.readingAs button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.lead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--chip);
+}
+
+.leadWho {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.leadHeadline {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.story {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.story p {
+  margin: 0;
+}
+
+/* On a sheet the story is the first part of it, with "Read in full" for the rest. */
+.sheet .story > :last-child {
+  max-height: 9em;
+  overflow: hidden;
+}
+
+.others {
+  border-top: 1px solid var(--border);
+}
+
+.others .label {
+  padding: 12px 0 4px;
+}
+
+.others ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.others li {
+  display: flex;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.others li .dot {
+  margin-top: 6px;
+}
+
+.role {
+  color: var(--faded-ink);
+}
+
+.part {
+  font-family: var(--font-serif);
+  font-size: 15px;
+}
+
+.more {
+  margin: 8px 0 0;
+  color: var(--faded-ink);
+  font-size: 12.5px;
+}
+
+.sources {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--chip);
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.sources span:nth-child(2) {
+  flex: 1;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.retry {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.footer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 22px 22px;
+}
+
+.sheet .footer {
+  flex-direction: row;
+  align-items: center;
+  padding: 10px 12px 28px;
+  border-top: 1px solid var(--border);
+}
+
+.read {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--ground);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.sheet .read {
+  min-height: 48px;
+}
+
+.steps {
+  display: flex;
+  gap: 8px;
+}
+
+.steps button,
+.sheet .footer button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sheet .footer button {
+  flex: none;
+  min-height: 48px;
+  max-width: 30%;
+  padding: 0 14px;
+  overflow: hidden;
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.footer button:disabled {
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.5;
+}

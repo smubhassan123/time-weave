@@ -20,6 +20,10 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 - **FU-19** (from M20) Featured comparisons are not edited through the workspace edit service yet; add their operations there (same one-transaction function). → M31
 
 
+## M40
+
+- **FU-84** (from M41) The weave's event pane (`weave-pane.tsx`) does not say, for a life in the weave that is not in the open event, where that life was then (W4/M6: "Khadījah had died about 5 to 6 years before"). The cross-section has the words; add a row per absent life when the life-at-a-moment panel is built. → M40
+
 ## M43
 
 - **FU-73** (from M39) The weave has no "Jump to…" input; the keyboard moves between marks (`focus-order.ts`) and the scroller scrolls, but a reader cannot type a date or an event name to go there. → M43
@@ -48,6 +52,8 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## Any
 
+- **FU-85** (from M41) The weave's event pane lists the first six others and "N more in the full story"; it never pages the rest (`publicApi.participants` could). Add "Show more" if readers ask for the whole cast in the pane. → next change to `weave-pane.tsx`
+- **FU-86** (from M41) A lane header's remove link (`removeHref` in `weave-view.tsx`) drops `open`/`as`, so removing a life closes the pane even when the open event is still in the weave. → next change to `weave-view.tsx`
 - **FU-79** (from M28) The page look is saved and released with the event (`event_versions.look`) but no public page draws it: the reading and perspective pages look the same for every event. Draw the look in the event page (patterns geometric only, plan 7.9) and in the author's preview of it. → the next change to the public event page
 - **FU-80** (from M28) A citation is a source and nothing more: `source_links` has no page or locator per citation, so the board's "al-Wāqidī, p. [page]" cannot be written; the cite control (`SourceCitations`, `src/client/author/source-citations-field.tsx`) lists sources only. A locator on a citation needs a column on `source_links`, a place in the edit operations (`sourceIds` today), and its words on the reading page. → the Sources editor's milestone
 - **FU-81** (from M28) "+ Cite a book, article, video or page" can only cite a source that already exists; there is no author screen that makes a source, so the cite control says so when the workspace has none (`strings.author.citations.noSources`). Add "new source" to the control when the Sources editor exists (`save_source` is already an edit operation). → the Sources editor's milestone
