@@ -5,7 +5,7 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { createMentionIndex, fieldOfEditorDoc } from '@/shared/editor';
-import type { RichTextField, RichTextValue } from '@/shared/editor';
+import type { RichTextField, RichTextValue, TextRange } from '@/shared/editor';
 import { fillTemplate } from '@/shared/helpers';
 import type { EventListItem, SimilarEntityCandidate, SourceOption } from '@/shared/model';
 import { strings } from '@/shared/strings';
@@ -43,6 +43,8 @@ export interface RichTextFieldEditorProps<F extends RichTextField> {
   readonly onChange: (value: RichTextValue<F> | null) => void;
   /** Says why the text cannot be saved right now, or `null` when it can. */
   readonly onProblem?: (message: string | null) => void;
+  /** The text the author has selected, or `null` when none is; for what acts on a selection. */
+  readonly onSelectionChange?: (range: TextRange | null) => void;
   /** Everyone and everything the text can point at. */
   readonly people: readonly SimilarEntityCandidate[];
   readonly events: readonly EventListItem[];
@@ -133,6 +135,10 @@ export function RichTextFieldEditor<F extends RichTextField>(props: RichTextFiel
         created.commands.setContent(local.value.doc as JSONContent, { emitUpdate: true });
         setRestoredFromBrowser(true);
       }
+    },
+    onSelectionUpdate: ({ editor: current }) => {
+      const { from, to } = current.state.selection;
+      latest.get().props.onSelectionChange?.(from === to ? null : { from, to });
     },
     onUpdate: ({ editor: current }) => {
       const { props: now } = latest.get();
