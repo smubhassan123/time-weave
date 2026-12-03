@@ -6,18 +6,35 @@ import type { MouseEvent, UIEvent } from 'react';
 
 import { useIsAuthor } from '@/client/api/use-is-author';
 import { newEventWithRoute } from '@/client/author/author-routes';
+import { useDebounced } from '@/client/helpers/use-debounced';
 import { useMediaQuery } from '@/client/helpers/use-media-query';
 import { fillTemplate, plural } from '@/shared/helpers';
-import { EVERYONE, ZOOM_MAX, displayOverridesOf, hrefs } from '@/shared/model';
+import {
+  EVERYONE,
+  ZOOM_MAX,
+  crossSectionAtSchema,
+  crossSectionAtText,
+  displayOverridesOf,
+  hrefs,
+} from '@/shared/model';
 import type { ComparisonResponse, ComparisonState } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { DateLabel } from '../date-label';
 
 import { findCrowd } from './crowd';
-import { focusOrder, neighbourMark } from './focus-order';
+import { focusOrder, eventMarks, neighbourMark } from './focus-order';
+import { parseJump } from './jump';
 import { PIGMENTS, initialZoom, layoutWeave } from './layout';
+import type { PlacedMark } from './layout';
+import { measureLine } from './line-geometry';
+import { lineYear, readingAt } from './reading-cursor';
+import type { Moment } from './reading-cursor';
+import { eventAtLine, eventsOnLine, nearestEvents, stepTarget } from './reading-line';
+import { ReadingPanel } from './reading-panel';
+import { lifeLines } from './reading-words';
 import { WINDOW_HEIGHT, viewSpan } from './scale';
+import { useCrossSection } from './use-cross-section';
 import { WeaveCanvas } from './weave-canvas';
 import type { MarkKey, WeaveLifeView } from './weave-canvas';
 import { WeavePane } from './weave-pane';
@@ -29,8 +46,8 @@ const text = strings.weave;
 const ZOOM_STEP = 10;
 /** The space left above the start of a link's window, so it is not under the lane headers. */
 const WINDOW_MARGIN = 96;
-/** Where in the visible stretch an event is put when the weave scrolls to it. */
-const READING_FRACTION = 0.4;
+/** How long the reading line stays still before the panel reads it (and the address is written). */
+const SETTLE_MS = 200;
 /** Narrower than this the docked card replaces the preview, a first tap only focuses, and an event opens as a sheet. */
 const DOCKED_QUERY = '(max-width: 719px)';
 
@@ -49,6 +66,8 @@ export interface WeaveViewProps {
     readonly zoom: number | null;
     readonly sharedOnly: boolean;
     readonly eventId: string | null;
+    /** The date or span the link put the reading line on, when it is not an event. */
+    readonly date: Moment | null;
     /** The event open in the pane, and the entity it is read as (an id, or `everyone`). */
     readonly open: string | null;
     readonly as: string;
@@ -56,6 +75,13 @@ export interface WeaveViewProps {
     readonly to: string | null;
   };
 }
+
+/** The view as it is now: what is scrolled into sight, and where the reading line is on the canvas. */
+const viewOf = (el: HTMLDivElement, plane: HTMLElement | null, line: HTMLElement | null) => ({
+  top: el.scrollTop,
+  bottom: el.scrollTop + el.clientHeight,
+  line: measureLine(el, plane, line)?.line ?? null,
+});
 
 /** A click that means "open it here", not "open it in a new tab or window". */
 const isPlainClick = (event: MouseEvent) =>
@@ -80,12 +106,22 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
   const [openId, setOpenId] = useState(initial.open);
   const [readAs, setReadAs] = useState(initial.as);
   const [focus, setFocus] = useState<MarkKey | null>(null);
-  const [picked, setPicked] = useState<MarkKey | null>(null);
-  const [view, setView] = useState({ top: 0, bottom: WINDOW_HEIGHT });
+  // A mark the reader picked, and the reading line it was picked at: it is kept until the line moves.
+  const [picked, setPicked] = useState<{ key: MarkKey; line: number | null } | null>(null);
+  const [moment, setMoment] = useState<Moment | null>(initial.date);
+  const [jumpText, setJumpText] = useState('');
+  const [jumpNote, setJumpNote] = useState<string | null>(null);
+  const [view, setView] = useState<{ top: number; bottom: number; line: number | null }>({
+    top: 0,
+    bottom: WINDOW_HEIGHT,
+    line: null,
+  });
   const isAuthor = useIsAuthor();
   const docked = useMediaQuery(DOCKED_QUERY);
 
   const scroller = useRef<HTMLDivElement>(null);
+  const plane = useRef<HTMLDivElement>(null);
+  const lineEl = useRef<HTMLDivElement>(null);
   const anchor = useRef<string | null>(null);
   const opened = useRef(false);
   const frame = useRef(0);
@@ -99,18 +135,50 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
   const order = useMemo(() => focusOrder(layout.marks), [layout.marks]);
   const ids = useMemo(() => lives.map((life) => life.id), [lives]);
 
-  const markOf = (eventId: string | null): MarkKey | null => {
-    const mark = order.find((candidate) => candidate.eventId === eventId);
-    return mark === undefined ? null : { eventId: mark.eventId, laneIndex: mark.laneIndex };
-  };
-  const cursorMark = markOf(cursor);
-  const shown = focus ?? picked ?? cursorMark;
-  const shownMark =
-    shown === null
+  const keyOf = (mark: PlacedMark): MarkKey => ({
+    eventId: mark.eventId,
+    laneIndex: mark.laneIndex,
+  });
+
+  // The reading line (W3): where it is now lights up what crosses it; what the panel and the card
+  // say, and the address, follow it once it has stayed still.
+  const live = view.line;
+  const settledLine = useDebounced(live, SETTLE_MS);
+  const crossing = useMemo(
+    () =>
+      new Map(
+        live === null ? [] : eventsOnLine(order, live).map((on) => [on.mark.eventId, on.crossing]),
+      ),
+    [order, live],
+  );
+  const readingText =
+    live === null
+      ? ''
+      : crossSectionAtText(
+          readingAt({ y: live, scale: layout.scale, marks: layout.marks, eventId: cursor, moment }),
+        );
+  const settledText = useDebounced(readingText, SETTLE_MS);
+  const settledAt = useMemo(
+    () => (settledText === '' ? null : crossSectionAtSchema.parse(settledText)),
+    [settledText],
+  );
+  const lineAnswer = useCrossSection(release, ids, settledAt);
+
+  const pickedNow = picked !== null && picked.line === settledLine ? picked.key : null;
+  const pickedMark =
+    pickedNow === null
       ? undefined
       : (order.find(
-          (mark) => mark.eventId === shown.eventId && mark.laneIndex === shown.laneIndex,
-        ) ?? order.find((mark) => mark.eventId === shown.eventId));
+          (mark) => mark.eventId === pickedNow.eventId && mark.laneIndex === pickedNow.laneIndex,
+        ) ?? order.find((mark) => mark.eventId === pickedNow.eventId));
+  const focusMark =
+    focus === null
+      ? undefined
+      : (order.find(
+          (mark) => mark.eventId === focus.eventId && mark.laneIndex === focus.laneIndex,
+        ) ?? order.find((mark) => mark.eventId === focus.eventId));
+  const atLine = settledLine === null ? null : eventAtLine(order, settledLine);
+  const shownMark = focusMark ?? pickedMark ?? atLine?.mark;
 
   // The pane shows an event that is drawn, read as a life that takes part in it, else as everyone.
   const openMark = openId === null ? undefined : order.find((mark) => mark.eventId === openId);
@@ -119,15 +187,34 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
   const openEventId = openMark?.eventId ?? null;
   const perspectiveId = perspective === null ? null : (lives[perspective]?.id ?? null);
 
+  // Where the lives of the weave that are not in the open event were then (FU-84).
+  const paneAnswer = useCrossSection(
+    release,
+    ids,
+    openEventId === null ? null : { kind: 'event', eventId: openEventId },
+  );
+  const absent =
+    paneAnswer.status !== 'ready' || openMark === undefined
+      ? []
+      : lifeLines(paneAnswer.data, comparison, {
+          kind: 'event',
+          eventId: openMark.eventId,
+        }).flatMap((line) => {
+          const lane = lives.findIndex((life) => life.id === line.entityId);
+          return lane < 0 || openMark.sharedWith.includes(lane)
+            ? []
+            : [{ lane, words: line.words }];
+        });
+
   /** The event to open a life's reading at: the one being read, when that life took part in it. */
-  const readingAt = (life: string): string | undefined =>
+  const readingEventOf = (life: string): string | undefined =>
     cursor !== null &&
     comparison.participations.some((part) => part.entityId === life && part.eventId === cursor)
       ? cursor
       : undefined;
   const lifeViews = lives.map((life): WeaveLifeView => ({
     ...life,
-    readHref: hrefs.lifeReading(release, life.id, readingAt(life.id)),
+    readHref: hrefs.lifeReading(release, life.id, readingEventOf(life.id)),
     removeHref:
       lives.length < 2
         ? null
@@ -157,6 +244,10 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
         mode,
         zoom,
         ...(cursor === null ? {} : { eventId: cursor }),
+        // With no event being read, the address says where the line is (and a link keeps it).
+        ...(cursor !== null || settledAt === null || settledAt.kind === 'event'
+          ? {}
+          : { date: crossSectionAtText(settledAt).slice('date:'.length) }),
         sharedOnly,
         ...(openEventId === null ? {} : { open: openEventId }),
         ...(perspectiveId === null ? {} : { as: perspectiveId }),
@@ -164,40 +255,58 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
         ...displayOverridesOf(window.location.search),
       }),
     );
-  }, [release, ids, mode, zoom, cursor, sharedOnly, openEventId, perspectiveId]);
+  }, [release, ids, mode, zoom, cursor, settledAt, sharedOnly, openEventId, perspectiveId]);
 
-  const scrollTo = (y: number) => {
-    scroller.current?.scrollTo({
-      top: Math.max(0, y - (scroller.current.clientHeight || WINDOW_HEIGHT) * READING_FRACTION),
-      behavior: 'smooth',
-    });
+  /** Puts a place on the canvas (pixels from its top) on the reading line, smoothly or at once. */
+  const scrollToLine = (y: number, smooth: boolean) => {
+    const el = scroller.current;
+    if (el === null) {
+      return;
+    }
+    const top = measureLine(el, plane.current, lineEl.current)?.scrollTopFor(y) ?? Math.max(0, y);
+    if (smooth) {
+      el.scrollTo({ top, behavior: 'smooth' });
+    } else {
+      el.scrollTop = top;
+    }
   };
 
-  // Opens where the link says: at the event being read, else at the start of the window.
+  // Opens where the link says: at the event being read, else at the date, else the window's start.
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el === null || opened.current) {
       return;
     }
     opened.current = true;
+    const onLine = (y: number) => {
+      el.scrollTop =
+        measureLine(el, plane.current, lineEl.current)?.scrollTopFor(y) ?? Math.max(0, y);
+    };
     const mark = order.find((candidate) => candidate.eventId === cursor);
     if (mark !== undefined) {
-      el.scrollTop = Math.max(0, (mark.y0 + mark.y1) / 2 - el.clientHeight * READING_FRACTION);
+      onLine((mark.y0 + mark.y1) / 2);
+    } else if (initial.date !== null) {
+      onLine(
+        layout.scale.toPx(initial.date.kind === 'instant' ? initial.date.at : initial.date.from),
+      );
     } else if (initial.from !== null) {
       el.scrollTop = Math.max(0, layout.scale.toPx(initial.from) - WINDOW_MARGIN);
     }
-    setView({ top: el.scrollTop, bottom: el.scrollTop + el.clientHeight });
-  }, [order, cursor, initial.from, layout.scale]);
+    setView(viewOf(el, plane.current, lineEl.current));
+  }, [order, cursor, initial.date, initial.from, layout.scale]);
 
-  // A new zoom keeps the moment that was in the middle of the screen in the middle.
+  // A new zoom keeps the moment that was on the reading line on it.
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el === null || anchor.current === null) {
       return;
     }
-    el.scrollTop = Math.max(0, layout.scale.toPx(anchor.current) - el.clientHeight / 2);
+    el.scrollTop =
+      measureLine(el, plane.current, lineEl.current)?.scrollTopFor(
+        layout.scale.toPx(anchor.current),
+      ) ?? Math.max(0, layout.scale.toPx(anchor.current) - el.clientHeight / 2);
     anchor.current = null;
-    setView({ top: el.scrollTop, bottom: el.scrollTop + el.clientHeight });
+    setView(viewOf(el, plane.current, lineEl.current));
   }, [layout.scale]);
 
   useEffect(
@@ -214,7 +323,7 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
     }
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
-      setView({ top: el.scrollTop, bottom: el.scrollTop + el.clientHeight });
+      setView(viewOf(el, plane.current, lineEl.current));
     });
   };
 
@@ -225,7 +334,9 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
       return;
     }
     if (el !== null) {
-      anchor.current = layout.scale.atPx(aroundPx ?? el.scrollTop + el.clientHeight / 2);
+      anchor.current = layout.scale.atPx(
+        aroundPx ?? view.line ?? el.scrollTop + el.clientHeight / 2,
+      );
     }
     setZoom(next);
   };
@@ -235,8 +346,9 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
     opener.current = trigger;
     setOpenId(key.eventId);
     setReadAs(mode === 'merged' ? EVERYONE : (lives[key.laneIndex]?.id ?? EVERYONE));
-    setPicked(key);
+    setPicked({ key, line: settledLine });
     setCursor(key.eventId);
+    setMoment(null);
   };
 
   const closePane = useCallback(() => {
@@ -252,28 +364,66 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
     }
     event.preventDefault();
     // On a phone the first tap puts the event on the docked card; the card (or a second tap) opens it.
-    if (docked && !sameMark(picked, key)) {
-      setPicked(key);
+    if (docked && !sameMark(pickedNow, key)) {
+      setPicked({ key, line: settledLine });
       setCursor(key.eventId);
+      setMoment(null);
       return;
     }
     openEvent(key, event.currentTarget);
   };
 
-  /** Moves the dock, or the pane when one is open, to the event before or after, and scrolls there. */
+  /** Puts the reading line on an event: the card and the panel show it, the pane opens it when it is open. */
+  const goTo = (mark: PlacedMark) => {
+    setPicked({ key: keyOf(mark), line: settledLine });
+    setCursor(mark.eventId);
+    setMoment(null);
+    if (openEventId !== null) {
+      setOpenId(mark.eventId);
+    }
+    scrollToLine((mark.y0 + mark.y1) / 2, true);
+  };
+
+  /**
+   * The event Earlier (-1) or Later (1) goes to, one at a time: from the open event, or the one the
+   * reader picked, or else from the reading line itself.
+   */
+  const stepOf = (direction: 1 | -1): PlacedMark | null => {
+    const from = openEventId ?? pickedNow?.eventId ?? null;
+    return from === null
+      ? stepTarget(order, view.line ?? 0, direction, cursor)
+      : neighbourMark(order, from, direction);
+  };
   const step = (direction: 1 | -1) => {
-    const from = openEventId ?? shown?.eventId;
-    const next = from === undefined ? null : neighbourMark(order, from, direction);
-    if (next === null) {
+    const target = stepOf(direction);
+    if (target !== null) {
+      goTo(target);
+    }
+  };
+
+  /** "Jump to…": a year puts the line on its first day, an event of the weave on the event. */
+  const jump = () => {
+    const target = parseJump(jumpText, eventMarks(order));
+    if (target.kind === 'event') {
+      const mark = order.find((candidate) => candidate.eventId === target.eventId);
+      if (mark !== undefined) {
+        goTo(mark);
+        setJumpNote(fillTemplate(text.jump.movedTo, { where: target.title }));
+        return;
+      }
+    } else if (
+      target.kind === 'year' &&
+      target.window.lower !== null &&
+      target.window.upper !== null
+    ) {
+      setMoment({ kind: 'span', from: target.window.lower, to: target.window.upper });
+      setCursor(null);
+      setPicked(null);
+      scrollToLine(layout.scale.toPx(target.window.lower), true);
+      setJumpNote(fillTemplate(text.jump.movedTo, { where: target.label }));
       return;
     }
-    const key = { eventId: next.eventId, laneIndex: next.laneIndex };
-    setPicked(key);
-    setCursor(next.eventId);
-    if (openEventId !== null) {
-      setOpenId(next.eventId);
-    }
-    scrollTo((next.y0 + next.y1) / 2);
+    setJumpNote(fillTemplate(text.jump.notFound, { text: jumpText.trim() }));
   };
 
   const crowd = findCrowd(layout.marks, zoom, view);
@@ -295,9 +445,22 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
     ...(cursor === null ? {} : { eventId: cursor }),
     zoom,
   });
-  const previous = shown === null ? null : neighbourMark(order, shown.eventId, -1);
-  const next = shown === null ? null : neighbourMark(order, shown.eventId, 1);
+  const previous = stepOf(-1);
+  const next = stepOf(1);
   const shownLife = shownMark === undefined ? undefined : lifeViews[shownMark.laneIndex];
+  const cursorMark =
+    settledAt?.kind === 'event'
+      ? (order.find((mark) => mark.eventId === settledAt.eventId) ?? null)
+      : null;
+  const lineKicker =
+    focusMark !== undefined || pickedMark !== undefined || atLine === null
+      ? text.dock.kicker
+      : {
+          definitely: text.dock.onLine,
+          possibly: text.dock.possiblyOnLine,
+          above: text.dock.above,
+          below: text.dock.below,
+        }[atLine.place];
 
   return (
     <div className={styles.view}>
@@ -305,6 +468,32 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
         <Link href={addHref} className={styles.add} aria-label={text.controls.addLifeLabel}>
           {text.controls.addLife}
         </Link>
+        <form
+          className={styles.jump}
+          onSubmit={(event) => {
+            event.preventDefault();
+            jump();
+          }}
+        >
+          <label>
+            <span className="visually-hidden">{text.jump.label}</span>
+            <input
+              type="search"
+              value={jumpText}
+              placeholder={text.jump.placeholder}
+              onChange={(event) => {
+                setJumpText(event.currentTarget.value);
+                setJumpNote(null);
+              }}
+            />
+          </label>
+          <button type="submit" disabled={jumpText.trim() === ''}>
+            {text.jump.button}
+          </button>
+          <span className={styles.jumpNote} role="status">
+            {jumpNote}
+          </span>
+        </form>
         <div className={styles.segmented} role="group" aria-label={text.controls.layout}>
           {(['lanes', 'merged'] as const).map((option) => (
             <button
@@ -377,6 +566,10 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
             hrefOf={hrefOf}
             focus={focus}
             currentEventId={cursor}
+            crossing={crossing}
+            lineYear={live === null ? null : lineYear(layout.scale, live)}
+            planeRef={plane}
+            lineRef={lineEl}
             onFocus={setFocus}
             onActivate={onActivate}
             scrollerRef={scroller}
@@ -392,12 +585,30 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
             </div>
           )}
         </div>
-        {openMark === undefined ? null : (
+        {openMark === undefined ? (
+          <ReadingPanel
+            lives={lifeViews}
+            comparison={comparison}
+            at={settledAt}
+            answer={lineAnswer}
+            cursorMark={cursorMark}
+            onLine={settledLine === null ? [] : eventsOnLine(order, settledLine)}
+            nearest={
+              settledLine === null
+                ? { above: null, below: null }
+                : nearestEvents(order, settledLine)
+            }
+            onPick={goTo}
+            canStep={{ earlier: previous !== null, later: next !== null }}
+            onStep={step}
+          />
+        ) : (
           <WeavePane
             release={release}
             mark={openMark}
             lives={lifeViews}
             perspective={perspective}
+            absent={absent}
             sheet={docked}
             previous={neighbourMark(order, openMark.eventId, -1)}
             next={neighbourMark(order, openMark.eventId, 1)}
@@ -440,11 +651,7 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
               name: shownLife.name,
             })}
           >
-            <span className={styles.dockKicker}>
-              {sameMark(shown, cursorMark) && picked === null
-                ? text.dock.current
-                : text.dock.kicker}
-            </span>
+            <span className={styles.dockKicker}>{lineKicker}</span>
             <span className={styles.dockTitle}>{shownMark.title}</span>
             <span className={styles.dockMeta}>
               <span className={styles.dockWho} aria-hidden="true">

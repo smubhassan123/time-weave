@@ -113,6 +113,8 @@ export const en = {
       since: 'From {when}, continues',
       sharedWith: 'Shared with {names}.',
       role: 'Role: {role}.',
+      onLine: 'On the reading line.',
+      possiblyOnLine: 'Possibly on the reading line.',
       approximate: 'Approximate: “{text}”.',
       approximateBare: 'The date is approximate.',
       pending: 'Date being worked out: “{text}”.',
@@ -154,7 +156,6 @@ export const en = {
     dock: {
       label: 'Event in focus',
       kicker: 'In focus',
-      current: 'Where you were reading',
       previous: 'Previous event',
       next: 'Next event',
       empty: 'Tap an event on the weave to see it here.',
@@ -1289,10 +1290,11 @@ export const en = {
     pin: 'Keep this exact edition of the data',
     pinNote:
       'Useful for citing. If that edition is retired, the link opens the latest one with a note.',
-    // The weave's lines: its lives, then how much time is in view and the choices that come along.
+    // The weave's lines: its lives, how much time is in view and the choices that come along, and the reading line.
     weave: {
       and: ' and ',
       view: '{span}, with your calendar and age choices',
+      line: 'The reading line at {when}',
     },
   },
   settings: {

@@ -42,6 +42,36 @@
   cursor: default;
 }
 
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.jump input {
+  box-sizing: border-box;
+  width: 200px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.jumpNote {
+  flex-basis: 100%;
+  color: var(--faded-ink);
+  font-size: 12.5px;
+}
+
+.jumpNote:empty {
+  display: none;
+}
+
 .segmented {
   display: flex;
   padding: 3px;
@@ -288,6 +318,11 @@
 @media (max-width: 719px) {
   .dock {
     display: flex;
+  }
+
+  .workspace {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .zoom input {

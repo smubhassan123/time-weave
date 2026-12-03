@@ -31,6 +31,8 @@ export interface WeavePaneProps {
   readonly lives: readonly WeaveLifeView[];
   /** The lane of the life the event is read as, or `null` for everyone. */
   readonly perspective: number | null;
+  /** The lives of the weave that are not in the event, and where each was then in words (FU-84). */
+  readonly absent: readonly { readonly lane: number; readonly words: string }[];
   /** A full sheet over the weave (a phone) rather than a pane beside it. */
   readonly sheet: boolean;
   readonly previous: PlacedMark | null;
@@ -163,6 +165,43 @@ function Others({ data, lives }: { data: EventResponse; lives: readonly WeaveLif
   );
 }
 
+/** The lives of the weave that took no part in the event, each with where it was then. */
+function Absent({
+  absent,
+  lives,
+}: {
+  absent: WeavePaneProps['absent'];
+  lives: readonly WeaveLifeView[];
+}) {
+  const id = useId();
+  if (absent.length === 0) {
+    return null;
+  }
+  return (
+    <section className={styles.others} aria-labelledby={`${id}-absent`}>
+      <h3 id={`${id}-absent`} className={styles.label}>
+        {text.absent}
+      </h3>
+      <ul>
+        {absent.map(({ lane, words }) => {
+          const life = lives[lane];
+          return life === undefined ? null : (
+            <li key={lane}>
+              <Dot lane={lane} />
+              <span>
+                <b>
+                  <Name life={life} />
+                </b>{' '}
+                <span className={styles.role}>· {words}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function Story({ data }: { data: EventResponse }) {
   const id = useId();
   const { bodyHtml, summary } = data.event;
@@ -186,7 +225,8 @@ function Story({ data }: { data: EventResponse }) {
  * neighbouring events of the weave without closing it.
  */
 export function WeavePane(props: WeavePaneProps) {
-  const { release, mark, lives, perspective, sheet, previous, next, onStep, onClose } = props;
+  const { release, mark, lives, perspective, absent, sheet, previous, next, onStep, onClose } =
+    props;
   const life = perspective === null ? undefined : lives[perspective];
   const loaded = usePaneEvent(release, mark.eventId, life?.id ?? null);
   const root = useRef<HTMLDivElement>(null);
@@ -251,6 +291,7 @@ export function WeavePane(props: WeavePaneProps) {
           ) : null}
           <Story data={loaded.data} />
           {sheet ? null : <Others data={loaded.data} lives={lives} />}
+          <Absent absent={absent} lives={lives} />
         </>
       );
       break;

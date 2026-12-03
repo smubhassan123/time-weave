@@ -1,5 +1,5 @@
 /** Public entry point of the calendar module. See README.md for the API. */
-export { AXIS_POLICY_ID, exactInstant, validateWindow } from './axis';
+export { AXIS_POLICY_ID, exactInstant, startOfDay, validateWindow } from './axis';
 export { getCalendar, isCalendarId } from './calendars';
 export { CE_LEGEND, ceLabelOfDay } from './ce-display';
 export { ageLabel, ageYears, elapsedToYears, yearCountEnvelope } from './elapsed';

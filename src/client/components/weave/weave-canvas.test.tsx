@@ -122,6 +122,10 @@ const canvasOf = (
       hrefOf={({ eventId }) => `/r/1/lives/x/read/${eventId}`}
       focus={null}
       currentEventId={null}
+      crossing={new Map()}
+      lineYear={null}
+      planeRef={null}
+      lineRef={null}
       onFocus={none}
       onActivate={none}
       scrollerRef={null}
@@ -288,6 +292,31 @@ describe('the weave canvas, interactive', () => {
     expect(count('solid', out)).toBe(0);
     expect(count('badges', out)).toBe(merged.marks.length);
     expect(out).toContain('Shared with ʿAlī, Abu Bakr');
+  });
+});
+
+describe('the reading line', () => {
+  const crossing = new Map<string, 'definitely' | 'possibly'>([
+    [id(10), 'definitely'],
+    [id(11), 'possibly'],
+  ]);
+  const lit = canvasOf(layout, lives, { crossing, lineYear: { ah: '5 AH', ce: '626 CE' } });
+
+  it('lights up the marks that cross it: for certain, or dashed and in words as possibly', () => {
+    expect(count('onLine', lit)).toBe(2); // the meeting is shared by two lives
+    expect(count('maybeOnLine', lit)).toBe(2);
+    expect(lit).toContain('On the reading line.');
+    expect(lit).toContain('Possibly on the reading line.');
+    expect(count('onLine')).toBe(0);
+  });
+
+  it('draws the line over the weave with the year it is on, and none when nothing is drawn', () => {
+    expect(count('line', lit)).toBe(1);
+    expect(lit).toContain('<span class="date-ah">5 AH</span>');
+    expect(count('line')).toBe(1);
+    expect(count('linePill')).toBe(0);
+    const empty = canvasOf(layoutWeave(comparison({ lives: [] }), new Set()), []);
+    expect(count('line', empty)).toBe(0);
   });
 });
 

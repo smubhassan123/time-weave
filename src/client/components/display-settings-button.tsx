@@ -5,15 +5,14 @@ import type { KeyboardEvent, ReactNode } from 'react';
 
 import { rovingIndex } from '@/client/helpers/roving-index';
 import { applyDisplaySettings } from '@/client/reader/apply-display-settings';
+import { currentSettings } from '@/client/reader/current-settings';
 import { readReaderCookie, saveDisplaySettings } from '@/client/reader/reader-cookie';
 import { containsArabicScript } from '@/shared/conventions';
 import {
   defaultDisplaySettings,
-  displayOverridesOf,
   displaySettingKeys,
   displaySettingValues,
   displaySettingsSchema,
-  withOverrides,
   withoutParams,
   type DisplaySettingKey,
   type DisplaySettings,
@@ -78,12 +77,7 @@ export function DisplaySettingsButton({
   const [lines, setLines] = useState<readonly string[]>([]);
 
   function open() {
-    setSettings(
-      withOverrides(
-        readReaderCookie(document.cookie).settings,
-        displayOverridesOf(window.location.search),
-      ),
-    );
+    setSettings(currentSettings());
     setAddress(`${window.location.pathname}${window.location.search}`);
     setOrigin(window.location.origin);
     setLines(summary?.() ?? []);

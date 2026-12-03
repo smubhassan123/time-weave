@@ -112,6 +112,9 @@ export default async function WeavePage({
         <WeaveSettings
           names={weave.lives.map((life) => life.name)}
           openedAt={initialZoom(opening, weave.comparison)}
+          eventTitles={Object.fromEntries(
+            weave.comparison.events.map((event) => [event.id, event.title]),
+          )}
         >
           {strings.footer.displaySettings}
         </WeaveSettings>
@@ -126,6 +129,8 @@ export default async function WeavePage({
           ...opening,
           sharedOnly: request.shared === '1',
           eventId: request.cursor?.kind === 'event' ? request.cursor.eventId : null,
+          date:
+            request.cursor === undefined || request.cursor.kind === 'event' ? null : request.cursor,
           open: weave.comparison.events.some((event) => event.id === request.open)
             ? (request.open ?? null)
             : null,

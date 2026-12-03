@@ -12,10 +12,12 @@ import { DateLabel } from '../date-label';
 import { EntityName } from '../entity-name';
 import { Honorific } from '../honorific';
 
+import type { Words } from './date-words';
 import { xAt } from './drift';
 import { focusOrder } from './focus-order';
 import { PIGMENTS } from './layout';
 import type { LaneLayout, PlacedMark, WeaveLayout } from './layout';
+import type { Crossing } from './reading-line';
 import styles from './weave-canvas.module.css';
 import { WeaveLegend } from './weave-legend';
 
@@ -95,12 +97,14 @@ function MarkWords({
   life,
   merged,
   current,
+  crossing,
 }: {
   placed: PlacedMark;
   lives: readonly WeaveLifeView[];
   life: WeaveLifeView;
   merged: boolean;
   current: boolean;
+  crossing: Crossing | null;
 }) {
   const others = othersOf(placed, lives, merged);
   const sentences = [
@@ -112,6 +116,9 @@ function MarkWords({
     ...wordings(placed.mark.pending, text.words.pendingBare, text.words.pending),
     ...(placed.openTop ? [text.open.earlier] : []),
     ...(placed.openBottom ? [text.open.later] : []),
+    ...(crossing === null
+      ? []
+      : [crossing === 'definitely' ? text.words.onLine : text.words.possiblyOnLine]),
     ...(current ? [text.current] : []),
   ];
   return (
@@ -147,6 +154,7 @@ function Mark({
   merged,
   href,
   current,
+  crossing,
   onFocus,
   onActivate,
 }: {
@@ -159,6 +167,7 @@ function Mark({
   merged: boolean;
   href: string;
   current: boolean;
+  crossing: Crossing | null;
   onFocus: (key: MarkKey | null) => void;
   onActivate: (event: MouseEvent<HTMLElement>, key: MarkKey) => void;
 }) {
@@ -176,6 +185,8 @@ function Mark({
         SHAPE_CLASS[shape as keyof typeof SHAPE_CLASS],
         placed.sharedWith.length > 1 ? styles.shared : '',
         current ? styles.current : '',
+        crossing === 'definitely' ? styles.onLine : '',
+        crossing === 'possibly' ? styles.maybeOnLine : '',
         ...open,
         merged ? styles.neutral : pigment,
       ].join(' ')}
@@ -205,7 +216,14 @@ function Mark({
           onActivate(event, key);
         }}
       >
-        <MarkWords placed={placed} lives={lives} life={life} merged={merged} current={current} />
+        <MarkWords
+          placed={placed}
+          lives={lives}
+          life={life}
+          merged={merged}
+          current={current}
+          crossing={crossing}
+        />
       </a>
       {placed.hatches.map((hatch) => (
         <span
@@ -349,6 +367,13 @@ export interface WeaveCanvasProps {
   readonly focus: MarkKey | null;
   /** The event the weave was opened at, which is marked as where the reader was. */
   readonly currentEventId: string | null;
+  /** The events on the reading line, which light up, and how they cross it. */
+  readonly crossing: ReadonlyMap<string, Crossing>;
+  /** The year the reading line is on, for its label. */
+  readonly lineYear: Words | null;
+  /** The drawing of the weave and the reading line over it, for the weave to measure where the line is. */
+  readonly planeRef: Ref<HTMLDivElement>;
+  readonly lineRef: Ref<HTMLDivElement>;
   readonly onFocus: (key: MarkKey | null) => void;
   readonly onActivate: (event: MouseEvent<HTMLElement>, key: MarkKey) => void;
   readonly scrollerRef: Ref<HTMLDivElement>;
@@ -372,6 +397,10 @@ export function WeaveCanvas({
   hrefOf,
   focus,
   currentEventId,
+  crossing,
+  lineYear,
+  planeRef,
+  lineRef,
   onFocus,
   onActivate,
   scrollerRef,
@@ -395,241 +424,257 @@ export function WeaveCanvas({
 
   return (
     <div className={styles.weave}>
-      <div
-        className={styles.scroller}
-        ref={scrollerRef}
-        onScroll={onScroll}
-        // A scrolling region needs the keyboard to scroll it (WCAG 2.1.1); it has no other way in.
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- region is a landmark that scrolls
-        tabIndex={0}
-        role="region"
-        aria-label={text.scroller}
-      >
-        <div className={styles.canvas} style={vars({ '--lanes': merged ? 1 : lives.length })}>
-          <ul
-            className={[styles.heads, merged ? styles.headsMerged : ''].join(' ')}
-            aria-label={text.livesLabel}
-          >
-            <li aria-hidden="true" className={styles.headGutter} />
-            {lives.map((life, index) => (
-              <li
-                key={life.id}
-                className={[styles.head, pigmentOf((index % PIGMENTS) + 1)].join(' ')}
-              >
-                <span className={styles.headName}>
-                  <span className={styles.swatch} aria-hidden="true" />
-                  <a
-                    className={styles.headLink}
-                    href={life.readHref}
-                    aria-label={fillTemplate(text.lane.read, { name: life.name })}
-                  >
-                    <Name life={life} />
-                  </a>
-                  {life.removeHref === null ? null : (
+      <div className={styles.frame}>
+        <div
+          className={styles.scroller}
+          ref={scrollerRef}
+          onScroll={onScroll}
+          // A scrolling region needs the keyboard to scroll it (WCAG 2.1.1); it has no other way in.
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- region is a landmark that scrolls
+          tabIndex={0}
+          role="region"
+          aria-label={text.scroller}
+        >
+          <div className={styles.canvas} style={vars({ '--lanes': merged ? 1 : lives.length })}>
+            <ul
+              className={[styles.heads, merged ? styles.headsMerged : ''].join(' ')}
+              aria-label={text.livesLabel}
+            >
+              <li aria-hidden="true" className={styles.headGutter} />
+              {lives.map((life, index) => (
+                <li
+                  key={life.id}
+                  className={[styles.head, pigmentOf((index % PIGMENTS) + 1)].join(' ')}
+                >
+                  <span className={styles.headName}>
+                    <span className={styles.swatch} aria-hidden="true" />
                     <a
-                      className={styles.remove}
-                      href={life.removeHref}
-                      aria-label={fillTemplate(text.lane.removeLabel, { name: life.name })}
+                      className={styles.headLink}
+                      href={life.readHref}
+                      aria-label={fillTemplate(text.lane.read, { name: life.name })}
                     >
-                      {text.lane.removeMark}
+                      <Name life={life} />
+                    </a>
+                    {life.removeHref === null ? null : (
+                      <a
+                        className={styles.remove}
+                        href={life.removeHref}
+                        aria-label={fillTemplate(text.lane.removeLabel, { name: life.name })}
+                      >
+                        {text.lane.removeMark}
+                      </a>
+                    )}
+                  </span>
+                  {life.lifespan === null ? (
+                    <span className={styles.headNote}>{text.noDates}</span>
+                  ) : (
+                    <span className={styles.headNote}>
+                      <DateLabel {...life.lifespan} />
+                    </span>
+                  )}
+                  {life.undated === 0 ? null : (
+                    <Link
+                      href={hrefs.undated(release, life.id)}
+                      className={styles.undated}
+                      aria-label={plural(life.undated, {
+                        one: text.undatedLabel.replace('{count} events', '{count} event'),
+                        other: text.undatedLabel,
+                      })}
+                    >
+                      {fillTemplate(text.undated, { count: life.undated })}
+                    </Link>
+                  )}
+                  {newEventHref === null ? null : (
+                    <a
+                      className={styles.newEvent}
+                      href={newEventHref(life.id)}
+                      aria-label={fillTemplate(text.lane.newEventLabel, { name: life.name })}
+                    >
+                      {text.lane.newEvent}
                     </a>
                   )}
-                </span>
-                {life.lifespan === null ? (
-                  <span className={styles.headNote}>{text.noDates}</span>
-                ) : (
-                  <span className={styles.headNote}>
-                    <DateLabel {...life.lifespan} />
-                  </span>
-                )}
-                {life.undated === 0 ? null : (
-                  <Link
-                    href={hrefs.undated(release, life.id)}
-                    className={styles.undated}
-                    aria-label={plural(life.undated, {
-                      one: text.undatedLabel.replace('{count} events', '{count} event'),
-                      other: text.undatedLabel,
-                    })}
-                  >
-                    {fillTemplate(text.undated, { count: life.undated })}
-                  </Link>
-                )}
-                {newEventHref === null ? null : (
-                  <a
-                    className={styles.newEvent}
-                    href={newEventHref(life.id)}
-                    aria-label={fillTemplate(text.lane.newEventLabel, { name: life.name })}
-                  >
-                    {text.lane.newEvent}
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-          {hasMarks ? (
-            <div
-              className={styles.plane}
-              style={vars({ '--height': px(height) })}
-              role="group"
-              aria-label={text.canvasLabel}
-            >
-              <div className={styles.gutter} aria-hidden="true" />
-              {layout.ticks.map((tick) => (
-                <div
-                  key={`${tick.calendar}-${tick.value}`}
-                  className={[
-                    styles.tick,
-                    tick.calendar === 'ah' ? styles.tickAh : styles.tickCe,
-                  ].join(' ')}
-                  style={{ top: px(tick.y), left: 0 }}
-                  aria-hidden="true"
-                  data-calendar={tick.calendar}
-                >
-                  <span className={styles.tickLabel}>{tick.label}</span>
-                </div>
+                </li>
               ))}
-              <div className={styles.field}>
-                {layout.washes.map((wash, index) => (
+            </ul>
+            {hasMarks ? (
+              <div
+                ref={planeRef}
+                className={styles.plane}
+                style={vars({ '--height': px(height) })}
+                role="group"
+                aria-label={text.canvasLabel}
+              >
+                <div className={styles.gutter} aria-hidden="true" />
+                {layout.ticks.map((tick) => (
                   <div
-                    key={wash.eventId}
-                    className={[styles.wash, index % 2 === 1 ? styles.washAlt : ''].join(' ')}
-                    style={{
-                      top: px(wash.y0),
-                      height: px(wash.y1 - wash.y0),
-                      ...vars({ '--depth': wash.depth }),
-                    }}
+                    key={`${tick.calendar}-${tick.value}`}
+                    className={[
+                      styles.tick,
+                      tick.calendar === 'ah' ? styles.tickAh : styles.tickCe,
+                    ].join(' ')}
+                    style={{ top: px(tick.y), left: 0 }}
+                    aria-hidden="true"
+                    data-calendar={tick.calendar}
                   >
-                    {wash.hatches.map((hatch) => (
-                      <span
-                        key={hatch.y0}
-                        className={styles.hatch}
-                        aria-hidden="true"
-                        style={{ top: px(hatch.y0 - wash.y0), height: px(hatch.y1 - hatch.y0) }}
-                      />
-                    ))}
-                    <span className={styles.washName}>{wash.title}</span>
-                    <span className="visually-hidden">
-                      {wash.title}. <Dates {...wash.words} />.
-                      {wash.openTop ? ` ${text.open.earlier}` : ''}
-                      {wash.openBottom ? ` ${text.open.later}` : ''}
-                    </span>
+                    <span className={styles.tickLabel}>{tick.label}</span>
                   </div>
                 ))}
-                <Threads layout={layout} pigmentOf={pigmentOf} />
-                {layout.lanes.flatMap((lane) =>
-                  lane.thread === null
-                    ? []
-                    : [
-                        lane.thread.openTop ? (
-                          <span
-                            key={`${lane.entityId}-top`}
-                            className={[styles.edge, styles.openTop, pigmentOf(lane.pigment)].join(
-                              ' ',
-                            )}
-                            style={{ top: px(14), left: percent(xAt(lane.keys, 14)) }}
-                            aria-hidden="true"
-                          />
-                        ) : null,
-                        lane.thread.openBottom ? (
-                          <span
-                            key={`${lane.entityId}-bottom`}
-                            className={[
-                              styles.edge,
-                              styles.openBottom,
-                              pigmentOf(lane.pigment),
-                            ].join(' ')}
-                            style={{
-                              top: px(height - 14),
-                              left: percent(xAt(lane.keys, height - 14)),
-                            }}
-                            aria-hidden="true"
-                          />
-                        ) : null,
-                      ],
-                )}
-                {layout.stitches.map((stitch) => {
-                  const line = stitch.shape === 'known-day';
-                  const middle = (stitch.y0 + stitch.y1) / 2;
-                  return (
-                    <span
-                      key={stitch.eventId}
-                      className={[styles.stitch, line ? '' : styles.stitchBand].join(' ')}
-                      aria-hidden="true"
+                <div className={styles.field}>
+                  {layout.washes.map((wash, index) => (
+                    <div
+                      key={wash.eventId}
+                      className={[styles.wash, index % 2 === 1 ? styles.washAlt : ''].join(' ')}
                       style={{
-                        left: percent(stitch.x0),
-                        width: percent(stitch.x1 - stitch.x0),
-                        top: px(line ? middle - 1 : stitch.y0),
-                        height: line ? '2px' : px(stitch.y1 - stitch.y0),
+                        top: px(wash.y0),
+                        height: px(wash.y1 - wash.y0),
+                        ...vars({ '--depth': wash.depth }),
                       }}
-                    />
-                  );
-                })}
-                <ul className={styles.marks}>
-                  {focusOrder(layout.marks).map((placed) => {
-                    const lane = layout.lanes[placed.laneIndex];
-                    return lane === undefined ? null : (
-                      <Mark
-                        key={`${placed.eventId}-${String(placed.laneIndex)}`}
-                        placed={placed}
-                        lives={lives}
-                        lane={lane}
-                        pigment={pigmentOf(lane.pigment)}
-                        pigmentOf={pigmentOf}
-                        width={width}
-                        merged={merged}
-                        href={hrefOf({ eventId: placed.eventId, laneIndex: placed.laneIndex })}
-                        current={placed.eventId === currentEventId}
-                        onFocus={onFocus}
-                        onActivate={onActivate}
+                    >
+                      {wash.hatches.map((hatch) => (
+                        <span
+                          key={hatch.y0}
+                          className={styles.hatch}
+                          aria-hidden="true"
+                          style={{ top: px(hatch.y0 - wash.y0), height: px(hatch.y1 - hatch.y0) }}
+                        />
+                      ))}
+                      <span className={styles.washName}>{wash.title}</span>
+                      <span className="visually-hidden">
+                        {wash.title}. <Dates {...wash.words} />.
+                        {wash.openTop ? ` ${text.open.earlier}` : ''}
+                        {wash.openBottom ? ` ${text.open.later}` : ''}
+                      </span>
+                    </div>
+                  ))}
+                  <Threads layout={layout} pigmentOf={pigmentOf} />
+                  {layout.lanes.flatMap((lane) =>
+                    lane.thread === null
+                      ? []
+                      : [
+                          lane.thread.openTop ? (
+                            <span
+                              key={`${lane.entityId}-top`}
+                              className={[
+                                styles.edge,
+                                styles.openTop,
+                                pigmentOf(lane.pigment),
+                              ].join(' ')}
+                              style={{ top: px(14), left: percent(xAt(lane.keys, 14)) }}
+                              aria-hidden="true"
+                            />
+                          ) : null,
+                          lane.thread.openBottom ? (
+                            <span
+                              key={`${lane.entityId}-bottom`}
+                              className={[
+                                styles.edge,
+                                styles.openBottom,
+                                pigmentOf(lane.pigment),
+                              ].join(' ')}
+                              style={{
+                                top: px(height - 14),
+                                left: percent(xAt(lane.keys, height - 14)),
+                              }}
+                              aria-hidden="true"
+                            />
+                          ) : null,
+                        ],
+                  )}
+                  {layout.stitches.map((stitch) => {
+                    const line = stitch.shape === 'known-day';
+                    const middle = (stitch.y0 + stitch.y1) / 2;
+                    return (
+                      <span
+                        key={stitch.eventId}
+                        className={[styles.stitch, line ? '' : styles.stitchBand].join(' ')}
+                        aria-hidden="true"
+                        style={{
+                          left: percent(stitch.x0),
+                          width: percent(stitch.x1 - stitch.x0),
+                          top: px(line ? middle - 1 : stitch.y0),
+                          height: line ? '2px' : px(stitch.y1 - stitch.y0),
+                        }}
                       />
                     );
                   })}
-                </ul>
-                {placedLabels.map(({ label, placed }) => (
-                  <div
-                    key={label.eventId}
-                    className={[
-                      styles.label,
-                      label.roles.length > 0 ? styles.labelRoles : '',
-                      merged ? '' : pigmentOf(layout.lanes[label.laneIndex]?.pigment ?? 1),
-                    ].join(' ')}
-                    style={{ top: px(label.y), left: percent(label.x) }}
-                    aria-hidden="true"
-                  >
-                    <span className={styles.labelHead}>
-                      <span className={styles.labelTitle}>{placed.title}</span>
-                      {placed.mark.approximate.map((wording) => (
-                        <span
-                          key={`${String(wording.endpoint)}${String(wording.text)}`}
-                          className={styles.badge}
-                        >
-                          {wording.text ?? text.badge.approximate}
-                        </span>
-                      ))}
-                    </span>
-                    {label.roles.length === 0 ? null : (
-                      <span className={styles.labelParts}>
-                        {label.roles
-                          .map(({ laneIndex, role }) =>
-                            fillTemplate(text.preview.roleOf, {
-                              name: lives[laneIndex]?.name ?? '',
-                              role,
-                            }),
-                          )
-                          .join(' · ')}
+                  <ul className={styles.marks}>
+                    {focusOrder(layout.marks).map((placed) => {
+                      const lane = layout.lanes[placed.laneIndex];
+                      return lane === undefined ? null : (
+                        <Mark
+                          key={`${placed.eventId}-${String(placed.laneIndex)}`}
+                          placed={placed}
+                          lives={lives}
+                          lane={lane}
+                          pigment={pigmentOf(lane.pigment)}
+                          pigmentOf={pigmentOf}
+                          width={width}
+                          merged={merged}
+                          href={hrefOf({ eventId: placed.eventId, laneIndex: placed.laneIndex })}
+                          current={placed.eventId === currentEventId}
+                          crossing={crossing.get(placed.eventId) ?? null}
+                          onFocus={onFocus}
+                          onActivate={onActivate}
+                        />
+                      );
+                    })}
+                  </ul>
+                  {placedLabels.map(({ label, placed }) => (
+                    <div
+                      key={label.eventId}
+                      className={[
+                        styles.label,
+                        label.roles.length > 0 ? styles.labelRoles : '',
+                        merged ? '' : pigmentOf(layout.lanes[label.laneIndex]?.pigment ?? 1),
+                      ].join(' ')}
+                      style={{ top: px(label.y), left: percent(label.x) }}
+                      aria-hidden="true"
+                    >
+                      <span className={styles.labelHead}>
+                        <span className={styles.labelTitle}>{placed.title}</span>
+                        {placed.mark.approximate.map((wording) => (
+                          <span
+                            key={`${String(wording.endpoint)}${String(wording.text)}`}
+                            className={styles.badge}
+                          >
+                            {wording.text ?? text.badge.approximate}
+                          </span>
+                        ))}
                       </span>
-                    )}
-                  </div>
-                ))}
-                {anchor === undefined ? null : (
-                  <Preview layout={layout} lives={lives} anchor={anchor} />
-                )}
+                      {label.roles.length === 0 ? null : (
+                        <span className={styles.labelParts}>
+                          {label.roles
+                            .map(({ laneIndex, role }) =>
+                              fillTemplate(text.preview.roleOf, {
+                                name: lives[laneIndex]?.name ?? '',
+                                role,
+                              }),
+                            )
+                            .join(' · ')}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                  {anchor === undefined ? null : (
+                    <Preview layout={layout} lives={lives} anchor={anchor} />
+                  )}
+                </div>
               </div>
-            </div>
-          ) : (
-            <p className={styles.empty}>{text.empty}</p>
-          )}
+            ) : (
+              <p className={styles.empty}>{text.empty}</p>
+            )}
+          </div>
         </div>
+        {hasMarks ? (
+          // The line is drawn for the eye; the panel and the marks carry its words.
+          <div ref={lineRef} className={styles.line} aria-hidden="true">
+            {lineYear === null ? null : (
+              <span className={styles.linePill}>
+                <DateLabel {...lineYear} />
+              </span>
+            )}
+          </div>
+        ) : null}
       </div>
       <WeaveLegend layout={layout} lives={lives} />
     </div>

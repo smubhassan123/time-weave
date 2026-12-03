@@ -113,9 +113,9 @@ describe('publicApi.crossSection', () => {
 
   it('asks for the lives at the moment, escaped, in the order given', async () => {
     const fetch = stubFetch(answer);
-    const result = await publicApi.crossSection(3, [ALI, EVENT], `event:${EVENT}`);
+    const result = await publicApi.crossSection(3, [ALI, EVENT], `event:${EVENT}`, 'solar');
     expect(fetch).toHaveBeenCalledWith(
-      `/api/r/3/cross-section?entities=${ALI}%2C${EVENT}&at=event%3A${EVENT}`,
+      `/api/r/3/cross-section?entities=${ALI}%2C${EVENT}&at=event%3A${EVENT}&ages=solar`,
       { method: 'GET', cache: 'no-store' },
     );
     expect(result.ok).toBe(true);
@@ -123,9 +123,9 @@ describe('publicApi.crossSection', () => {
 
   it('writes a span of dates as the route reads it', async () => {
     const fetch = stubFetch({ ...answer, at: 'date:0..86400' });
-    await publicApi.crossSection(3, [ALI], 'date:0..86400');
+    await publicApi.crossSection(3, [ALI], 'date:0..86400', 'lunar');
     expect(fetch).toHaveBeenCalledWith(
-      `/api/r/3/cross-section?entities=${ALI}&at=date%3A0..86400`,
+      `/api/r/3/cross-section?entities=${ALI}&at=date%3A0..86400&ages=lunar`,
       {
         method: 'GET',
         cache: 'no-store',
@@ -135,7 +135,7 @@ describe('publicApi.crossSection', () => {
 
   it('returns a typed error for an answer that is not a cross-section', async () => {
     stubFetch({ nope: true });
-    const result = await publicApi.crossSection(3, [ALI], `event:${EVENT}`);
+    const result = await publicApi.crossSection(3, [ALI], `event:${EVENT}`, 'lunar');
     expect(result).toMatchObject({ ok: false, error: { code: 'invalid_response' } });
   });
 });

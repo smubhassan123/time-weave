@@ -1,0 +1,205 @@
+/*
+ * "At the reading line" (W3): the moment the red line marks and every life at it, in a panel
+ * where the open event's pane stands (beside the weave from 720px, below it on a phone).
+ */
+
+.panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 18px;
+  box-sizing: border-box;
+  width: 400px;
+  padding: 22px 22px 26px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+@media (max-width: 719px) {
+  .panel {
+    width: 100%;
+  }
+}
+
+.p1 {
+  --pigment: var(--thread-1);
+}
+.p2 {
+  --pigment: var(--thread-2);
+}
+.p3 {
+  --pigment: var(--thread-3);
+}
+.p4 {
+  --pigment: var(--thread-4);
+}
+.p5 {
+  --pigment: var(--thread-5);
+}
+.p6 {
+  --pigment: var(--thread-6);
+}
+.p7 {
+  --pigment: var(--thread-7);
+}
+
+.moment {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kicker,
+.label {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.kicker {
+  color: var(--rubric);
+}
+
+.label {
+  color: var(--muted);
+}
+
+.when {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.sub {
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.lives {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.life {
+  display: flex;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.bar {
+  flex: none;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--pigment, var(--ink));
+}
+
+.lifeText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.name {
+  font-family: var(--font-serif);
+  font-size: 17px;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.retry {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.near {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.arrow {
+  width: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.itemText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.itemTitle {
+  font-family: var(--font-serif);
+  font-size: 16px;
+}
+
+.itemDate {
+  color: var(--faded-ink);
+  font-size: 12px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.steps {
+  display: flex;
+  gap: 8px;
+}
+
+.steps button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.steps button:disabled {
+  color: var(--muted);
+  cursor: default;
+}

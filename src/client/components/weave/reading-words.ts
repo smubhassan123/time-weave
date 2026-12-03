@@ -76,11 +76,7 @@ function deceasedWords(since: Years | null, kind: CrossSectionResponse['ages']):
 function possiblyWords(known: CrossSectionKnown): string {
   const parts = [known.bornByStart ? text.bornByThen : text.maybeNotBorn];
   // An ongoing life has no death to wonder about.
-  if (
-    known.aliveAtStart !== null &&
-    !known.aliveAtStart &&
-    known.diedBeforeStart !== true
-  ) {
+  if (known.aliveAtStart !== null && !known.aliveAtStart && known.diedBeforeStart !== true) {
     parts.push(text.maybeDied);
   }
   return fillTemplate(text.possibly, { known: parts.join('; ') });

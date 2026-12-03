@@ -1,4 +1,4 @@
-import { neighbourMark } from './focus-order';
+import { eventMarks, neighbourMark } from './focus-order';
 import type { PlacedMark } from './layout';
 
 /** How an event meets the reading line: for certain, or only possibly (its date is not settled). */
@@ -25,18 +25,12 @@ export interface OnTheLine {
   readonly crossing: Crossing;
 }
 
-/** The marks of the events (one each, in lane order) in the order they are met down the page. */
-const oneEach = (order: readonly PlacedMark[]) =>
-  order.filter(
-    (mark, index) => order.findIndex((other) => other.eventId === mark.eventId) === index,
-  );
-
 /**
  * The events crossing the line, in reading order, each once. `order` is the weave's marks in
  * focus order (`focusOrder`), so an event shared by several lives is one entry.
  */
 export function eventsOnLine(order: readonly PlacedMark[], y: number): OnTheLine[] {
-  return oneEach(order).flatMap((mark) => {
+  return eventMarks(order).flatMap((mark) => {
     const crossing = crossingOf(mark, y);
     return crossing === null ? [] : [{ mark, crossing }];
   });
@@ -50,7 +44,7 @@ export interface Nearest {
 
 /** The nearest events either side of the line, by the edge of the band that is nearer to it. */
 export function nearestEvents(order: readonly PlacedMark[], y: number): Nearest {
-  const events = oneEach(order);
+  const events = eventMarks(order);
   const above = events.filter((mark) => mark.y1 < y).sort((a, b) => b.y1 - a.y1)[0] ?? null;
   const below = events.filter((mark) => mark.y0 > y).sort((a, b) => a.y0 - b.y0)[0] ?? null;
   return { above, below };

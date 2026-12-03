@@ -2,6 +2,8 @@
 
 import type { ReactNode } from 'react';
 
+import { currentSettings } from '@/client/reader/current-settings';
+
 import { DisplaySettingsButton } from '../display-settings-button';
 
 import { weaveSummary } from './share-summary';
@@ -10,15 +12,25 @@ import { weaveSummary } from './share-summary';
 export function WeaveSettings({
   names,
   openedAt,
+  eventTitles,
   children,
 }: {
   readonly names: readonly string[];
   readonly openedAt: number;
+  readonly eventTitles: Readonly<Record<string, string>>;
   readonly children: ReactNode;
 }) {
   return (
     <DisplaySettingsButton
-      summary={() => weaveSummary({ names, search: window.location.search, openedAt })}
+      summary={() =>
+        weaveSummary({
+          names,
+          search: window.location.search,
+          openedAt,
+          dates: currentSettings().dates,
+          eventTitles,
+        })
+      }
     >
       {children}
     </DisplaySettingsButton>

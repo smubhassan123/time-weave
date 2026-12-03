@@ -9,6 +9,7 @@ import {
   exactInstant,
   floorDay,
   isDayStart,
+  startOfDay,
   validateWindow,
 } from './axis';
 import { CalendarError } from './errors';
@@ -123,5 +124,15 @@ describe('axis values', () => {
   it('refuses values that are not canonical or are too far out', () => {
     expect(() => floorDay('1e3')).toThrow(CalendarError);
     expect(() => floorDay('9'.repeat(40))).toThrow(CalendarError);
+  });
+});
+
+describe('startOfDay', () => {
+  it('is midnight at the start of the day that holds the value, before 1970 too', () => {
+    expect(startOfDay('0')).toBe('0');
+    expect(startOfDay('86399.5')).toBe('0');
+    expect(startOfDay('86400')).toBe('86400');
+    expect(startOfDay('-1')).toBe('-86400');
+    expect(startOfDay('-86400')).toBe('-86400');
   });
 });
