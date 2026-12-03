@@ -190,7 +190,8 @@ describe('compareRational', () => {
     fc.assert(
       fc.property(rational, rational, (a, b) => {
         expect(compareRational(a, a)).toBe(0);
-        expect(compareRational(a, b)).toBe(-compareRational(b, a) as -1 | 0 | 1);
+        // Equal values (1/2 and 2/4) compare to 0; `0 -` keeps that +0, where `-` would give -0.
+        expect(compareRational(a, b)).toBe(0 - compareRational(b, a));
       }),
     );
   });

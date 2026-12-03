@@ -1,0 +1,43 @@
+/*
+ * The reading page: the bar across the top, the contents rail, the article, and the aside of how
+ * we know and the sources. The areas are named by the stylesheets of the chrome and the article.
+ */
+
+.reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'bar'
+    'article'
+    'aside'
+    'more';
+  gap: 24px 40px;
+}
+
+.empty {
+  color: var(--faded-ink);
+  font-family: var(--font-serif);
+  font-size: 20px;
+}
+
+@media (min-width: 900px) {
+  .reading {
+    grid-template-columns: 250px minmax(0, 1fr);
+    grid-template-areas:
+      'bar bar'
+      'rail article'
+      'rail aside'
+      'rail more';
+    align-items: start;
+  }
+}
+
+@media (min-width: 1180px) {
+  .reading {
+    grid-template-columns: 250px minmax(0, 760px) minmax(220px, 280px);
+    grid-template-areas:
+      'bar bar bar'
+      'rail article aside'
+      'rail more aside';
+  }
+}

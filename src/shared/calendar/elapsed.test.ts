@@ -5,7 +5,7 @@ import { floorDay } from './axis';
 import type { ToDay } from './bucket';
 import { getCalendar } from './calendars';
 import { gregorianToDay, julianToDay } from './day-number';
-import { elapsedToYears, yearCountEnvelope } from './elapsed';
+import { ageYears, elapsedToYears, yearCountEnvelope } from './elapsed';
 import { CalendarError } from './errors';
 import { HIJRI_DAY_TOLERANCE, hijriToDay, isHijriLeapYear } from './hijri';
 import { aboutYearsLabel } from './labels';
@@ -446,5 +446,25 @@ describe('solar plug-ins', () => {
   it('name their years solar and Hijri lunar', () => {
     expect(SOLAR.map((id) => getCalendar(id).yearKind)).toEqual(['solar', 'solar']);
     expect(getCalendar('hijri').yearKind).toBe('lunar');
+  });
+});
+
+describe('ageYears', () => {
+  it('reads one age in the years of the chosen type: lunar years pass faster than solar', () => {
+    const age = yearCountEnvelope('hijri', 'age', 53);
+    const lunar = ageYears(age, 'lunar');
+    const solar = ageYears(age, 'solar');
+    expect(lunar).toEqual({ minYears: 52, maxYears: 54 });
+    expect(solar).toEqual({ minYears: 51, maxYears: 52 });
+  });
+
+  it('has no reading of an age before birth, instead of failing', () => {
+    const before = {
+      lower: '-900000',
+      lowerInclusive: true,
+      upper: '-800000',
+      upperInclusive: true,
+    };
+    expect(ageYears(before, 'lunar')).toBeNull();
   });
 });

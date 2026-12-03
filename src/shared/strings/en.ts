@@ -596,6 +596,75 @@ export const en = {
       },
     },
   },
+  reading: {
+    // The bar above a life being read (W2, M2).
+    bar: {
+      position: '{position} of {total}',
+      pageControls: 'Turn the page',
+      previous: 'Previous event',
+      next: 'Next event',
+      settings: 'Aa',
+      settingsLabel: 'Reading settings',
+    },
+    contents: {
+      label: 'Contents of this life',
+      open: 'Contents · {position} / {total}',
+      close: 'Close contents',
+      order: 'Order',
+      time: 'Time order',
+      telling: 'Author’s telling',
+      progress: '{read} of {total} read · progress kept on this device',
+      undated: 'Undated · order only',
+      otherEvents: 'Not placed in a chapter',
+      current: 'Reading now',
+      read: 'Read',
+      unread: 'Not read yet',
+    },
+    empty: 'This life has no events to read in this release yet.',
+    eyebrow: '{chapter} · event {position} of {total}',
+    eyebrowNoChapter: 'Event {position} of {total}',
+    undated: 'No date known · placed by its order',
+    // Age at the event. "He was 52 to 54" needs a pronoun the release does not have, so the
+    // words are neutral.
+    age: {
+      exact: 'Age {years}',
+      range: 'Age {min} to {max}',
+      atLeast: 'Age {min} or more',
+    },
+    howLink: 'How do we know when?',
+    part: {
+      heading: 'Their part · {role}',
+      label: 'Their part in this event',
+    },
+    event: { heading: 'The event' },
+    how: {
+      heading: 'How we know when',
+      source: 'The sources date this event directly.',
+      inferred:
+        'No source gives this date. It is worked out from the dates of other events and the order between them.',
+      undated: 'No source dates this event. It is placed only by its order in the story.',
+      rules: { one: 'Based on 1 dating rule.', other: 'Based on {count} dating rules.' },
+      method: 'How dates work',
+    },
+    sources: {
+      heading: 'Sources',
+      kinds: { book: 'Book', article: 'Article', video: 'Video', web: 'Web', other: 'Other' },
+    },
+    others: {
+      label: 'Others in this event',
+      withPart: { one: '1 other shared this moment', other: '{count} others shared this moment' },
+      everyone: { one: '1 took part in this moment', other: '{count} took part in this moment' },
+      hint: 'Weave anyone in to see what else they shared',
+      weaveIn: '+ Weave in',
+      weaveInLabel: 'Weave in {name}',
+      more: 'and {count} more',
+    },
+    turn: {
+      previous: 'Previous',
+      next: 'Next',
+      tip: 'Tip: the ← and → keys turn the page.',
+    },
+  },
   honorific: { prophet: prophetHonorific },
   richText: { playVideo: 'Play video', source: 'Source' },
   settings: {

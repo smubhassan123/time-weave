@@ -4,7 +4,7 @@ import { dayToAxisValue } from './axis';
 import { getCalendar } from './calendars';
 import { CE_LEGEND, ceLabelOfDay } from './ce-display';
 import { CalendarError } from './errors';
-import { labelWindow, labelYears } from './labels';
+import { labelDateYears, labelDates, labelWindow, labelYears } from './labels';
 import type { AxisWindow, Bucket, CalendarId, Precision } from './types';
 
 const julian = getCalendar('julian');
@@ -267,5 +267,40 @@ describe('labelYears', () => {
 
   it('rejects an invalid window', () => {
     expect(() => labelYears(window('5', true, '1', true), 'ce')).toThrow(CalendarError);
+  });
+});
+
+describe('labelDates and labelDateYears', () => {
+  const julianSpan = (from: Bucket, to: Bucket) =>
+    window(julian.toAxis(from).lower, true, julian.toAxis(to).upper, false);
+  const yearOf = (year: number): Bucket => ({ precision: 'year', year });
+
+  it('word a Hijri day at its day, in both calendars, with the Hijri years of the same days', () => {
+    const day = getCalendar('hijri').toAxis({ precision: 'day', year: 1, month: 3, day: 1 });
+    expect(labelDates(day)).toEqual({
+      ce: labelWindow(day, 'day'),
+      ah: '1 AH',
+    });
+    expect(labelDates(day)?.ce).toMatch(/^Sometime between \d+ \w+ 622 CE and \d+ \w+ 622 CE$/);
+  });
+
+  it('word a wide window at its years, and a one-sided window at its year', () => {
+    const wide = julianSpan(yearOf(605), yearOf(615));
+    expect(labelDates(wide)?.ce).toBe('Sometime between 605 CE and 615 CE');
+    expect(labelDateYears(wide)).toEqual({ ce: '605–615 CE', ah: '605–615 CE' });
+    const after = window(julianStart(570, 1, 1), true, null, false);
+    expect(labelDates(after)).toEqual({ ce: 'On or after 570 CE', ah: 'On or after 570 CE' });
+  });
+
+  it('never invent a date: no bound at all is null, and an open side has no short form', () => {
+    expect(labelDates(window(null, false, null, false))).toBeNull();
+    expect(labelDateYears(window(julianStart(570, 1, 1), true, null, false))).toBeNull();
+  });
+
+  it('give the Hijri slot the Hijri years once there are any', () => {
+    expect(labelDateYears(julianSpan(yearOf(640), yearOf(642)))).toEqual({
+      ce: '640–642 CE',
+      ah: '18–22 AH',
+    });
   });
 });

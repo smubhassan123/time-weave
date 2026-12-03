@@ -1,12 +1,14 @@
 import 'server-only';
 
 import type {
+  EntityRecord,
   EventSummary as EventSummaryRow,
   ReleasedParticipation,
   SourceRecord,
 } from '@/server/repo/public-content';
 import type { PublishedRelease } from '@/server/repo/public-release';
 import type { PublicExplanation, PublicResolvedEvent } from '@/server/repo/public-timing';
+import { entityNamesV1Schema, honorificKeySchema, honorifics } from '@/shared/conventions';
 import {
   boundKind,
   derivationSchema,
@@ -14,7 +16,13 @@ import {
   eventKindSchema,
   sourceKindSchema,
 } from '@/shared/model';
-import type { EventSummary, EventTiming, ParticipationSummary, Source } from '@/shared/model';
+import type {
+  EventSummary,
+  EventTiming,
+  NumrangeBounds,
+  ParticipationSummary,
+  Source,
+} from '@/shared/model';
 
 import type { PublicDeps } from './deps';
 
@@ -65,6 +73,16 @@ export function timingOf(
     status: boundKind(event.possibleExtent),
     basis: ordered.length > 0 && ordered.every(isFromSource) ? 'source' : 'inferred',
     explanationId: ordered[0]?.id ?? null,
+  };
+}
+
+/** The window an event may fall in: from the earliest its start can be to the latest its end can be. */
+export function extentOfTiming(timing: EventTiming): NumrangeBounds {
+  return {
+    lower: timing.start.lower,
+    lowerInclusive: timing.start.lowerInclusive,
+    upper: timing.end.upper,
+    upperInclusive: timing.end.upperInclusive,
   };
 }
 
@@ -144,5 +162,16 @@ export function sourceOf(source: SourceRecord): Source {
     locator: source.locator,
     url: source.url,
     note: source.note,
+  };
+}
+
+/** The Arabic name and the display forms of an entity's honorific, when it has them. */
+export function namesOf(entity: EntityRecord) {
+  const names = entityNamesV1Schema.safeParse(entity.version.names);
+  const key = honorificKeySchema.safeParse(entity.version.honorific_key);
+  return {
+    name: entity.version.display_name,
+    arabic: names.success ? names.data.arabic : undefined,
+    honorific: key.success ? honorifics[key.data].forms : undefined,
   };
 }

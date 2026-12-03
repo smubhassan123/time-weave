@@ -286,6 +286,16 @@ export type {
 } from './reader-cookie';
 
 export {
+  groupByChapter,
+  openingPlace,
+  readCount,
+  readingOrder,
+  readingPlace,
+  readStateOf,
+} from './reading-order';
+export type { ChapterRun, ReadState, ReadingPlace, ReadingStep } from './reading-order';
+
+export {
   nextWorkspaceState,
   publishEvent,
   workspaceEvents,

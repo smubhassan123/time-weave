@@ -38,16 +38,39 @@ const HONORIFIC_FORMS: RenderContext['honorifics'] = Object.fromEntries(
   Object.entries(honorifics).map(([key, honorific]) => [key, honorific.forms]),
 );
 
-/** The context for the documents of one response: the names, titles, and links they refer to. */
+/**
+ * The event ids that an event link keeps `perspective` for: those the entity takes part in
+ * (plan 2.9). An entity's perspective on an event it is not part of is the neutral view.
+ */
+async function eventsTakenPartIn(
+  deps: PublicDeps,
+  release: PublishedRelease,
+  perspective: string | undefined,
+  eventIds: readonly string[],
+): Promise<ReadonlySet<string>> {
+  if (perspective === undefined || eventIds.length === 0) {
+    return new Set();
+  }
+  const own = await deps.repos.content.participations(release, [perspective]);
+  return new Set(own.map((row) => row.event_id));
+}
+
+/**
+ * The context for the documents of one response: the names, titles, and links they refer to. An
+ * event link goes to the life's own reading when `perspective` took part in the event, so the
+ * reader keeps reading as that entity, and to the event itself otherwise.
+ */
 async function contextOf(
   deps: PublicDeps,
   release: PublishedRelease,
   refs: z.infer<typeof refsSchema>[],
+  perspective: string | undefined,
 ): Promise<RenderContext> {
   const ids = (pick: (refs: z.infer<typeof refsSchema>) => string[]) => [
     ...new Set(refs.flatMap(pick)),
   ];
-  const [entities, sources] = await Promise.all([
+  const eventIds = ids((r) => r.events);
+  const [entities, sources, takenPartIn] = await Promise.all([
     deps.repos.content.entities(
       release,
       ids((r) => r.entities),
@@ -56,6 +79,7 @@ async function contextOf(
       release,
       ids((r) => r.sources),
     ),
+    eventsTakenPartIn(deps, release, perspective, eventIds),
   ]);
   const number = release.number;
   return {
@@ -81,7 +105,15 @@ async function contextOf(
       }),
     ),
     events: Object.fromEntries(
-      ids((r) => r.events).map((id) => [id, { href: hrefs.event(number, id) }]),
+      eventIds.map((id) => [
+        id,
+        {
+          href:
+            perspective !== undefined && takenPartIn.has(id)
+              ? hrefs.lifeReading(number, perspective, id)
+              : hrefs.event(number, id),
+        },
+      ]),
     ),
     sources: Object.fromEntries(
       sources.map((source) => [
@@ -102,11 +134,13 @@ async function contextOf(
 /**
  * The HTML of each stored field, in order (`null` for an empty field). A document that no
  * longer parses, or a reference the release lacks, is a server error: publishing checked both.
+ * `perspective` is the entity the reader reads as, when there is one.
  */
 export async function renderStored(
   deps: PublicDeps,
   release: PublishedRelease,
   fields: readonly StoredRichText[],
+  perspective?: string,
 ): Promise<(string | null)[]> {
   const parsed = fields.map((stored) => {
     if (stored.doc === null) {
@@ -131,6 +165,7 @@ export async function renderStored(
     deps,
     release,
     present.map((item) => item.refs),
+    perspective,
   );
   return parsed.map((item) => (item === null ? null : renderRichText(item.doc, context)));
 }
