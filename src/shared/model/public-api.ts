@@ -459,8 +459,9 @@ const zoomSchema = z
  * The query of the weave page (plan 9.6): the comparison's lives, mode and window, plus where
  * the view is: `zoom` (a level), `cursor` (`event:{id}`, or `date:` as the cross-section writes
  * it), and `shared=1` for the shared-moments-only filter. `from` and `to` set the window the
- * view first shows, they do not filter what is drawn. `dates` and `ages` are the display choices
- * the link was shared with.
+ * view first shows, they do not filter what is drawn. `open` is the event open in the pane and
+ * `as` the entity it is read as (an id, or `everyone`, which is also what no `as` means). `dates`
+ * and `ages` are the display choices the link was shared with.
  */
 export const weaveQuerySchema = z
   .object({
@@ -471,6 +472,8 @@ export const weaveQuerySchema = z
     zoom: zoomSchema.optional(),
     cursor: crossSectionAtSchema.optional(),
     shared: z.literal('1').optional(),
+    open: idSchema.optional(),
+    as: readAsSchema.optional(),
     ...displayOverridesSchema.shape,
   })
   .refine(windowStartsBeforeEnd, windowError);

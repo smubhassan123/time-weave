@@ -10,7 +10,7 @@ import { toAppError } from '@/server/http';
 import { getPinnedWeave } from '@/server/public/pinned-weave';
 import type { Weave } from '@/server/public/weave';
 import { plural } from '@/shared/helpers';
-import { hrefs, weaveQuerySchema } from '@/shared/model';
+import { EVERYONE, hrefs, weaveQuerySchema } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { entityRefs } from '../link-address';
@@ -64,7 +64,8 @@ const cursorEventOf = ({ cursor }: Query) =>
  * The weave (W3 on the web, M5 on a phone): the lives of `?entities=` as threads down one
  * calendar, in the release named by the path. The rest of the query says where the view is
  * (plan 9.6): `mode`, `zoom`, `cursor=event:{id}` (the weave opens scrolled to that event),
- * `shared=1`, and `from`/`to`, the window it first shows.
+ * `shared=1`, `from`/`to`, the window it first shows, and `open={id}` with `as={id|everyone}`,
+ * the event open in the pane and who it is read as. An `open` that is not in the weave is ignored.
  */
 export default async function WeavePage({
   params,
@@ -125,6 +126,10 @@ export default async function WeavePage({
           ...opening,
           sharedOnly: request.shared === '1',
           eventId: request.cursor?.kind === 'event' ? request.cursor.eventId : null,
+          open: weave.comparison.events.some((event) => event.id === request.open)
+            ? (request.open ?? null)
+            : null,
+          as: request.as ?? EVERYONE,
         }}
       />
     </div>

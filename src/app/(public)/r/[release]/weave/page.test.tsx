@@ -262,6 +262,22 @@ describe('the weave page', () => {
     }
   });
 
+  it('opens the event the query names, read as the life it names', async () => {
+    const closed = await render();
+    expect(closed).not.toContain('Event opened from the weave');
+
+    const open = await render({ ...query, open: SHARED, as: ALI, cursor: `event:${SHARED}` });
+    expect(open).toContain('aria-label="Event opened from the weave"');
+    expect(open).toContain('The meeting');
+  });
+
+  it('ignores an open event that is not in the weave, and refuses one that is not an id', async () => {
+    const html = await render({ ...query, open: id(99), as: ALI });
+    expect(html).not.toContain('Event opened from the weave');
+    await expect(render({ ...query, open: 'badr' })).rejects.toThrow('NEXT_NOT_FOUND');
+    await expect(render({ ...query, as: 'nobody' })).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
   it('asks for the release of the path and the lives of the query', async () => {
     await render({ ...query, mode: 'lanes' });
     expect(weave.get).toHaveBeenCalledWith(1, {

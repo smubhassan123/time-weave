@@ -148,7 +148,7 @@ export const en = {
       spread: 'Spread them out',
     },
     preview: {
-      read: 'Click to read',
+      read: 'Click to read here',
       roleOf: '{name}: {role}',
     },
     dock: {
@@ -161,6 +161,27 @@ export const en = {
       read: 'Read {title} as {name}',
     },
     current: 'You were reading this event.',
+    // The event opened from the weave (W4, M6): a pane beside the weave, a sheet on a phone.
+    pane: {
+      label: 'Event opened from the weave',
+      close: 'Close',
+      back: 'Back to the weave',
+      readingAs: 'Reading as',
+      others: 'Others in this event',
+      everyone: 'Everyone in this event',
+      more: '{count} more in the full story',
+      readFull: 'Read the full story',
+      readInFull: 'Read in full',
+      earlier: '‹ Earlier',
+      later: 'Later ›',
+      earlierEvent: 'Earlier event in the weave: {title}',
+      laterEvent: 'Later event in the weave: {title}',
+      sources: 'Sources',
+      sourceCount: { one: '{count} source', other: '{count} sources' },
+      loading: 'Loading the story…',
+      failed: 'The story could not be loaded.',
+      retry: 'Try again',
+    },
     legend: {
       heading: 'Marks in this weave',
       items: {

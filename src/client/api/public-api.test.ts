@@ -52,3 +52,51 @@ describe('publicApi.participants', () => {
     expect(result).toMatchObject({ ok: false, error: { code: 'invalid_response' } });
   });
 });
+
+const bounds = { lower: '0', lowerInclusive: true, upper: '0', upperInclusive: true };
+const event = {
+  release: 3,
+  perspective: null,
+  event: {
+    id: EVENT,
+    slug: 'badr',
+    title: 'Battle of Badr',
+    titleAr: null,
+    kind: 'momentary',
+    displayClass: 'event',
+    summary: null,
+    bodyHtml: null,
+    place: null,
+    timing: { start: bounds, end: bounds, status: 'exact', basis: 'source', explanationId: null },
+    explanations: [],
+    sources: [],
+  },
+  participants: { items: [], entities: [], total: 0, nextCursor: null },
+  composition: { people: 0, groups: 0, roles: [] },
+};
+
+describe('publicApi.event', () => {
+  it('asks for the event as it is, and as someone when a perspective is given', async () => {
+    const fetch = stubFetch(event);
+    const neutral = await publicApi.event(3, EVENT);
+    expect(neutral.ok).toBe(true);
+    expect(fetch).toHaveBeenLastCalledWith(`/api/r/3/events/${EVENT}`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+
+    await publicApi.event(3, EVENT, ALI);
+    expect(fetch).toHaveBeenLastCalledWith(`/api/r/3/events/${EVENT}?perspective=${ALI}`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+  });
+
+  it('returns a typed error for an answer that is not an event', async () => {
+    stubFetch({ nope: true });
+    expect(await publicApi.event(3, EVENT)).toMatchObject({
+      ok: false,
+      error: { code: 'invalid_response' },
+    });
+  });
+});

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { hrefs } from './hrefs';
-import { compareQuerySchema, comparisonQuerySchema, weaveQuerySchema } from './public-api';
+import {
+  EVERYONE,
+  compareQuerySchema,
+  comparisonQuerySchema,
+  weaveQuerySchema,
+} from './public-api';
 
 const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
@@ -105,6 +110,36 @@ describe('hrefs: weave view state', () => {
     expect(hrefs.comparison(7, { entities: [A], mode: 'lanes', sharedOnly: false })).toBe(
       `/r/7/weave?entities=${A}&mode=lanes`,
     );
+  });
+
+  it('carries the open event and who it is read as, and only when it is open', () => {
+    const base = { entities: [A, B], mode: 'lanes', zoom: 40, eventId: B } as const;
+    const href = hrefs.comparison(7, { ...base, open: B, as: A });
+    expect(href).toBe(
+      `/r/7/weave?entities=${A},${B}&mode=lanes&zoom=40&cursor=event:${B}&open=${B}&as=${A}`,
+    );
+    const parse = (link: string) =>
+      weaveQuerySchema.parse(
+        Object.fromEntries(new URL(link, 'https://example.test').searchParams),
+      );
+    expect(parse(href)).toMatchObject({ open: B, as: A, cursor: { kind: 'event', eventId: B } });
+
+    const everyone = hrefs.comparison(7, { ...base, open: B, as: EVERYONE });
+    expect(everyone.endsWith(`&open=${B}&as=everyone`)).toBe(true);
+    expect(parse(everyone)).toMatchObject({ open: B, as: EVERYONE });
+
+    const closed = hrefs.comparison(7, base);
+    expect(closed).not.toContain('open=');
+    expect(closed).not.toContain('as=');
+    expect(parse(closed).open).toBeUndefined();
+    expect(parse(closed).as).toBeUndefined();
+  });
+
+  it('refuses an open event or a perspective that is not an id', () => {
+    const base = { entities: A };
+    expect(weaveQuerySchema.safeParse({ ...base, open: 'badr' }).success).toBe(false);
+    expect(weaveQuerySchema.safeParse({ ...base, open: B, as: 'nobody' }).success).toBe(false);
+    expect(weaveQuerySchema.safeParse({ ...base, open: B, as: 'everyone' }).success).toBe(true);
   });
 
   it('refuses a zoom outside the levels and a reversed window', () => {
