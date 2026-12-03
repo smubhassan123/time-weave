@@ -1261,6 +1261,40 @@ export const en = {
       subtitle: '{event} · {state}',
     },
   },
+  // Notices on a page an old link brought the reader to (W12), and the page for a retired item.
+  links: {
+    edition: {
+      text: 'This link was made for an earlier edition of the data. You’re seeing the latest edition, so some dates may have been refined since it was shared.',
+      dismiss: 'Got it',
+    },
+    moved: {
+      before: '“{from}” was merged into ',
+      after: ', so we’ve brought you here. Old links keep working.',
+    },
+    archived: {
+      title: '“{title}” is no longer in the collection',
+      text: 'The author retired it and nothing took its place, so there is nothing more to read here. Old links never lead to a dead end, so here is the way on.',
+      home: 'Back to the start',
+      lives: 'All lives',
+    },
+  },
+  // "Share this view" in the display settings panel (W12, M14).
+  share: {
+    heading: 'Share this view',
+    link: 'Link',
+    copy: 'Copy link',
+    copied: 'Link copied',
+    share: 'Share link',
+    sees: 'Whoever opens it sees',
+    pin: 'Keep this exact edition of the data',
+    pinNote:
+      'Useful for citing. If that edition is retired, the link opens the latest one with a note.',
+    // The weave's lines: its lives, then how much time is in view and the choices that come along.
+    weave: {
+      and: ' and ',
+      view: '{span}, with your calendar and age choices',
+    },
+  },
   settings: {
     title: 'Display settings',
     done: 'Done',

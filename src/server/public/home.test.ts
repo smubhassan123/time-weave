@@ -220,6 +220,7 @@ describe('the home page data', () => {
             title: 'Two empires',
             entity_ids: [CAROL, ALI, DAVE],
             mode: 'merged',
+            display_calendars: ['hijri', 'ce'],
             view_window: null,
           },
         ]),
@@ -240,6 +241,7 @@ describe('the home page data', () => {
             title: 'The first two caliphs',
             entity_ids: [ABU_BAKR, ALI],
             mode: 'lanes',
+            display_calendars: ['hijri', 'ce'],
             view_window: {
               lower: '-1000',
               lowerInclusive: true,
@@ -253,6 +255,32 @@ describe('the home page data', () => {
       `/r/1/weave?entities=${ABU_BAKR},${ALI}&mode=lanes&from=-1000&to=2000`,
     );
   });
+
+  it.each([
+    [['ce', 'hijri'], 'ce-ah'],
+    [['hijri'], 'ah'],
+    [['ce'], 'ce'],
+  ] as const)(
+    'asks a weave’s readers for the calendars the author listed (%j), and for nothing by default',
+    async (calendars, dates) => {
+      const deps = withRepos({
+        featuredComparisons: () =>
+          Promise.resolve([
+            {
+              featured_comparison_id: FEATURED,
+              title: 'Dated by CE',
+              entity_ids: [ABU_BAKR, ALI],
+              mode: 'lanes',
+              display_calendars: [...calendars],
+              view_window: null,
+            },
+          ]),
+      });
+      expect((await home(deps)).weaves[0]?.href).toBe(
+        `/r/1/weave?entities=${ABU_BAKR},${ALI}&mode=lanes&dates=${dates}`,
+      );
+    },
+  );
 
   it('lists the author’s tellings with their number of events', async () => {
     expect((await home()).paths).toEqual([

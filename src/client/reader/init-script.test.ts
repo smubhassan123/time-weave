@@ -8,7 +8,7 @@ import type { ReaderCookie } from '@/shared/model';
 import { readerInitScript } from './init-script';
 import { encodeReaderCookie } from './reader-cookie';
 
-function run(cookie: string): Record<string, string> {
+function run(cookie: string, search = ''): Record<string, string> {
   const attributes: Record<string, string> = {};
   const document = {
     cookie,
@@ -18,7 +18,7 @@ function run(cookie: string): Record<string, string> {
       },
     },
   };
-  runInNewContext(readerInitScript(), { document });
+  runInNewContext(readerInitScript(), { document, location: { search }, URLSearchParams });
   return attributes;
 }
 
@@ -82,5 +82,32 @@ describe('readerInitScript', () => {
     `tw_reader=${encodeURIComponent('{"v":2}')}`,
   ])('changes nothing and does not throw for the cookie %j', (cookie) => {
     expect(run(cookie)).toEqual({});
+  });
+
+  describe('the choices a link carries', () => {
+    const saved = encodeURIComponent(
+      JSON.stringify({ v: 1, settings: { dates: 'ah', ages: 'lunar', theme: 'dark' } }),
+    );
+
+    it('show over the saved settings for this view', () => {
+      expect(run(`tw_reader=${saved}`, '?entities=a&dates=ce&ages=solar')).toEqual({
+        'data-dates': 'ce',
+        'data-ages': 'solar',
+        'data-theme': 'dark',
+      });
+    });
+
+    it('apply when nothing is saved, and when the cookie is bad', () => {
+      expect(run('', '?dates=ce-ah')).toEqual({ 'data-dates': 'ce-ah' });
+      expect(run('tw_reader=%zz', '?ages=solar')).toEqual({ 'data-ages': 'solar' });
+    });
+
+    it('leave out a value that is not allowed, and every other parameter', () => {
+      expect(run(`tw_reader=${saved}`, '?dates=julian&theme=light&zoom=4')).toEqual({
+        'data-dates': 'ah',
+        'data-ages': 'lunar',
+        'data-theme': 'dark',
+      });
+    });
   });
 });

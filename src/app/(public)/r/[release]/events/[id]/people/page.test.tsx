@@ -6,6 +6,9 @@ import type { EventPeople } from '@/server/public/people';
 import PeoplePage, { generateMetadata } from './page';
 
 const mocks = vi.hoisted(() => ({ cast: vi.fn() }));
+vi.mock('../../../open-link', async () => ({
+  openLink: (await import('../../../testing/open-link')).openAsWritten,
+}));
 vi.mock('@/server/public/read-life', () => ({ getEventCast: mocks.cast }));
 vi.mock('next/navigation', () => ({
   notFound: () => {

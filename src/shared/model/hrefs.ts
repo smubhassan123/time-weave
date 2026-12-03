@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 
 import type { ContentsOrder, comparisonModeSchema } from './public-api';
+import type { DisplayOverrides } from './reader-cookie';
 
 /**
  * Where the pages of a release live, for links in published HTML and in client components.
@@ -12,10 +13,11 @@ import type { ContentsOrder, comparisonModeSchema } from './public-api';
  * What a weave link carries (plan 9.6): the lives in lane order and the display mode, and
  * optionally where the view is: the window it first shows, the zoom level, the event the weave
  * opens at (`cursor=event:{id}`, or `cursor=date:{seconds}` / `date:{from}..{to}` from `date`
- * when no event is the cursor), whether only shared moments are drawn, and the event open in the
- * pane (`open={id}`) with the entity it is read as (`as=`, an id or `everyone`).
+ * when no event is the cursor), whether only shared moments are drawn, the event open in the
+ * pane (`open={id}`) with the entity it is read as (`as=`, an id or `everyone`), and the
+ * display choices (`dates`, `ages`) the link was shared with.
  */
-export interface ComparisonState {
+export interface ComparisonState extends DisplayOverrides {
   readonly entities: readonly string[];
   readonly mode: z.infer<typeof comparisonModeSchema>;
   readonly from?: string;
@@ -37,6 +39,8 @@ export interface CompareState {
 }
 
 const root = (release: number) => `/r/${String(release)}`;
+const weavePath = (release: number) => `${root(release)}/weave`;
+const comparePath = (release: number) => `${root(release)}/compare`;
 
 /** The query part of a link: the parameters that are set, in the order given. */
 const query = (params: readonly (readonly [string, string | undefined])[]) => {
@@ -75,9 +79,12 @@ export const hrefs = {
   /** A reading path, opening at the step `itemId` when given. */
   path: (release: number, id: string, itemId?: string) =>
     `${root(release)}/paths/${id}${itemId === undefined ? '' : `/read/${itemId}`}`,
+  /** The weave page and "Compare with…", without their query. */
+  weavePath,
+  comparePath,
   /** The weave of these lives: the same parameter names as the comparison read. */
   comparison: (release: number, state: ComparisonState) =>
-    `${root(release)}/weave?${[
+    `${weavePath(release)}?${[
       `entities=${state.entities.join(',')}`,
       `mode=${state.mode}`,
       ...(state.from === undefined ? [] : [`from=${state.from}`]),
@@ -91,10 +98,12 @@ export const hrefs = {
       ...(state.sharedOnly === true ? ['shared=1'] : []),
       ...(state.open === undefined ? [] : [`open=${state.open}`]),
       ...(state.as === undefined ? [] : [`as=${state.as}`]),
+      ...(state.dates === undefined ? [] : [`dates=${state.dates}`]),
+      ...(state.ages === undefined ? [] : [`ages=${state.ages}`]),
     ].join('&')}`,
   /** "Compare with…": pick lives to weave in beside the ones in view. */
   compare: (release: number, state: CompareState) =>
-    `${root(release)}/compare?${[
+    `${comparePath(release)}?${[
       `entities=${state.entities.join(',')}`,
       ...(state.eventId === undefined ? [] : [`event=${state.eventId}`]),
       ...(state.zoom === undefined ? [] : [`zoom=${String(state.zoom)}`]),

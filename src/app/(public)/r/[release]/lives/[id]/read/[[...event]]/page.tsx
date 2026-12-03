@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { z } from 'zod';
 
+import { ArchivedLink } from '@/client/components/archived-link';
+import { LinkNotices } from '@/client/components/link-notices';
 import { PageKeys } from '@/client/components/page-keys';
 import { titled } from '@/client/components/page-title';
 import { ReadingArticle } from '@/client/components/reading-article';
@@ -21,12 +23,17 @@ import {
 } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { addressOf } from '../../../../link-address';
+import type { Query } from '../../../../link-address';
+import { openLink } from '../../../../open-link';
+
 import styles from './page.module.css';
 
 // A release is read from the database, which the build has none of; every answer is kept per
 // release by the loaders, so this only decides what to do with it.
 export const dynamic = 'force-dynamic';
 
+/** Used for the page title only: the page itself takes ids and slugs through `openLink`. */
 const paramsSchema = z.object({
   release: releaseParamSchema,
   id: idSchema,
@@ -39,7 +46,7 @@ const querySchema = z.object({
   as: readAsSchema.optional().catch(undefined),
 });
 
-type Search = Promise<Record<string, string | string[] | undefined>>;
+type Search = Promise<Query>;
 
 /**
  * A page title is the event and the life it is read in; the event is the one the page opens at,
@@ -78,22 +85,44 @@ export default async function ReadLifePage({
   params,
   searchParams,
 }: {
-  params: Promise<Record<string, string | string[] | undefined>>;
+  params: Promise<{ release: string; id: string; event?: string[] }>;
   searchParams: Search;
 }) {
-  const parsed = paramsSchema.safeParse(await params);
-  if (!parsed.success) {
+  const { release: releaseParam, id: lifeRef, event } = await params;
+  const query = await searchParams;
+  const [eventRef, ...more] = event ?? [];
+  if (more.length > 0) {
     notFound();
   }
-  const { release, id, event } = parsed.data;
-  const { order, as } = querySchema.parse(await searchParams);
+  const link = await openLink({
+    release: releaseParam,
+    query,
+    refs: [
+      { type: 'entity', ref: lifeRef },
+      ...(eventRef === undefined
+        ? []
+        : [{ type: 'event' as const, ref: eventRef, lenient: true as const }]),
+    ],
+    address: (release, [id, requested]) => ({
+      pathname: hrefs.lifeReading(release, id, requested),
+      query,
+    }),
+  });
+  if (link.kind === 'archived') {
+    return <ArchivedLink title={link.title} />;
+  }
+  const {
+    release,
+    ids: [id, requested],
+    notice,
+  } = link;
+  const { order, as } = querySchema.parse(query);
 
   const contents = await getLifeContents(release, id, order);
   if (contents === null) {
     notFound();
   }
   const steps = readingOrder(contents);
-  const requested = event?.[0];
   const place = openingPlace(steps, requested);
   if (place === null) {
     return (
@@ -104,7 +133,7 @@ export default async function ReadLifePage({
   }
   const { current } = place;
   if (current.id !== requested) {
-    redirect(hrefs.lifeReading(release, id, current.id, contents.order));
+    redirect(addressOf({ pathname: hrefs.lifeReading(release, id, current.id), query }));
   }
 
   // The life leads unless the address says someone else, or no one, does.
@@ -130,37 +159,40 @@ export default async function ReadLifePage({
   );
 
   return (
-    <div className={styles.reading}>
-      <ReadingChrome
-        release={release}
-        lifeId={id}
-        name={contents.life.name}
-        arabic={contents.life.arabic}
-        honorific={contents.life.honorific}
-        order={contents.order}
-        hasTelling={contents.hasTelling}
-        chapters={contents.chapters}
-        items={contents.items}
-        unplaced={contents.unplaced}
-        currentId={current.id}
-        position={place.position}
-        previousHref={previous?.href ?? null}
-        nextHref={next?.href ?? null}
-      />
-      <ReadingArticle
-        reading={reading}
-        place={{ release, lifeId: id, order: contents.order }}
-        eyebrow={eyebrow}
-        turns={{ previous, next }}
-      />
-      <ReadingProgress
-        release={release}
-        lifeId={id}
-        eventId={current.id}
-        position={place.position}
-        title={current.title}
-      />
-      <PageKeys previousHref={previous?.href ?? null} nextHref={next?.href ?? null} />
-    </div>
+    <>
+      <LinkNotices notice={notice} />
+      <div className={styles.reading}>
+        <ReadingChrome
+          release={release}
+          lifeId={id}
+          name={contents.life.name}
+          arabic={contents.life.arabic}
+          honorific={contents.life.honorific}
+          order={contents.order}
+          hasTelling={contents.hasTelling}
+          chapters={contents.chapters}
+          items={contents.items}
+          unplaced={contents.unplaced}
+          currentId={current.id}
+          position={place.position}
+          previousHref={previous?.href ?? null}
+          nextHref={next?.href ?? null}
+        />
+        <ReadingArticle
+          reading={reading}
+          place={{ release, lifeId: id, order: contents.order }}
+          eyebrow={eyebrow}
+          turns={{ previous, next }}
+        />
+        <ReadingProgress
+          release={release}
+          lifeId={id}
+          eventId={current.id}
+          position={place.position}
+          title={current.title}
+        />
+        <PageKeys previousHref={previous?.href ?? null} nextHref={next?.href ?? null} />
+      </div>
+    </>
   );
 }

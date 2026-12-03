@@ -370,6 +370,7 @@ describe('the lists of the home page', () => {
       title: 'The four caliphs',
       entity_ids: [A, B],
       mode: 'lanes',
+      display_calendars: ['ce', 'hijri'],
       view_window: '[-1000,2000)',
     };
     const { db, queries } = createMockClient(
@@ -382,6 +383,7 @@ describe('the lists of the home page', () => {
         title: 'The four caliphs',
         entity_ids: [A, B],
         mode: 'lanes',
+        display_calendars: ['ce', 'hijri'],
         view_window: { lower: '-1000', lowerInclusive: true, upper: '2000', upperInclusive: false },
       },
     ]);
@@ -405,6 +407,7 @@ describe('the lists of the home page', () => {
           title: 'T',
           entity_ids: [A],
           mode: 'lanes',
+          display_calendars: ['hijri', 'ce'],
           view_window: null,
         },
       ]),
