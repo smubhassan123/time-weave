@@ -9,7 +9,7 @@ import { WINDOW_HEIGHT, viewSpan } from './scale';
 const text = strings.share.weave;
 
 /** "A, B and C". */
-function namesList(names: readonly string[]): string {
+export function namesList(names: readonly string[]): string {
   const last = names[names.length - 1];
   return names.length < 2 || last === undefined
     ? names.join('')

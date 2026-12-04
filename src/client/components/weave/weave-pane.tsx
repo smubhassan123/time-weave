@@ -15,8 +15,8 @@ import { RichText } from '../rich-text';
 import { PIGMENTS } from './layout';
 import type { PlacedMark } from './layout';
 import { usePaneEvent } from './use-pane-event';
-import { Dates, Name } from './weave-canvas';
-import type { WeaveLifeView } from './weave-canvas';
+import { Dates, Name } from './weave-names';
+import type { WeaveLifeView } from './weave-names';
 import styles from './weave-pane.module.css';
 
 const text = strings.weave.pane;

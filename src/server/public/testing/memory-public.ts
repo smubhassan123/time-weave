@@ -32,6 +32,7 @@ import {
   storyOf,
   textNode,
 } from '@/server/workspace/testing/builders';
+import type { SearchGroup } from '@/shared/editor';
 import { normalizeSearchText } from '@/shared/helpers';
 import { boundKindSchema, endpointSchema } from '@/shared/model';
 import type {
@@ -640,6 +641,23 @@ function memoryContent(
           .filter((event) => event.display_class === displayClass)
           .map((event) => event.id as string),
       ),
+    // What the builder wrote, filtered as the repository's query filters it.
+    searchDocuments: (_release, words) =>
+      Promise.resolve(
+        world.searchDocuments
+          .filter((document) =>
+            words.every(
+              (word) => document.name_search.includes(word) || document.body_search.includes(word),
+            ),
+          )
+          .map((document) => ({
+            type: document.target_type as SearchGroup,
+            id: document.target_id,
+            label: document.label,
+            nameSearch: document.name_search,
+            bodySearch: document.body_search,
+          })),
+      ),
     places: () => Promise.resolve([]),
     sources: (_release, ids) =>
       Promise.resolve(
@@ -794,6 +812,7 @@ function memoryContent(
         {
           path_id: LIFE_OF_ALI_PATH,
           title: 'The life of Ali',
+          summary: 'Ali, from Badr to the Hijra.',
           perspective_entity_id: ALI,
           items: [
             { item_id: id(51), position: 0, event_id: BADR, endpoint: null },

@@ -12,8 +12,8 @@ import type { Nearest, OnTheLine } from './reading-line';
 import styles from './reading-panel.module.css';
 import { cursorWords, eraWords, lifeLines } from './reading-words';
 import type { CrossSectionState } from './use-cross-section';
-import { Dates, Name } from './weave-canvas';
-import type { WeaveLifeView } from './weave-canvas';
+import { Dates, Name } from './weave-names';
+import type { WeaveLifeView } from './weave-names';
 
 const text = strings.weave.reading;
 

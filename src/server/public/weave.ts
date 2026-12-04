@@ -1,13 +1,14 @@
 import 'server-only';
 
 import type { PublishedRelease } from '@/server/repo/public-release';
-import type { ComparisonResponse } from '@/shared/model';
+import { compareText } from '@/shared/helpers';
+import type { ComparisonResponse, EventSummary, ParticipationSummary } from '@/shared/model';
 
 import { COMPARISON_PAGE_SIZE, getComparison } from './comparison';
 import type { ComparisonRequest } from './comparison';
 import type { PublicDeps } from './deps';
 import { getUnplaced } from './unplaced';
-import { lifespanOf, namesOf } from './views';
+import { lifespanOf, namesOf, summariesOfParticipations } from './views';
 import type { Lifespan } from './views';
 
 /** The weave page's request: a comparison without a cursor, because the page reads every event. */
@@ -29,6 +30,15 @@ export interface Weave {
   /** Every event of the selection, from every page of the comparison. */
   readonly comparison: ComparisonResponse;
   readonly lives: readonly WeaveLife[];
+  /**
+   * The events of the selection that have no calendar bound at all (so they are not in the
+   * comparison), by title, and what the selected lives did in them. Their order in this list is
+   * not a time order.
+   */
+  readonly undated: {
+    readonly events: readonly EventSummary[];
+    readonly participations: readonly ParticipationSummary[];
+  };
 }
 
 /**
@@ -82,6 +92,11 @@ export async function getWeave(
     getUnplaced(deps, release, request.entities),
   ]);
   const undatedIds = new Set(unplaced.groups.flatMap((group) => group.events.map((e) => e.id)));
+  const lifespans = new Set(comparison.lanes.map((lane) => lane.lifespanEventId));
+  const undatedEvents = unplaced.groups
+    .flatMap((group) => group.events)
+    .filter((event) => !lifespans.has(event.id))
+    .sort((a, b) => compareText(a.title, b.title) || compareText(a.id, b.id));
   const lives = request.entities.flatMap((id) => {
     const entity = entities.find((candidate) => candidate.id === id);
     if (entity === undefined) {
@@ -106,5 +121,17 @@ export async function getWeave(
       },
     ];
   });
-  return { release: release.number, comparison, lives };
+  const shown = new Set(undatedEvents.map((event) => event.id));
+  return {
+    release: release.number,
+    comparison,
+    lives,
+    undated: {
+      events: undatedEvents,
+      participations: await summariesOfParticipations(
+        deps,
+        participations.filter((row) => shown.has(row.event_id)),
+      ),
+    },
+  };
 }

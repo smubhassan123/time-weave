@@ -1,6 +1,8 @@
 import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
+import { SEARCH_GROUPS } from '@/shared/editor';
+import type { SearchDocument } from '@/shared/editor';
 import { roleTimingPropertySchema } from '@/shared/model';
 import type { NumrangeBounds, RoleTimingProperty } from '@/shared/model';
 
@@ -150,6 +152,7 @@ export interface LinkTarget {
 export interface ReleasedPath {
   readonly path_id: string;
   readonly title: string;
+  readonly summary: string | null;
   readonly perspective_entity_id: string | null;
   readonly items: readonly Pick<
     Row<'reading_path_items'>,
@@ -201,6 +204,12 @@ export interface ParticipantPosition {
 }
 
 const at = (table: string, operation: string) => ({ table, operation });
+
+/**
+ * The most search documents one query reads. A word that half the release contains finds more
+ * than this, so only the first of them, by label, are ranked.
+ */
+const SEARCH_FETCH_LIMIT = 300;
 
 export function createPublicContentRepo(db: Db) {
   const identitiesOf = (pins: Pins) =>
@@ -268,6 +277,7 @@ export function createPublicContentRepo(db: Db) {
       paths.push({
         path_id: version.path_id,
         title: version.title,
+        summary: version.summary,
         perspective_entity_id: version.perspective_entity_id,
         items,
       });
@@ -306,6 +316,45 @@ export function createPublicContentRepo(db: Db) {
     /** Every entity of the release, each with its pinned version (the lists of the home page). */
     async releasedEntities(release: PublishedRelease): Promise<EntityRecord[]> {
       return entityRecords(await allPinsOf(db, release, 'entity'));
+    },
+
+    /**
+     * The search documents of the release (`release_search_documents`, built at publish) that
+     * have every one of `words` in their names or their text. A word is letters, digits, and
+     * hyphens only (`searchWords`), so it needs no escaping in the pattern.
+     */
+    async searchDocuments(
+      release: PublishedRelease,
+      words: readonly string[],
+    ): Promise<SearchDocument[]> {
+      if (words.length === 0) {
+        return [];
+      }
+      const query = words.reduce(
+        (found, word) => found.or(`name_search.ilike.%${word}%,body_search.ilike.%${word}%`),
+        db
+          .from('release_search_documents')
+          .select('target_type, target_id, label, name_search, body_search')
+          .eq('release_id', release.id),
+      );
+      const found = rows(
+        await query.order('label').order('target_id').limit(SEARCH_FETCH_LIMIT),
+        at('release_search_documents', 'searchDocuments'),
+      );
+      return found.flatMap((document) => {
+        const type = SEARCH_GROUPS.find((group) => group === document.target_type);
+        return type === undefined
+          ? []
+          : [
+              {
+                type,
+                id: document.target_id,
+                label: document.label,
+                nameSearch: document.name_search,
+                bodySearch: document.body_search,
+              },
+            ];
+      });
     },
 
     /** The pinned events among `ids`, as a list shows them (no body). */

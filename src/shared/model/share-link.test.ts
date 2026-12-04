@@ -160,6 +160,16 @@ describe('shareLink', () => {
     ).toBe(`/r/7/events/${A}?as=${B}&line=3&dates=ce&ages=solar`);
   });
 
+  it('leaves out the words of the search that opened the page', () => {
+    expect(
+      shareLink({
+        address: `/r/7/events/${A}?hl=al-%E1%B9%A2iddiq&as=${B}`,
+        pinned: true,
+        settings,
+      }),
+    ).toBe(`/r/7/events/${A}?as=${B}&dates=ce&ages=solar`);
+  });
+
   it('is complete for an address with no query', () => {
     expect(shareLink({ address: `/r/3/lives/${A}`, pinned: false, settings })).toBe(
       `/latest/lives/${A}?dates=ce&ages=solar`,

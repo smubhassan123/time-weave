@@ -262,6 +262,43 @@ describe('the weave page', () => {
     }
   });
 
+  it('shows the same lives and events as a table in time order with view=list', async () => {
+    const html = await render({ ...query, view: 'list', shared: undefined });
+    expect(html).toContain('<table');
+    expect(html).not.toContain('Marks in this weave');
+    expect(html).toContain(
+      'The same weave, in time order. 11 events · 2 undated listed at the end.',
+    );
+    // Every event the canvas draws is a row, and the events with no date come last.
+    const at = (title: string) => html.indexOf(`>${title}</a>`);
+    const dated = [
+      'The meeting',
+      'The council',
+      'The march',
+      'The return',
+      'The warning',
+      'The office',
+      'The residence',
+      'The treaty',
+      'The oath',
+    ];
+    expect(dated.every((title) => at(title) > 0)).toBe(true);
+    expect(Math.max(...dated.map(at))).toBeLessThan(Math.min(at('A rumour'), at('A saying')));
+    expect(html).toContain('The first age');
+    // The warning is "before the meeting" and the return "after" it, as the weave draws them.
+    expect(at('The warning')).toBeLessThan(at('The meeting'));
+    expect(at('The meeting')).toBeLessThan(at('The return'));
+  });
+
+  it('keeps the shared filter and the event the reader was at in the list', async () => {
+    const html = await render({ ...query, view: 'list', shared: '1', cursor: `event:${SHARED}` });
+    expect(html).toContain('>The meeting</a>');
+    expect(html).not.toContain('>The march</a>');
+    expect(html).not.toContain('>A rumour</a>');
+    expect(html).toContain('aria-current="true"');
+    expect(html).toContain(`view=list`);
+  });
+
   it('opens the event the query names, read as the life it names', async () => {
     const closed = await render();
     expect(closed).not.toContain('Event opened from the weave');

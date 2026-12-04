@@ -1,7 +1,7 @@
 import { labelHijriWindow, labelWindow, labelYears } from '@/shared/calendar';
 import type { Precision } from '@/shared/calendar';
 import { fillTemplate } from '@/shared/helpers';
-import type { DateNote, EventSummary, NumrangeBounds } from '@/shared/model';
+import type { DateNote, DateWording, EventSummary, NumrangeBounds } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { extentOf } from './marks';
@@ -67,3 +67,12 @@ export function wordsOf(event: EventSummary, mark: Mark, note: DateNote, ongoing
   const ce = labelWindow(window, precision);
   return { ce, ah: labelHijriWindow(window, precision) ?? ce };
 }
+
+const wordings = (items: readonly DateWording[], bare: string, template: string) =>
+  items.map((item) => (item.text === null ? bare : fillTemplate(template, { text: item.text })));
+
+/** What the author wrote beside the date of an event: its approximate wording, then any date still being worked out. */
+export const noteWords = (mark: Pick<Mark, 'approximate' | 'pending'>): string[] => [
+  ...wordings(mark.approximate, words.approximateBare, words.approximate),
+  ...wordings(mark.pending, words.pendingBare, words.pending),
+];

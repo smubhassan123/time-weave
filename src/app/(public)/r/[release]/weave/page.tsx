@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { ArchivedLink } from '@/client/components/archived-link';
 import { LinkNotices } from '@/client/components/link-notices';
 import { initialZoom } from '@/client/components/weave/layout';
+import { WeaveList } from '@/client/components/weave/weave-list';
 import { WeaveSettings } from '@/client/components/weave/weave-settings';
 import { WeaveView } from '@/client/components/weave/weave-view';
 import { toAppError } from '@/server/http';
@@ -66,6 +67,7 @@ const cursorEventOf = ({ cursor }: Query) =>
  * (plan 9.6): `mode`, `zoom`, `cursor=event:{id}` (the weave opens scrolled to that event),
  * `shared=1`, `from`/`to`, the window it first shows, and `open={id}` with `as={id|everyone}`,
  * the event open in the pane and who it is read as. An `open` that is not in the weave is ignored.
+ * `view=list` shows the same lives, filter, and event as a table in time order (W10, M12).
  */
 export default async function WeavePage({
   params,
@@ -119,24 +121,38 @@ export default async function WeavePage({
           {strings.footer.displaySettings}
         </WeaveSettings>
       </div>
-      <WeaveView
-        release={weave.release}
-        comparison={weave.comparison}
-        lives={weave.lives}
-        ongoing={weave.lives.filter((life) => life.isOngoing).map((life) => life.id)}
-        initial={{
-          mode: request.mode,
-          ...opening,
-          sharedOnly: request.shared === '1',
-          eventId: request.cursor?.kind === 'event' ? request.cursor.eventId : null,
-          date:
-            request.cursor === undefined || request.cursor.kind === 'event' ? null : request.cursor,
-          open: weave.comparison.events.some((event) => event.id === request.open)
-            ? (request.open ?? null)
-            : null,
-          as: request.as ?? EVERYONE,
-        }}
-      />
+      {request.view === 'list' ? (
+        <WeaveList
+          release={weave.release}
+          comparison={weave.comparison}
+          lives={weave.lives}
+          undated={weave.undated}
+          mode={request.mode}
+          sharedOnly={request.shared === '1'}
+          currentEventId={request.cursor?.kind === 'event' ? request.cursor.eventId : null}
+        />
+      ) : (
+        <WeaveView
+          release={weave.release}
+          comparison={weave.comparison}
+          lives={weave.lives}
+          ongoing={weave.lives.filter((life) => life.isOngoing).map((life) => life.id)}
+          initial={{
+            mode: request.mode,
+            ...opening,
+            sharedOnly: request.shared === '1',
+            eventId: request.cursor?.kind === 'event' ? request.cursor.eventId : null,
+            date:
+              request.cursor === undefined || request.cursor.kind === 'event'
+                ? null
+                : request.cursor,
+            open: weave.comparison.events.some((event) => event.id === request.open)
+              ? (request.open ?? null)
+              : null,
+            as: request.as ?? EVERYONE,
+          }}
+        />
+      )}
     </div>
   );
 }

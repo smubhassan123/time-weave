@@ -305,6 +305,7 @@ describe('public content reads', () => {
       {
         path_id: PART,
         title: 'The life of Ali',
+        summary: null,
         perspective_entity_id: A,
         items: [{ item_id: B, position: 0, event_id: EVENT, endpoint: null }],
       },
@@ -460,5 +461,44 @@ describe('every public content query', () => {
     expect(rpcs.every((rpc) => (rpc.args as { p_release_id: string }).p_release_id === 'r-1')).toBe(
       true,
     );
+  });
+});
+
+describe('the search documents of a release', () => {
+  it('narrows the documents of the release by every word, in the names or the text', async () => {
+    const { db, queries } = createMockClient(
+      respond([
+        {
+          target_type: 'entity',
+          target_id: A,
+          label: 'Abu Bakr',
+          name_search: 'abu bakr',
+          body_search: '',
+        },
+        { target_type: 'unknown', target_id: B, label: 'x', name_search: 'x', body_search: '' },
+      ]),
+    );
+    const found = await createPublicContentRepo(db).searchDocuments(release, ['abu', 'al-siddiq']);
+    expect(found).toEqual([
+      { type: 'entity', id: A, label: 'Abu Bakr', nameSearch: 'abu bakr', bodySearch: '' },
+    ]);
+    expect(queries[0]).toEqual(
+      expectedQuery(
+        'release_search_documents',
+        ['select', 'target_type, target_id, label, name_search, body_search'],
+        ['eq', 'release_id', 'r-1'],
+        ['or', 'name_search.ilike.%abu%,body_search.ilike.%abu%'],
+        ['or', 'name_search.ilike.%al-siddiq%,body_search.ilike.%al-siddiq%'],
+        ['order', 'label'],
+        ['order', 'target_id'],
+        ['limit', 300],
+      ),
+    );
+  });
+
+  it('reads nothing for no words', async () => {
+    const { db, queries } = createMockClient();
+    expect(await createPublicContentRepo(db).searchDocuments(release, [])).toEqual([]);
+    expect(queries).toEqual([]);
   });
 });

@@ -8,8 +8,9 @@ import type { WeaveLayout } from './layout';
 import { MARK_SHAPES } from './marks';
 import { between, comparison, event, exact, id, note } from './testing/builders';
 import { WeaveCanvas } from './weave-canvas';
-import type { WeaveCanvasProps, WeaveLifeView } from './weave-canvas';
+import type { WeaveCanvasProps } from './weave-canvas';
 import { LEGEND_KEYS, legendKeysOf } from './weave-legend';
+import type { WeaveLifeView } from './weave-names';
 
 const A = 1;
 const B = 2;

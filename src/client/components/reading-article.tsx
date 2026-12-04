@@ -24,6 +24,7 @@ import { readAsHref } from './read-as';
 import type { EventPlace } from './read-as';
 import styles from './reading-article.module.css';
 import { RichText } from './rich-text';
+import { SearchHighlight } from './search-highlight';
 import { SourceList } from './source-list';
 
 interface Neighbour {
@@ -268,6 +269,7 @@ export function ReadingArticle({ reading, place, eyebrow, turns }: ReadingArticl
   const switcher = <ReadAs reading={reading} place={place} />;
   return (
     <>
+      <SearchHighlight />
       <article className={styles.article}>
         {eyebrow === null ? null : <span className={styles.eyebrow}>{eyebrow}</span>}
         <header className={styles.hero}>

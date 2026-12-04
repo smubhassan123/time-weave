@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { HIGHLIGHT_PARAM } from './hrefs';
 import { idSchema } from './primitives';
 import { displayOverridesSchema } from './reader-cookie';
 import type { DisplayOverrides, DisplaySettings } from './reader-cookie';
@@ -96,13 +97,13 @@ export function withoutParams(address: string, names: readonly string[]): string
 }
 
 /** The parameters that are the link's own business: they are replaced, never copied. */
-const OWN_PARAMS = ['notice', 'moved', 'dates', 'ages'];
+const OWN_PARAMS = ['notice', 'moved', 'dates', 'ages', HIGHLIGHT_PARAM];
 
 /**
  * The link to share for the page at `address` (its path and query, as the browser shows them).
  * The query is kept as it is, so the lives, zoom and everything else a page puts in its address
- * come along, and so do parameters added later. Notices are left out, and `dates` and `ages`
- * are the sharer's own. A release path is written as `/latest/…` unless the edition is pinned.
+ * come along, and so do parameters added later. Notices and the words of a search (`hl`) are left
+ * out, and `dates` and `ages` are the sharer's own. A release path is written as `/latest/…` unless the edition is pinned.
  */
 export function shareLink(input: {
   readonly address: string;

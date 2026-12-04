@@ -1,0 +1,267 @@
+/* The weave as a table (W10, M12): wide screens a real table, narrow screens a stack of rows. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.lives {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1 1 400px;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lives li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: var(--paper);
+  font-size: 13.5px;
+}
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.p1 {
+  background: var(--thread-1);
+}
+.p2 {
+  background: var(--thread-2);
+}
+.p3 {
+  background: var(--thread-3);
+}
+.p4 {
+  background: var(--thread-4);
+}
+.p5 {
+  background: var(--thread-5);
+}
+.p6 {
+  background: var(--thread-6);
+}
+.p7 {
+  background: var(--thread-7);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lead {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 13.5px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.toggle[aria-current='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.empty {
+  margin: 0;
+  color: var(--faded-ink);
+  font-family: var(--font-serif);
+  font-size: 18px;
+}
+
+.wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table thead tr {
+  background: var(--wash-1);
+  text-align: left;
+}
+
+.table thead th {
+  width: 34%;
+  padding: 12px 16px;
+  color: var(--faded-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.table thead th:first-child {
+  width: 220px;
+}
+
+.table td {
+  padding: 12px 16px;
+  vertical-align: top;
+}
+
+.table tbody tr {
+  border-top: 1px solid var(--border);
+}
+
+.section th {
+  padding: 14px 16px 6px;
+  background: var(--ground);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.sectionWhen {
+  margin-left: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.undatedNote {
+  color: var(--faded-ink);
+  font-size: 12.5px;
+}
+
+.when {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dots {
+  display: none;
+}
+
+.title {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 17px;
+  text-decoration: none;
+}
+
+.title:hover {
+  color: var(--rubric);
+}
+
+.note {
+  color: var(--gilt);
+  font-size: 12px;
+}
+
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.55;
+  list-style: none;
+}
+
+.current {
+  background: color-mix(in srgb, var(--rubric) 10%, transparent);
+  box-shadow: inset 3px 0 0 var(--rubric);
+}
+
+/* A phone (M12): each row is a stack, the date with the colours of the lives beside it. */
+@media (max-width: 719px) {
+  .wrap {
+    border: none;
+    background: transparent;
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td,
+  .table th {
+    display: block;
+  }
+
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table td {
+    padding: 2px 10px;
+  }
+
+  .table td:first-child {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    color: var(--faded-ink);
+    font-size: 12px;
+    white-space: normal;
+  }
+
+  .table td:last-child {
+    padding-bottom: 10px;
+  }
+
+  .dots {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+  }
+
+  .parts {
+    font-size: 12.5px;
+  }
+}

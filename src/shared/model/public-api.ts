@@ -46,7 +46,7 @@ import { sourcePrecisionSchema } from './rules';
  *
  * The routes of M32 are defined here: the current release, an entity, a life's contents, an event
  * (with a perspective), a page of participants, the comparison, order, and unplaced groups. The
- * cross-section (M33) composes the same parts; paths and search will in later milestones.
+ * cross-section (M33) composes the same parts, and search (M43) is at the end; paths come later.
  *
  * A release is named by its number, a positive integer (ADR 0004: `getPublishedRelease(number)`),
  * in URLs (`/r/42/...`) and in every response (`"release": 42`).
@@ -485,6 +485,7 @@ export const weaveQuerySchema = z
     zoom: zoomSchema.optional(),
     cursor: crossSectionAtSchema.optional(),
     shared: z.literal('1').optional(),
+    view: z.literal('list').optional(),
     open: idSchema.optional(),
     as: readAsSchema.optional(),
     ...displayOverridesSchema.shape,
@@ -563,3 +564,52 @@ export const crossSectionResponseSchema = z.strictObject({
     .nullable(),
 });
 export type CrossSectionResponse = z.infer<typeof crossSectionResponseSchema>;
+
+/** The longest search text a request may carry. */
+export const MAX_SEARCH_LENGTH = 200;
+
+/** `GET /r/{release}/search?q=`: the text searched for. A blank text finds nothing. */
+export const searchQuerySchema = z.object({ q: z.string().max(MAX_SEARCH_LENGTH).default('') });
+
+/** A piece of a snippet: plain text, or text the query matched (`findMatches`). */
+export const snippetSegmentSchema = z.strictObject({ text: z.string(), match: z.boolean() });
+
+/**
+ * What a result offers next (plan 11.2, W11): reading a life or weaving it in, opening an event
+ * or showing it in a weave, starting a reading path, or, for a place, searching for its name.
+ * `href` is a page of the same release, carrying the query so the page can highlight it.
+ */
+export const searchStepSchema = z.strictObject({
+  kind: z.enum(['read', 'weave-in', 'open', 'show-in-weave', 'start', 'find-events']),
+  href: nonBlankSchema,
+});
+
+/**
+ * One result. `matchedName` is the form of the name the query matched when it is not the label
+ * ("al-Ṣiddīq" for Abu Bakr), and `mentions` the name of a person the text mentions whose name or
+ * alias matched when the text itself has no such words (an Arabic-script mention found by
+ * "siddiq"). `snippet` is the original text around the match, empty when there is none to show.
+ * `entityType` is set for lives, and `size` for reading paths (their steps).
+ */
+export const searchResultSchema = z.strictObject({
+  id: idSchema,
+  label: nonBlankSchema,
+  entityType: entityTypeSchema.nullable(),
+  size: z.int().min(0).nullable(),
+  matchedName: nonBlankSchema.nullable(),
+  mentions: nonBlankSchema.nullable(),
+  snippet: z.array(snippetSegmentSchema),
+  steps: z.array(searchStepSchema).min(1).max(2),
+});
+export type SearchResult = z.infer<typeof searchResultSchema>;
+
+/** `GET /r/{release}/search?q=`: the answers in four groups, each best match first. */
+export const searchResponseSchema = z.strictObject({
+  release: releaseNumberSchema,
+  query: z.string(),
+  lives: z.array(searchResultSchema),
+  events: z.array(searchResultSchema),
+  places: z.array(searchResultSchema),
+  paths: z.array(searchResultSchema),
+});
+export type SearchResponse = z.infer<typeof searchResponseSchema>;

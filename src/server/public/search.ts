@@ -1,0 +1,297 @@
+import 'server-only';
+
+import { z } from 'zod';
+
+import type {
+  EntityRecord,
+  EventDetail,
+  PlaceRecord,
+  ReleasedPath,
+} from '@/server/repo/public-content';
+import type { PublishedRelease } from '@/server/repo/public-release';
+import { lookupEntryOfVersion, searchTextOf, HONORIFIC_FORMS } from '@/server/rich-text-lookup';
+import {
+  deriveRichText,
+  findMatches,
+  parseRichTextField,
+  rankSearchDocuments,
+  searchWords,
+  snippetOf,
+} from '@/shared/editor';
+import type { RankedDocument, SearchDocument } from '@/shared/editor';
+import { normalizeSearchText } from '@/shared/helpers';
+import { entityTypeSchema, hrefs } from '@/shared/model';
+import type { SearchResponse, SearchResult } from '@/shared/model';
+import type { Json } from '@/shared/types';
+
+import type { PublicDeps } from './deps';
+
+/** The lives an event's "Show in weave" puts side by side: the first ones of its cast. */
+const WEAVE_LIVES = 4;
+
+/** A stored story: what `deriveRichText` reads, and the ids it says it mentions. */
+interface Story {
+  readonly summary: string | null;
+  readonly body: Json | null;
+  readonly schemaVersion: number | null;
+  readonly refs: Json | null;
+}
+
+const mentionedSchema = z.object({ entities: z.array(z.string()).default([]) });
+const mentionedIds = (story: Story): string[] => {
+  const refs = mentionedSchema.safeParse(story.refs ?? {});
+  return refs.success && story.body !== null ? refs.data.entities : [];
+};
+
+/** A person a text mentions: the name it is shown under, and every name it can be found by. */
+interface Mentioned {
+  readonly name: string;
+  readonly search: string;
+  readonly lookup: ReturnType<typeof lookupEntryOfVersion>;
+}
+
+/** The original text the index was built from: the summary, then the story with its mentions as names. */
+function textOf(story: Story, mentioned: ReadonlyMap<string, Mentioned>): string {
+  const parsed =
+    story.body === null
+      ? null
+      : parseRichTextField('story', { schemaVersion: story.schemaVersion, doc: story.body });
+  if (parsed !== null && !parsed.ok) {
+    throw new RangeError(
+      `A stored story cannot be read: ${parsed.issues.map((issue) => issue.message).join('; ')}`,
+    );
+  }
+  const body =
+    parsed === null
+      ? ''
+      : deriveRichText(parsed.value.doc, {
+          entities: Object.fromEntries([...mentioned].map(([id, { lookup }]) => [id, lookup])),
+          honorifics: HONORIFIC_FORMS,
+        }).text;
+  return [story.summary ?? '', body].join(' ').replace(/\s+/gu, ' ').trim();
+}
+
+/** Whether a text of names has every word of the query. */
+const hasWords = (text: string, words: readonly string[]) =>
+  words.every((word) => text.includes(word));
+
+/** The form of the name, other than the label, that has every word: what to say was matched. */
+function matchedName(label: string, forms: readonly (string | null)[], words: readonly string[]) {
+  if (hasWords(normalizeSearchText(label), words)) {
+    return null;
+  }
+  return (
+    forms.find(
+      (form): form is string => form !== null && hasWords(normalizeSearchText(form), words),
+    ) ?? null
+  );
+}
+
+/**
+ * What the result says of the text: the original words around the match, or, when the text has
+ * no such words and was found through the name of a person it mentions ("siddiq" finds a text
+ * that names Abu Bakr in Arabic script), that person.
+ */
+function textMatch(
+  story: Story,
+  mentioned: ReadonlyMap<string, Mentioned>,
+  query: string,
+  level: RankedDocument<SearchDocument>['level'],
+) {
+  const text = textOf(story, mentioned);
+  const ranges = findMatches(text, query);
+  if (ranges.length > 0) {
+    return { snippet: snippetOf(text, ranges), mentions: null };
+  }
+  const words = searchWords(query);
+  const by = mentionedIds(story)
+    .map((id) => mentioned.get(id))
+    .find((person) => person !== undefined && hasWords(person.search, words));
+  return {
+    snippet: level === 'text' && text !== '' ? snippetOf(text, []) : [],
+    mentions: level === 'text' ? (by?.name ?? null) : null,
+  };
+}
+
+/**
+ * `GET /r/{release}/search?q=` (plan 6.7, 11.2, 10.10): what the release's search documents
+ * answer to a text, in lives, events, places, and reading paths. The documents were built at
+ * publish from every name form and alias, and from each story with the names of the people it
+ * mentions, so "siddiq" finds Abu Bakr, an event that names him only in Arabic script, and a
+ * path about him. The database only narrows the rows by the words; the order is
+ * `rankSearchDocuments`'s. Snippets are the original text around the match, from the stories as
+ * the release pins them. A result's links carry the text (`hl`), so the page it opens draws the
+ * same matches.
+ */
+export async function getSearch(
+  deps: PublicDeps,
+  release: PublishedRelease,
+  text: string,
+): Promise<SearchResponse> {
+  const { content } = deps.repos;
+  const number = release.number;
+  const found = rankSearchDocuments(
+    await content.searchDocuments(release, searchWords(text)),
+    text,
+  );
+  const open = (href: string) => hrefs.highlighted(href, text);
+  const words = searchWords(text);
+
+  const [entities, events, places, paths] = await Promise.all([
+    content.entities(
+      release,
+      found.entity.map(({ document }) => document.id),
+    ),
+    Promise.all(found.event.map(({ document }) => content.eventDetail(release, document.id))),
+    content.places(
+      release,
+      found.place.map(({ document }) => document.id),
+    ),
+    found.reading_path.length === 0 ? [] : content.releasedPaths(release),
+  ]);
+  const eventDetails = events.filter((event): event is EventDetail => event !== null);
+
+  // The people the stories mention, read once for every result.
+  const stories = [
+    ...entities.map((entity) => storyOfEntity(entity)),
+    ...eventDetails.map((event) => storyOfEvent(event)),
+  ];
+  const mentioned = new Map<string, Mentioned>(
+    (await content.entities(release, [...new Set(stories.flatMap(mentionedIds))])).map((entity) => {
+      const lookup = lookupEntryOfVersion(entity.version);
+      return [
+        entity.id,
+        { name: entity.version.display_name, search: searchTextOf(lookup.aliases), lookup },
+      ];
+    }),
+  );
+
+  const lives = found.entity.flatMap(({ document, level }): SearchResult[] => {
+    const entity = entities.find((candidate) => candidate.id === document.id);
+    if (entity === undefined) {
+      return [];
+    }
+    return [
+      {
+        id: entity.id,
+        label: document.label,
+        entityType: entityTypeSchema.parse(entity.entity_type),
+        size: null,
+        matchedName: matchedName(
+          document.label,
+          lookupEntryOfVersion(entity.version).aliases,
+          words,
+        ),
+        ...textMatch(storyOfEntity(entity), mentioned, text, level),
+        steps: [
+          { kind: 'read', href: open(hrefs.entity(number, entity.id)) },
+          { kind: 'weave-in', href: hrefs.compare(number, { entities: [entity.id] }) },
+        ],
+      },
+    ];
+  });
+
+  const eventResults = await Promise.all(
+    found.event.map(async ({ document, level }): Promise<SearchResult[]> => {
+      const event = eventDetails.find((candidate) => candidate.event_id === document.id);
+      if (event === undefined) {
+        return [];
+      }
+      const cast = await content.participants(release, event.event_id, {
+        limit: WEAVE_LIVES,
+      });
+      const lifeIds = [...new Set(cast.items.map((part) => part.entity_id))];
+      return [
+        {
+          id: event.event_id,
+          label: document.label,
+          entityType: null,
+          size: null,
+          matchedName: matchedName(document.label, [event.title, event.title_ar], words),
+          ...textMatch(storyOfEvent(event), mentioned, text, level),
+          steps: [
+            { kind: 'open', href: open(hrefs.event(number, event.event_id)) },
+            ...(lifeIds.length === 0
+              ? []
+              : [
+                  {
+                    kind: 'show-in-weave' as const,
+                    href: hrefs.comparison(number, {
+                      entities: lifeIds,
+                      mode: 'lanes',
+                      eventId: event.event_id,
+                    }),
+                  },
+                ]),
+          ],
+        },
+      ];
+    }),
+  );
+
+  return {
+    release: number,
+    query: text,
+    lives,
+    events: eventResults.flat(),
+    places: found.place.flatMap(({ document }): SearchResult[] => {
+      const place = places.find((candidate) => candidate.place_id === document.id);
+      return place === undefined
+        ? []
+        : [placeResult(place, words, hrefs.search(number, place.name))];
+    }),
+    paths: found.reading_path.flatMap(({ document, level }): SearchResult[] => {
+      const path = paths.find((candidate) => candidate.path_id === document.id);
+      return path === undefined
+        ? []
+        : [pathResult(path, text, level, open(hrefs.path(number, path.path_id)))];
+    }),
+  };
+}
+
+const storyOfEntity = ({ version }: EntityRecord): Story => ({
+  summary: version.summary,
+  body: version.body,
+  schemaVersion: version.body_schema_version,
+  refs: version.body_refs,
+});
+
+const storyOfEvent = (event: EventDetail): Story => ({
+  summary: event.summary,
+  body: event.body,
+  schemaVersion: event.body_schema_version,
+  refs: event.body_refs,
+});
+
+const placeResult = (place: PlaceRecord, words: readonly string[], href: string): SearchResult => ({
+  id: place.place_id,
+  label: place.name,
+  entityType: null,
+  size: null,
+  matchedName: matchedName(place.name, [place.original_script_name], words),
+  mentions: null,
+  snippet: [],
+  steps: [{ kind: 'find-events', href }],
+});
+
+/** A reading path's summary is all of its text the result can show (its step notes are not read). */
+function pathResult(
+  path: ReleasedPath,
+  query: string,
+  level: RankedDocument<SearchDocument>['level'],
+  href: string,
+): SearchResult {
+  const summary = path.summary ?? '';
+  const ranges = findMatches(summary, query);
+  return {
+    id: path.path_id,
+    label: path.title,
+    entityType: null,
+    size: path.items.length,
+    matchedName: null,
+    mentions: null,
+    snippet:
+      ranges.length > 0 || (level === 'text' && summary !== '') ? snippetOf(summary, ranges) : [],
+    steps: [{ kind: 'start', href }],
+  };
+}

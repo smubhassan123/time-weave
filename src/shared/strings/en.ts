@@ -237,6 +237,26 @@ export const en = {
       retry: 'Try again',
       absent: 'Not in this event',
     },
+    // The weave as a table, in time order (W10, M12).
+    list: {
+      switchLabel: 'View',
+      weave: 'Weave',
+      list: 'List',
+      lead: 'The same weave, in time order. {events}.',
+      leadUndated: 'The same weave, in time order. {events} · {undated} listed at the end.',
+      events: { one: '{count} event', other: '{count} events' },
+      undated: '{count} undated',
+      livesLabel: 'Lives in this view',
+      caption: 'Events of {names} in time order',
+      columns: { when: 'When', event: 'Event', who: 'Who, and their part' },
+      sharedOnly: 'Shared moments only',
+      noPeriod: 'In no period',
+      undatedHeading: 'Undated',
+      undatedNote:
+        'These have no date, so they are not in time order, and the order here means nothing. Each life’s page of undated events says what is known about their order.',
+      part: '{name} · {role}',
+      empty: 'None of these lives has an event to list yet.',
+    },
     legend: {
       heading: 'Marks in this weave',
       items: {
@@ -285,6 +305,36 @@ export const en = {
           text: 'The source’s wording is shown until it becomes a rule.',
         },
       },
+    },
+  },
+  // Search across names, accents, and Arabic script (W11, M13).
+  search: {
+    title: 'Search',
+    label: 'Search people, events, places and paths',
+    placeholder: 'Search any name',
+    button: 'Search',
+    hint: 'Spelling, accents and Arabic script all match: “siddiq” finds al-Ṣiddīq and الصدّيق.',
+    results: 'Results',
+    start: 'Type a name, an event or a place.',
+    none: 'Nothing matches “{text}”. Try another spelling, or part of a name.',
+    groups: { lives: 'Lives', events: 'Events', places: 'Places', paths: 'Reading paths' },
+    steps: {
+      read: 'Read this life',
+      'weave-in': '+ Weave in',
+      open: 'Open',
+      'show-in-weave': 'Show in weave',
+      start: 'Start',
+      'find-events': 'Find events here',
+    },
+    stepLabel: '{step}: {title}',
+    matchedName: 'Matched “{name}”',
+    mentions: 'Mentions {name}',
+    size: { one: '{count} step', other: '{count} steps' },
+    keys: {
+      move: '↑ ↓ to move',
+      open: 'Enter to open',
+      second: 'Tab to the second action',
+      clear: 'Esc to clear',
     },
   },
   compare: {

@@ -290,6 +290,12 @@ export {
   MAX_SELECTED_ENTITIES,
   releaseNumberSchema,
   releaseParamSchema,
+  MAX_SEARCH_LENGTH,
+  searchQuerySchema,
+  searchResponseSchema,
+  searchResultSchema,
+  searchStepSchema,
+  snippetSegmentSchema,
   sourceSchema,
   timingBasisSchema,
   unplacedResponseSchema,
@@ -321,6 +327,8 @@ export type {
   ParticipantsResponse,
   ParticipationDetail,
   ParticipationSummary,
+  SearchResponse,
+  SearchResult,
   Source,
   UnplacedResponse,
 } from './public-api';
@@ -374,7 +382,7 @@ export type { Branches, OrderEdge, OrderLayout } from './branching-order';
 export { lifeAtAGlance } from './life-glance';
 export type { GlanceChapter, GlanceRow } from './life-glance';
 
-export { hrefs } from './hrefs';
+export { hrefs, HIGHLIGHT_PARAM } from './hrefs';
 export type { ComparisonState } from './hrefs';
 
 export {

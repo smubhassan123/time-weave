@@ -67,6 +67,20 @@ describe('the weave of some lives', () => {
     expect(lives.map((life) => life.undated)).toEqual([4, 0]);
   });
 
+  it('lists the undated events by title, with what the lives did in them, and never a lifespan', async () => {
+    const { undated } = await weave([CAROL, ALI]);
+    expect(undated.events.map((event) => event.title)).toEqual([
+      'Undated 14',
+      'Undated 15',
+      'Undated 16',
+      'Undated 17',
+    ]);
+    expect(undated.participations.map((part) => [part.entityId, part.roleLabel])).toEqual(
+      Array(4).fill([CAROL, 'Participant']),
+    );
+    expect((await weave([ALI])).undated).toEqual({ events: [], participations: [] });
+  });
+
   it('gives a life no years where the release has no date for it', async () => {
     const { lives } = await weave([CAROL]);
     expect(lives[0]?.lifespan).toBeNull();

@@ -36,8 +36,10 @@ import { ReadingPanel } from './reading-panel';
 import { firstEra, lifeLines } from './reading-words';
 import { WINDOW_HEIGHT, viewSpan } from './scale';
 import { useCrossSection } from './use-cross-section';
+import { ViewSwitch } from './view-switch';
 import { WeaveCanvas } from './weave-canvas';
-import type { MarkKey, WeaveLifeView } from './weave-canvas';
+import type { MarkKey } from './weave-canvas';
+import type { WeaveLifeView } from './weave-names';
 import { WeavePane } from './weave-pane';
 import styles from './weave-view.module.css';
 
@@ -447,6 +449,14 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
     ...(where.eventId === undefined ? {} : { eventId: where.eventId }),
     zoom,
   });
+  // The table keeps the lives, the filter, and the event the line is on.
+  const listHref = hrefs.comparison(release, {
+    entities: ids,
+    mode,
+    sharedOnly,
+    view: 'list',
+    ...(where.eventId === undefined ? {} : { eventId: where.eventId }),
+  });
   const previous = stepOf(-1);
   const next = stepOf(1);
   const shownLife = shownMark === undefined ? undefined : lifeViews[shownMark.laneIndex];
@@ -467,6 +477,11 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
   return (
     <div className={styles.view}>
       <div className={styles.controls} role="group" aria-label={text.controls.label}>
+        <ViewSwitch
+          current="weave"
+          weaveHref={hrefs.comparison(release, { entities: ids, mode, sharedOnly })}
+          listHref={listHref}
+        />
         <Link href={addHref} className={styles.add} aria-label={text.controls.addLifeLabel}>
           {text.controls.addLife}
         </Link>
