@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 
 import { RichText } from '@/client/components/rich-text';
 import { previewHtmlOrNull } from '@/client/components/rich-text-editor/text-summary';
 import type { TextWorld } from '@/client/components/rich-text-editor/text-summary';
+import { useInertLinks } from '@/client/helpers/use-inert-links';
 import { fillTemplate } from '@/shared/helpers';
 import { strings } from '@/shared/strings';
 
@@ -43,22 +44,7 @@ export function PathStepPreview({
     [note, textWorld],
   );
   const section = useRef<HTMLElement>(null);
-  const shown = step !== null;
-  useEffect(() => {
-    const element = section.current;
-    if (element === null) {
-      return;
-    }
-    const stop = (event: MouseEvent) => {
-      if (event.target instanceof Element && event.target.closest('a') !== null) {
-        event.preventDefault();
-      }
-    };
-    element.addEventListener('click', stop);
-    return () => {
-      element.removeEventListener('click', stop);
-    };
-  }, [shown]);
+  useInertLinks(section, step !== null);
   if (step === null) {
     return (
       <section className={styles.card}>

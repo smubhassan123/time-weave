@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 
 import { DisplaySettingsButton } from '@/client/components/display-settings-button';
+import { useInertLinks } from '@/client/helpers/use-inert-links';
 import type { RichTextField, RichTextValue } from '@/shared/editor';
 import { strings } from '@/shared/strings';
 
@@ -33,22 +34,11 @@ export function RichTextPreview({
   // The renderer's output is the one string the public pages also put on the page: every
   // text and attribute in it is escaped there. Setting it in an effect keeps it out of React.
   useEffect(() => {
-    const element = body.current;
-    if (element === null) {
-      return undefined;
+    if (body.current !== null) {
+      body.current.innerHTML = html ?? '';
     }
-    element.innerHTML = html ?? '';
-    // A link in the preview leads nowhere: the page it would open is not published.
-    const stop = (event: MouseEvent) => {
-      if (event.target instanceof Element && event.target.closest('a') !== null) {
-        event.preventDefault();
-      }
-    };
-    element.addEventListener('click', stop);
-    return () => {
-      element.removeEventListener('click', stop);
-    };
   }, [html]);
+  useInertLinks(body);
 
   return (
     <div className={styles.previewFrame}>
