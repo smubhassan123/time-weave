@@ -24,7 +24,7 @@ export interface MentionIndex<T extends MentionTarget> {
 /** A name shorter than this is too common to be offered as a mention of plain text. */
 const MIN_HINT_LENGTH = 3;
 
-/** Words are split at spaces and hyphens, as `startsWord` splits them. */
+/** Words are split at spaces and hyphens, which is where `startsWord` finds the starts of them. */
 const wordCount = (form: string): number => form.split(/[\s-]+/u).length;
 
 export function createMentionIndex<T extends MentionTarget>(

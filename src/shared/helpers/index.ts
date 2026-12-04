@@ -14,4 +14,4 @@ export type { PluralForms } from './fill-template';
 export { createMinHeap } from './min-heap';
 export type { MinHeap } from './min-heap';
 export { foldSearchText, normalizeSearchText } from './normalize-search-text';
-export { startsWord } from './starts-word';
+export { startsWord, wordStarts } from './starts-word';

@@ -15,6 +15,7 @@ vi.mock('@/server/public/read-life', () => ({
   getEventReading: mocks.event,
 }));
 vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(),
   notFound: () => {
     throw new Error('NOT_FOUND');
   },

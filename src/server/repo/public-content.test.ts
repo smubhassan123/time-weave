@@ -465,27 +465,48 @@ describe('every public content query', () => {
 });
 
 describe('the search documents of a release', () => {
-  it('narrows the documents of the release by every word, in the names or the text', async () => {
+  const row = (id: string, label: string, name: string, body = '') => ({
+    target_type: 'entity',
+    target_id: id,
+    label,
+    name_search: name,
+    body_search: body,
+  });
+  const columns = ['select', 'target_type, target_id, label, name_search, body_search'] as const;
+
+  it('reads the ones named by every word, then the ones with every word in names or text', async () => {
     const { db, queries } = createMockClient(
       respond([
-        {
-          target_type: 'entity',
-          target_id: A,
-          label: 'Abu Bakr',
-          name_search: 'abu bakr',
-          body_search: '',
-        },
+        row(A, 'Abu Bakr', 'abu al-siddiq'),
         { target_type: 'unknown', target_id: B, label: 'x', name_search: 'x', body_search: '' },
       ]),
+      respond([row(A, 'Abu Bakr', 'abu al-siddiq'), row(B, 'Umar', 'umar', 'abu al-siddiq')]),
     );
     const found = await createPublicContentRepo(db).searchDocuments(release, ['abu', 'al-siddiq']);
     expect(found).toEqual([
-      { type: 'entity', id: A, label: 'Abu Bakr', nameSearch: 'abu bakr', bodySearch: '' },
+      { type: 'entity', id: A, label: 'Abu Bakr', nameSearch: 'abu al-siddiq', bodySearch: '' },
+      {
+        type: 'entity',
+        id: B,
+        label: 'Umar',
+        nameSearch: 'umar',
+        bodySearch: 'abu al-siddiq',
+      },
     ]);
-    expect(queries[0]).toEqual(
+    expect(queries).toEqual([
       expectedQuery(
         'release_search_documents',
-        ['select', 'target_type, target_id, label, name_search, body_search'],
+        columns,
+        ['eq', 'release_id', 'r-1'],
+        ['ilike', 'name_search', '%abu%'],
+        ['ilike', 'name_search', '%al-siddiq%'],
+        ['order', 'label'],
+        ['order', 'target_id'],
+        ['limit', 300],
+      ),
+      expectedQuery(
+        'release_search_documents',
+        columns,
         ['eq', 'release_id', 'r-1'],
         ['or', 'name_search.ilike.%abu%,body_search.ilike.%abu%'],
         ['or', 'name_search.ilike.%al-siddiq%,body_search.ilike.%al-siddiq%'],
@@ -493,7 +514,7 @@ describe('the search documents of a release', () => {
         ['order', 'target_id'],
         ['limit', 300],
       ),
-    );
+    ]);
   });
 
   it('reads nothing for no words', async () => {

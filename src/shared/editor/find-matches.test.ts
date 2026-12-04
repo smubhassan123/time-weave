@@ -44,6 +44,10 @@ describe('finding a query in the original text', () => {
     expect(marked('Khalid and Salim', 'ali')).toEqual([]);
   });
 
+  it('finds a word after punctuation and a line break', () => {
+    expect(marked('He met (ʿAlī), then\nAli, and so,ali', 'ali')).toEqual(['ʿAlī', 'Ali', 'ali']);
+  });
+
   it('matches each word of the query on its own and merges what touches', () => {
     expect(marked('Abu Bakr and Ali', 'ali abu')).toEqual(['Abu', 'Ali']);
     expect(findMatches('ali', 'ali ali')).toEqual([{ start: 0, end: 3 }]);

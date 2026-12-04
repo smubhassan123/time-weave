@@ -64,12 +64,12 @@ describe('ranking the search documents', () => {
 
   it('puts the label itself first, then a word of a name, then a name, then only the text', () => {
     const found = [
-      doc('event', 'e-text', 'Zeta', ['Zeta'], 'The tale of Badr'),
-      doc('event', 'e-name', 'Alpha', ['Alpha', 'the old Nubadr']),
-      doc('event', 'e-word', 'Beta', ['Beta', 'Siege of Badr']),
-      doc('event', 'e-label', 'Badr', ['Badr']),
+      doc('event', 'e-text', 'Zeta', ['Zeta'], 'Abu told of Siddiq'),
+      doc('event', 'e-name', 'Alpha', ['Alpha', 'Siddiq', 'Abu']),
+      doc('event', 'e-word', 'Beta', ['Beta', 'Abu Siddiq the elder']),
+      doc('event', 'e-label', 'Abu Siddiq', ['Abu Siddiq']),
     ];
-    const ranked = rankSearchDocuments(found, 'badr').event;
+    const ranked = rankSearchDocuments(found, 'abu siddiq').event;
     expect(ranked.map(({ document, level }) => [document.id, level])).toEqual([
       ['e-label', 'label'],
       ['e-word', 'name-word'],
@@ -90,6 +90,35 @@ describe('ranking the search documents', () => {
   it('needs every word of the query, in the names or the text', () => {
     expect(ids(documents, 'badr banner').event).toEqual(['badr']);
     expect(ids(documents, 'badr moon').event).toEqual([]);
+  });
+
+  it('matches the start of a word only, so "ali" does not find "Khalid" or "Salih"', () => {
+    const found = [
+      doc('entity', 'khalid', 'Khālid', ['Khālid']),
+      doc('entity', 'salih', 'Salih', ['Salih'], 'A friend of Khalid'),
+      doc('event', 'story', 'A story', ['A story'], 'He spoke to Khalid and Salih'),
+    ];
+    expect(ids(found, 'ali')).toEqual({ entity: [], event: [], place: [], reading_path: [] });
+  });
+
+  it('finds "ali" in every form of "ʿAlī", in the names and in text with punctuation', () => {
+    const found = [
+      doc('entity', 'plain', 'ʿAlī', ['ʿAlī']),
+      doc('entity', 'hyphen', 'Ibn Abi Talib', ['Ibn Abi Talib', 'al-ʿAlī']),
+      doc(
+        'event',
+        'bracket',
+        'Battle',
+        ['Battle'],
+        'The banner (ʿAlī) was raised.\nʿAlī, son of Abu Talib',
+      ),
+    ];
+    expect(ids(found, 'ali')).toEqual({
+      entity: ['plain', 'hyphen'],
+      event: ['bracket'],
+      place: [],
+      reading_path: [],
+    });
   });
 
   it('lists at most RESULTS_PER_GROUP in a group', () => {

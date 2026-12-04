@@ -1,4 +1,4 @@
-import { foldSearchText, normalizeSearchText } from '@/shared/helpers';
+import { foldSearchText, normalizeSearchText, wordStarts } from '@/shared/helpers';
 
 /**
  * Where a search query matches a text (plan 10.10), with the index's own normalization, so
@@ -67,15 +67,10 @@ export function findMatches(text: string, query: string): MatchRange[] {
 
   const found: MatchRange[] = [];
   for (const word of words) {
-    for (let at = folded.indexOf(word); at >= 0; at = folded.indexOf(word, at + 1)) {
-      const before = folded[at - 1];
+    for (const at of wordStarts(folded, word)) {
       const start = starts[at];
       const end = ends[at + word.length - 1];
-      if (
-        (before === undefined || !LETTER.test(before)) &&
-        start !== undefined &&
-        end !== undefined
-      ) {
+      if (start !== undefined && end !== undefined) {
         found.push({ start, end });
       }
     }

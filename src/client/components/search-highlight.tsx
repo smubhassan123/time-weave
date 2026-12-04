@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 
 import { matchRanges } from '@/client/reader/highlight-matches';
@@ -12,11 +13,11 @@ const HIGHLIGHT_NAME = 'search-match';
  * A page a search result opened (`?hl=`) draws the same matches over its text (plan 10.10), and
  * Esc clears them. The browser paints them from ranges (the CSS Custom Highlight API), so the
  * text itself is never changed; a browser without that API shows the page without them. It
- * draws nothing.
+ * draws nothing. It draws again when a visit to the same page changes the text.
  */
 export function SearchHighlight() {
+  const text = useSearchParams().get(HIGHLIGHT_PARAM);
   useEffect(() => {
-    const text = new URLSearchParams(window.location.search).get(HIGHLIGHT_PARAM);
     const main = document.querySelector('main');
     if (text === null || main === null || !('highlights' in CSS)) {
       return;
@@ -39,6 +40,6 @@ export function SearchHighlight() {
       window.removeEventListener('keydown', onKeyDown);
       CSS.highlights.delete(HIGHLIGHT_NAME);
     };
-  }, []);
+  }, [text]);
   return null;
 }

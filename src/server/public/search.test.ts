@@ -104,6 +104,8 @@ const doc = (
 const documents: SearchDocument[] = [
   doc('entity', ABU_BAKR, 'Abu Bakr', 'Abu Bakr Abū Bakr al-Ṣiddīq أبو بكر'),
   doc('entity', AISHA, 'ʿĀʾishah', 'ʿĀʾishah bint al-Ṣiddīq'),
+  // The database's "%ali%" finds it; only a word that starts with "ali" answers.
+  doc('entity', id(8), 'Khalid', 'Khalid', 'Khalid and Salih'),
   doc(
     'event',
     HIJRA,
@@ -250,6 +252,12 @@ describe('searching a release', () => {
       'Then ʿAlī carried the banner, and Abu Bakr stood by the Prophet.',
     );
     expect(badr?.mentions).toBeNull();
+  });
+
+  it('does not answer "ali" with a word that only contains it', async () => {
+    const found = await search('ali');
+    expect(labels(found.lives)).toEqual([]);
+    expect(labels(found.events)).toEqual(['Battle of Badr']);
   });
 
   it('finds a text that names Abu Bakr only by a mention, and says whom it mentions', async () => {

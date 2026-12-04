@@ -19,7 +19,7 @@ import {
   snippetOf,
 } from '@/shared/editor';
 import type { RankedDocument, SearchDocument } from '@/shared/editor';
-import { normalizeSearchText } from '@/shared/helpers';
+import { normalizeSearchText, startsWord } from '@/shared/helpers';
 import { entityTypeSchema, hrefs } from '@/shared/model';
 import type { SearchResponse, SearchResult } from '@/shared/model';
 import type { Json } from '@/shared/types';
@@ -71,9 +71,9 @@ function textOf(story: Story, mentioned: ReadonlyMap<string, Mentioned>): string
   return [story.summary ?? '', body].join(' ').replace(/\s+/gu, ' ').trim();
 }
 
-/** Whether a text of names has every word of the query. */
+/** Whether a text of names has every word of the query at the start of one of its words. */
 const hasWords = (text: string, words: readonly string[]) =>
-  words.every((word) => text.includes(word));
+  words.every((word) => startsWord(text, word));
 
 /** The form of the name, other than the label, that has every word: what to say was matched. */
 function matchedName(label: string, forms: readonly (string | null)[], words: readonly string[]) {

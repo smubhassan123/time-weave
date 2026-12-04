@@ -206,8 +206,9 @@ export interface ParticipantPosition {
 const at = (table: string, operation: string) => ({ table, operation });
 
 /**
- * The most search documents one query reads. A word that half the release contains finds more
- * than this, so only the first of them, by label, are ranked.
+ * The most search documents one query reads, once through names and once through names or text.
+ * A word that half the release contains finds more than this, so only the first of them, by
+ * label, are ranked.
  */
 const SEARCH_FETCH_LIMIT = 300;
 
@@ -321,7 +322,9 @@ export function createPublicContentRepo(db: Db) {
     /**
      * The search documents of the release (`release_search_documents`, built at publish) that
      * have every one of `words` in their names or their text. A word is letters, digits, and
-     * hyphens only (`searchWords`), so it needs no escaping in the pattern.
+     * hyphens only (`searchWords`), so it needs no escaping in the pattern. The ones that have
+     * every word in a name are read first, so that a word the text of many documents contains
+     * cannot push a document named by it out of the limit.
      */
     async searchDocuments(
       release: PublishedRelease,
@@ -330,30 +333,48 @@ export function createPublicContentRepo(db: Db) {
       if (words.length === 0) {
         return [];
       }
-      const query = words.reduce(
-        (found, word) => found.or(`name_search.ilike.%${word}%,body_search.ilike.%${word}%`),
+      const documents = () =>
         db
           .from('release_search_documents')
           .select('target_type, target_id, label, name_search, body_search')
-          .eq('release_id', release.id),
+          .eq('release_id', release.id);
+      const context = at('release_search_documents', 'searchDocuments');
+      const named = rows(
+        await words
+          .reduce((found, word) => found.ilike('name_search', `%${word}%`), documents())
+          .order('label')
+          .order('target_id')
+          .limit(SEARCH_FETCH_LIMIT),
+        context,
       );
-      const found = rows(
-        await query.order('label').order('target_id').limit(SEARCH_FETCH_LIMIT),
-        at('release_search_documents', 'searchDocuments'),
+      const texted = rows(
+        await words
+          .reduce(
+            (found, word) => found.or(`name_search.ilike.%${word}%,body_search.ilike.%${word}%`),
+            documents(),
+          )
+          .order('label')
+          .order('target_id')
+          .limit(SEARCH_FETCH_LIMIT),
+        context,
       );
-      return found.flatMap((document) => {
+      const seen = new Set<string>();
+      return [...named, ...texted].flatMap((document) => {
         const type = SEARCH_GROUPS.find((group) => group === document.target_type);
-        return type === undefined
-          ? []
-          : [
-              {
-                type,
-                id: document.target_id,
-                label: document.label,
-                nameSearch: document.name_search,
-                bodySearch: document.body_search,
-              },
-            ];
+        const key = `${document.target_type}:${document.target_id}`;
+        if (type === undefined || seen.has(key)) {
+          return [];
+        }
+        seen.add(key);
+        return [
+          {
+            type,
+            id: document.target_id,
+            label: document.label,
+            nameSearch: document.name_search,
+            bodySearch: document.body_search,
+          },
+        ];
       });
     },
 

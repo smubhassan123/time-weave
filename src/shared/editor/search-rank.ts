@@ -34,14 +34,16 @@ export interface RankedDocument<D extends SearchDocument> {
 /** How many results a group of the search page lists. */
 export const RESULTS_PER_GROUP = 8;
 
-/** Null when the document does not answer the query: every word must be in its names or its text. */
+/** Null when the document does not answer the query: every word must start a word of its names or its text. */
 function levelOf(
   document: SearchDocument,
   query: string,
   words: readonly string[],
 ): MatchLevel | null {
   if (
-    !words.every((word) => document.nameSearch.includes(word) || document.bodySearch.includes(word))
+    !words.every(
+      (word) => startsWord(document.nameSearch, word) || startsWord(document.bodySearch, word),
+    )
   ) {
     return null;
   }
@@ -52,7 +54,7 @@ function levelOf(
   if (startsWord(label, query) || startsWord(document.nameSearch, query)) {
     return 'name-word';
   }
-  return words.every((word) => document.nameSearch.includes(word)) ? 'name' : 'text';
+  return words.every((word) => startsWord(document.nameSearch, word)) ? 'name' : 'text';
 }
 
 /**
