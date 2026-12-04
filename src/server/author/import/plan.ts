@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { canonicalJson } from '@/server/helpers/canonical-hash';
-import { createEntityOperation, lifespanSlugOf, slugOf } from '@/shared/authoring';
+import { createEntityOperation, dateWindow, lifespanSlugOf, slugOf } from '@/shared/authoring';
 import {
   entityConventionIssues,
   entityNamesV1Schema,
@@ -14,7 +14,9 @@ import { fillTemplate, normalizeSearchText } from '@/shared/helpers';
 import {
   entityVersionSchema,
   eventVersionSchema,
+  featuredComparisonVersionSchema,
   participationVersionSchema,
+  readingPathVersionSchema,
   sourceVersionSchema,
 } from '@/shared/model';
 import type {
@@ -24,6 +26,7 @@ import type {
   ImportRowError,
   ImportSection,
   Operation,
+  ReadingPathItem,
   WorkspaceTarget,
 } from '@/shared/model';
 import { strings } from '@/shared/strings';
@@ -31,7 +34,7 @@ import { strings } from '@/shared/strings';
 import { markdownToAccount, markdownToStory } from './markdown';
 import type { Converted, NameLookup, Unresolved } from './markdown';
 import type { ImportRecords, Row } from './read-file';
-import { ruleOfRecord } from './rule-record';
+import { dateFormOf, ruleOfRecord } from './rule-record';
 import type { World } from './world';
 
 const text = strings.author.workspace.import.errors;
@@ -62,6 +65,8 @@ const emptyCounts = (): ImportCounts => ({
   participation: 0,
   rule: 0,
   source: 0,
+  path: 0,
+  comparison: 0,
 });
 
 /** What the plan knows of an entity or event that a record may point at: in the file, or in the workspace. */
@@ -212,6 +217,12 @@ function writtenBy(operation: Operation): string[] {
   }
   if (operation.op === 'save_rule') {
     return [`timing_rule:${operation.ruleId}`];
+  }
+  if (operation.op === 'save_reading_path') {
+    return [`reading_path:${operation.pathId}`];
+  }
+  if (operation.op === 'save_featured_comparison') {
+    return [`featured_comparison:${operation.comparisonId}`];
   }
   return operation.op === 'save_source' ? [`source:${operation.sourceId}`] : [];
 }
@@ -791,6 +802,288 @@ function planRules(state: State, rows: ImportRecords['rules']): void {
   }
 }
 
+// Reading paths and featured comparisons -----------------------------------------------------
+
+/** The id of an entity a record names by id or slug, or `null` after saying what is wrong. */
+function entityIdOf(state: State, where: Where, column: string, reference: string): string | null {
+  const entity = lookup(state.entities, reference);
+  if (entity === undefined) {
+    fail(
+      state,
+      where.section,
+      where.row,
+      column,
+      fillTemplate(text.unknownRecord, { ref: reference, kind: text.kindOf.entity }),
+    );
+    return null;
+  }
+  if (entity.archived) {
+    fail(state, where.section, where.row, column, text.archived);
+    return null;
+  }
+  return entity.id;
+}
+
+/** What the file gives for an optional entity (`null` clears it), or the current one. */
+function optionalEntityOf(
+  state: State,
+  where: Where,
+  column: string,
+  reference: string | null | undefined,
+  current: string | null,
+): { readonly id: string | null } | null {
+  if (reference === undefined) {
+    return { id: current };
+  }
+  if (reference === null) {
+    return { id: null };
+  }
+  const id = entityIdOf(state, where, column, reference);
+  return id === null ? null : { id };
+}
+
+/** Takes the first of `pool` that `matches`, so no existing step is matched twice. */
+function takeFirst<T>(pool: T[], matches: (item: T) => boolean): T | undefined {
+  const at = pool.findIndex(matches);
+  return at < 0 ? undefined : pool.splice(at, 1)[0];
+}
+
+/**
+ * The steps of a path as the file gives them, each kept as the step it matches: the one with
+ * its `itemId`, else the first not yet matched on the same event and endpoint, so importing the
+ * same file again changes nothing and a reader's place survives. What a step leaves out it keeps
+ * from the step it matches; a step that matches none is new. `null` after reporting a problem.
+ */
+function stepsOf(
+  state: State,
+  at: Where & { readonly title: string; readonly id: string },
+  record: ImportRecords['paths'][number]['record'],
+  held: readonly ReadingPathItem[],
+  nameLookup: NameLookup,
+): ReadingPathItem[] | null {
+  if (record.steps === undefined) {
+    return [...held];
+  }
+  const explicit = record.steps.flatMap((step) => (step.itemId === undefined ? [] : [step.itemId]));
+  if (new Set(explicit).size !== explicit.length) {
+    fail(state, at.section, at.row, 'steps', text.stepTwice);
+    return null;
+  }
+  const pool = held.filter((item) => !explicit.includes(item.itemId));
+  const target: WorkspaceTarget = { type: 'reading_path', id: at.id };
+  const items: ReadingPathItem[] = [];
+  const before = state.errors.length;
+  record.steps.forEach((step, index) => {
+    const column = `steps.${String(index)}`;
+    const event = lookup(state.events, step.event);
+    if (event === undefined || event.archived) {
+      fail(
+        state,
+        at.section,
+        at.row,
+        `${column}.event`,
+        event === undefined
+          ? fillTemplate(text.unknownRecord, { ref: step.event, kind: text.kindOf.event })
+          : text.archived,
+      );
+      return;
+    }
+    const endpoint = step.endpoint ?? null;
+    if (endpoint !== null && event.ownerEntityId === null) {
+      fail(state, at.section, at.row, `${column}.endpoint`, text.endpointNotLifespan);
+      return;
+    }
+    const matched =
+      step.itemId === undefined
+        ? takeFirst(pool, (item) => item.eventId === event.id && item.endpoint === endpoint)
+        : held.find((item) => item.itemId === step.itemId);
+    const perspective = optionalEntityOf(
+      state,
+      at,
+      `${column}.perspective`,
+      step.perspective,
+      matched?.perspectiveEntityId ?? null,
+    );
+    if (perspective === null) {
+      return;
+    }
+    items.push({
+      itemId: step.itemId ?? matched?.itemId ?? state.newId(),
+      position: index,
+      eventId: event.id,
+      endpoint,
+      narrative: richText(
+        state,
+        { ...at, target },
+        `${column}.note`,
+        step.note,
+        matched?.narrative ?? null,
+        markdownToAccount,
+        nameLookup,
+      ),
+      perspectiveEntityId: perspective.id,
+    });
+  });
+  return state.errors.length === before ? items : null;
+}
+
+function planPaths(state: State, rows: ImportRecords['paths'], nameLookup: NameLookup): void {
+  const { paths } = state.world;
+  for (const { row, record } of rows) {
+    const where: Where = { section: 'paths', row };
+    const matched = matchRecord(state, where, {
+      byId: paths.find((path) => path.id === record.pathId),
+      bySlug: paths.find((path) => path.slug === record.slug),
+      id: record.pathId,
+    });
+    if (matched === null) {
+      continue;
+    }
+    const existing = matched.known;
+    if (existing?.archived === true) {
+      fail(state, 'paths', row, null, text.archived);
+      continue;
+    }
+    const current = existing?.version;
+    const title = given(record.title, current?.title);
+    if (title === undefined) {
+      fail(state, 'paths', row, 'title', text.pathTitleRequired);
+      continue;
+    }
+    const id = existing?.id ?? record.pathId ?? state.newId();
+    const slug = existing?.slug ?? record.slug ?? slugOf(title, id, 'path');
+    if (repeated(state, 'paths', row, id) || repeated(state, 'paths', row, `slug ${slug}`)) {
+      continue;
+    }
+    const perspective = optionalEntityOf(
+      state,
+      where,
+      'perspective',
+      record.perspective,
+      current?.perspectiveEntityId ?? null,
+    );
+    const items = stepsOf(
+      state,
+      { ...where, title, id },
+      record,
+      existing?.items ?? [],
+      nameLookup,
+    );
+    if (perspective === null || items === null) {
+      continue;
+    }
+    const version = readingPathVersionSchema.safeParse({
+      title,
+      summary: given(record.summary, current?.summary ?? null),
+      perspectiveEntityId: perspective.id,
+    });
+    if (!version.success) {
+      failIssues(state, 'paths', row, version.error.issues);
+      continue;
+    }
+    settle(
+      state,
+      where,
+      'path',
+      existing && { version: { version: existing.version, items: existing.items } },
+      { version: { version: version.data, items } },
+      {
+        add: { op: 'save_reading_path', pathId: id, slug, version: version.data, items },
+        update: { op: 'save_reading_path', pathId: id, version: version.data, items },
+      },
+    );
+  }
+}
+
+function planComparisons(state: State, rows: ImportRecords['comparisons']): void {
+  const { comparisons } = state.world;
+  for (const { row, record } of rows) {
+    const where: Where = { section: 'comparisons', row };
+    const matched = matchRecord(state, where, {
+      byId: comparisons.find((comparison) => comparison.id === record.comparisonId),
+      bySlug: comparisons.find((comparison) => comparison.slug === record.slug),
+      id: record.comparisonId,
+    });
+    if (matched === null) {
+      continue;
+    }
+    const existing = matched.known;
+    if (existing?.archived === true) {
+      fail(state, 'comparisons', row, null, text.archived);
+      continue;
+    }
+    const current = existing?.version;
+    const title = given(record.title, current?.title);
+    if (title === undefined) {
+      fail(state, 'comparisons', row, 'title', text.comparisonTitleRequired);
+      continue;
+    }
+    if (current === undefined && record.entities === undefined) {
+      fail(state, 'comparisons', row, 'entities', text.livesRequired);
+      continue;
+    }
+    const id = existing?.id ?? record.comparisonId ?? state.newId();
+    const slug = existing?.slug ?? record.slug ?? slugOf(title, id, 'comparison');
+    if (
+      repeated(state, 'comparisons', row, id) ||
+      repeated(state, 'comparisons', row, `slug ${slug}`)
+    ) {
+      continue;
+    }
+    const lives = record.entities?.map((reference, index) =>
+      entityIdOf(state, where, `entities.${String(index)}`, reference),
+    );
+    const window =
+      record.window === undefined || record.window === null
+        ? null
+        : dateWindow(dateFormOf(record.window));
+    if (window?.ok === false) {
+      fail(
+        state,
+        'comparisons',
+        row,
+        'window',
+        fillTemplate(text.windowDate, { message: window.message }),
+      );
+    }
+    if (lives?.includes(null) === true || window?.ok === false) {
+      continue;
+    }
+    const version = featuredComparisonVersionSchema.safeParse({
+      title,
+      summary: given(record.summary, current?.summary ?? null),
+      entityIds: lives ?? current?.entityIds,
+      mode: given(record.mode, current?.mode ?? 'lanes'),
+      viewWindow:
+        record.window === undefined ? (current?.viewWindow ?? null) : (window?.window ?? null),
+      displayCalendars: given(
+        record.displayCalendars,
+        current?.displayCalendars ?? ['hijri', 'ce'],
+      ),
+    });
+    if (!version.success) {
+      failIssues(state, 'comparisons', row, version.error.issues);
+      continue;
+    }
+    settle(
+      state,
+      where,
+      'comparison',
+      existing && { version: existing.version },
+      { version: version.data },
+      {
+        add: {
+          op: 'save_featured_comparison',
+          comparisonId: id,
+          slug,
+          version: version.data,
+        },
+        update: { op: 'save_featured_comparison', comparisonId: id, version: version.data },
+      },
+    );
+  }
+}
+
 // The plan -----------------------------------------------------------------------------------
 
 function registerWorld(state: State): void {
@@ -838,7 +1131,15 @@ export function planImport(records: ImportRecords, world: World, newId: () => st
     added: emptyCounts(),
     updated: emptyCounts(),
     unchanged: emptyCounts(),
-    operations: { sources: [], entities: [], events: [], participations: [], rules: [] },
+    operations: {
+      sources: [],
+      entities: [],
+      events: [],
+      participations: [],
+      rules: [],
+      paths: [],
+      comparisons: [],
+    },
     origins: new Map(),
     sourceIds: new Set(),
     entities: directory(),
@@ -854,6 +1155,8 @@ export function planImport(records: ImportRecords, world: World, newId: () => st
   planEvents(state, records.events, nameLookup);
   planParticipations(state, records.participations, nameLookup);
   planRules(state, records.rules);
+  planPaths(state, records.paths, nameLookup);
+  planComparisons(state, records.comparisons);
   const { operations } = state;
   return {
     operations: [
@@ -862,6 +1165,8 @@ export function planImport(records: ImportRecords, world: World, newId: () => st
       ...operations.events,
       ...operations.participations,
       ...operations.rules,
+      ...operations.paths,
+      ...operations.comparisons,
     ],
     added: state.added,
     updated: state.updated,

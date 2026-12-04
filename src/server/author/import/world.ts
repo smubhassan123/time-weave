@@ -9,18 +9,33 @@ import type {
   EntityType,
   EntityVersion,
   EventVersion,
+  FeaturedComparisonVersion,
   ParticipationVersion,
+  ReadingPathItem,
+  ReadingPathVersion,
   SourceVersion,
   TimingRule,
 } from '@/shared/model';
 
 import { entityVersionOfRow } from '../entities';
 import { eventVersionOfRow, participationVersionOfRow } from '../events';
+import {
+  featuredComparisonVersionOfRow,
+  readingPathItemOfRow,
+  readingPathVersionOfRow,
+} from '../paths';
 
 /** The repository methods an import reads: every record in any state, with its current version. */
 export type ImportRepos = Pick<
   ReleaseRepos,
-  'entities' | 'events' | 'participations' | 'timingRules' | 'sources' | 'roles'
+  | 'entities'
+  | 'events'
+  | 'participations'
+  | 'timingRules'
+  | 'sources'
+  | 'roles'
+  | 'readingPaths'
+  | 'featuredComparisons'
 >;
 
 interface Held {
@@ -54,6 +69,16 @@ export interface World {
     readonly sourceIds: readonly string[];
   })[];
   readonly sources: readonly (Held & { readonly version: SourceVersion })[];
+  /** Each reading path with the steps of its current revision, in reading order. */
+  readonly paths: readonly (Held & {
+    readonly slug: string;
+    readonly version: ReadingPathVersion;
+    readonly items: readonly ReadingPathItem[];
+  })[];
+  readonly comparisons: readonly (Held & {
+    readonly slug: string;
+    readonly version: FeaturedComparisonVersion;
+  })[];
   /** The keys of the roles a participation can be given. */
   readonly roles: ReadonlySet<string>;
 }
@@ -74,16 +99,17 @@ function sourceVersionOfRow(row: TableRow<'source_versions'>): SourceVersion {
 /** Reads the whole workspace in any state, so a match can say a record is archived rather than missing. */
 export async function loadWorld(repos: ImportRepos): Promise<World> {
   const all = { includeArchived: true };
-  const [entityRows, eventRows, participationRows, ruleRows, sourceRows, roles] = await Promise.all(
-    [
+  const [entityRows, eventRows, participationRows, ruleRows, sourceRows, pathRows, comparisonRows] =
+    await Promise.all([
       repos.entities.list(all),
       repos.events.list(all),
       repos.participations.list(all),
       repos.timingRules.list(all),
       repos.sources.list(all),
-      repos.roles.list(),
-    ],
-  );
+      repos.readingPaths.list(all),
+      repos.featuredComparisons.list(all),
+    ]);
+  const roles = await repos.roles.list();
   const current = async <V>(
     rows: readonly { readonly id: string }[],
     read: (ids: string[]) => Promise<V[]>,
@@ -97,33 +123,54 @@ export async function loadWorld(repos: ImportRepos): Promise<World> {
         )
       ).map((version) => [ownerOf(version), version]),
     );
-  const [entities, events, participations, rules, sources] = await Promise.all([
-    current(
-      entityRows,
-      (ids) => repos.entities.getCurrentMany(ids),
-      (v) => v.entity_id,
+  const [entities, events, participations, rules, sources, pathVersions, comparisons] =
+    await Promise.all([
+      current(
+        entityRows,
+        (ids) => repos.entities.getCurrentMany(ids),
+        (v) => v.entity_id,
+      ),
+      current(
+        eventRows,
+        (ids) => repos.events.getCurrentMany(ids),
+        (v) => v.event_id,
+      ),
+      current(
+        participationRows,
+        (ids) => repos.participations.getCurrentMany(ids),
+        (v) => v.participation_id,
+      ),
+      current(
+        ruleRows,
+        (ids) => repos.timingRules.getCurrentMany(ids),
+        (v) => v.rule_id,
+      ),
+      current(
+        sourceRows,
+        (ids) => repos.sources.getCurrentMany(ids),
+        (v) => v.source_id,
+      ),
+      current(
+        pathRows,
+        (ids) => repos.readingPaths.getCurrentMany(ids),
+        (v) => v.path_id,
+      ),
+      current(
+        comparisonRows,
+        (ids) => repos.featuredComparisons.getCurrentMany(ids),
+        (v) => v.featured_comparison_id,
+      ),
+    ]);
+  const pathItems = new Map(
+    await Promise.all(
+      pathRows.map(async (row) => {
+        const revision = pathVersions.get(row.id)?.revision;
+        const items =
+          revision === undefined ? [] : await repos.readingPaths.listItems(row.id, revision);
+        return [row.id, items.map(readingPathItemOfRow)] as const;
+      }),
     ),
-    current(
-      eventRows,
-      (ids) => repos.events.getCurrentMany(ids),
-      (v) => v.event_id,
-    ),
-    current(
-      participationRows,
-      (ids) => repos.participations.getCurrentMany(ids),
-      (v) => v.participation_id,
-    ),
-    current(
-      ruleRows,
-      (ids) => repos.timingRules.getCurrentMany(ids),
-      (v) => v.rule_id,
-    ),
-    current(
-      sourceRows,
-      (ids) => repos.sources.getCurrentMany(ids),
-      (v) => v.source_id,
-    ),
-  ]);
+  );
 
   // The sources each record's current revision cites.
   const cited = new Map<string, Set<string>>();
@@ -185,6 +232,19 @@ export async function loadWorld(repos: ImportRepos): Promise<World> {
       id: row.id,
       archived: archived(row),
       version: sourceVersionOfRow(versionOf(sources, row.id)),
+    })),
+    paths: pathRows.map((row) => ({
+      id: row.id,
+      archived: archived(row),
+      slug: row.slug,
+      version: readingPathVersionOfRow(versionOf(pathVersions, row.id)),
+      items: [...(pathItems.get(row.id) ?? [])].sort((a, b) => a.position - b.position),
+    })),
+    comparisons: comparisonRows.map((row) => ({
+      id: row.id,
+      archived: archived(row),
+      slug: row.slug,
+      version: featuredComparisonVersionOfRow(versionOf(comparisons, row.id)),
     })),
     roles: new Set(roles.map((role) => role.key)),
   };

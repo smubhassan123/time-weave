@@ -137,6 +137,7 @@ export function overview(patch: Partial<Overview> = {}): Overview {
           id: EVENT_ID,
           title: 'Badr',
           what: 'changed',
+          detail: null,
           readiness: 'ready',
         },
         {
@@ -145,6 +146,7 @@ export function overview(patch: Partial<Overview> = {}): Overview {
           id: PERSON_ID,
           title: 'Ubaydah',
           what: 'new',
+          detail: null,
           readiness: 'draft',
         },
       ],

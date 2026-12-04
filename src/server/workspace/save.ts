@@ -17,6 +17,7 @@ import {
   removeRule,
   saveEntity,
   saveEvent,
+  saveFeaturedComparison,
   saveParticipation,
   savePlace,
   saveReadingPath,
@@ -51,6 +52,8 @@ async function run(draft: Draft, op: Operation): Promise<void> {
       return savePlace(draft, op);
     case 'save_reading_path':
       return saveReadingPath(draft, op);
+    case 'save_featured_comparison':
+      return saveFeaturedComparison(draft, op);
     case 'set_readiness':
       return setReadiness(draft, op);
     case 'archive':

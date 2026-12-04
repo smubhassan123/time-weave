@@ -12,6 +12,7 @@ import {
   entityVersion,
   id,
   participationOp,
+  saveComparisonOp,
   saveRuleOp,
 } from './testing/builders';
 import { createMemoryWorkspace } from './testing/memory-workspace';
@@ -185,6 +186,44 @@ describe('undo', () => {
     expect(ws.rows('events').find((row) => row.id === LIFESPAN)).toMatchObject({
       readiness: 'draft',
     });
+  });
+});
+
+describe('undoing a featured comparison edit', () => {
+  const COMPARISON = id(90);
+  const window = {
+    lower: '-42521587200',
+    lowerInclusive: true,
+    upper: '-42400000000',
+    upperInclusive: false,
+  };
+
+  it('restores the earlier revision with its window as range text, and puts readiness back', async () => {
+    const { ws, edit, undo } = await setup();
+    await edit([saveComparisonOp(COMPARISON, [PERSON])]);
+    const first = saveComparisonOp(COMPARISON, [PERSON], null);
+    const changed = await edit([
+      {
+        ...first,
+        version: { ...first.version, title: 'Changed', viewWindow: window, mode: 'merged' },
+      },
+      { op: 'set_readiness', type: 'featured_comparison', id: COMPARISON, readiness: 'ready' },
+    ]);
+    // A window written by the edit is read back as bounds, so undoing the next edit restores it.
+    const clear = await edit([{ ...first, version: { ...first.version, viewWindow: null } }]);
+    await undo(clear.editId);
+    await undo(changed.editId);
+
+    expect(
+      ws.rows('featured_comparison_versions').map((row) => [row.revision, row.view_window]),
+    ).toEqual([
+      [1, null],
+      [2, '[-42521587200,-42400000000)'],
+      [3, null],
+      [4, '[-42521587200,-42400000000)'],
+      [5, null],
+    ]);
+    expect(ws.rows('featured_comparisons')).toMatchObject([{ readiness: 'draft' }]);
   });
 });
 

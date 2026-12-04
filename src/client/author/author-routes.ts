@@ -3,15 +3,17 @@ import type { WorkspaceTarget } from '@/shared/model';
 
 /**
  * The author pages the shell links to. The API routes sit beside them (`/author/edits`,
- * `/author/check`, `/author/bounds`, `/author/releases`, `/author/operations`), so no page can use
- * those paths. Reading paths and sources arrive with their own milestones and 404 until then.
- * Change a path only in this file.
+ * `/author/check`, `/author/bounds`, `/author/path-timing`, `/author/releases`,
+ * `/author/operations`), so no page can use those paths. Sources arrive with their own milestone
+ * and 404 until then. Change a path only in this file.
  */
 export const authorRoutes = {
   overview: '/author',
   entities: '/author/entities',
   events: '/author/events',
   paths: '/author/paths',
+  /** Featured comparisons: edited beside the reading paths, and listed with them. */
+  featured: '/author/featured',
   sources: '/author/sources',
   releases: '/author/release-history',
   /** The publish panel of the overview. */
@@ -32,7 +34,15 @@ export const newEventWithRoute = (entityId: string): string =>
 
 export const eventRoute = (id: string): string => `${authorRoutes.events}/${id}`;
 
-/** Where an attention row leads: the editor of an entity or event, or the list that has no editor yet. */
+export const newPathRoute = `${authorRoutes.paths}/new`;
+
+export const pathRoute = (id: string): string => `${authorRoutes.paths}/${id}`;
+
+export const newFeaturedRoute = `${authorRoutes.featured}/new`;
+
+export const featuredRoute = (id: string): string => `${authorRoutes.featured}/${id}`;
+
+/** Where an attention row leads: the editor of the item, or the list that has no editor yet. */
 export function targetRoute(target: WorkspaceTarget): string {
   switch (target.type) {
     case 'entity':
@@ -40,7 +50,9 @@ export function targetRoute(target: WorkspaceTarget): string {
     case 'event':
       return eventRoute(target.id);
     case 'reading_path':
-      return authorRoutes.paths;
+      return pathRoute(target.id);
+    case 'featured_comparison':
+      return featuredRoute(target.id);
     case 'source':
       return authorRoutes.sources;
     default:

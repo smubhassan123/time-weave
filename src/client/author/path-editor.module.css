@@ -1,0 +1,149 @@
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.step[data-over='true'] {
+  border-color: var(--ink);
+  border-style: dashed;
+}
+
+.step[data-dragging='true'] {
+  opacity: 0.55;
+}
+
+.stepHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* The grip: pressed and dragged to move the step; the buttons below do the same with a keyboard. */
+.handle {
+  flex: none;
+  padding: 2px 4px;
+  color: var(--faded-ink);
+  font-size: 18px;
+  line-height: 1.2;
+  cursor: grab;
+  user-select: none;
+}
+
+.number {
+  flex: none;
+  min-width: 26px;
+  color: var(--faded-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.stepBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.stepTitle {
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.stepMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--faded-ink);
+  font-size: 12.5px;
+}
+
+.warning {
+  color: var(--rubric);
+}
+
+.notePreview {
+  margin: 0;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--border);
+  font-size: 13.5px;
+}
+
+.editPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.addRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.addRow > :first-child {
+  flex: 1 1 220px;
+}
+
+.reorderList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.life {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.lifeName {
+  flex: 1 1 160px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.previewParts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+  line-height: 1.5;
+}

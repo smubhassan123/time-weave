@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 
 import { ArabicText } from '@/client/components/arabic-text';
 import { DisplaySettingsButton } from '@/client/components/display-settings-button';
@@ -8,6 +8,7 @@ import { PartSection } from '@/client/components/reading-article';
 import { RichText } from '@/client/components/rich-text';
 import { previewHtmlOrNull } from '@/client/components/rich-text-editor/text-summary';
 import type { TextWorld } from '@/client/components/rich-text-editor/text-summary';
+import { useInertLinks } from '@/client/helpers/use-inert-links';
 import type { Doc } from '@/shared/editor';
 import { fillTemplate } from '@/shared/helpers';
 import { strings } from '@/shared/strings';
@@ -52,22 +53,7 @@ export function PerspectivePreviewPanel({
   );
   const story = useMemo(() => htmlOf(preview.body, world), [preview.body, world]);
 
-  // A link in the preview leads nowhere: the page it would open is not published.
-  useEffect(() => {
-    const element = root.current;
-    if (element === null) {
-      return undefined;
-    }
-    const stop = (event: MouseEvent) => {
-      if (event.target instanceof Element && event.target.closest('a') !== null) {
-        event.preventDefault();
-      }
-    };
-    element.addEventListener('click', stop);
-    return () => {
-      element.removeEventListener('click', stop);
-    };
-  }, []);
+  useInertLinks(root);
 
   return (
     <section ref={root} className={styles.frame} aria-label={fillTemplate(text.heading, { name })}>

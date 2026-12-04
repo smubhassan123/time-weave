@@ -3,6 +3,7 @@ import 'server-only';
 import { AppError } from '@/server/http';
 import type { EntityRecord } from '@/server/repo/public-content';
 import type { PublishedRelease } from '@/server/repo/public-release';
+import { roleWording } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
 import { getSharedMost } from './shared-most';
@@ -100,7 +101,7 @@ export async function getCompare(
           ? []
           : [
               choiceOf(entity, {
-                role: item.role_label ?? roles.get(item.role_key)?.label ?? item.role_key,
+                role: roleWording(item.role_label, roles.get(item.role_key), item.role_key),
               }),
             ];
       }),

@@ -1,6 +1,8 @@
 import 'server-only';
 
+import { parseNonEmptyNumrange } from '@/server/codec/numrange';
 import type { TableName, TableRow, WorkspaceEditPlan } from '@/server/repo';
+import type { FeaturedComparisonVersion } from '@/server/repo/featured-comparisons';
 
 import type { WorkspaceDeps, WorkspaceRepos } from '../deps';
 
@@ -26,6 +28,7 @@ const DEFAULTS: Readonly<Record<string, Row>> = {
     owner_entity_id: null,
   },
   reading_paths: { readiness: 'draft', archived_at: null },
+  featured_comparisons: { readiness: 'draft', archived_at: null },
   participations: { archived_at: null },
   timing_rules: { archived_at: null },
   sources: { archived_at: null },
@@ -106,6 +109,21 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
   const list = <T extends TableName>(table: T, test: (row: Row) => boolean) =>
     Promise.resolve(typed(table, where(table, test)));
 
+  /** A comparison's version as the repository reads it: the window text decoded into bounds. */
+  const withWindow = (found: Row | null): FeaturedComparisonVersion | null =>
+    found === null
+      ? null
+      : ({
+          ...found,
+          view_window:
+            typeof found.view_window === 'string' ? parseNonEmptyNumrange(found.view_window) : null,
+        } as unknown as FeaturedComparisonVersion);
+  const comparisons = versioned(
+    'featured_comparisons',
+    'featured_comparison_versions',
+    'featured_comparison_id',
+  );
+
   const repos: WorkspaceRepos = {
     entities: {
       ...versioned('entities', 'entity_versions', 'entity_id'),
@@ -159,6 +177,21 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
         list('reading_path_items', (row) => row.perspective_entity_id === entityId),
       listVersionsWithPerspective: (entityId) =>
         list('reading_path_versions', (row) => row.perspective_entity_id === entityId),
+    },
+    featuredComparisons: {
+      get: comparisons.get,
+      getCurrent: (id) => comparisons.getCurrent(id).then(withWindow),
+      getVersion: (id, revision) => comparisons.getVersion(id, revision).then(withWindow),
+      getBySlug: bySlug('featured_comparisons'),
+      listVersionsWithEntity: (entityId) =>
+        list('featured_comparison_versions', (row) =>
+          (row.entity_ids as string[]).includes(entityId),
+        ).then((rows) =>
+          rows.flatMap((row) => {
+            const version = withWindow(row);
+            return version === null ? [] : [version];
+          }),
+        ),
     },
     roles: {
       get: (key) => list('roles', (row) => row.key === key).then((rows) => rows[0] ?? null),

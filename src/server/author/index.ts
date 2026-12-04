@@ -5,11 +5,12 @@ import 'server-only';
  * the session-bound client of the signed-in author and answers with what the response schema in
  * `src/shared/model/author-api.ts` describes.
  */
-export { readAuthorBounds } from './bounds';
+export { readAuthorBounds, readAuthorPathTiming } from './bounds';
 export { checkAuthorWorkspace } from './check';
 export { listAuthorEntities, listAuthorEntityCandidates, loadAuthorEntityEditor } from './entities';
 export { listAuthorEvents, loadAuthorEventEditor } from './events';
 export { saveAuthorEdit } from './edit';
+export { listAuthorPaths, loadAuthorComparisonEditor, loadAuthorPathEditor } from './paths';
 export { importAuthorFile } from './import';
 export { loadAuthorOverview } from './overview';
 export { listAuthorSourceOptions } from './source-options';

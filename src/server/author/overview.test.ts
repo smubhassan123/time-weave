@@ -5,6 +5,7 @@ import { createMemoryRelease } from '@/server/release/testing/memory-release';
 import type { MemoryRelease } from '@/server/release/testing/memory-release';
 import { endpointDateAt, instant } from '@/server/release/testing/rules';
 
+import { readingPathItemRows } from '../workspace/rows';
 import { beforeRule, entityVersion, eventVersion, id } from '../workspace/testing/builders';
 
 import { loadOverviewFrom } from './overview';
@@ -75,5 +76,45 @@ describe('the workspace overview', () => {
     expect(overview.check.status).toBe('contradiction');
     expect(overview.attention.map((row) => row.kind)).toEqual(['clash']);
     expect(overview.check.contradictions).toHaveLength(1);
+  });
+
+  it('says what changed in a reading path, and lists a featured comparison', async () => {
+    const memory = world();
+    const [PATH, COMPARISON] = [id(50), id(51)];
+    memory.path(PATH, [{ eventId: HIJRA }, { eventId: BADR }], { title: 'The road to Badr' });
+    memory.comparison(COMPARISON, [ALI]);
+    expect((await publish(memory.publishDeps, { notes: 'First' })).status).toBe('published');
+    memory.clock.ms += 1000;
+
+    // The next revision of the path swaps its two steps; the comparison is left alone.
+    const first = memory.tables.reading_path_items ?? [];
+    memory.revise('reading_path_versions', PATH, {});
+    memory.tables.reading_path_items?.push(
+      ...readingPathItemRows(
+        PATH,
+        2,
+        first.map((row, index) => ({
+          itemId: String(row.item_id),
+          position: 1 - index,
+          eventId: String(row.event_id),
+          endpoint: null,
+          narrative: null,
+          perspectiveEntityId: null,
+        })),
+        [null, null],
+      ),
+    );
+    memory.event(TRUCE, eventVersion(TRUCE, 'The Truce'), { readiness: 'draft' });
+
+    const { changes } = await overviewOf(memory);
+    expect(changes.items.map((row) => [row.type, row.title, row.what, row.detail])).toEqual([
+      ['reading_path', 'The road to Badr', 'changed', '1 step reordered'],
+      ['event', 'The Truce', 'new', null],
+    ]);
+
+    memory.update('featured_comparisons', COMPARISON, { readiness: 'draft' });
+    expect(
+      (await overviewOf(memory)).changes.items.map((row) => [row.type, row.what]),
+    ).toContainEqual(['featured_comparison', 'removed']);
   });
 });

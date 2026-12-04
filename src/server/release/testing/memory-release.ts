@@ -1,7 +1,7 @@
 import 'server-only';
 
+import { parseNonEmptyNumrange } from '@/server/codec/numrange';
 import type { ResolvedEvent, ResultExplanation, TableName, TableRow } from '@/server/repo';
-import type { FeaturedComparisonVersion } from '@/server/repo/featured-comparisons';
 import { starterRoles } from '@/shared/conventions';
 import type {
   AccountField,
@@ -271,11 +271,16 @@ export function createMemoryRelease(): MemoryRelease {
         featuredComparisons: {
           list: (options) => live('featured_comparisons', options),
           getCurrentMany: async (ids) =>
-            // The tests store no view window, so the rows are already what the repository decodes.
-            (await currentMany(
-              'featured_comparison_versions',
-              'featured_comparison_id',
-            )(ids)) as unknown as FeaturedComparisonVersion[],
+            // A window a test saved through the workspace is range text, which the repository reads as bounds.
+            (await currentMany('featured_comparison_versions', 'featured_comparison_id')(ids)).map(
+              (row) => ({
+                ...row,
+                view_window:
+                  typeof row.view_window === 'string'
+                    ? parseNonEmptyNumrange(row.view_window)
+                    : null,
+              }),
+            ),
         },
         assets: {
           get: (id) =>

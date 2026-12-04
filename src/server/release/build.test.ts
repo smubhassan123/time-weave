@@ -352,7 +352,14 @@ describe('references that stop a release', () => {
     world.entity(id(5), id(6), { version: entityVersion(id(5), 'Umar'), readiness: 'draft' });
     world.path('path-1', [{ eventId: HIJRA }, { eventId: id(12) }], { perspectiveEntityId: id(5) });
     world.comparison('cmp-1', [ABU_BAKR, id(5)]);
-    expect(validationProblems(await buildRelease(world.deps, REQUEST))).toEqual([
+    const problems = validationProblems(await buildRelease(world.deps, REQUEST));
+    // A message names the path and the comparison by their titles, as it does an entity.
+    expect(problems.map((problem) => problem.message.split(' ').slice(0, 5).join(' '))).toEqual([
+      'Reading path “A path” is',
+      'Reading path “A path” has',
+      'Featured comparison “Compared lives” compares',
+    ]);
+    expect(problems).toEqual([
       expect.objectContaining({
         item: { type: 'reading_path', id: 'path-1' },
         refers: { type: 'entity', id: id(5) },

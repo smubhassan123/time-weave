@@ -3,13 +3,16 @@ import { describe, expect, it } from 'vitest';
 import {
   entityVersionSchema,
   eventVersionSchema,
+  featuredComparisonVersionSchema,
   participationVersionSchema,
   placeVersionSchema,
   readingPathItemSchema,
   readingPathVersionSchema,
   roleSchema,
   roleTimingPropertySchema,
+  roleWording,
   sourceVersionSchema,
+  stepPerspective,
 } from './content';
 import { RICH_TEXT_SCHEMA_VERSION } from './rich-text';
 import { uuid } from './testing/ids';
@@ -166,6 +169,22 @@ describe('roles', () => {
   });
 });
 
+describe('how a role is worded', () => {
+  const role = { label: 'Commander' };
+
+  it('is the participation’s own label, else the role’s, else the key', () => {
+    expect(roleWording('Led the left wing', role, 'commander')).toBe('Led the left wing');
+    expect(roleWording(null, role, 'commander')).toBe('Commander');
+    expect(roleWording(undefined, role, 'commander')).toBe('Commander');
+    expect(roleWording(null, undefined, 'commander')).toBe('commander');
+  });
+
+  it('takes a blank own label as none, and trims one that is not', () => {
+    expect(roleWording('   ', role, 'commander')).toBe('Commander');
+    expect(roleWording('  Scout ', role, 'commander')).toBe('Scout');
+  });
+});
+
 describe('sources and places', () => {
   it('accepts a source and rejects a bad kind or a non-http url', () => {
     const source = {
@@ -216,5 +235,56 @@ describe('reading paths', () => {
     expect(readingPathItemSchema.safeParse({ ...item, endpoint: 'middle' }).success).toBe(false);
     expect(readingPathItemSchema.safeParse({ ...item, position: -1 }).success).toBe(false);
     expect(readingPathItemSchema.safeParse({ ...item, narrative: heading }).success).toBe(false);
+  });
+});
+
+describe('whose eyes a step is read through', () => {
+  const path = { perspectiveEntityId: uuid(1) };
+
+  it('is the step’s own perspective when it has one, over the path’s', () => {
+    expect(stepPerspective(path, { perspectiveEntityId: uuid(2) })).toBe(uuid(2));
+  });
+
+  it('is the path’s when the step has none, and no one when neither has', () => {
+    expect(stepPerspective(path, { perspectiveEntityId: null })).toBe(uuid(1));
+    expect(
+      stepPerspective({ perspectiveEntityId: null }, { perspectiveEntityId: null }),
+    ).toBeNull();
+  });
+});
+
+describe('featured comparisons', () => {
+  const comparison = {
+    title: 'Two lives',
+    summary: null,
+    entityIds: [uuid(1), uuid(2)],
+    mode: 'lanes',
+    viewWindow: null,
+    displayCalendars: ['hijri', 'ce'],
+  };
+
+  it('accepts lives in lane order, a window or none, and one or two calendars', () => {
+    expect(featuredComparisonVersionSchema.safeParse(comparison).success).toBe(true);
+    const window = { lower: '0', lowerInclusive: true, upper: '10', upperInclusive: false };
+    expect(
+      featuredComparisonVersionSchema.safeParse({ ...comparison, viewWindow: window }).success,
+    ).toBe(true);
+    expect(
+      featuredComparisonVersionSchema.safeParse({ ...comparison, displayCalendars: ['ce'] })
+        .success,
+    ).toBe(true);
+  });
+
+  it('refuses no lives, a life twice, no calendar, and a window that starts after it ends', () => {
+    const bad = (change: object) =>
+      featuredComparisonVersionSchema.safeParse({ ...comparison, ...change }).success;
+    expect(bad({ entityIds: [] })).toBe(false);
+    expect(bad({ entityIds: [uuid(1), uuid(1)] })).toBe(false);
+    expect(bad({ displayCalendars: [] })).toBe(false);
+    expect(bad({ displayCalendars: ['ce', 'ce'] })).toBe(false);
+    expect(bad({ mode: 'stacked' })).toBe(false);
+    expect(
+      bad({ viewWindow: { lower: '10', lowerInclusive: true, upper: '0', upperInclusive: true } }),
+    ).toBe(false);
   });
 });

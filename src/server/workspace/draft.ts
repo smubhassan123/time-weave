@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { InsertStep, PlanInsertTable, PlanStep, TableInsert, TableRow } from '@/server/repo';
+import type { FeaturedComparisonVersion } from '@/server/repo/featured-comparisons';
 import { readinessSchema } from '@/shared/model';
 import type {
   ChangeKind,
@@ -22,7 +23,8 @@ export type IdentityRow =
   | TableRow<'timing_rules'>
   | TableRow<'sources'>
   | TableRow<'places'>
-  | TableRow<'reading_paths'>;
+  | TableRow<'reading_paths'>
+  | TableRow<'featured_comparisons'>;
 
 export type VersionRow =
   | TableRow<'entity_versions'>
@@ -31,7 +33,8 @@ export type VersionRow =
   | TableRow<'timing_rule_versions'>
   | TableRow<'source_versions'>
   | TableRow<'place_versions'>
-  | TableRow<'reading_path_versions'>;
+  | TableRow<'reading_path_versions'>
+  | FeaturedComparisonVersion;
 
 export const IDENTITY_TABLE = {
   entity: 'entities',
@@ -41,6 +44,7 @@ export const IDENTITY_TABLE = {
   source: 'sources',
   place: 'places',
   reading_path: 'reading_paths',
+  featured_comparison: 'featured_comparisons',
 } as const;
 
 export const VERSION_TABLE = {
@@ -51,6 +55,7 @@ export const VERSION_TABLE = {
   source: 'source_versions',
   place: 'place_versions',
   reading_path: 'reading_path_versions',
+  featured_comparison: 'featured_comparison_versions',
 } as const;
 
 /** The records whose versions cite sources (`source_links.target_type`). */
@@ -103,6 +108,11 @@ function accessOf(deps: WorkspaceDeps): Record<RecordType, RecordAccess> {
       identity: (id) => repos.readingPaths.get(id),
       current: (id) => repos.readingPaths.getCurrent(id),
       version: (id, revision) => repos.readingPaths.getVersion(id, revision),
+    },
+    featured_comparison: {
+      identity: (id) => repos.featuredComparisons.get(id),
+      current: (id) => repos.featuredComparisons.getCurrent(id),
+      version: (id, revision) => repos.featuredComparisons.getVersion(id, revision),
     },
   };
 }
@@ -300,18 +310,20 @@ export async function referAll(
 /** Claims a slug for a record created in this edit. A slug is unique among its kind. */
 export async function claimSlug(
   draft: Draft,
-  type: 'entity' | 'event' | 'reading_path',
+  type: 'entity' | 'event' | 'reading_path' | 'featured_comparison',
   id: string,
   slug: string,
 ): Promise<void> {
-  const { entities, events, readingPaths } = draft.deps.repos;
+  const { entities, events, readingPaths, featuredComparisons } = draft.deps.repos;
   const claim = `${type}:slug:${slug}`;
   const holder =
     type === 'entity'
       ? await entities.getBySlug(slug)
       : type === 'event'
         ? await events.getBySlug(slug)
-        : await readingPaths.getBySlug(slug);
+        : type === 'reading_path'
+          ? await readingPaths.getBySlug(slug)
+          : await featuredComparisons.getBySlug(slug);
   if (holder !== null || draft.claimed.has(claim)) {
     reject(draft, 'conflict', type, id, `the slug "${slug}" is taken`);
   }
@@ -379,6 +391,12 @@ export function archiveStep(draft: Draft, type: RecordType, id: string, revision
     set: { archived_at: draft.deps.now() },
   });
   draft.changes.push({ type, id, revision, change: 'archived' });
+}
+
+/** The identity row of a record that is ready or draft, or `null` when there is none. */
+export async function readinessRow(draft: Draft, type: ReadinessChange['type'], id: string) {
+  const found = await draft.access[type].identity(id);
+  return found !== null && 'readiness' in found ? found : null;
 }
 
 /** Changes a readiness flag and logs the change. `from` is the flag as the database holds it. */

@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 
-import type { ContentsOrder, comparisonModeSchema } from './public-api';
+import type { comparisonModeSchema } from './primitives';
+import type { ContentsOrder } from './public-api';
 import type { DisplayOverrides } from './reader-cookie';
 
 /**

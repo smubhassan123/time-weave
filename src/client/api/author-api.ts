@@ -4,6 +4,7 @@ import {
   checkResponseSchema,
   editResponseSchema,
   importResponseSchema,
+  pathTimingResponseSchema,
   publishResponseSchema,
   workingCopySavedSchema,
   type BoundsQuery,
@@ -63,6 +64,13 @@ export const authorApi = {
       `/author/bounds?${new URLSearchParams({ eventId: query.eventId, ...(query.entityId === undefined ? {} : { entityId: query.entityId }) }).toString()}`,
       { method: 'GET', schema: boundsResponseSchema },
     ),
+
+  /**
+   * What the rules solve every event of the next release to, so a reading path can date its
+   * steps and say when one comes before the last in time.
+   */
+  pathTiming: () =>
+    apiFetch('/author/path-timing', { method: 'GET', schema: pathTimingResponseSchema }),
 
   /** Publishes the ready items. A blocked or failed publish is data (FU-30). */
   publish: (request: PublishRequest = {}) =>

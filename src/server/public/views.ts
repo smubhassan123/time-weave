@@ -18,6 +18,7 @@ import {
   displayClassSchema,
   entityTypeSchema,
   eventKindSchema,
+  roleWording,
   sourceKindSchema,
 } from '@/shared/model';
 import type {
@@ -157,7 +158,7 @@ export async function summariesOfParticipations(
     entityId: row.entity_id,
     eventId: row.event_id,
     role: row.role_key,
-    roleLabel: row.role_label ?? roles.get(row.role_key)?.label ?? row.role_key,
+    roleLabel: roleWording(row.role_label, roles.get(row.role_key), row.role_key),
     headline: row.headline,
   }));
 }
