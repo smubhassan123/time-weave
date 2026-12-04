@@ -22,7 +22,7 @@ The browser reads the file as text and sends `{ "fileName", "format": "json" | "
 
 ## JSON files
 
-One object with up to five lists. Every list is optional, and the lists are imported in this order: `sources`, `entities`, `events`, `participations`, `rules`. A record may point at records in the same file or already in the workspace.
+One object with up to seven lists. Every list is optional, and the lists are imported in this order: `sources`, `entities`, `events`, `participations`, `rules`, `paths`, `comparisons`. A record may point at records in the same file or already in the workspace.
 
 ```json
 {
@@ -35,11 +35,20 @@ One object with up to five lists. Every list is optional, and the lists are impo
       "ruleId": "…uuid…",
       "rule": { "kind": "endpoint_date", "x": { "eventId": "ali-lifespan", "endpoint": "start" }, "date": { "calendar": "gregorian", "year": 598, "to": { "year": 603 } } }
     }
-  ]
+  ],
+  "paths": [
+    {
+      "slug": "the-road-to-badr",
+      "title": "The road to Badr",
+      "perspective": "ali",
+      "steps": [{ "event": "ali-lifespan", "endpoint": "start", "note": "Born in **Mecca**." }, { "event": "badr" }]
+    }
+  ],
+  "comparisons": [{ "slug": "two-lives", "title": "Two lives", "entities": ["ali", "abu-bakr"] }]
 }
 ```
 
-A misspelled field is an error, never ignored.
+A misspelled field is an error, never ignored. Reading paths and featured comparisons hold lists (steps, lives), so they are **JSON only**: a CSV file with a `pathId` or `comparisonId` column is refused.
 
 ## CSV files
 
@@ -118,6 +127,40 @@ Places are not imported: an event's place is kept as it is.
 | `impliedRulesEnabled` | `true` by default. |
 | `sourceIds` | Sources the participation cites. |
 
+### `paths` (reading paths)
+
+| Field | Notes |
+|---|---|
+| `pathId`, `slug` | At least one. See "Matching". A new path without a `slug` gets one made from its title. |
+| `title` | Required for a new path. |
+| `summary` | Plain text. |
+| `perspective` | The entity (an id or a slug) whose eyes the whole path is read through; `null` for no one in particular. |
+| `steps` | The steps in reading order; **when given, they replace all the steps of an existing path.** Positions are the order of the list. A path with no `steps` keeps the ones it has. |
+
+A step is:
+
+| Field | Notes |
+|---|---|
+| `event` | **Required.** An id or a slug. |
+| `endpoint` | `start` (a birth or founding) or `end` (a death or end) of an entity's **lifespan event**; leave it out for the whole event. Any other event has no endpoint to choose. |
+| `note` | Markdown, with the path note's tools (the same as an account's; see below). |
+| `perspective` | An entity (an id or a slug) this step is read as, instead of the path's; `null` goes back to the path's. |
+| `itemId` | Optional. The step's stable id, which readers' saved places refer to. |
+
+A step keeps its id when the file is imported again: it is matched on `itemId`, else on the first step of the path with the same event and endpoint that no other step has matched. So reordering the steps in a file keeps every step's id, its note, and its perspective (a field the step leaves out keeps what the matched step has). A step that matches none is new. The order of the steps adds no timing rule.
+
+### `comparisons` (featured comparisons)
+
+| Field | Notes |
+|---|---|
+| `comparisonId`, `slug` | At least one. A new comparison without a `slug` gets one made from its title. |
+| `title` | Required for a new comparison. |
+| `summary` | Plain text. |
+| `entities` | **Required for a new comparison.** The lives in lane order, each an id or a slug; one is compared once. |
+| `mode` | `lanes` (the default) or `merged`. |
+| `window` | The window the weave opens on, written like a rule's date (see below): `{ "calendar": "hijri", "year": 1, "to": { "year": 10 } }`. It must give a bound (an approximate date with no tolerance cannot open a weave). `null` lets the app choose. |
+| `displayCalendars` | A list of `hijri` and `ce`, the first leading; `["hijri", "ce"]` by default. |
+
 ### `rules`
 
 | Field | Notes |
@@ -128,7 +171,7 @@ Places are not imported: an event's place is kept as it is.
 
 In a rule, **an event is an id or a slug** (`x`, `y`, `eventId`, `lifespanEventId`). To date a person's birth or death, use the entity's lifespan event: `{ "eventId": "ali-lifespan", "endpoint": "start" }` is the birth and `"endpoint": "end"` the death.
 
-In an `endpoint_date` rule, **`date` is written as the parts known**, and is turned into a window by the same code as the editor's date fields (the calendar module). A date is never given a bound the sources do not give:
+In an `endpoint_date` rule, and in a comparison's `window`, **`date` is written as the parts known**, and is turned into a window by the same code as the editor's date fields (the calendar module). A date is never given a bound the sources do not give:
 
 ```json
 { "calendar": "hijri", "year": 2, "month": 9 }
@@ -147,17 +190,20 @@ In an `endpoint_date` rule, **`date` is written as the parts known**, and is tur
 | Participation | the entity, the event, and the `roleKey` (each entity or event as an id or a slug). |
 | Source | `sourceId`. |
 | Rule | `ruleId`. |
+| Reading path | `pathId`, else `slug`. If both are given they must name the same record. |
+| Featured comparison | `comparisonId`, else `slug`. |
+| Step of a path | `itemId`, else the event and endpoint, in order (see "`paths`"). |
 
 - A record that matches is updated (a new version), or left alone if the file says what it already says. A record that matches nothing is new; a new entity or event without an id gets a fresh one, and its slug is kept for later imports.
 - An id is tried before a slug, since an id is also a valid slug.
-- A record that matches an **archived** record is an error. A slug or id that names a record of another type, or an entity's lifespan event, is an error.
+- A record that matches an **archived** record is an error. An existing path or comparison keeps its readiness (new ones are drafts), and its `slug` never changes. A slug or id that names a record of another type, or an entity's lifespan event, is an error.
 - Ids and slugs already used are never reused for another record.
 
 ## Markdown in rich-text columns
 
-`body` (entities and events) and `narrative` (participations) are written in Markdown and stored as schema JSON, with the same tools the editor offers the field (plan §7.9):
+`body` (entities and events), `narrative` (participations), and a step's `note` (reading paths) are written in Markdown and stored as schema JSON, with the same tools the editor offers the field (plan §7.9):
 
-| Markdown | Story (`body`) | Account (`narrative`) |
+| Markdown | Story (`body`) | Account (`narrative`) and step `note` |
 |---|---|---|
 | `**bold**`, `*italic*` | yes | yes |
 | `[[Name]]` | a mention when it resolves | a mention when it resolves |
