@@ -30,6 +30,10 @@ function readState(address: string): ComparisonState {
     ...(parsed.to === undefined ? {} : { to: parsed.to }),
     ...(parsed.zoom === undefined ? {} : { zoom: parsed.zoom }),
     ...(parsed.cursor?.kind === 'event' ? { eventId: parsed.cursor.eventId } : {}),
+    ...(parsed.cursor?.kind === 'instant' ? { date: parsed.cursor.at } : {}),
+    ...(parsed.cursor?.kind === 'span'
+      ? { date: `${parsed.cursor.from}..${parsed.cursor.to}` }
+      : {}),
     ...(parsed.shared === '1' ? { sharedOnly: true } : {}),
     ...(parsed.dates === undefined ? {} : { dates: parsed.dates }),
     ...(parsed.ages === undefined ? {} : { ages: parsed.ages }),
@@ -50,13 +54,28 @@ const stateArbitrary: fc.Arbitrary<ComparisonState> = fc
         .map(([from, length]) => ({ from: String(from), to: String(from + length) })),
       zoom: fc.integer({ min: 0, max: ZOOM_MAX }),
       eventId: idArbitrary,
+      // The reading line: an instant, or a span that starts before it ends.
+      date: fc.oneof(
+        fc.integer({ min: -2_000_000_000, max: 2_000_000_000 }).map(String),
+        fc
+          .tuple(
+            fc.integer({ min: -2_000_000_000, max: 2_000_000_000 }),
+            fc.integer({ min: 1, max: 40_000_000 }),
+          )
+          .map(([from, length]) => `${String(from)}..${String(from + length)}`),
+      ),
       sharedOnly: fc.constant(true as const),
       dates: fc.constantFrom(...displaySettingValues.dates),
       ages: fc.constantFrom(...displaySettingValues.ages),
     },
     { requiredKeys: ['entities', 'mode'] },
   )
-  .map(({ window, ...rest }) => ({ ...rest, ...window }));
+  .map(({ window, ...rest }) => ({ ...rest, ...window }))
+  // An event is the more precise cursor, so a link that has one has no date.
+  .map(({ eventId, date, ...rest }) => ({
+    ...rest,
+    ...(eventId === undefined ? (date === undefined ? {} : { date }) : { eventId }),
+  }));
 
 describe('the state of a shared link', () => {
   it('reads back from the address it was written to, whatever the view (round trip)', () => {

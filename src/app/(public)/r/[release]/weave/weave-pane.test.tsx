@@ -4,8 +4,10 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import canvasStyles from '@/client/components/weave/weave-canvas.module.css';
 import { WeaveView } from '@/client/components/weave/weave-view';
 import type { WeaveViewProps } from '@/client/components/weave/weave-view';
+import { getCrossSection } from '@/server/public/cross-section';
 import { getEvent } from '@/server/public/events';
 import {
   ABU_BAKR,
@@ -20,13 +22,15 @@ import type { Scenario } from '@/server/public/testing/memory-public';
 import { getWeave } from '@/server/public/weave';
 import type { Weave } from '@/server/public/weave';
 import { id } from '@/server/workspace/testing/builders';
-import { EVERYONE, hrefs, weaveQuerySchema } from '@/shared/model';
+import { EVERYONE, crossSectionAtSchema, hrefs, weaveQuerySchema } from '@/shared/model';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const events = vi.hoisted(() => ({ read: vi.fn() }));
+const events = vi.hoisted(() => ({ read: vi.fn(), crossSection: vi.fn() }));
 vi.mock('@/client/api/use-is-author', () => ({ useIsAuthor: () => false }));
-vi.mock('@/client/api/public-api', () => ({ publicApi: { event: events.read } }));
+vi.mock('@/client/api/public-api', () => ({
+  publicApi: { event: events.read, crossSection: events.crossSection },
+}));
 
 let scenario: Scenario;
 let weave: Weave;
@@ -61,17 +65,54 @@ beforeEach(() => {
       data,
     })),
   );
+  events.crossSection.mockImplementation(
+    (_release: number, entities: string[], at: string, ages: 'lunar' | 'solar') =>
+      getCrossSection(scenario.deps, scenario.release, {
+        entities,
+        at: crossSectionAtSchema.parse(at),
+        ages,
+      }).then((data) => ({ ok: true, data })),
+  );
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
 });
 
+let rect: { mockRestore: () => void } | null = null;
+/**
+ * jsdom lays nothing out, so the line never moves. This lays the weave out as a browser would:
+ * the scroller at the top of the screen, the line fixed at its top edge (so every event can
+ * reach it), and the canvas pushed up by how far the scroller is scrolled; and a scroll to a place does scroll there.
+ */
+const layOut = () => {
+  rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const scrolled = this.closest(`.${canvasStyles.scroller ?? ''}`)?.scrollTop ?? 0;
+    const top = this.classList.contains(canvasStyles.plane ?? '') ? -scrolled : 0;
+    return new DOMRect(0, top, 0, 0);
+  });
+  scrollTo.mockImplementation(function (this: HTMLElement, options: ScrollToOptions) {
+    Object.defineProperty(this, 'scrollTop', {
+      value: options.top ?? 0,
+      writable: true,
+      configurable: true,
+    });
+    act(() => {
+      this.dispatchEvent(new Event('scroll'));
+    });
+  });
+};
+
 afterEach(() => {
+  rect?.mockRestore();
+  rect = null;
   act(() => {
     root.unmount();
   });
   container.remove();
   events.read.mockReset();
+  events.crossSection.mockReset();
 });
 
 const initial = (extra: Partial<WeaveViewProps['initial']> = {}): WeaveViewProps['initial'] => ({
@@ -79,6 +120,7 @@ const initial = (extra: Partial<WeaveViewProps['initial']> = {}): WeaveViewProps
   zoom: null,
   sharedOnly: false,
   eventId: null,
+  date: null,
   open: null,
   as: EVERYONE,
   from: null,
@@ -463,5 +505,192 @@ describe('on a phone', () => {
     expect(pressed()).toEqual(['Abu Bakr']);
     await click(button('Back to the weave'));
     expect(container.querySelector('[role="dialog"]')).toBeNull();
+  });
+});
+
+const wait = (ms: number) =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });
+/**
+ * Time passes for the line to be measured after a scroll (React renders what a frame set when the
+ * wait ends), then for its debounce and for the answers it asks for.
+ */
+const settled = async () => {
+  await wait(50);
+  await wait(300);
+};
+
+const panel = () => container.querySelector('[aria-label="At the reading line"]');
+const typeInto = (input: HTMLInputElement, value: string) => {
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+};
+const searchBox = () => {
+  const input = container.querySelector<HTMLInputElement>('input[type="search"]');
+  if (input === null) {
+    throw new Error('no jump input');
+  }
+  return input;
+};
+const jump = async (value: string) => {
+  typeInto(searchBox(), value);
+  await click(button('Jump'));
+  await settled();
+};
+
+const jumpNote = () => container.querySelector('form [role="status"]')?.textContent;
+
+describe('the reading line and life at a moment', () => {
+  it('shows the moment, every life at it, and the nearest events when nothing is on the line', async () => {
+    await mount();
+    await settled();
+    const text = panel()?.textContent ?? '';
+    expect(text).toContain('At the reading line');
+    // Both lives in words (the scenario dates neither), and the events nearest the line.
+    expect(text).toContain('AliPossibly alive: may not yet have been born');
+    expect(text).toContain('Abu BakrPossibly alive: may not yet have been born');
+    expect(text).toContain('Nothing on the line · nearest');
+    expect(text).toContain('↓The Hijra');
+    expect(text).toContain('Below the line');
+    expect(events.crossSection).toHaveBeenLastCalledWith(
+      1,
+      [ALI, ABU_BAKR],
+      expect.stringMatching(/^date:-?\d+$/),
+      'lunar',
+    );
+  });
+
+  it('asks the cross-section once the line has been still, not on the way', async () => {
+    await mount();
+    expect(events.crossSection).not.toHaveBeenCalled();
+    await settled();
+    expect(events.crossSection).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so, and tries again on request, when the lives cannot be read', async () => {
+    events.crossSection.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'network', message: 'down', details: [] },
+    });
+    await mount();
+    await settled();
+    expect(panel()?.textContent).toContain('The lives at this moment could not be read.');
+    await click(button('Try again'));
+    await settled();
+    expect(panel()?.textContent).toContain('Possibly alive');
+  });
+
+  it('gives way to the pane of an open event, and returns when it is closed', async () => {
+    await mount();
+    await click(dot(ALI, BADR));
+    expect(panel()).toBeNull();
+    await click(button('Close'));
+    expect(panel()).not.toBeNull();
+  });
+
+  it('steps Earlier and Later from the line, one event at a time, scrolling there', async () => {
+    layOut();
+    await mount();
+    await settled();
+    expect(button('Move the reading line to the event before').hasAttribute('disabled')).toBe(true);
+    await click(button('Move the reading line to the event after'));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    await settled();
+    expect(state()).toMatchObject({ cursor: { kind: 'event', eventId: HIJRA } });
+  });
+
+  it('moves to an event of the list when it is picked', async () => {
+    layOut();
+    await mount();
+    await settled();
+    await click(button('↓The Hijra22 Shawwāl 1389 AH1 January 1970 CE · Below the line'));
+    expect(scrollTo).toHaveBeenCalled();
+    await settled();
+    expect(state()).toMatchObject({ cursor: { kind: 'event', eventId: HIJRA } });
+  });
+
+  it('writes where the line is in the address when no event is being read', async () => {
+    await mount();
+    await settled();
+    expect(state().cursor?.kind).toBe('instant');
+  });
+});
+
+describe('Jump', () => {
+  it('goes to an event of the weave by name, and says where the line is', async () => {
+    layOut();
+    await mount();
+    await jump('badr');
+    expect(jumpNote()).toBe('The reading line is at The Battle of Badr.');
+    expect(scrollTo).toHaveBeenCalled();
+    expect(state()).toMatchObject({ cursor: { kind: 'event', eventId: BADR } });
+  });
+
+  it('writes where the line is in the address once it has left the event it was put on', async () => {
+    layOut();
+    await mount();
+    await jump('badr');
+    expect(state()).toMatchObject({ cursor: { kind: 'event', eventId: BADR } });
+    const scroller = container.querySelector('[aria-label^="Weave of lives"]');
+    Object.defineProperty(scroller, 'scrollTop', { value: 400, configurable: true });
+    act(() => {
+      scroller?.dispatchEvent(new Event('scroll'));
+    });
+    await settled();
+    expect(state().cursor?.kind).toBe('instant');
+  });
+
+  it('goes to a year, as the span of the year, for AH, CE, and BCE', async () => {
+    await mount();
+    await jump('2 AH');
+    expect(jumpNote()).toBe('The reading line is at 2 AH.');
+    expect(scrollTo).toHaveBeenCalled();
+    await jump('625 CE');
+    expect(jumpNote()).toBe('The reading line is at 625 CE.');
+    await jump('44 BCE');
+    expect(jumpNote()).toBe('The reading line is at 44 BCE.');
+  });
+
+  it('says nothing matches, and moves nothing, for words that are neither', async () => {
+    await mount();
+    await jump('Karbala');
+    expect(jumpNote()).toContain('Nothing in this weave matches “Karbala”.');
+    expect(scrollTo).not.toHaveBeenCalled();
+    typeInto(searchBox(), 'x');
+    expect(jumpNote()).toBe('');
+  });
+
+  it('does nothing for an empty box', async () => {
+    await mount();
+    expect(button('Jump').hasAttribute('disabled')).toBe(true);
+  });
+});
+
+describe('the lives that are not in the open event (FU-84)', () => {
+  it('says where each was then, beside the others of the event', async () => {
+    await mount();
+    await click(dot(ALI, id(20)));
+    await settled();
+    const text = pane()?.textContent ?? '';
+    expect(text).toContain('Not in this event');
+    expect(text).toContain(
+      'Abu Bakr · Possibly alive: born by then; may have died before or after',
+    );
+    expect(events.crossSection).toHaveBeenCalledWith(
+      1,
+      [ALI, ABU_BAKR],
+      `event:${id(20)}`,
+      'lunar',
+    );
+  });
+
+  it('lists nobody when every life of the weave takes part', async () => {
+    await mount();
+    await click(dot(ALI, BADR));
+    await settled();
+    expect(pane()?.textContent).not.toContain('Not in this event');
   });
 });

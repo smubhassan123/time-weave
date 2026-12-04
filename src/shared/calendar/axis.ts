@@ -84,6 +84,11 @@ export function dayToAxisValue(day: number): string {
   return (BigInt(day) * DAY_SECONDS).toString();
 }
 
+/** Midnight at the start of the axis day that holds the value, as an axis value. */
+export function startOfDay(text: string): string {
+  return dayToAxisValue(floorDay(text));
+}
+
 /** `[startDay, endDay)` as a window: the shape of every calendar bucket. */
 export function dayRangeWindow(startDay: number, endDay: number): AxisWindow {
   return {

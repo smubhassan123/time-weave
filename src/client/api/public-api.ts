@@ -1,5 +1,9 @@
-import { eventResponseSchema, participantsResponseSchema } from '@/shared/model';
-import type { ParticipantsQuery } from '@/shared/model';
+import {
+  crossSectionResponseSchema,
+  eventResponseSchema,
+  participantsResponseSchema,
+} from '@/shared/model';
+import type { CrossSectionResponse, ParticipantsQuery } from '@/shared/model';
 
 import { apiFetch } from './api-fetch';
 
@@ -35,5 +39,20 @@ export const publicApi = {
         exclude: query.exclude,
       })}`,
       { method: 'GET', schema: participantsResponseSchema },
+    ),
+  /**
+   * Who was alive at a moment (plan 9.3): each of the lives' status, age, roles, offices, and era
+   * at `at`, written as the route reads it (`event:{id}`, `date:{seconds}`, `date:{from}..{to}`).
+   * Ages are counted in the year type given (the reader's choice).
+   */
+  crossSection: (
+    release: number,
+    entities: readonly string[],
+    at: string,
+    ages: CrossSectionResponse['ages'],
+  ) =>
+    apiFetch(
+      `/api/r/${String(release)}/cross-section${queryOf({ entities: entities.join(','), at, ages })}`,
+      { method: 'GET', schema: crossSectionResponseSchema },
     ),
 } as const;

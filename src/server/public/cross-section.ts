@@ -5,7 +5,7 @@ import type { PublishedRelease } from '@/server/repo/public-release';
 import type { PublicResolvedEvent } from '@/server/repo/public-timing';
 import { ageYears } from '@/shared/calendar';
 import { assertNever } from '@/shared/helpers';
-import { eventKindSchema } from '@/shared/model';
+import { crossSectionAtText, eventKindSchema } from '@/shared/model';
 import type {
   CrossSectionAt,
   CrossSectionKnown,
@@ -29,19 +29,6 @@ export interface CrossSectionRequest {
   readonly at: CrossSectionAt;
   readonly ages: 'lunar' | 'solar';
 }
-
-const atText = (at: CrossSectionAt): string => {
-  switch (at.kind) {
-    case 'event':
-      return `event:${at.eventId}`;
-    case 'instant':
-      return `date:${at.at}`;
-    case 'span':
-      return `date:${at.from}..${at.to}`;
-    default:
-      return assertNever(at);
-  }
-};
 
 function cursorOf(at: CrossSectionAt): Cursor {
   switch (at.kind) {
@@ -260,7 +247,7 @@ export async function getCrossSection(
 
   return {
     release: release.number,
-    at: atText(request.at),
+    at: crossSectionAtText(request.at),
     ages: request.ages,
     entries,
     events: summaries.filter((summary) => listed.has(summary.id)),

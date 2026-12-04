@@ -12,8 +12,9 @@ import type { DisplayOverrides } from './reader-cookie';
 /**
  * What a weave link carries (plan 9.6): the lives in lane order and the display mode, and
  * optionally where the view is: the window it first shows, the zoom level, the event the weave
- * opens at (`cursor=event:{id}`), whether only shared moments are drawn, the event open in
- * the pane (`open={id}`) with the entity it is read as (`as=`, an id or `everyone`), and the
+ * opens at (`cursor=event:{id}`, or `cursor=date:{seconds}` / `date:{from}..{to}` from `date`
+ * when no event is the cursor), whether only shared moments are drawn, the event open in the
+ * pane (`open={id}`) with the entity it is read as (`as=`, an id or `everyone`), and the
  * display choices (`dates`, `ages`) the link was shared with.
  */
 export interface ComparisonState extends DisplayOverrides {
@@ -23,6 +24,8 @@ export interface ComparisonState extends DisplayOverrides {
   readonly to?: string;
   readonly zoom?: number;
   readonly eventId?: string;
+  /** The moment at the reading line, as `cursor=date:` writes it; an event cursor wins over it. */
+  readonly date?: string;
   readonly sharedOnly?: boolean;
   readonly open?: string;
   readonly as?: string;
@@ -87,7 +90,11 @@ export const hrefs = {
       ...(state.from === undefined ? [] : [`from=${state.from}`]),
       ...(state.to === undefined ? [] : [`to=${state.to}`]),
       ...(state.zoom === undefined ? [] : [`zoom=${String(state.zoom)}`]),
-      ...(state.eventId === undefined ? [] : [`cursor=event:${state.eventId}`]),
+      ...(state.eventId !== undefined
+        ? [`cursor=event:${state.eventId}`]
+        : state.date === undefined
+          ? []
+          : [`cursor=date:${state.date}`]),
       ...(state.sharedOnly === true ? ['shared=1'] : []),
       ...(state.open === undefined ? [] : [`open=${state.open}`]),
       ...(state.as === undefined ? [] : [`as=${state.as}`]),

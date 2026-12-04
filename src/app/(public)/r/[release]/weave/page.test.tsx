@@ -271,6 +271,13 @@ describe('the weave page', () => {
     expect(open).toContain('The meeting');
   });
 
+  it('opens with the reading line panel, and takes a date or a year as where the line is', async () => {
+    expect(await render()).toContain('aria-label="At the reading line"');
+    expect(await render({ ...query, cursor: 'date:86400' })).toContain('At the reading line');
+    expect(await render({ ...query, cursor: 'date:0..86400' })).toContain('At the reading line');
+    await expect(render({ ...query, cursor: 'date:86400..0' })).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
   it('ignores an open event that is not in the weave, and refuses one that is not an id', async () => {
     const html = await render({ ...query, open: id(99), as: ALI });
     expect(html).not.toContain('Event opened from the weave');

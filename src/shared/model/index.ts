@@ -205,6 +205,7 @@ export {
   contentsResponseSchema,
   crossSectionAgeSchema,
   crossSectionAtSchema,
+  crossSectionAtText,
   crossSectionEntrySchema,
   crossSectionMembershipSchema,
   crossSectionQuerySchema,

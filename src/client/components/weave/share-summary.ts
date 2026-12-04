@@ -1,7 +1,9 @@
 import { fillTemplate, plural } from '@/shared/helpers';
 import { weaveQuerySchema } from '@/shared/model';
+import type { DisplaySettings } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { cursorWords, firstEra } from './reading-words';
 import { WINDOW_HEIGHT, viewSpan } from './scale';
 
 const text = strings.share.weave;
@@ -16,9 +18,10 @@ function namesList(names: readonly string[]): string {
 
 /**
  * What whoever opens a link to the weave sees, one line each (W12): the lives in view, then how
- * much time is in view with the display choices that come along. The zoom is the address's when
- * the reader has moved it, else the one the page opened at. A later line for each thing the
- * address gains (the reading line, the open event) goes in this list.
+ * much time is in view with the display choices that come along, then where the reading line is
+ * (an event by its title, a date or a year in the first calendar the reader's dates setting
+ * shows). The zoom is the address's when the reader has moved it, else the one the page opened
+ * at. A later line for each thing the address gains (the open event) goes in this list.
  */
 export function weaveSummary(view: {
   readonly names: readonly string[];
@@ -26,12 +29,25 @@ export function weaveSummary(view: {
   readonly search: string;
   /** The zoom the weave opened at, for an address that does not name one. */
   readonly openedAt: number;
+  /** The reader's dates setting, which says which calendar words the reading line. */
+  readonly dates: DisplaySettings['dates'];
+  /** The titles of the events the weave draws, by id, for a line that is on an event. */
+  readonly eventTitles: Readonly<Record<string, string>>;
 }): string[] {
   const parsed = weaveQuerySchema.safeParse(Object.fromEntries(new URLSearchParams(view.search)));
   const zoom = (parsed.success ? parsed.data.zoom : undefined) ?? view.openedAt;
   const span = viewSpan(zoom, WINDOW_HEIGHT);
+  const cursor = parsed.success ? parsed.data.cursor : undefined;
+  const words = cursor === undefined || cursor.kind === 'event' ? null : cursorWords(cursor);
+  const when =
+    cursor?.kind === 'event'
+      ? (view.eventTitles[cursor.eventId] ?? null)
+      : words === null
+        ? null
+        : words[firstEra(view.dates)];
   return [
     namesList(view.names),
     fillTemplate(text.view, { span: plural(span.count, strings.weave.controls.zoom[span.unit]) }),
+    ...(when === null ? [] : [fillTemplate(text.line, { when })]),
   ];
 }

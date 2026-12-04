@@ -15,6 +15,12 @@ export function focusOrder(marks: readonly PlacedMark[]): PlacedMark[] {
   );
 }
 
+/** The marks of an ordered weave with one for each event: the first of it in lane order. */
+export const eventMarks = (order: readonly PlacedMark[]): PlacedMark[] =>
+  order.filter(
+    (mark, index) => order.findIndex((other) => other.eventId === mark.eventId) === index,
+  );
+
 /**
  * The mark of the event before or after an event in the focus order (the ‹ and › of the docked
  * card): one mark for each event, the first in lane order. `null` at either end, or for an event
@@ -25,9 +31,7 @@ export function neighbourMark(
   eventId: string,
   step: 1 | -1,
 ): PlacedMark | null {
-  const events = order.filter(
-    (mark, index) => order.findIndex((other) => other.eventId === mark.eventId) === index,
-  );
+  const events = eventMarks(order);
   const at = events.findIndex((mark) => mark.eventId === eventId);
   return at < 0 ? null : (events[at + step] ?? null);
 }
