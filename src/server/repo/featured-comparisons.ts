@@ -183,6 +183,24 @@ export function createFeaturedComparisonRepo(db: Db) {
       return found === null ? null : decodeVersion(found, 'getVersion');
     },
 
+    /**
+     * The versions, of any revision, that list an entity as one of their lives. The caller keeps
+     * the ones that are a comparison's current revision, and of comparisons that are not archived.
+     */
+    async listVersionsWithEntity(entityId: string): Promise<FeaturedComparisonVersion[]> {
+      const found = await listAll(
+        () =>
+          db
+            .from('featured_comparison_versions')
+            .select()
+            .contains('entity_ids', [entityId])
+            .order('featured_comparison_id')
+            .order('revision', { ascending: false }),
+        at('featured_comparison_versions', 'listVersionsWithEntity'),
+      );
+      return found.map((version) => decodeVersion(version, 'listVersionsWithEntity'));
+    },
+
     /** Every revision, newest first. */
     async listVersions(id: string): Promise<FeaturedComparisonVersion[]> {
       const found = await listAll(

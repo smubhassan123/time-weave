@@ -183,6 +183,15 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
       getCurrent: (id) => comparisons.getCurrent(id).then(withWindow),
       getVersion: (id, revision) => comparisons.getVersion(id, revision).then(withWindow),
       getBySlug: bySlug('featured_comparisons'),
+      listVersionsWithEntity: (entityId) =>
+        list('featured_comparison_versions', (row) =>
+          (row.entity_ids as string[]).includes(entityId),
+        ).then((rows) =>
+          rows.flatMap((row) => {
+            const version = withWindow(row);
+            return version === null ? [] : [version];
+          }),
+        ),
     },
     roles: {
       get: (key) => list('roles', (row) => row.key === key).then((rows) => rows[0] ?? null),

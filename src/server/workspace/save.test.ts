@@ -814,6 +814,31 @@ describe('featured comparisons', () => {
     expect(again.problems[0]?.reason).toContain('archived');
   });
 
+  it('blocks archiving a life of a comparison that is not archived, until the comparison lets go of it', async () => {
+    const { edit, refusal } = await withTwoLives();
+    await edit([saveComparisonOp(COMPARISON, [PERSON, OTHER])]);
+    const blocked = await refusal([{ op: 'archive', type: 'entity', id: OTHER }]);
+    expect(blocked.problems).toEqual([
+      expect.objectContaining({
+        type: 'featured_comparison',
+        id: COMPARISON,
+        reason: expect.stringContaining('has this entity as one of its lives') as string,
+      }),
+    ]);
+
+    // The same edit may drop the life from the comparison, or archive the comparison.
+    await edit([
+      saveComparisonOp(COMPARISON, [PERSON], null),
+      { op: 'archive', type: 'entity', id: OTHER },
+    ]);
+    const again = await withTwoLives();
+    await again.edit([saveComparisonOp(COMPARISON, [OTHER])]);
+    await again.edit([
+      { op: 'archive', type: 'featured_comparison', id: COMPARISON },
+      { op: 'archive', type: 'entity', id: OTHER },
+    ]);
+  });
+
   it('archives a reading path, and refuses a redirect for either', async () => {
     const { ws, edit, refusal } = await withTwoLives();
     await edit([

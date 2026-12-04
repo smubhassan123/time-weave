@@ -40,6 +40,22 @@ describe('featured comparison identity', () => {
 });
 
 describe('featured comparison versions', () => {
+  it('finds the versions that list an entity as a life, in any revision', async () => {
+    const { db, queries } = createMockClient(respond([stored(1, null)]));
+    const versions = await createFeaturedComparisonRepo(db).listVersionsWithEntity('e1');
+    expect(versions).toEqual([stored(1, null)]);
+    expect(queries).toEqual([
+      expectedQuery(
+        'featured_comparison_versions',
+        ['select'],
+        ['contains', 'entity_ids', ['e1']],
+        ['order', 'featured_comparison_id'],
+        ['order', 'revision', { ascending: false }],
+        ['range', 0, 999],
+      ),
+    ]);
+  });
+
   it('getCurrent decodes the view window and keeps every other column', async () => {
     const { db, queries } = createMockClient(respond(stored(2, '[-42521587200,-42521500800)')));
     const version = await createFeaturedComparisonRepo(db).getCurrent('f1');
