@@ -46,7 +46,7 @@ import { sourcePrecisionSchema } from './rules';
  *
  * The routes of M32 are defined here: the current release, an entity, a life's contents, an event
  * (with a perspective), a page of participants, the comparison, order, and unplaced groups. The
- * cross-section (M33) composes the same parts, and search (M43) is at the end; paths come later.
+ * cross-section (M33) composes the same parts, and search (M43) is at the end; the reading path (M45) follows the contents.
  *
  * A release is named by its number, a positive integer (ADR 0004: `getPublishedRelease(number)`),
  * in URLs (`/r/42/...`) and in every response (`"release": 42`).
@@ -282,6 +282,37 @@ export const contentsResponseSchema = z.strictObject({
   unplaced: z.array(contentsItemSchema),
 });
 export type ContentsResponse = z.infer<typeof contentsResponseSchema>;
+
+/**
+ * One step of a reading path (plan 2.7): a whole event, or one `endpoint` of an entity's lifespan
+ * event. `itemId` names the step for good, whatever its position. `perspectiveEntityId` is the
+ * step's own perspective, which overrides the path's (`stepPerspective`); `narrativeHtml` is the
+ * author's note on the step. `event` carries the event's resolved timing, of both ends: a step at
+ * one end reads that end's bound.
+ */
+export const pathItemSchema = z.strictObject({
+  itemId: idSchema,
+  eventId: idSchema,
+  endpoint: endpointSchema.nullable(),
+  perspectiveEntityId: idSchema.nullable(),
+  narrativeHtml: z.string().nullable(),
+  event: eventSummarySchema,
+});
+export type PathItem = z.infer<typeof pathItemSchema>;
+
+/**
+ * `GET /r/{release}/paths/{id}` (plan 9.5): a reading path with its notes and the resolved timing
+ * of its events. The order is the author's and asserts no timing.
+ */
+export const pathResponseSchema = z.strictObject({
+  release: releaseNumberSchema,
+  id: idSchema,
+  title: nonBlankSchema,
+  summary: z.string().nullable(),
+  perspectiveEntityId: idSchema.nullable(),
+  items: z.array(pathItemSchema),
+});
+export type PathResponse = z.infer<typeof pathResponseSchema>;
 
 /** Who a participant row names: the name in both scripts, and the key of the honorific, if any. */
 export const participantEntitySchema = z.strictObject({

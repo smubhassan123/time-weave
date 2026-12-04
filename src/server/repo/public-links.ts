@@ -7,8 +7,8 @@ import { listAll, maybeRow, rows } from './outcome';
 import { pinsOf } from './public-pins';
 import type { PublishedRelease } from './public-release';
 
-/** The two kinds of item a link names: a life (an entity) or an event. */
-export type LinkedType = 'entity' | 'event';
+/** The kinds of item a link names: a life (an entity), an event, or a reading path. */
+export type LinkedType = 'entity' | 'event' | 'reading_path';
 
 /** An item named by its id or, in an old link, by its slug. */
 export type ItemRef = { readonly id: string } | { readonly slug: string };
@@ -59,21 +59,31 @@ export function createPublicLinksRepo(db: Db) {
             redirectTo: found.redirect_to_entity_id,
           };
     }
+    if (type === 'event') {
+      const found = maybeRow(
+        await db
+          .from('events')
+          .select('id, archived_at, redirect_to_event_id')
+          .eq(column, value)
+          .maybeSingle(),
+        at('events', 'identityOf'),
+      );
+      return found === null
+        ? null
+        : {
+            id: found.id,
+            archived: found.archived_at !== null,
+            redirectTo: found.redirect_to_event_id,
+          };
+    }
+    // A reading path is retired alone: nothing takes its place.
     const found = maybeRow(
-      await db
-        .from('events')
-        .select('id, archived_at, redirect_to_event_id')
-        .eq(column, value)
-        .maybeSingle(),
-      at('events', 'identityOf'),
+      await db.from('reading_paths').select('id, archived_at').eq(column, value).maybeSingle(),
+      at('reading_paths', 'identityOf'),
     );
     return found === null
       ? null
-      : {
-          id: found.id,
-          archived: found.archived_at !== null,
-          redirectTo: found.redirect_to_event_id,
-        };
+      : { id: found.id, archived: found.archived_at !== null, redirectTo: null };
   };
 
   return {
@@ -166,15 +176,28 @@ export function createPublicLinksRepo(db: Db) {
           )?.display_name ?? null
         );
       }
+      if (type === 'event') {
+        return (
+          maybeRow(
+            await db
+              .from('event_versions')
+              .select('title')
+              .eq('event_id', id)
+              .eq('revision', revision)
+              .maybeSingle(),
+            at('event_versions', 'lastTitle'),
+          )?.title ?? null
+        );
+      }
       return (
         maybeRow(
           await db
-            .from('event_versions')
+            .from('reading_path_versions')
             .select('title')
-            .eq('event_id', id)
+            .eq('path_id', id)
             .eq('revision', revision)
             .maybeSingle(),
-          at('event_versions', 'lastTitle'),
+          at('reading_path_versions', 'lastTitle'),
         )?.title ?? null
       );
     },

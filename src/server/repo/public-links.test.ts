@@ -81,6 +81,27 @@ describe('the trail of an old link', () => {
     expect(queries[1]?.calls).toContainEqual({ method: 'eq', args: ['item_type', 'event'] });
   });
 
+  it('reads a reading path from the reading paths, which have no merge to follow', async () => {
+    const { db, queries } = createMockClient(
+      respond({ id: A, archived_at: '2026-12-01T00:00:00Z' }),
+      respond([]),
+    );
+    expect(await createPublicLinksRepo(db).trail(release, 'reading_path', { id: A })).toEqual({
+      id: A,
+      archived: true,
+      pinned: null,
+    });
+    expect(queries[0]).toEqual(
+      expectedQuery(
+        'reading_paths',
+        ['select', 'id, archived_at'],
+        ['eq', 'id', A],
+        ['maybeSingle'],
+      ),
+    );
+    expect(queries[1]?.calls).toContainEqual({ method: 'eq', args: ['item_type', 'reading_path'] });
+  });
+
   it('is nothing for an id or slug no item has', async () => {
     const { db } = createMockClient(respond(null));
     expect(await createPublicLinksRepo(db).trail(release, 'entity', { id: A })).toBeNull();
@@ -177,6 +198,24 @@ describe('the last title of an item', () => {
     );
     expect(await createPublicLinksRepo(db).lastTitle('event', A)).toBe('Siege of Medina');
     expect(queries[2]?.table).toBe('event_versions');
+  });
+
+  it('reads a reading path’s title from its versions', async () => {
+    const { db, queries } = createMockClient(
+      respond([{ release_id: 'r-3', revision: 4 }]),
+      respond([{ id: 'r-3', number: 3 }]),
+      respond({ title: 'The road to Badr' }),
+    );
+    expect(await createPublicLinksRepo(db).lastTitle('reading_path', A)).toBe('The road to Badr');
+    expect(queries[2]).toEqual(
+      expectedQuery(
+        'reading_path_versions',
+        ['select', 'title'],
+        ['eq', 'path_id', A],
+        ['eq', 'revision', 4],
+        ['maybeSingle'],
+      ),
+    );
   });
 
   it('is nothing for an item no published release had', async () => {

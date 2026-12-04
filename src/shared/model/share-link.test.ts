@@ -197,6 +197,12 @@ describe('the old-link notices', () => {
     expect(
       noticeQuerySchema.parse({ notice: 'edition', moved: `entity:${B}`, other: 'x' }),
     ).toEqual({ notice: 'edition', moved: { type: 'entity', id: B } });
+    expect(noticeParams({ moved: { type: 'reading_path', id: A } })).toEqual({
+      moved: `reading_path:${A}`,
+    });
+    expect(noticeQuerySchema.parse({ moved: `reading_path:${A}` })).toEqual({
+      moved: { type: 'reading_path', id: A },
+    });
     expect(noticeParams({})).toEqual({});
   });
 

@@ -7,7 +7,6 @@ import type { DisplayOverrides } from './reader-cookie';
 /**
  * Where the pages of a release live, for links in published HTML and in client components.
  * Every path is pinned to a release number (plan 9.6), and the id, not the slug, names the item.
- * The path page arrives with M45; until then it answers 404.
  */
 
 /**

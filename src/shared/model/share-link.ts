@@ -42,8 +42,8 @@ export interface LinkNotice {
 }
 
 /**
- * The notice parameters a redirect adds: `notice=edition`, and `moved=entity:{id}` or
- * `moved=event:{id}` with the id the link named. A bad value is ignored.
+ * The notice parameters a redirect adds: `notice=edition`, and `moved=entity:{id}`,
+ * `moved=event:{id}` or `moved=reading_path:{id}` with the id the link named. A bad value is ignored.
  */
 export const noticeQuerySchema = z.object({
   notice: z.literal('edition').optional().catch(undefined),
@@ -53,7 +53,7 @@ export const noticeQuerySchema = z.object({
       const [type, id] = value.split(':');
       return { type, id };
     })
-    .pipe(z.object({ type: z.enum(['entity', 'event']), id: idSchema }))
+    .pipe(z.object({ type: z.enum(['entity', 'event', 'reading_path']), id: idSchema }))
     .optional()
     .catch(undefined),
 });
@@ -63,7 +63,7 @@ export type NoticeQuery = z.infer<typeof noticeQuerySchema>;
 /** The parameters of a redirect that explains itself (the inverse of `noticeQuerySchema`). */
 export function noticeParams(notices: {
   readonly edition?: true;
-  readonly moved?: { readonly type: 'entity' | 'event'; readonly id: string };
+  readonly moved?: { readonly type: 'entity' | 'event' | 'reading_path'; readonly id: string };
 }): Record<string, string> {
   return {
     ...(notices.edition === true ? { notice: 'edition' } : {}),

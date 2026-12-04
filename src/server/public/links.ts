@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { LinkedType } from '@/server/repo/public-links';
 import type { PublishedRelease } from '@/server/repo/public-release';
+import { assertNever } from '@/shared/helpers';
 import { hrefs, idSchema, noticeQuerySchema, slugSchema } from '@/shared/model';
 import type { LinkNotice } from '@/shared/model';
 
@@ -15,7 +16,7 @@ import { orNull } from './or-null';
  * an item retired without a successor says so. Only an item no release ever had is a 404.
  */
 
-/** One item an address names: a life or an event, by id or (in an old link) by slug. */
+/** One item an address names: a life, an event or a reading path, by id or (in an old link) by slug. */
 export interface LinkRef {
   readonly type: LinkedType;
   readonly ref: string;
@@ -47,6 +48,8 @@ type ItemLink =
   | { readonly kind: 'redirect'; readonly id: string; readonly movedFrom: string | null }
   | { readonly kind: 'archived'; readonly title: string }
   | { readonly kind: 'unknown' };
+
+const LINKED_TYPES: readonly LinkedType[] = ['entity', 'event', 'reading_path'];
 
 const isId = (ref: string) => idSchema.safeParse(ref).success;
 
@@ -92,14 +95,17 @@ export async function resolveLink(
   // (a slug, a merged item, a retired one) is followed.
   const idsOf = (type: LinkedType) =>
     request.refs.filter((ref) => ref.type === type && isId(ref.ref)).map(({ ref }) => ref);
-  const [entities, events] = await Promise.all([
-    deps.repos.links.pinnedAmong(release, 'entity', idsOf('entity')),
-    deps.repos.links.pinnedAmong(release, 'event', idsOf('event')),
-  ]);
-  const present = { entity: entities, event: events };
+  const present = new Map(
+    await Promise.all(
+      LINKED_TYPES.map(
+        async (type) =>
+          [type, await deps.repos.links.pinnedAmong(release, type, idsOf(type))] as const,
+      ),
+    ),
+  );
   const items = await Promise.all(
     request.refs.map((ref): Promise<ItemLink> =>
-      present[ref.type].has(ref.ref)
+      present.get(ref.type)?.has(ref.ref) === true
         ? Promise.resolve({ kind: 'here', id: ref.ref })
         : resolveItem(deps, release, ref),
     ),
@@ -149,13 +155,30 @@ async function titleIn(
   type: LinkedType,
   id: string,
 ): Promise<string | null> {
-  if (type === 'entity') {
-    const [entity] = await repos.content.entities(release, [id]);
-    return entity?.version.display_name ?? null;
+  switch (type) {
+    case 'entity':
+      return (await repos.content.entities(release, [id]))[0]?.version.display_name ?? null;
+    case 'event':
+      return (await repos.content.eventSummaries(release, [id]))[0]?.title ?? null;
+    case 'reading_path':
+      return (await repos.content.releasedPath(release, id))?.title ?? null;
+    default:
+      return assertNever(type);
   }
-  const [event] = await repos.content.eventSummaries(release, [id]);
-  return event?.title ?? null;
 }
+
+const hrefOf = (type: LinkedType, release: number, id: string): string => {
+  switch (type) {
+    case 'entity':
+      return hrefs.entity(release, id);
+    case 'event':
+      return hrefs.event(release, id);
+    case 'reading_path':
+      return hrefs.path(release, id);
+    default:
+      return assertNever(type);
+  }
+};
 
 /**
  * What to tell a reader a redirect brought here, from the notice parameters in the address
@@ -182,10 +205,7 @@ export async function noticeOf(
           from,
           to: {
             title,
-            href:
-              moved.type === 'entity'
-                ? hrefs.entity(release.number, to)
-                : hrefs.event(release.number, to),
+            href: hrefOf(moved.type, release.number, to),
           },
         };
       }

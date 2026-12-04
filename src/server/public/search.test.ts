@@ -8,7 +8,7 @@ import { searchResponseSchema } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
 import { getSearch } from './search';
-import { createScenario } from './testing/memory-public';
+import { NO_NOTE, createScenario } from './testing/memory-public';
 import type { Scenario } from './testing/memory-public';
 
 const [ABU_BAKR, AISHA, NIGHT, HIJRA, BADR] = [1, 2, 3, 4, 5].map(id) as [
@@ -183,6 +183,7 @@ beforeAll(async () => {
               summary: 'Begins with Abu Bakr al-Ṣiddīq.',
               perspective_entity_id: null,
               items: [1, 2, 3].map((position) => ({
+                ...NO_NOTE,
                 item_id: id(100 + position),
                 position,
                 event_id: HIJRA,

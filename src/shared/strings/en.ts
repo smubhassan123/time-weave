@@ -1425,6 +1425,15 @@ export const en = {
       unread: 'Not read yet',
     },
     empty: 'This life has no events to read in this release yet.',
+    // A reading path read step by step (W2 and W1's "The author’s tellings", M45): the same page, in the author's order.
+    path: {
+      contents: 'Steps of this reading path',
+      eyebrow: '{path} · step {position} of {total}',
+      empty: 'This reading path has no steps to read in this release yet.',
+      note: 'The author’s note',
+      // A step that is one end of a life: "Birth of Abu Bakr", "Founding of the Umayyad caliphate".
+      lifespanStep: '{point} of {name}',
+    },
     // The title of a page: the name of what is read, then where it is read.
     pageTitle: 'The life of {name}',
     eyebrow: '{chapter} · event {position} of {total}',
