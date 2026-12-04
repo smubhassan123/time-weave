@@ -17,6 +17,7 @@ const SHARED_MODULES = [
   'conventions',
   'timing',
   'editor',
+  'authoring',
   'fixtures',
 ];
 const ALL_SHARED = SHARED_MODULES.map((name) => `shared/${name}`);
@@ -31,6 +32,13 @@ const ALLOWED = {
   'shared/conventions': ['shared/model', 'shared/calendar', 'shared/helpers'],
   'shared/timing': ['shared/calendar', 'shared/model', 'shared/helpers'],
   'shared/editor': ['shared/model', 'shared/helpers', 'shared/strings'],
+  'shared/authoring': [
+    'shared/model',
+    'shared/conventions',
+    'shared/calendar',
+    'shared/helpers',
+    'shared/strings',
+  ],
   'shared/fixtures': ['shared/model', 'shared/conventions', 'shared/calendar', 'shared/helpers'],
   'shared/other': [],
   'server/helpers': [],

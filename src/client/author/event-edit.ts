@@ -1,8 +1,8 @@
+import { slugOf } from '@/shared/authoring';
 import { fillTemplate } from '@/shared/helpers';
 import type { ChangedRecord, Operation, WorkspaceEdit } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { slugOf } from './entity-edit';
 import { eventVersionOfForm, hasErrors, sameEventForm, validateEventForm } from './event-form';
 import type { EventForm, EventFormErrors, KeptEventFields } from './event-form';
 import { participationVersionOf } from './event-participants';

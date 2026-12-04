@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { dateRuleFields, emptyDateForm, emptyDateParts } from '@/shared/authoring';
 import { AXIS_POLICY_ID } from '@/shared/calendar';
 import { normalizeProductRule, timingRuleSchema } from '@/shared/model';
 import type { DateRuleFields, TimingRule } from '@/shared/model';
 
-import { dateRuleFields, emptyDateForm, emptyDateParts } from './date-form';
 import { draftOfRule, newRuleDraft, ruleOfDraft } from './lifespan-rules';
 import type { LifespanRuleDraft } from './lifespan-rules';
 import {

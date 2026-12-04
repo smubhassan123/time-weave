@@ -53,6 +53,8 @@ const columns = (field: StoryField | AccountField | null) =>
 
 export interface MemoryRelease {
   readonly deps: ReleaseDeps;
+  /** The rows of every table, which `createMemoryWorkspace` can write into. */
+  readonly tables: Record<string, Row[]>;
   /**
    * What `publish` needs besides `deps`: operations and the site state, which behave as the
    * database function `advance_site_state` does; the default limits; a purge that does
@@ -187,6 +189,7 @@ export function createMemoryRelease(): MemoryRelease {
   };
 
   const world: MemoryRelease = {
+    tables,
     log,
     siteState,
     clock,

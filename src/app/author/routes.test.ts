@@ -15,6 +15,7 @@ import {
   apiErrorBodySchema,
   checkResponseSchema,
   editResponseSchema,
+  importResponseSchema,
   publishOperationResponseSchema,
   publishResponseSchema,
   authorSessionResponseSchema,
@@ -25,6 +26,7 @@ import type { WorkspaceEdit } from '@/shared/model';
 
 import { GET as getCheck } from './check/route';
 import { POST as postEdit } from './edits/route';
+import { POST as postImport } from './imports/route';
 import { GET as getOperation } from './operations/[id]/route';
 import { GET as getReleases, POST as postRelease, maxDuration } from './releases/route';
 import { GET as getSession } from './session/route';
@@ -72,6 +74,11 @@ const [ABU_BAKR, ABU_BAKR_LIFE, HIJRA, BADR, DRAFT] = [
 const EDIT: WorkspaceEdit = {
   summary: 'Mark the Hijra ready',
   operations: [{ op: 'set_readiness', type: 'event', id: HIJRA, readiness: 'ready' }],
+};
+const IMPORT = {
+  fileName: 'sources.json',
+  format: 'json',
+  text: JSON.stringify({ sources: [{ sourceId: id(40), kind: 'book', title: 'Sīra' }] }),
 };
 const WORKING_COPY = {
   targetType: 'event',
@@ -129,6 +136,7 @@ beforeEach(() => {
 describe('every author route', () => {
   const routes = [
     ['POST /author/edits', () => postEdit(request('POST', EDIT), none)],
+    ['POST /author/imports', () => postImport(request('POST', IMPORT), none)],
     ['PUT /author/working-copies', () => putWorkingCopy(request('PUT', WORKING_COPY), none)],
     ['GET /author/check', () => getCheck(request('GET'), none)],
     ['GET /author/session', () => getSession(request('GET'), none)],
@@ -228,6 +236,68 @@ describe('POST /author/edits', () => {
     signIn('author');
     const response = await postEdit(request('POST', { summary: '', operations: [] }), none);
     expect(response.status).toBe(400);
+    expect(saveEdit).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /author/imports', () => {
+  it('saves what the file adds as one edit, and answers with the report and the check', async () => {
+    signIn('author');
+    saveEdit.mockResolvedValue(SAVED);
+    const response = await postImport(request('POST', IMPORT), none);
+
+    expect(response.status).toBe(200);
+    const body = importResponseSchema.parse(await json(response));
+    expect(body).toMatchObject({
+      fileName: 'sources.json',
+      status: 'imported',
+      added: { source: 1 },
+      editId: EDIT_ID,
+      check: { status: 'consistent' },
+    });
+    expect(saveEdit).toHaveBeenCalledOnce();
+    const [, saved] = saveEdit.mock.calls[0] as [unknown, WorkspaceEdit];
+    expect(saved.summary).toBe('Import sources.json');
+    expect(saved.operations).toHaveLength(1);
+    expect(saved.operations[0]).toMatchObject({
+      op: 'save_source',
+      sourceId: id(40),
+      version: { title: 'Sīra' },
+    });
+  });
+
+  it('answers a file with a bad row as a report, and saves nothing', async () => {
+    signIn('author');
+    const text = JSON.stringify({
+      sources: [{ sourceId: id(40), kind: 'book' }, { sourceId: 'x' }],
+    });
+    const response = await postImport(request('POST', { ...IMPORT, text }), none);
+
+    expect(response.status).toBe(200);
+    const body = importResponseSchema.parse(await json(response));
+    expect(body.status).toBe('rejected');
+    expect(body.errors.map(({ row, column }) => [row, column])).toEqual([[2, 'sourceId']]);
+    expect(saveEdit).not.toHaveBeenCalled();
+  });
+
+  it('answers a refused edit as a report on the row, and 400 for a request that is not a file', async () => {
+    signIn('author');
+    saveEdit.mockRejectedValue(
+      new WorkspaceEditError('invalid', [{ type: 'source', id: id(40), reason: 'refused' }]),
+    );
+    const refused = await postImport(request('POST', IMPORT), none);
+    expect(refused.status).toBe(200);
+    expect(importResponseSchema.parse(await json(refused))).toMatchObject({
+      status: 'rejected',
+      errors: [{ section: 'sources', row: 1, column: null, message: 'refused' }],
+    });
+    saveEdit.mockReset();
+    expect((await postImport(request('POST', { ...IMPORT, format: 'xml' }), none)).status).toBe(
+      400,
+    );
+    expect(
+      (await postImport(request('POST', { ...IMPORT, text: 'x'.repeat(2_000_001) }), none)).status,
+    ).toBe(400);
     expect(saveEdit).not.toHaveBeenCalled();
   });
 });

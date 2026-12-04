@@ -9,6 +9,7 @@ import { strings } from '@/shared/strings';
 import { AttentionList } from './attention-list';
 import { authorRoutes } from './author-routes';
 import { ChangesList } from './changes-list';
+import { ImportPanel } from './import-panel';
 import styles from './overview.module.css';
 import { PublishPanel } from './publish-panel';
 import { ReleaseList } from './release-list';
@@ -47,6 +48,7 @@ export function WorkspaceOverview({ overview }: { readonly overview: Overview })
         </div>
         <AttentionList items={attention} clashesUnknown={check.status === 'invalid'} />
         <ChangesList changes={changes} />
+        <ImportPanel />
       </main>
       <aside className={styles.aside}>
         <PublishPanel check={check} ready={ready} live={changes.since} />

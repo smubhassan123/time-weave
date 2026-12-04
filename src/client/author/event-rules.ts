@@ -1,3 +1,5 @@
+import { dateFormOfOriginal, dateRuleFields, emptyDateForm } from '@/shared/authoring';
+import type { DateForm } from '@/shared/authoring';
 import { getCalendar } from '@/shared/calendar';
 import {
   assertNever,
@@ -18,9 +20,6 @@ import type {
   YearCountForm,
 } from '@/shared/model';
 import { strings } from '@/shared/strings';
-
-import { dateFormOfOriginal, dateRuleFields, emptyDateForm } from './date-form';
-import type { DateForm } from './date-form';
 
 const text = strings.author.event.rules;
 

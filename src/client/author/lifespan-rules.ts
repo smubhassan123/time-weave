@@ -1,11 +1,10 @@
+import { dateFormOfOriginal, dateRuleFields, emptyDateForm } from '@/shared/authoring';
+import type { DateForm } from '@/shared/authoring';
 import { getCalendar } from '@/shared/calendar';
 import { assertNever, fillTemplate } from '@/shared/helpers';
 import { normalizeProductRule } from '@/shared/model';
 import type { AuthoredRule, Endpoint, SourceCalendar, TimingRule } from '@/shared/model';
 import { strings } from '@/shared/strings';
-
-import { dateFormOfOriginal, dateRuleFields, emptyDateForm } from './date-form';
-import type { DateForm } from './date-form';
 
 const text = strings.author.entity.rules;
 

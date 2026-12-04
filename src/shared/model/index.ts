@@ -99,6 +99,27 @@ export type {
 } from './author-rich-text';
 
 export {
+  IMPORT_LIMITS,
+  importFlagSchema,
+  importFormatSchema,
+  importKindSchema,
+  importRequestSchema,
+  importResponseSchema,
+  importRowErrorSchema,
+  importSectionSchema,
+} from './author-import';
+export type {
+  ImportCounts,
+  ImportFlag,
+  ImportFormat,
+  ImportKind,
+  ImportRequest,
+  ImportResponse,
+  ImportRowError,
+  ImportSection,
+} from './author-import';
+
+export {
   authoredParticipationSchema,
   eventEditorDataSchema,
   eventEditorOptionsSchema,

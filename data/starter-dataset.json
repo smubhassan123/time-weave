@@ -1,0 +1,1403 @@
+{
+  "sources": [
+    {
+      "sourceId": "baf9c8cc-7021-5ea4-8b9c-bb67dbf5cf9e",
+      "kind": "book",
+      "title": "Sīrat Rasūl Allāh (the Life of the Messenger of God)",
+      "author": "Ibn Isḥāq, in the recension of Ibn Hishām"
+    },
+    {
+      "sourceId": "f7f06900-e09a-5d56-af58-b25e8b1fdf1a",
+      "kind": "book",
+      "title": "Taʾrīkh al-rusul wa-l-mulūk (History of the Messengers and Kings)",
+      "author": "al-Ṭabarī"
+    }
+  ],
+  "entities": [
+    {
+      "slug": "muhammad",
+      "entityType": "person",
+      "names": {
+        "english": "Muḥammad",
+        "arabic": "محمد بن عبد الله",
+        "ism": "Muḥammad"
+      },
+      "honorificKey": "the-prophet"
+    },
+    {
+      "slug": "khadijah",
+      "entityType": "person",
+      "names": {
+        "english": "Khadījah bint Khuwaylid",
+        "arabic": "خديجة بنت خويلد",
+        "ism": "Khadījah"
+      },
+      "honorificKey": "companion-female"
+    },
+    {
+      "slug": "abu-bakr",
+      "entityType": "person",
+      "names": {
+        "english": "Abū Bakr al-Ṣiddīq",
+        "arabic": "أبو بكر الصديق",
+        "kunya": "Abū Bakr",
+        "laqab": "al-Ṣiddīq"
+      },
+      "honorificKey": "companion"
+    },
+    {
+      "slug": "umar",
+      "entityType": "person",
+      "names": {
+        "english": "ʿUmar ibn al-Khaṭṭāb",
+        "arabic": "عمر بن الخطاب",
+        "ism": "ʿUmar",
+        "laqab": "al-Fārūq"
+      },
+      "honorificKey": "companion"
+    },
+    {
+      "slug": "uthman",
+      "entityType": "person",
+      "names": {
+        "english": "ʿUthmān ibn ʿAffān",
+        "arabic": "عثمان بن عفان",
+        "ism": "ʿUthmān"
+      },
+      "honorificKey": "companion"
+    },
+    {
+      "slug": "ali",
+      "entityType": "person",
+      "names": {
+        "english": "ʿAlī ibn Abī Ṭālib",
+        "arabic": "علي بن أبي طالب",
+        "ism": "ʿAlī"
+      },
+      "honorificKey": "companion"
+    },
+    {
+      "slug": "fatimah",
+      "entityType": "person",
+      "names": {
+        "english": "Fāṭimah bint Muḥammad",
+        "arabic": "فاطمة بنت محمد",
+        "ism": "Fāṭimah"
+      },
+      "honorificKey": "companion-female"
+    },
+    {
+      "slug": "aishah",
+      "entityType": "person",
+      "names": {
+        "english": "ʿĀʾishah bint Abī Bakr",
+        "arabic": "عائشة بنت أبي بكر",
+        "ism": "ʿĀʾishah"
+      },
+      "honorificKey": "companion-female"
+    },
+    {
+      "slug": "al-hasan",
+      "entityType": "person",
+      "names": {
+        "english": "al-Ḥasan ibn ʿAlī",
+        "arabic": "الحسن بن علي",
+        "ism": "al-Ḥasan"
+      },
+      "honorificKey": "companion"
+    },
+    {
+      "slug": "al-husayn",
+      "entityType": "person",
+      "names": {
+        "english": "al-Ḥusayn ibn ʿAlī",
+        "arabic": "الحسين بن علي",
+        "ism": "al-Ḥusayn"
+      },
+      "honorificKey": "companion"
+    },
+    {
+      "slug": "hamzah",
+      "entityType": "person",
+      "names": {
+        "english": "Ḥamzah ibn ʿAbd al-Muṭṭalib",
+        "arabic": "حمزة بن عبد المطلب",
+        "ism": "Ḥamzah"
+      },
+      "honorificKey": "companion"
+    },
+    {
+      "slug": "quraysh",
+      "entityType": "group",
+      "names": {
+        "english": "Quraysh",
+        "arabic": "قريش"
+      }
+    },
+    {
+      "slug": "aws",
+      "entityType": "group",
+      "names": {
+        "english": "Aws",
+        "arabic": "الأوس"
+      }
+    },
+    {
+      "slug": "khazraj",
+      "entityType": "group",
+      "names": {
+        "english": "Khazraj",
+        "arabic": "الخزرج"
+      }
+    },
+    {
+      "slug": "rashidun-caliphate",
+      "entityType": "polity",
+      "names": {
+        "english": "Rashidun Caliphate",
+        "arabic": "الخلافة الراشدة"
+      }
+    },
+    {
+      "slug": "byzantine-empire",
+      "entityType": "polity",
+      "names": {
+        "english": "Byzantine Empire",
+        "arabic": "الدولة البيزنطية"
+      }
+    },
+    {
+      "slug": "sasanian-empire",
+      "entityType": "polity",
+      "names": {
+        "english": "Sasanian Empire",
+        "arabic": "الإمبراطورية الساسانية"
+      }
+    },
+    {
+      "slug": "umayyad-caliphate",
+      "entityType": "polity",
+      "names": {
+        "english": "Umayyad Caliphate",
+        "arabic": "الخلافة الأموية"
+      }
+    }
+  ],
+  "events": [
+    {
+      "slug": "year-of-the-elephant",
+      "title": "Year of the Elephant",
+      "kind": "momentary",
+      "titleAr": "عام الفيل",
+      "summary": "The year Mecca was threatened by an Abyssinian-led army; tradition places the Prophet’s birth in it.",
+      "sourceIds": ["baf9c8cc-7021-5ea4-8b9c-bb67dbf5cf9e"]
+    },
+    {
+      "slug": "beginning-of-revelation",
+      "title": "Beginning of the revelation",
+      "kind": "momentary",
+      "summary": "The first revelation to Muḥammad in the cave of Ḥirāʾ.",
+      "sourceIds": ["baf9c8cc-7021-5ea4-8b9c-bb67dbf5cf9e"]
+    },
+    {
+      "slug": "migration-to-abyssinia",
+      "title": "Migration to Abyssinia",
+      "kind": "momentary",
+      "summary": "A group of early Muslims left Mecca for the protection of the king of Abyssinia.",
+      "sourceIds": ["baf9c8cc-7021-5ea4-8b9c-bb67dbf5cf9e"]
+    },
+    {
+      "slug": "hijra",
+      "title": "The Hijra",
+      "kind": "momentary",
+      "titleAr": "الهجرة",
+      "summary": "The migration of Muḥammad and his companions from Mecca to Medina, from which the Hijri calendar counts.",
+      "body": "## The migration\n\nAfter years of pressure in Mecca, [[Muḥammad]] and [[Abū Bakr al-Ṣiddīq]] left for Medina, where the **Aws** and the **Khazraj** had invited them.\n\n- The Hijri calendar counts its years from this event.\n- [[ʿAlī ibn Abī Ṭālib]] stayed behind to return what had been entrusted to the Prophet.",
+      "sourceIds": ["baf9c8cc-7021-5ea4-8b9c-bb67dbf5cf9e", "f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
+    },
+    {
+      "slug": "badr",
+      "title": "Battle of Badr",
+      "kind": "momentary",
+      "titleAr": "غزوة بدر",
+      "summary": "The first major battle between the Muslims of Medina and Quraysh, at the wells of Badr.",
+      "body": "## The battle\n\n[[Muḥammad]] led the Muslims against **Quraysh** at the wells of Badr in Ramaḍān of the second year after the Hijra. [[Ḥamzah ibn ʿAbd al-Muṭṭalib]] and [[ʿAlī ibn Abī Ṭālib]] are named among those who fought.",
+      "sourceIds": ["baf9c8cc-7021-5ea4-8b9c-bb67dbf5cf9e", "f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
+    },
+    {
+      "slug": "uhud",
+      "title": "Battle of Uḥud",
+      "kind": "momentary",
+      "titleAr": "غزوة أحد",
+      "summary": "The battle between the Muslims and Quraysh at the foot of Mount Uḥud, near Medina.",
+      "sourceIds": ["baf9c8cc-7021-5ea4-8b9c-bb67dbf5cf9e", "f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
+    },
+    {
+      "slug": "trench",
+      "title": "Battle of the Trench",
+      "kind": "momentary",
+      "titleAr": "غزوة الخندق",
+      "summary": "The siege of Medina by Quraysh and their allies, defended by a trench.",
+      "sourceIds": ["baf9c8cc-7021-5ea4-8b9c-bb67dbf5cf9e", "f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
+    },
+    {
+      "slug": "hudaybiyyah",
+      "title": "Treaty of Ḥudaybiyyah",
+      "kind": "momentary",
+      "titleAr": "صلح الحديبية",
+      "summary": "The truce agreed between Muḥammad and Quraysh outside Mecca.",
+      "sourceIds": ["baf9c8cc-7021-5ea4-8b9c-bb67dbf5cf9e", "f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
+    },
+    {
+      "slug": "conquest-of-mecca",
+      "title": "Conquest of Mecca",
+      "kind": "momentary",
+      "titleAr": "فتح مكة",
+      "summary": "The entry of the Muslims into Mecca.",
+      "sourceIds": ["baf9c8cc-7021-5ea4-8b9c-bb67dbf5cf9e", "f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
+    },
+    {
+      "slug": "farewell-pilgrimage",
+      "title": "Farewell Pilgrimage",
+      "kind": "momentary",
+      "titleAr": "حجة الوداع",
+      "summary": "The only pilgrimage Muḥammad led to Mecca after the Hijra, with a sermon on Mount ʿArafāt.",
+      "sourceIds": ["baf9c8cc-7021-5ea4-8b9c-bb67dbf5cf9e", "f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
+    },
+    {
+      "slug": "death-of-the-prophet",
+      "title": "Death of the Prophet",
+      "kind": "momentary",
+      "summary": "The death of Muḥammad in Medina.",
+      "sourceIds": ["baf9c8cc-7021-5ea4-8b9c-bb67dbf5cf9e", "f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
+    },
+    {
+      "slug": "saqifah",
+      "title": "Meeting at the Saqīfah of Banū Sāʿidah",
+      "kind": "momentary",
+      "titleAr": "سقيفة بني ساعدة",
+      "summary": "The gathering at which the community of Medina chose Abū Bakr al-Ṣiddīq as its leader after the death of the Prophet.",
+      "sourceIds": ["f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
+    },
+    {
+      "slug": "yarmouk",
+      "title": "Battle of Yarmouk",
+      "kind": "momentary",
+      "titleAr": "معركة اليرموك",
+      "summary": "The decisive battle between the Rashidun army and the Byzantine army in Syria.",
+      "sourceIds": ["f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
+    },
+    {
+      "slug": "qadisiyyah",
+      "title": "Battle of al-Qādisiyyah",
+      "kind": "momentary",
+      "titleAr": "معركة القادسية",
+      "summary": "The battle between the Rashidun army and the Sasanian army in Iraq.",
+      "sourceIds": ["f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
+    },
+    {
+      "slug": "tenure-abu-bakr",
+      "title": "Caliphate of Abū Bakr",
+      "kind": "duration",
+      "displayClass": "tenure",
+      "sourceIds": ["f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
+    },
+    {
+      "slug": "tenure-umar",
+      "title": "Caliphate of ʿUmar",
+      "kind": "duration",
+      "displayClass": "tenure",
+      "sourceIds": ["f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
+    },
+    {
+      "slug": "tenure-uthman",
+      "title": "Caliphate of ʿUthmān",
+      "kind": "duration",
+      "displayClass": "tenure",
+      "sourceIds": ["f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
+    },
+    {
+      "slug": "tenure-ali",
+      "title": "Caliphate of ʿAlī",
+      "kind": "duration",
+      "displayClass": "tenure",
+      "sourceIds": ["f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
+    }
+  ],
+  "participations": [
+    {
+      "entity": "muhammad",
+      "event": "beginning-of-revelation",
+      "roleKey": "participant"
+    },
+    {
+      "entity": "khadijah",
+      "event": "beginning-of-revelation",
+      "roleKey": "companion",
+      "headline": "The first to believe",
+      "narrative": "[[Khadījah bint Khuwaylid]] **comforted** [[Muḥammad]] after the first revelation."
+    },
+    {
+      "entity": "muhammad",
+      "event": "hijra",
+      "roleKey": "emigrant"
+    },
+    {
+      "entity": "abu-bakr",
+      "event": "hijra",
+      "roleKey": "companion",
+      "headline": "Travelled with the Prophet"
+    },
+    {
+      "entity": "ali",
+      "event": "hijra",
+      "roleKey": "stayed-behind",
+      "headline": "Stayed behind in Mecca"
+    },
+    {
+      "entity": "aws",
+      "event": "hijra",
+      "roleKey": "host"
+    },
+    {
+      "entity": "khazraj",
+      "event": "hijra",
+      "roleKey": "host"
+    },
+    {
+      "entity": "uthman",
+      "event": "migration-to-abyssinia",
+      "roleKey": "emigrant"
+    },
+    {
+      "entity": "muhammad",
+      "event": "badr",
+      "roleKey": "commander"
+    },
+    {
+      "entity": "abu-bakr",
+      "event": "badr",
+      "roleKey": "combatant"
+    },
+    {
+      "entity": "ali",
+      "event": "badr",
+      "roleKey": "combatant"
+    },
+    {
+      "entity": "hamzah",
+      "event": "badr",
+      "roleKey": "combatant"
+    },
+    {
+      "entity": "quraysh",
+      "event": "badr",
+      "roleKey": "defeated"
+    },
+    {
+      "entity": "muhammad",
+      "event": "uhud",
+      "roleKey": "commander"
+    },
+    {
+      "entity": "hamzah",
+      "event": "uhud",
+      "roleKey": "killed",
+      "headline": "Killed in the battle"
+    },
+    {
+      "entity": "quraysh",
+      "event": "uhud",
+      "roleKey": "victor"
+    },
+    {
+      "entity": "muhammad",
+      "event": "trench",
+      "roleKey": "leader"
+    },
+    {
+      "entity": "ali",
+      "event": "trench",
+      "roleKey": "combatant"
+    },
+    {
+      "entity": "quraysh",
+      "event": "trench",
+      "roleKey": "participant"
+    },
+    {
+      "entity": "muhammad",
+      "event": "hudaybiyyah",
+      "roleKey": "negotiator"
+    },
+    {
+      "entity": "umar",
+      "event": "hudaybiyyah",
+      "roleKey": "witness"
+    },
+    {
+      "entity": "quraysh",
+      "event": "hudaybiyyah",
+      "roleKey": "negotiator"
+    },
+    {
+      "entity": "muhammad",
+      "event": "conquest-of-mecca",
+      "roleKey": "commander"
+    },
+    {
+      "entity": "quraysh",
+      "event": "conquest-of-mecca",
+      "roleKey": "subject"
+    },
+    {
+      "entity": "muhammad",
+      "event": "farewell-pilgrimage",
+      "roleKey": "leader"
+    },
+    {
+      "entity": "aishah",
+      "event": "farewell-pilgrimage",
+      "roleKey": "participant"
+    },
+    {
+      "entity": "muhammad",
+      "event": "death-of-the-prophet",
+      "roleKey": "died"
+    },
+    {
+      "entity": "aishah",
+      "event": "death-of-the-prophet",
+      "roleKey": "witness"
+    },
+    {
+      "entity": "fatimah",
+      "event": "death-of-the-prophet",
+      "roleKey": "witness"
+    },
+    {
+      "entity": "al-hasan",
+      "event": "death-of-the-prophet",
+      "roleKey": "witness"
+    },
+    {
+      "entity": "al-husayn",
+      "event": "death-of-the-prophet",
+      "roleKey": "witness"
+    },
+    {
+      "entity": "abu-bakr",
+      "event": "saqifah",
+      "roleKey": "participant"
+    },
+    {
+      "entity": "umar",
+      "event": "saqifah",
+      "roleKey": "participant"
+    },
+    {
+      "entity": "aws",
+      "event": "saqifah",
+      "roleKey": "participant"
+    },
+    {
+      "entity": "khazraj",
+      "event": "saqifah",
+      "roleKey": "participant"
+    },
+    {
+      "entity": "rashidun-caliphate",
+      "event": "yarmouk",
+      "roleKey": "polity"
+    },
+    {
+      "entity": "byzantine-empire",
+      "event": "yarmouk",
+      "roleKey": "polity"
+    },
+    {
+      "entity": "rashidun-caliphate",
+      "event": "qadisiyyah",
+      "roleKey": "polity"
+    },
+    {
+      "entity": "sasanian-empire",
+      "event": "qadisiyyah",
+      "roleKey": "polity"
+    },
+    {
+      "entity": "abu-bakr",
+      "event": "tenure-abu-bakr",
+      "roleKey": "caliph"
+    },
+    {
+      "entity": "umar",
+      "event": "tenure-umar",
+      "roleKey": "caliph"
+    },
+    {
+      "entity": "uthman",
+      "event": "tenure-uthman",
+      "roleKey": "caliph"
+    },
+    {
+      "entity": "ali",
+      "event": "tenure-ali",
+      "roleKey": "caliph"
+    }
+  ],
+  "rules": [
+    {
+      "ruleId": "5a547f42-116e-515e-96c8-9499ef497c90",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "muhammad-lifespan",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "gregorian",
+          "year": 569,
+          "to": {
+            "year": 571
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "98ef9fd5-245b-5f21-b863-ebd70be194ae",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "muhammad-lifespan",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 11
+        }
+      }
+    },
+    {
+      "ruleId": "172ab03d-49e7-5b4d-8ec1-0c23950c7221",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "khadijah-lifespan",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "gregorian",
+          "year": 550,
+          "to": {
+            "year": 560
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "12573d19-c817-5bd2-b562-31e12189b647",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "khadijah-lifespan",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "gregorian",
+          "year": 618,
+          "to": {
+            "year": 620
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "45090f43-388a-5215-bcc3-0d375c4110be",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "abu-bakr-lifespan",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "gregorian",
+          "year": 571,
+          "to": {
+            "year": 575
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "c7fd9949-91d5-5424-b450-1e7a5d19e330",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "abu-bakr-lifespan",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 13
+        }
+      }
+    },
+    {
+      "ruleId": "a3dbf874-c13e-519a-aa2d-645a3177fd60",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "umar-lifespan",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "gregorian",
+          "year": 580,
+          "to": {
+            "year": 590
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "b6adeb1f-8006-58a8-97f4-b2d8b44056b2",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "umar-lifespan",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 23
+        }
+      }
+    },
+    {
+      "ruleId": "75397adc-8498-58d6-9a36-252672022cda",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "uthman-lifespan",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "gregorian",
+          "year": 573,
+          "to": {
+            "year": 579
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "38e9c555-9807-5099-8d37-8f9139dd2f98",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "uthman-lifespan",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 35
+        }
+      }
+    },
+    {
+      "ruleId": "fbcc8e30-8e9c-5f93-9bb5-0a7056a01c6d",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "ali-lifespan",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "gregorian",
+          "year": 598,
+          "to": {
+            "year": 603
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "17c5c10d-07f7-52ca-b25b-5a9292a58755",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "ali-lifespan",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 40
+        }
+      }
+    },
+    {
+      "ruleId": "1e189080-7b08-508d-b9c2-4792a49ab6a0",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "fatimah-lifespan",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "gregorian",
+          "year": 600,
+          "to": {
+            "year": 610
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "ec9ef8c2-100a-567d-b719-ead9a4851c41",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "fatimah-lifespan",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 11
+        }
+      }
+    },
+    {
+      "ruleId": "89bb968a-f0b7-58d9-8509-1d4367be69ab",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "aishah-lifespan",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "gregorian",
+          "year": 610,
+          "to": {
+            "year": 620
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "85375e61-fed1-558e-b625-99b9229843b9",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "aishah-lifespan",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 58
+        }
+      }
+    },
+    {
+      "ruleId": "44e694e0-702c-5909-bade-425e7938292d",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "al-hasan-lifespan",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 3
+        }
+      }
+    },
+    {
+      "ruleId": "c86497c3-f37a-594c-a1bc-11043d5940d1",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "al-hasan-lifespan",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 49,
+          "to": {
+            "year": 51
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "55782a6d-34d5-5f6f-b5c3-f0f0ba7d1c75",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "al-husayn-lifespan",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 4
+        }
+      }
+    },
+    {
+      "ruleId": "4076299e-5334-5164-881b-1e44902bed93",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "al-husayn-lifespan",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 61
+        }
+      }
+    },
+    {
+      "ruleId": "da53b218-0c10-5260-bdb5-ebe789cc5561",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "hamzah-lifespan",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 3
+        }
+      }
+    },
+    {
+      "ruleId": "384795d6-633e-53ea-8524-a0b11000a220",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "rashidun-caliphate-lifespan",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 11
+        }
+      }
+    },
+    {
+      "ruleId": "a07b5a18-51da-5b5f-819e-60da595d8700",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "rashidun-caliphate-lifespan",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 40
+        }
+      }
+    },
+    {
+      "ruleId": "34a243da-7f9e-53a5-ba53-63c76b4ddc2b",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "byzantine-empire-lifespan",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "gregorian",
+          "year": 1453
+        }
+      }
+    },
+    {
+      "ruleId": "3e1cea26-a34c-5648-b4e2-dad4ceb52132",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "sasanian-empire-lifespan",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "gregorian",
+          "year": 224,
+          "to": {
+            "year": 226
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "7502a690-5a1a-5de3-b621-657008370311",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "sasanian-empire-lifespan",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "gregorian",
+          "year": 651,
+          "to": {
+            "year": 652
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "c5818240-b339-5e37-9332-c03e9c76943f",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "umayyad-caliphate-lifespan",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 41
+        }
+      }
+    },
+    {
+      "ruleId": "dab074b5-200f-5664-b8bf-cb6c3cac5c31",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "umayyad-caliphate-lifespan",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 132
+        }
+      }
+    },
+    {
+      "ruleId": "50c8b9c7-5046-5325-9249-1a426dabdbfc",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "year-of-the-elephant"
+        },
+        "date": {
+          "calendar": "gregorian",
+          "year": 568,
+          "to": {
+            "year": 572
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "a4d49b44-9fed-5a08-9f57-b9928516c8fe",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "beginning-of-revelation"
+        },
+        "date": {
+          "calendar": "gregorian",
+          "year": 609,
+          "to": {
+            "year": 611
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "14dadeec-52db-5e1a-9209-db99ec7586c4",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "migration-to-abyssinia"
+        },
+        "date": {
+          "calendar": "gregorian",
+          "year": 614,
+          "to": {
+            "year": 616
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "ea3c91ae-7123-52f0-91f5-60f3222910cf",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "hijra"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 1
+        }
+      }
+    },
+    {
+      "ruleId": "199486e1-0390-5fbf-bea1-874af70b0c9f",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "badr"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 2,
+          "month": 9
+        }
+      }
+    },
+    {
+      "ruleId": "245f5c7e-b353-59a1-a95e-28182ed94d66",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "uhud"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 3,
+          "month": 10
+        }
+      }
+    },
+    {
+      "ruleId": "27096070-f739-57f6-b51e-c9e25ebfbda0",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "trench"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 5
+        }
+      }
+    },
+    {
+      "ruleId": "c205fc4d-5a4f-53d5-966d-5009c165753a",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "hudaybiyyah"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 6
+        }
+      }
+    },
+    {
+      "ruleId": "e63deb1a-7ee1-5b9a-8a71-6d10b1c75dbd",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "conquest-of-mecca"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 8
+        }
+      }
+    },
+    {
+      "ruleId": "0ebe35f2-ef4f-5527-9ee5-305ccf63509d",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "farewell-pilgrimage"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 10,
+          "month": 12
+        }
+      }
+    },
+    {
+      "ruleId": "2268117d-e1a9-5e87-86ed-8c51ba9ce3d9",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "death-of-the-prophet"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 11
+        }
+      }
+    },
+    {
+      "ruleId": "53056fe9-9b39-51a9-a520-914b6f3e53d0",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "saqifah"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 11
+        }
+      }
+    },
+    {
+      "ruleId": "2a6049ab-7c33-5991-af9a-432e933a8059",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "yarmouk"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 13,
+          "to": {
+            "year": 15
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "8776b40f-108b-5d9c-80fe-a3b80eb924ba",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "qadisiyyah"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 14,
+          "to": {
+            "year": 16
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "42e8fb9c-3901-5508-b472-d474d6fa85ff",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "tenure-abu-bakr",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 11
+        }
+      }
+    },
+    {
+      "ruleId": "f0390ecc-4ab8-5885-8c04-2087debc2ec1",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "tenure-abu-bakr",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 13
+        }
+      }
+    },
+    {
+      "ruleId": "7af703eb-ab91-53b1-9fe8-b23f1e5968ad",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "tenure-umar",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 13
+        }
+      }
+    },
+    {
+      "ruleId": "d926048f-5a7a-5363-b096-105e618d3231",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "tenure-umar",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 23
+        }
+      }
+    },
+    {
+      "ruleId": "bbce9c72-c48d-52d6-91cc-e2206445961b",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "tenure-uthman",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 23
+        }
+      }
+    },
+    {
+      "ruleId": "0f3f26d7-2aca-5d78-a2f3-364a433e58ba",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "tenure-uthman",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 35
+        }
+      }
+    },
+    {
+      "ruleId": "932a6527-1a23-5bb5-9752-b519fbdcc8d0",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "tenure-ali",
+          "endpoint": "start"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 35
+        }
+      }
+    },
+    {
+      "ruleId": "fe2db886-1475-5550-be53-bfd375fe1827",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "tenure-ali",
+          "endpoint": "end"
+        },
+        "date": {
+          "calendar": "hijri",
+          "year": 40
+        }
+      }
+    },
+    {
+      "ruleId": "dcad1749-4d22-542b-8d1f-e46c16b0d0e1",
+      "rule": {
+        "kind": "before",
+        "x": "year-of-the-elephant",
+        "y": "beginning-of-revelation"
+      }
+    },
+    {
+      "ruleId": "db6bf97e-c967-53dc-a087-25b0da732429",
+      "rule": {
+        "kind": "before",
+        "x": "beginning-of-revelation",
+        "y": "migration-to-abyssinia"
+      }
+    },
+    {
+      "ruleId": "5eff163e-463d-51b1-97c1-edc3d670a523",
+      "rule": {
+        "kind": "before",
+        "x": "migration-to-abyssinia",
+        "y": "hijra"
+      }
+    },
+    {
+      "ruleId": "9f76fe5e-e68c-5126-bd91-da73a4eff03b",
+      "rule": {
+        "kind": "before",
+        "x": "hijra",
+        "y": "badr"
+      }
+    },
+    {
+      "ruleId": "738a2e91-5d4c-5206-b2ef-546035698f26",
+      "rule": {
+        "kind": "before",
+        "x": "badr",
+        "y": "uhud"
+      }
+    },
+    {
+      "ruleId": "538a87c7-b036-57db-9a5d-1a0113e9a2d1",
+      "rule": {
+        "kind": "before",
+        "x": "uhud",
+        "y": "trench"
+      }
+    },
+    {
+      "ruleId": "65bb496a-5483-53de-af33-f7d9d280da2e",
+      "rule": {
+        "kind": "before",
+        "x": "trench",
+        "y": "hudaybiyyah"
+      }
+    },
+    {
+      "ruleId": "9e494e0b-78ae-5115-84e6-6529601e41d0",
+      "rule": {
+        "kind": "before",
+        "x": "hudaybiyyah",
+        "y": "conquest-of-mecca"
+      }
+    },
+    {
+      "ruleId": "356281f3-f5cf-5072-8e91-60fac693b0fa",
+      "rule": {
+        "kind": "before",
+        "x": "conquest-of-mecca",
+        "y": "farewell-pilgrimage"
+      }
+    },
+    {
+      "ruleId": "2be7f20d-21ed-54da-8097-bcece10ff4f9",
+      "rule": {
+        "kind": "before",
+        "x": "farewell-pilgrimage",
+        "y": "death-of-the-prophet"
+      }
+    },
+    {
+      "ruleId": "6a20cb35-5880-5fcb-b30e-ad9018c052ab",
+      "rule": {
+        "kind": "before",
+        "x": "death-of-the-prophet",
+        "y": "saqifah"
+      }
+    },
+    {
+      "ruleId": "8e65c0fb-52cf-5677-97d5-c49f5ac443e6",
+      "rule": {
+        "kind": "meets",
+        "x": "tenure-abu-bakr",
+        "y": "tenure-umar"
+      }
+    },
+    {
+      "ruleId": "73d74692-7f41-59d0-881e-59dcbc7e5e95",
+      "rule": {
+        "kind": "meets",
+        "x": "tenure-umar",
+        "y": "tenure-uthman"
+      }
+    },
+    {
+      "ruleId": "e001a8d7-f8b5-576d-96c3-334f111d4966",
+      "rule": {
+        "kind": "meets",
+        "x": "tenure-uthman",
+        "y": "tenure-ali"
+      }
+    }
+  ]
+}

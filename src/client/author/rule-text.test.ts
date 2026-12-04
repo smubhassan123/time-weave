@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { dateRuleFields, emptyDateForm, emptyDateParts } from '@/shared/authoring';
+import type { DateForm } from '@/shared/authoring';
 import { normalizeProductRule } from '@/shared/model';
 import type { DateOriginal, TimingRule } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { dateRuleFields, emptyDateForm, emptyDateParts } from './date-form';
-import type { DateForm } from './date-form';
 import { ruleText } from './rule-text';
 import { LIFESPAN_ID, ageRule, birthRule } from './testing/builders';
 

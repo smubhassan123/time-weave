@@ -1,5 +1,6 @@
+import { createEntityOperation, slugOf } from '@/shared/authoring';
 import { entityTypeConventions } from '@/shared/conventions';
-import { fillTemplate, normalizeSearchText } from '@/shared/helpers';
+import { fillTemplate } from '@/shared/helpers';
 import type { Operation, WorkspaceEdit } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -28,17 +29,6 @@ export type EditPlan =
   | { readonly ok: true; readonly edit: null }
   | { readonly ok: false; readonly errors: FormErrors };
 
-/**
- * A readable URL part from a name and the record's id: unique without asking the server. A name
- * with no Latin letters or digits is called `fallback`.
- */
-export function slugOf(name: string, id: string, fallback = 'entity'): string {
-  const words = normalizeSearchText(name)
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return `${words === '' ? fallback : words}-${id.slice(0, 8)}`;
-}
-
 function summaryOf(form: EntityForm, verb: string): string {
   return fillTemplate(verb, {
     kind: entityTypeConventions[form.entityType].label.toLowerCase(),
@@ -62,34 +52,16 @@ function ruleOperation(draft: LifespanRuleDraft, lifespanEventId: string): Opera
  */
 function createEdit(form: EntityForm, ids: NewEntityIds): WorkspaceEdit {
   const { entityType, names } = form;
-  const slug = slugOf(names.english, ids.entityId);
-  const lifespanTitle = fillTemplate(strings.author.entity.editor.lifespanTitle, {
-    name: names.english.trim(),
-  });
   return {
     summary: summaryOf(form, text.created),
     operations: [
-      {
-        op: 'create_entity',
-        slug,
+      createEntityOperation({
+        slug: slugOf(names.english, ids.entityId),
         entityType,
         version: entityVersionOfForm(form, ids.entityId),
         sourceIds: [],
-        lifespan: {
-          slug: `${slug}-lifespan`,
-          version: {
-            eventId: ids.lifespanEventId,
-            title: lifespanTitle,
-            titleAr: null,
-            summary: null,
-            body: null,
-            kind: 'duration',
-            displayClass: 'lifespan',
-            placeId: null,
-            look: 'default',
-          },
-        },
-      },
+        lifespanEventId: ids.lifespanEventId,
+      }),
       ...form.rules.map((draft) => ruleOperation(draft, ids.lifespanEventId)),
     ],
   };

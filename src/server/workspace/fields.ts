@@ -1,16 +1,11 @@
 import 'server-only';
 
 import { HONORIFIC_FORMS, lookupEntry } from '@/server/rich-text-lookup';
-import {
-  entityNamesV1Schema,
-  honorificKeySchema,
-  imageryPolicyIssue,
-  imageryPolicySchema,
-} from '@/shared/conventions';
+import { entityConventionIssues, entityNamesV1Schema } from '@/shared/conventions';
 import type { EntityNamesV1 } from '@/shared/conventions';
 import { RichTextReferenceError, deriveRichText, validateRichTextField } from '@/shared/editor';
 import type { DeriveLookup, RichTextField } from '@/shared/editor';
-import type { AccountField, EntityVersion, StoryField } from '@/shared/model';
+import type { AccountField, EntityType, EntityVersion, StoryField } from '@/shared/model';
 import type { Json } from '@/shared/types';
 
 import { keyOf, refer, reject } from './draft';
@@ -35,10 +30,15 @@ export interface RichTextColumns {
 
 /**
  * The checks on every entity write (conventions, plan 11): the names payload, the honorific key,
- * the imagery policy, and that a prophet never has figurative images. Returns the parsed names,
- * and remembers the entity's name so a text written later in the same edit can mention it.
+ * the imagery policy, that a prophet never has figurative images, and that only a type that can
+ * be ongoing is. Returns the parsed names, and remembers the entity's name so a text written
+ * later in the same edit can mention it.
  */
-export function checkEntity(draft: Draft, version: EntityVersion): EntityNamesV1 | null {
+export function checkEntity(
+  draft: Draft,
+  version: EntityVersion,
+  entityType: EntityType | null,
+): EntityNamesV1 | null {
   const id = version.entityId;
   const problem = (reason: string) => {
     reject(draft, 'invalid', 'entity', id, reason);
@@ -50,20 +50,9 @@ export function checkEntity(draft: Draft, version: EntityVersion): EntityNamesV1
       problem(`names${where === '' ? '' : ` ${where}`}: ${issue.message}`);
     }
   }
-  const honorific =
-    version.honorificKey === null ? null : honorificKeySchema.safeParse(version.honorificKey);
-  const policy = imageryPolicySchema.safeParse(version.imageryPolicy);
-  if (honorific !== null && !honorific.success) {
-    problem(`honorific key "${String(version.honorificKey)}" is not one of the conventions' keys`);
-  }
-  if (!policy.success) {
-    problem(`imagery policy "${version.imageryPolicy}" is not one of the conventions' policies`);
-  }
-  if (policy.success && (honorific === null || honorific.success)) {
-    const issue = imageryPolicyIssue(honorific?.data ?? null, policy.data);
-    if (issue !== null) {
-      problem(issue);
-    }
+  // With no type the entity is not there to be saved, which is already refused.
+  for (const issue of entityType === null ? [] : entityConventionIssues(version, entityType)) {
+    problem(issue.message);
   }
   const parsed = names.success ? names.data : null;
   draft.names.set(id, lookupEntry(version.displayName, version.aliases, parsed));

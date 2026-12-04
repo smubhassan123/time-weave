@@ -14,6 +14,9 @@ import type { WorkspaceDeps, WorkspaceRepos } from '../deps';
 
 type Row = Record<string, unknown>;
 
+/** Rows by table: what a memory world holds. The release world can share them (`createMemoryRelease`). */
+export type MemoryTables = Record<string, Row[]>;
+
 const DEFAULTS: Readonly<Record<string, Row>> = {
   entities: { readiness: 'draft', archived_at: null, redirect_to_entity_id: null },
   events: {
@@ -34,14 +37,18 @@ export const ARCHIVED_ROLE = 'retired-role';
 
 const ROLES = ['participant', 'leader', 'born', 'died', ARCHIVED_ROLE];
 
-export function createMemoryWorkspace() {
-  const tables: Record<string, Row[]> = {};
+/**
+ * Pass the `tables` of a release world to write into it, so a test can save an edit and then
+ * check and publish what it wrote. Such a world has its own roles, so none are added here.
+ */
+export function createMemoryWorkspace(shared?: MemoryTables) {
+  const tables: MemoryTables = shared ?? {};
   const rowsOf = (table: string): Row[] => (tables[table] ??= []);
   const applied: WorkspaceEditPlan[] = [];
   let clock = 0;
   let nextId = 0;
 
-  for (const key of ROLES) {
+  for (const key of shared === undefined ? ROLES : []) {
     rowsOf('roles').push({
       key,
       label: key,

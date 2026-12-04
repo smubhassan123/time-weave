@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { entityTypeSchema } from '@/shared/model';
 import type { Operation } from '@/shared/model';
 
 import { archiveEntity, archiveEvent } from './archive';
@@ -49,7 +50,7 @@ export async function createEntity(draft: Draft, op: Op<'create_entity'>): Promi
   await claimSlug(draft, 'event', eventId, lifespan.slug);
   await referAll(draft, 'source', op.sourceIds, 'a cited source');
   await referPlace(draft, eventId, lifespan.version.placeId);
-  const names = checkEntity(draft, version);
+  const names = checkEntity(draft, version, op.entityType);
   const body = await deriveField(draft, 'story', version.body, { type: 'entity', id: entityId });
   const lifespanBody = await deriveField(draft, 'story', lifespan.version.body, {
     type: 'event',
@@ -89,7 +90,11 @@ export async function saveEntity(draft: Draft, op: Op<'save_entity'>): Promise<v
   const id = op.version.entityId;
   const next = await startChange(draft, 'entity', id, 'revise');
   await referAll(draft, 'source', op.sourceIds, 'a cited source');
-  const names = checkEntity(draft, op.version);
+  const entityType =
+    next?.identity !== null && next?.identity !== undefined && 'entity_type' in next.identity
+      ? (entityTypeSchema.safeParse(next.identity.entity_type).data ?? null)
+      : null;
+  const names = checkEntity(draft, op.version, entityType);
   const body = await deriveField(draft, 'story', op.version.body, { type: 'entity', id });
   if (next === null) {
     return;

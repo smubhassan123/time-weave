@@ -81,7 +81,8 @@ describe('compareWeight', () => {
     fc.assert(
       fc.property(arbWeight, arbWeight, arbWeight, (a, b, c) => {
         expect(compareWeight(a, a)).toBe(0);
-        expect(compareWeight(a, b)).toBe(-compareWeight(b, a) as -1 | 0 | 1);
+        // A sum, not a negation: -0 is not 0 to `toBe`, and equal weights compare as 0 both ways.
+        expect(compareWeight(a, b) + compareWeight(b, a)).toBe(0);
         if (compareWeight(a, b) <= 0 && compareWeight(b, c) <= 0) {
           expect(compareWeight(a, c)).toBeLessThanOrEqual(0);
         }

@@ -1,10 +1,10 @@
 'use client';
 
+import { DATE_MODES, DATE_PRECISIONS, ERAS } from '@/shared/authoring';
+import type { DateForm, DateParts } from '@/shared/authoring';
 import { sourceCalendarSchema } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { DATE_MODES, DATE_PRECISIONS, ERAS } from './date-form';
-import type { DateForm, DateParts } from './date-form';
 import styles from './form-controls.module.css';
 import { TextField, SelectField, choose, optionsOf } from './form-fields';
 

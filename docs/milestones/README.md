@@ -40,6 +40,7 @@ flowchart TB
         Calendar["src/shared/calendar<br/>Gregorian, Julian, Hijri"]
         Types["src/shared/types<br/>generated DB types, shared types"]
         Strings["src/shared/strings<br/>UI strings, English"]
+        Authoring["src/shared/authoring<br/>typed dates and names to stored fields"]
     end
     Fixtures["src/shared/fixtures<br/>acceptance fixtures, tests only"]
     DB[("Supabase<br/>Postgres, Auth, Storage")]
@@ -66,6 +67,10 @@ flowchart TB
     Editor --> Model
     Editor --> Strings
     Conventions --> Model
+    Authoring --> Model
+    Authoring --> Conventions
+    Authoring --> Calendar
+    Authoring --> Strings
     Fixtures --> Model
     Fixtures --> Conventions
     Model --> Calendar
@@ -76,6 +81,7 @@ flowchart TB
 | Calendar | `src/shared/calendar` | Every date and calendar rule: Gregorian, Julian, Hijri, precision windows, age envelopes, labels | Import anything else in the app; use a date library | [M9](m09-calendar-core.md)–[M11](m11-calendar-envelopes.md) |
 | Model | `src/shared/model` | Validated shapes for entities, events, participations, rules, bounds, API responses | Do I/O; import the conventions | [M8](m08-domain-schemas.md) |
 | Conventions | `src/shared/conventions` | Islamic history configuration: name parts, roles and their implied rules, honorifics, eras, imagery policy, page looks | Be imported by the timing engine or the model | [M12](m12-conventions.md) |
+| Authoring | `src/shared/authoring` | The mappings both the editor forms and the import use: a typed date to the fields of a date rule, a name to a slug, the operation that creates an entity with its lifespan event | Hold UI, or decide anything about Islamic history | [M24](m24-author-shell-person-editor.md), [M30](m30-import.md) |
 | Fixtures | `src/shared/fixtures` | The plan's worked examples and §14.1 correctness rows as data, with expected results | Be imported by anything except test files | [M13](m13-acceptance-fixtures.md) |
 | Timing engine | `src/shared/timing` | Consistency, possible-date windows, order, ages, cross-sections, explanations, exact arithmetic | Use floating point; know calendars, roles, or the database | [M14](m14-exact-arithmetic.md)–[M19](m19-explanations-checker.md) |
 | Editor | `src/shared/editor` | Rich-text (Tiptap/ProseMirror) per-field schemas and extensions, validation, derived search text, the one renderer for previews and public pages | Store names, honorifics, or URLs inside text | [M26](m26-rich-text-foundation.md) |
@@ -111,6 +117,7 @@ The decision records in [`docs/adr`](../adr/README.md) give the detail, and take
 | Reader accounts (MVP 2) | Deferred until after M49 ([P2](p2-reader-accounts.md)). |
 | Rich text | Tiptap (§7.9) for event and entity bodies, participation narratives, and path notes, stored as schema-versioned ProseMirror JSON with one shared renderer for browser and server (§7.10). |
 | Shared events | One event plus one participation per entity and role, each with its own headline, narrative, and sources (§2.9). |
+| Import | `POST /author/imports` takes JSON or CSV text (the browser reads the file; no multipart; at most 2 MB and 5,000 records) and saves what it changes as **one workspace edit**, so it is all or nothing and goes through the same validation and check as any edit. A row with an error means nothing is written and the report lists each error by section, row, and column; "N rows need fixing" on a good import counts the rows whose `[[Name]]` found no single entity (plan 7.10), which stay as plain text and are listed with links. New records are drafts; existing records keep their readiness. Records match on id, else slug (a participation on its entity, event, and role; sources and rules on their id), so a re-import updates, and a file that says what the workspace says writes no edit. Markdown the field has no tool for keeps its words as plain text, as pasting does. Formats and columns: [`docs/import-format.md`](../import-format.md) ([M30](m30-import.md)). |
 | Code quality | ESLint + Prettier with strict rules, a pre-commit hook, and CI that fails on any warning ([M2](m02-repo-scaffold.md)). |
 
 ## Milestones
