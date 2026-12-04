@@ -7,7 +7,7 @@ import { strings } from '@/shared/strings';
 
 import { AttentionList } from './attention-list';
 import { AuthorCheckProvider } from './author-check';
-import { authorRoutes, entityRoute, eventRoute } from './author-routes';
+import { authorRoutes, entityRoute, eventRoute, pathRoute } from './author-routes';
 import { ChangesList } from './changes-list';
 import { describePublish } from './publish-outcome';
 import { PublishPanel } from './publish-panel';
@@ -18,6 +18,7 @@ import {
   CONSISTENT,
   CONTRADICTION,
   EVENT_ID,
+  PATH_ID,
   PERSON_ID,
   RELEASES,
   overview,
@@ -54,7 +55,7 @@ describe('the attention list', () => {
     expect(html).toMatch(new RegExp(`${person}[^>]*>${text.attention.actions.draft_mention}<`));
     expect(html).toMatch(new RegExp(`${event}[^>]*>${text.attention.actions.image}<`));
     expect(html).toMatch(
-      new RegExp(`href="${authorRoutes.paths}"[^>]*>${text.attention.actions.problem}<`),
+      new RegExp(`href="${pathRoute(PATH_ID)}"[^>]*>${text.attention.actions.problem}<`),
     );
     expect(html).toMatch(new RegExp(`${event}[^>]*>${text.attention.actions.pending}<`));
     expect(html).toMatch(new RegExp(`${event}[^>]*>${text.attention.actions.name_as_text}<`));

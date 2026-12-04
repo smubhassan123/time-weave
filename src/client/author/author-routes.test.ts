@@ -5,7 +5,9 @@ import {
   entityRoute,
   eventRoute,
   newEventRoute,
+  featuredRoute,
   newEventWithRoute,
+  pathRoute,
   targetRoute,
 } from './author-routes';
 
@@ -21,10 +23,11 @@ describe('the new event route', () => {
 });
 
 describe('where a workspace target leads', () => {
-  it('goes to the editor of an entity or event, and to the list of what has no editor yet', () => {
+  it('goes to the editor of an item, and to the list of what has no editor yet', () => {
     expect(targetRoute({ type: 'entity', id: 'a' })).toBe(entityRoute('a'));
     expect(targetRoute({ type: 'event', id: 'b' })).toBe(eventRoute('b'));
-    expect(targetRoute({ type: 'reading_path', id: 'c' })).toBe(authorRoutes.paths);
+    expect(targetRoute({ type: 'reading_path', id: 'c' })).toBe(pathRoute('c'));
+    expect(targetRoute({ type: 'featured_comparison', id: 'e' })).toBe(featuredRoute('e'));
     expect(targetRoute({ type: 'source', id: 'd' })).toBe(authorRoutes.sources);
   });
 });

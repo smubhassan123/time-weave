@@ -85,6 +85,9 @@ export function ChangesList({ changes }: { readonly changes: Overview['changes']
               <span className={styles.changeKind}>{text.kinds[item.kind]}</span>
               <span className={styles.changeText}>
                 {item.title} <span className={styles.changeWhat}>· {text.what[item.what]}</span>
+                {item.detail !== null && (
+                  <span className={styles.changeWhat}> · {item.detail}</span>
+                )}
               </span>
               <ReadinessToggle item={item} />
             </li>

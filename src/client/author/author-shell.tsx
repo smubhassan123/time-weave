@@ -13,20 +13,30 @@ import { summarizeCheck } from './check-summary';
 
 const text = strings.author.shell;
 
-const NAV = [
+interface NavItem {
+  readonly href: string;
+  readonly label: string;
+  /** Another path the page also owns (the featured comparisons sit beside the reading paths). */
+  readonly also?: string;
+}
+
+const NAV: readonly NavItem[] = [
   { href: authorRoutes.overview, label: text.nav.overview },
   { href: authorRoutes.entities, label: text.nav.entities },
   { href: authorRoutes.events, label: text.nav.events },
-  { href: authorRoutes.paths, label: text.nav.paths },
+  { href: authorRoutes.paths, label: text.nav.paths, also: authorRoutes.featured },
   { href: authorRoutes.sources, label: text.nav.sources },
   { href: authorRoutes.releases, label: text.nav.releases },
-] as const;
+];
+
+const owns = (href: string, pathname: string): boolean =>
+  pathname === href || pathname.startsWith(`${href}/`);
 
 /** The overview is only itself; every other page owns the paths below it. */
-function isCurrent(href: string, pathname: string): boolean {
-  return href === authorRoutes.overview
-    ? pathname === href
-    : pathname === href || pathname.startsWith(`${href}/`);
+function isCurrent(item: NavItem, pathname: string): boolean {
+  return item.href === authorRoutes.overview
+    ? pathname === item.href
+    : owns(item.href, pathname) || (item.also !== undefined && owns(item.also, pathname));
 }
 
 function CheckStatus() {
@@ -74,7 +84,7 @@ export function AuthorShell({
               <Link
                 key={item.href}
                 href={item.href}
-                aria-current={isCurrent(item.href, pathname) ? 'page' : undefined}
+                aria-current={isCurrent(item, pathname) ? 'page' : undefined}
               >
                 {item.label}
               </Link>

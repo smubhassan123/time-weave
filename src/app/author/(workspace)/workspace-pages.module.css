@@ -92,3 +92,14 @@
   background: var(--thread-2);
   color: var(--ground);
 }
+
+.subtitle {
+  margin: 0;
+  font-size: 24px;
+}
+
+.intro {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 14px;
+}
