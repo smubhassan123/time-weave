@@ -214,6 +214,12 @@ export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
       source: liveSources,
       place: livePlaces,
     },
+    {
+      reading_path: new Map([...paths].map(([id, { version }]) => [id, version.title])),
+      featured_comparison: new Map(
+        [...comparisons].map(([id, { version }]) => [id, version.title]),
+      ),
+    },
   );
 
   problems.push(...lifespanProblems(entities, events, references));
