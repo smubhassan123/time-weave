@@ -6,7 +6,13 @@ import type { ReadingEvent } from '@/shared/model';
 
 import ReadLifePage, { generateMetadata } from './page';
 
-const mocks = vi.hoisted(() => ({ contents: vi.fn(), event: vi.fn() }));
+const mocks = vi.hoisted(() => ({ contents: vi.fn(), event: vi.fn(), progress: vi.fn() }));
+vi.mock('@/client/components/reading-progress', () => ({
+  ReadingProgress: (props: unknown) => {
+    mocks.progress(props);
+    return null;
+  },
+}));
 vi.mock('../../../../open-link', async () => ({
   openLink: (await import('../../../../testing/open-link')).openAsWritten,
 }));
@@ -186,6 +192,7 @@ describe('the reading page', () => {
   beforeEach(() => {
     mocks.contents.mockReset().mockResolvedValue(contents);
     mocks.event.mockReset().mockResolvedValue(reading);
+    mocks.progress.mockReset();
   });
 
   it('shows an event as an article, with its own part before the shared story', async () => {
@@ -382,6 +389,40 @@ describe('the reading page', () => {
   it('opens the life at its start when the event is not one of its events', async () => {
     await expect(render({ event: ['00000000-0000-4000-8000-0000000000ff'] })).rejects.toThrow(
       `REDIRECT /r/4/lives/${LIFE}/read/${HIJRA}`,
+    );
+  });
+
+  it('saves the place in the life’s time order, which is what the home page counts', async () => {
+    await render({ event: [BADR] });
+    expect(mocks.progress).toHaveBeenLastCalledWith({
+      release: 4,
+      scope: 'life',
+      id: LIFE,
+      target: BADR,
+      position: 2,
+      title: 'Battle of Badr',
+    });
+  });
+
+  it('saves the time-order position after reading in the author’s telling, not the position in the telling', async () => {
+    const telling = {
+      ...contents,
+      order: 'telling' as const,
+      chapters: [],
+      items: [row(BADR, 'Battle of Badr'), row(UHUD, 'Battle of Uḥud')],
+      unplaced: [],
+    };
+    mocks.contents.mockImplementation((_release: number, _life: string, order: string) =>
+      Promise.resolve(order === 'telling' ? telling : contents),
+    );
+    await render({ event: [UHUD] }, { order: 'telling' });
+    // Second in the telling, third of the four in time.
+    expect(mocks.progress).toHaveBeenLastCalledWith(
+      expect.objectContaining({ target: UHUD, position: 3 }),
+    );
+    expect(await render({ event: [BADR] }, { order: 'telling' })).toContain('1 of 2');
+    expect(mocks.progress).toHaveBeenLastCalledWith(
+      expect.objectContaining({ target: BADR, position: 2 }),
     );
   });
 

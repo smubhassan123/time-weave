@@ -37,8 +37,10 @@ export interface ReadingArticleProps {
   readonly place: EventPlace;
   /** The line above the title: where the event is in the life being read. */
   readonly eyebrow: string | null;
-  /** The ways to turn the page of a life; the event's own page has none. */
+  /** The ways to turn the page of a life or a path; the event's own page has none. */
   readonly turns: { readonly previous: Neighbour | null; readonly next: Neighbour | null } | null;
+  /** The author's note on a step of a reading path, as published HTML. */
+  readonly note?: string | null | undefined;
 }
 
 /** Sources, each once. */
@@ -257,13 +259,14 @@ interface PartProps {
 }
 
 /**
- * One event as an article (W2, M2, W8, M10): the part of whoever it is read as first, then the
- * shared story, the claims behind the date and the order against its neighbours, the sources of
- * the part and of the event, and the rest of the cast. The title, the dates, the story and the
- * event's sources are the same whoever it is read as. It renders as the three grid areas of the
- * page: the article, the aside, and the rest under the article.
+ * One event as an article (W2, M2, W8, M10): the author's note when it is a step of a reading
+ * path, the part of whoever it is read as first, then the shared story, the claims behind the
+ * date and the order against its neighbours, the sources of the part and of the event, and the
+ * rest of the cast. The title, the dates, the story and the event's sources are the same whoever
+ * it is read as. It renders as the three grid areas of the page: the article, the aside, and the
+ * rest under the article.
  */
-export function ReadingArticle({ reading, place, eyebrow, turns }: ReadingArticleProps) {
+export function ReadingArticle({ reading, place, eyebrow, turns, note }: ReadingArticleProps) {
   const { event, parts, dates, age } = reading;
   const text = strings.reading;
   const switcher = <ReadAs reading={reading} place={place} />;
@@ -311,6 +314,15 @@ export function ReadingArticle({ reading, place, eyebrow, turns }: ReadingArticl
             {text.howLink}
           </a>
         </div>
+
+        {note === undefined || note === null ? null : (
+          <section className={styles.note} aria-labelledby="note-heading">
+            <h2 id="note-heading" className={styles.label}>
+              {text.path.note}
+            </h2>
+            <RichText html={note} />
+          </section>
+        )}
 
         {parts.length === 0
           ? switcher

@@ -1,4 +1,4 @@
-/* The bar and the contents of a life being read (W2 rail, M2 bar, M3 sheet). */
+/* The bar and the contents of a life or a path being read (W2 rail, M2 bar, M3 sheet). */
 
 .bar {
   position: sticky;
@@ -108,6 +108,13 @@
 .progress {
   color: var(--faded-ink);
   font-size: 12.5px;
+}
+
+.summary {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 
 .close {

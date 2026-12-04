@@ -120,6 +120,21 @@ export function markRead(
   );
 }
 
+/**
+ * What opening a place of a life or a reading path does: the place is where "Continue reading"
+ * returns to, and its event or step is marked read. `cookies` reads the cookie string afresh,
+ * since saving the place changes it.
+ */
+export function rememberPlace(
+  place: ReaderProgress,
+  cookies: () => string,
+  setCookie: (cookieString: string) => void,
+  secure: boolean,
+): void {
+  saveProgress(place, cookies(), setCookie, secure);
+  markRead(place.target, cookies(), setCookie, secure);
+}
+
 /** The events the reader has read, as the short marks the cookie keeps. */
 export function readMarks(cookieString: string): ReadonlySet<string> {
   return new Set(readReaderCookie(cookieString).read);
