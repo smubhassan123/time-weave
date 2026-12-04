@@ -5,13 +5,11 @@ import type { CSSProperties, MouseEvent, Ref, UIEvent } from 'react';
 
 import { fillTemplate, plural } from '@/shared/helpers';
 import { hrefs } from '@/shared/model';
-import type { DateWording } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { DateLabel } from '../date-label';
-import { EntityName } from '../entity-name';
-import { Honorific } from '../honorific';
 
+import { noteWords } from './date-words';
 import type { Words } from './date-words';
 import { xAt } from './drift';
 import { focusOrder } from './focus-order';
@@ -20,22 +18,10 @@ import type { LaneLayout, PlacedMark, WeaveLayout } from './layout';
 import type { Crossing } from './reading-line';
 import styles from './weave-canvas.module.css';
 import { WeaveLegend } from './weave-legend';
+import { Dates, Name } from './weave-names';
+import type { WeaveLifeView } from './weave-names';
 
 const text = strings.weave;
-
-/** A life of the weave as its lane header shows it. */
-export interface WeaveLifeView {
-  readonly id: string;
-  readonly name: string;
-  readonly arabic: string | undefined;
-  readonly honorific: Parameters<typeof Honorific>[0]['forms'] | undefined;
-  readonly lifespan: { readonly ah: string; readonly ce: string } | null;
-  readonly undated: number;
-  /** Where reading this life on its own is (the name is a link to it). */
-  readonly readHref: string;
-  /** The weave without this life, or `null` when it is the only one. */
-  readonly removeHref: string | null;
-}
 
 /** A mark of the weave: one event in one life's lane. */
 export interface MarkKey {
@@ -57,32 +43,6 @@ const SHAPE_CLASS = {
   span: styles.span,
   'uncertain-span': styles.uncertainSpan,
 } as const;
-
-/** Both calendars, or the one text when they say the same thing. */
-export function Dates({ ah, ce }: { ah: string; ce: string }) {
-  return ah === ce ? <span>{ce}</span> : <DateLabel ah={ah} ce={ce} />;
-}
-
-/** A life's name in both scripts, with its honorific. */
-export function Name({ life }: { life: WeaveLifeView }) {
-  return (
-    <>
-      <EntityName
-        transliteration={life.name}
-        {...(life.arabic === undefined ? {} : { arabic: life.arabic })}
-      />
-      {life.honorific === undefined ? null : (
-        <>
-          {' '}
-          <Honorific forms={life.honorific} />
-        </>
-      )}
-    </>
-  );
-}
-
-const wordings = (items: readonly DateWording[], bare: string, template: string) =>
-  items.map((item) => (item.text === null ? bare : fillTemplate(template, { text: item.text })));
 
 /** The names of the other lives in an event, for the words of a mark (all of them in one stream). */
 const othersOf = (placed: PlacedMark, lives: readonly WeaveLifeView[], merged: boolean) =>
@@ -112,8 +72,7 @@ function MarkWords({
     ...(others.length === 0
       ? []
       : [fillTemplate(text.words.sharedWith, { names: others.join(', ') })]),
-    ...wordings(placed.mark.approximate, text.words.approximateBare, text.words.approximate),
-    ...wordings(placed.mark.pending, text.words.pendingBare, text.words.pending),
+    ...noteWords(placed.mark),
     ...(placed.openTop ? [text.open.earlier] : []),
     ...(placed.openBottom ? [text.open.later] : []),
     ...(crossing === null

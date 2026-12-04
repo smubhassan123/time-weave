@@ -1,4 +1,4 @@
-import { normalizeSearchText } from '@/shared/helpers';
+import { normalizeSearchText, startsWord } from '@/shared/helpers';
 
 /**
  * The editor's name matching (plan 7.9): the people picker and the "Make this a mention" hint.
@@ -24,7 +24,7 @@ export interface MentionIndex<T extends MentionTarget> {
 /** A name shorter than this is too common to be offered as a mention of plain text. */
 const MIN_HINT_LENGTH = 3;
 
-/** Words are split at spaces and hyphens, so "siddiq" starts a word of "al-siddiq". */
+/** Words are split at spaces and hyphens, which is where `startsWord` finds the starts of them. */
 const wordCount = (form: string): number => form.split(/[\s-]+/u).length;
 
 export function createMentionIndex<T extends MentionTarget>(
@@ -53,7 +53,7 @@ function score(forms: readonly string[], query: string): number {
     }
     if (form.startsWith(query)) {
       best = Math.max(best, 2);
-    } else if (form.includes(` ${query}`) || form.includes(`-${query}`)) {
+    } else if (startsWord(form, query)) {
       best = Math.max(best, 1);
     }
   }

@@ -13,6 +13,7 @@ import {
   PersonUndated,
 } from '@/client/components/person-sections';
 import { publicRoutes } from '@/client/components/public-routes';
+import { SearchHighlight } from '@/client/components/search-highlight';
 import { SourceList } from '@/client/components/source-list';
 import { getLifePerson } from '@/server/public/read-person';
 import { hrefs } from '@/shared/model';
@@ -63,6 +64,7 @@ export default async function PersonPage({
   return (
     <>
       <LinkNotices notice={notice} />
+      <SearchHighlight />
       <div className={styles.person}>
         <nav className={styles.crumbs} aria-label={text.breadcrumbLabel}>
           <Link href={publicRoutes.lives}>{text.breadcrumb}</Link>

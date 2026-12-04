@@ -1,0 +1,25 @@
+.switch {
+  display: flex;
+  padding: 3px;
+  border-radius: 25px;
+  background: var(--chip);
+}
+
+.switch a,
+.switch span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 19px;
+  color: var(--faded-ink);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.switch span {
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgb(42 36 32 / 12%);
+}

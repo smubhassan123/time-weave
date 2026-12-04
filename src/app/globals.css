@@ -194,3 +194,9 @@ html[data-names='both'] .name-arabic {
 .rich-arabic {
   font-family: var(--font-arabic);
 }
+
+/* The matches of the search that opened a page, drawn over its text without changing it. */
+::highlight(search-match) {
+  background-color: color-mix(in srgb, var(--gilt) 35%, transparent);
+  color: inherit;
+}

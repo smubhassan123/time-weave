@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({ person: vi.fn(), open: vi.fn() }));
 vi.mock('../../open-link', () => ({ openLink: mocks.open }));
 vi.mock('@/server/public/read-person', () => ({ getLifePerson: mocks.person }));
 vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(),
   notFound: () => {
     throw new Error('NOT_FOUND');
   },

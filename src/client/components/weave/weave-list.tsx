@@ -1,0 +1,198 @@
+import Link from 'next/link';
+import { Fragment } from 'react';
+
+import { fillTemplate, plural } from '@/shared/helpers';
+import { hrefs } from '@/shared/model';
+import type { ComparisonResponse, ComparisonState } from '@/shared/model';
+import { strings } from '@/shared/strings';
+
+import { PIGMENTS } from './layout';
+import { listOfWeave } from './list-rows';
+import type { ListRow, UndatedEvents } from './list-rows';
+import { namesList } from './share-summary';
+import { ViewSwitch } from './view-switch';
+import styles from './weave-list.module.css';
+import { Dates, Name } from './weave-names';
+import type { WeaveLifeView } from './weave-names';
+
+const text = strings.weave.list;
+
+type ListLife = Pick<WeaveLifeView, 'id' | 'name' | 'arabic' | 'honorific'>;
+
+export interface WeaveListProps {
+  readonly release: number;
+  readonly comparison: ComparisonResponse;
+  /** The lives in lane order. */
+  readonly lives: readonly ListLife[];
+  readonly undated: UndatedEvents;
+  readonly mode: ComparisonState['mode'];
+  readonly sharedOnly: boolean;
+  /** The event the reader was at, which the table marks. */
+  readonly currentEventId: string | null;
+}
+
+const pigmentClass = (lane: number) => styles[`p${String((lane % PIGMENTS) + 1)}`] ?? '';
+
+function Row({
+  row,
+  release,
+  lives,
+  current,
+}: {
+  row: ListRow;
+  release: number;
+  lives: readonly ListLife[];
+  current: boolean;
+}) {
+  return (
+    <tr className={current ? styles.current : ''} {...(current ? { 'aria-current': 'true' } : {})}>
+      <td className={styles.when}>
+        {row.words === null ? text.undatedHeading : <Dates {...row.words} />}
+        <span className={styles.dots} aria-hidden="true">
+          {row.parts.map(({ laneIndex }) => (
+            <span key={laneIndex} className={[styles.dot, pigmentClass(laneIndex)].join(' ')} />
+          ))}
+        </span>
+      </td>
+      <td>
+        <Link href={hrefs.event(release, row.eventId)} className={styles.title}>
+          {row.title}
+        </Link>
+        {row.notes.map((note) => (
+          <div key={note} className={styles.note}>
+            {note}
+          </div>
+        ))}
+        {current ? <span className="visually-hidden">{strings.weave.current}</span> : null}
+      </td>
+      <td>
+        <ul className={styles.parts}>
+          {row.parts.map((part) => {
+            const life = lives[part.laneIndex];
+            return life === undefined ? null : (
+              <li key={part.laneIndex}>
+                <Name life={life} /> · {part.role}
+                {part.headline === null ? '' : `: ${part.headline}`}
+              </li>
+            );
+          })}
+        </ul>
+      </td>
+    </tr>
+  );
+}
+
+/**
+ * The weave as an accessible table (W10, M12): the events of the same lives in time order, each
+ * with the date in the weave's own words and what each life did, and the events with no date
+ * listed apart at the end. It is the weave's data, drawn another way: the lives, the shared
+ * filter, and the event the reader was at are the weave's. Narrow screens stack each row.
+ */
+export function WeaveList({
+  release,
+  comparison,
+  lives,
+  undated,
+  mode,
+  sharedOnly,
+  currentEventId,
+}: WeaveListProps) {
+  const { sections, dated, undated: undatedCount } = listOfWeave(comparison, undated, sharedOnly);
+  const state = {
+    entities: lives.map((life) => life.id),
+    mode,
+    ...(currentEventId === null ? {} : { eventId: currentEventId }),
+  };
+  const events = plural(dated + undatedCount, text.events);
+  const lead = fillTemplate(undatedCount === 0 ? text.lead : text.leadUndated, {
+    events,
+    undated: fillTemplate(text.undated, { count: undatedCount }),
+  });
+  return (
+    <section className={styles.list}>
+      <div className={styles.bar}>
+        <ul className={styles.lives} aria-label={text.livesLabel}>
+          {lives.map((life, index) => (
+            <li key={life.id}>
+              <span className={[styles.dot, pigmentClass(index)].join(' ')} aria-hidden="true" />
+              <Name life={life} />
+            </li>
+          ))}
+        </ul>
+        <ViewSwitch
+          current="list"
+          weaveHref={hrefs.comparison(release, { ...state, sharedOnly })}
+          listHref={hrefs.comparison(release, { ...state, sharedOnly, view: 'list' })}
+        />
+      </div>
+      <div className={styles.controls}>
+        <p className={styles.lead}>{lead}</p>
+        <Link
+          href={hrefs.comparison(release, { ...state, sharedOnly: !sharedOnly, view: 'list' })}
+          className={styles.toggle}
+          aria-current={sharedOnly ? 'true' : undefined}
+        >
+          {text.sharedOnly}
+        </Link>
+      </div>
+      {sections.length === 0 ? (
+        <p className={styles.empty}>{text.empty}</p>
+      ) : (
+        <div className={styles.wrap}>
+          <table className={styles.table}>
+            <caption className="visually-hidden">
+              {fillTemplate(text.caption, { names: namesList(lives.map((life) => life.name)) })}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{text.columns.when}</th>
+                <th scope="col">{text.columns.event}</th>
+                <th scope="col">{text.columns.who}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sections.map((section) => {
+                const heading = section.undated
+                  ? text.undatedHeading
+                  : (section.period?.title ??
+                    (sections.some((other) => other.period !== null) ? text.noPeriod : null));
+                return (
+                  <Fragment key={section.rows[0]?.eventId}>
+                    {heading === null ? null : (
+                      <tr className={styles.section}>
+                        <th colSpan={3} scope="colgroup">
+                          {heading}
+                          {section.period === null ? null : (
+                            <span className={styles.sectionWhen}>
+                              <Dates {...section.period.words} />
+                            </span>
+                          )}
+                        </th>
+                      </tr>
+                    )}
+                    {section.undated ? (
+                      <tr>
+                        <td colSpan={3} className={styles.undatedNote}>
+                          {text.undatedNote}
+                        </td>
+                      </tr>
+                    ) : null}
+                    {section.rows.map((row) => (
+                      <Row
+                        key={row.eventId}
+                        row={row}
+                        release={release}
+                        lives={lives}
+                        current={row.eventId === currentEventId}
+                      />
+                    ))}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}

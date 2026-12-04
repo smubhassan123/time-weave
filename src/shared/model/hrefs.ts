@@ -28,6 +28,8 @@ export interface ComparisonState extends DisplayOverrides {
   /** The moment at the reading line, as `cursor=date:` writes it; an event cursor wins over it. */
   readonly date?: string;
   readonly sharedOnly?: boolean;
+  /** `list` shows the same lives as a table in time order (W10, M12); the default is the weave. */
+  readonly view?: 'list';
   readonly open?: string;
   readonly as?: string;
 }
@@ -38,6 +40,9 @@ export interface CompareState {
   readonly eventId?: string;
   readonly zoom?: number;
 }
+
+/** The query parameter that carries the words of a search to the page a result opens. */
+export const HIGHLIGHT_PARAM = 'hl';
 
 const root = (release: number) => `/r/${String(release)}`;
 const weavePath = (release: number) => `${root(release)}/weave`;
@@ -97,11 +102,21 @@ export const hrefs = {
           ? []
           : [`cursor=date:${state.date}`]),
       ...(state.sharedOnly === true ? ['shared=1'] : []),
+      ...(state.view === undefined ? [] : [`view=${state.view}`]),
       ...(state.open === undefined ? [] : [`open=${state.open}`]),
       ...(state.as === undefined ? [] : [`as=${state.as}`]),
       ...(state.dates === undefined ? [] : [`dates=${state.dates}`]),
       ...(state.ages === undefined ? [] : [`ages=${state.ages}`]),
     ].join('&')}`,
+  /** The search page of a release, with what was searched for when there is something. */
+  search: (release: number, text?: string) =>
+    `${root(release)}/search${text === undefined ? '' : `?q=${encodeURIComponent(text)}`}`,
+  /**
+   * A page of a release opened with the words of a search (plan 10.10): the page draws the same
+   * matches over its text, and Esc clears them.
+   */
+  highlighted: (href: string, text: string) =>
+    `${href}${href.includes('?') ? '&' : '?'}${HIGHLIGHT_PARAM}=${encodeURIComponent(text)}`,
   /** "Compare with…": pick lives to weave in beside the ones in view. */
   compare: (release: number, state: CompareState) =>
     `${comparePath(release)}?${[

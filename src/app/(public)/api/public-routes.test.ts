@@ -18,6 +18,7 @@ import { GET as entity } from './r/[release]/entities/[id]/route';
 import { GET as participants } from './r/[release]/events/[id]/participants/route';
 import { GET as event } from './r/[release]/events/[id]/route';
 import { GET as order } from './r/[release]/order/route';
+import { GET as search } from './r/[release]/search/route';
 import { GET as unplaced } from './r/[release]/unplaced/route';
 import { GET as current } from './releases/current/route';
 
@@ -76,6 +77,7 @@ describe('the public read routes', () => {
       ],
       ['order', call(order, { release: '1' }, { a: `${HIJRA}.start`, b: `${BADR}.start` })],
       ['unplaced', call(unplaced, { release: '1' }, { entities: CAROL })],
+      ['search', call(search, { release: '1' }, { q: 'ali' })],
     ];
     for (const [name, pending] of cases) {
       const response = await pending;
@@ -111,6 +113,20 @@ describe('the public read routes', () => {
       (await call(crossSection, { release: '1' }, { entities: ALI, at: 'date:5 AH' })).status,
     ).toBe(400);
     expect((await call(event, { release: '1', id: 'not-an-id' })).status).toBe(400);
+    expect((await call(search, { release: '1' }, { q: 'x'.repeat(201) })).status).toBe(400);
+  });
+
+  it('answer a search with the groups of the release, and a blank search with none', async () => {
+    const found = await call(search, { release: '1' }, { q: 'ali' });
+    expect(await found.json()).toMatchObject({
+      query: 'ali',
+      lives: [expect.objectContaining({ id: ALI, label: 'Ali' })],
+    });
+    expect(await (await call(search, { release: '1' })).json()).toMatchObject({
+      query: '',
+      lives: [],
+      events: [],
+    });
   });
 
   it('answer an unknown release or a life it does not pin with 404, not stored', async () => {

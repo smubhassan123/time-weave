@@ -11,18 +11,24 @@ const IGNORED = /[ʿʾʻʼ'’‘ـ]/gu;
 const ALEF_FORMS = /[أإآٱ]/gu;
 
 /**
- * Text as the search index and the pickers compare it: lowercase, no diacritics or harakat, no
- * ʿ ʾ marks or apostrophes, one alef, single spaces. "ʿAlī" becomes "ali" and
- * "Abū Bakr al-Ṣiddīq" becomes "abu bakr al-siddiq".
+ * Letters as the search index compares them: lowercase, no diacritics or harakat, no ʿ ʾ marks
+ * or apostrophes, one alef. Spaces are left alone, so a caller can fold a text piece by piece
+ * and still know which part of it each folded character came from (`findMatches`).
  */
-export function normalizeSearchText(value: string): string {
+export function foldSearchText(value: string): string {
   return value
     .normalize('NFKD')
     .toLowerCase()
     .normalize('NFKD')
     .replace(ALEF_FORMS, 'ا')
     .replace(COMBINING_MARKS, '')
-    .replace(IGNORED, '')
-    .replace(/\s+/gu, ' ')
-    .trim();
+    .replace(IGNORED, '');
+}
+
+/**
+ * Text as the search index and the pickers compare it: folded, with single spaces. "ʿAlī"
+ * becomes "ali" and "Abū Bakr al-Ṣiddīq" becomes "abu bakr al-siddiq".
+ */
+export function normalizeSearchText(value: string): string {
+  return foldSearchText(value).replace(/\s+/gu, ' ').trim();
 }

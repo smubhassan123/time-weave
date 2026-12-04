@@ -187,3 +187,35 @@ describe('hrefs: weave view state', () => {
     expect(compareQuerySchema.safeParse({ ...query, event: 'x' }).success).toBe(false);
   });
 });
+
+describe('hrefs: search', () => {
+  it('names the search page of a release, with the text when there is one', () => {
+    expect(hrefs.search(7)).toBe('/r/7/search');
+    expect(hrefs.search(7, 'al-Ṣiddīq & ʿAlī')).toBe(
+      '/r/7/search?q=al-%E1%B9%A2idd%C4%ABq%20%26%20%CA%BFAl%C4%AB',
+    );
+  });
+
+  it('adds the words of a search to the page a result opens, whether it has a query or not', () => {
+    expect(hrefs.highlighted(hrefs.event(7, A), 'Ali')).toBe(`/r/7/events/${A}?hl=Ali`);
+    expect(hrefs.highlighted(hrefs.event(7, A, B), 'ʿAlī')).toBe(
+      `/r/7/events/${A}?as=${B}&hl=%CA%BFAl%C4%AB`,
+    );
+  });
+
+  it('asks for the list view of a weave only when it is wanted, in a query the weave page reads', () => {
+    const href = hrefs.comparison(7, {
+      entities: [A],
+      mode: 'lanes',
+      sharedOnly: true,
+      view: 'list',
+    });
+    expect(href).toBe(`/r/7/weave?entities=${A}&mode=lanes&shared=1&view=list`);
+    expect(
+      weaveQuerySchema.parse(
+        Object.fromEntries(new URL(href, 'https://example.test').searchParams),
+      ),
+    ).toMatchObject({ view: 'list', shared: '1' });
+    expect(hrefs.comparison(7, { entities: [A], mode: 'lanes' })).not.toContain('view');
+  });
+});

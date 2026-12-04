@@ -1,6 +1,8 @@
 import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
+import { SEARCH_GROUPS } from '@/shared/editor';
+import type { SearchDocument } from '@/shared/editor';
 import { roleTimingPropertySchema } from '@/shared/model';
 import type { NumrangeBounds, RoleTimingProperty } from '@/shared/model';
 
@@ -150,6 +152,7 @@ export interface LinkTarget {
 export interface ReleasedPath {
   readonly path_id: string;
   readonly title: string;
+  readonly summary: string | null;
   readonly perspective_entity_id: string | null;
   readonly items: readonly Pick<
     Row<'reading_path_items'>,
@@ -201,6 +204,13 @@ export interface ParticipantPosition {
 }
 
 const at = (table: string, operation: string) => ({ table, operation });
+
+/**
+ * The most search documents one query reads, once through names and once through names or text.
+ * A word that half the release contains finds more than this, so only the first of them, by
+ * label, are ranked.
+ */
+const SEARCH_FETCH_LIMIT = 300;
 
 export function createPublicContentRepo(db: Db) {
   const identitiesOf = (pins: Pins) =>
@@ -268,6 +278,7 @@ export function createPublicContentRepo(db: Db) {
       paths.push({
         path_id: version.path_id,
         title: version.title,
+        summary: version.summary,
         perspective_entity_id: version.perspective_entity_id,
         items,
       });
@@ -306,6 +317,65 @@ export function createPublicContentRepo(db: Db) {
     /** Every entity of the release, each with its pinned version (the lists of the home page). */
     async releasedEntities(release: PublishedRelease): Promise<EntityRecord[]> {
       return entityRecords(await allPinsOf(db, release, 'entity'));
+    },
+
+    /**
+     * The search documents of the release (`release_search_documents`, built at publish) that
+     * have every one of `words` in their names or their text. A word is letters, digits, and
+     * hyphens only (`searchWords`), so it needs no escaping in the pattern. The ones that have
+     * every word in a name are read first, so that a word the text of many documents contains
+     * cannot push a document named by it out of the limit.
+     */
+    async searchDocuments(
+      release: PublishedRelease,
+      words: readonly string[],
+    ): Promise<SearchDocument[]> {
+      if (words.length === 0) {
+        return [];
+      }
+      const documents = () =>
+        db
+          .from('release_search_documents')
+          .select('target_type, target_id, label, name_search, body_search')
+          .eq('release_id', release.id);
+      const context = at('release_search_documents', 'searchDocuments');
+      const named = rows(
+        await words
+          .reduce((found, word) => found.ilike('name_search', `%${word}%`), documents())
+          .order('label')
+          .order('target_id')
+          .limit(SEARCH_FETCH_LIMIT),
+        context,
+      );
+      const texted = rows(
+        await words
+          .reduce(
+            (found, word) => found.or(`name_search.ilike.%${word}%,body_search.ilike.%${word}%`),
+            documents(),
+          )
+          .order('label')
+          .order('target_id')
+          .limit(SEARCH_FETCH_LIMIT),
+        context,
+      );
+      const seen = new Set<string>();
+      return [...named, ...texted].flatMap((document) => {
+        const type = SEARCH_GROUPS.find((group) => group === document.target_type);
+        const key = `${document.target_type}:${document.target_id}`;
+        if (type === undefined || seen.has(key)) {
+          return [];
+        }
+        seen.add(key);
+        return [
+          {
+            type,
+            id: document.target_id,
+            label: document.label,
+            nameSearch: document.name_search,
+            bodySearch: document.body_search,
+          },
+        ];
+      });
     },
 
     /** The pinned events among `ids`, as a list shows them (no body). */
