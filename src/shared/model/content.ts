@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
+import { numrangeBoundsSchema } from './bounds';
 import {
+  comparisonModeSchema,
+  displayCalendarSchema,
   endpointSchema,
   idSchema,
   identifierSchema,
@@ -154,3 +157,37 @@ export const readingPathItemSchema = z.strictObject({
   perspectiveEntityId: idSchema.nullable(),
 });
 export type ReadingPathItem = z.infer<typeof readingPathItemSchema>;
+
+/**
+ * A featured comparison (ADR 0002): the lives in lane order, how they are drawn, the window the
+ * weave opens on (`null`: the app chooses), and the calendars it asks readers for, the first
+ * leading. `viewWindow` is a bound object of ADR 0003.
+ */
+export const featuredComparisonVersionSchema = z.strictObject({
+  title: nonBlankSchema,
+  summary: z.string().nullable(),
+  entityIds: z
+    .array(idSchema)
+    .min(1)
+    .refine((ids) => new Set(ids).size === ids.length, { error: 'A life is compared once' }),
+  mode: comparisonModeSchema,
+  viewWindow: numrangeBoundsSchema.nullable(),
+  displayCalendars: z
+    .array(displayCalendarSchema)
+    .min(1)
+    .refine((calendars) => new Set(calendars).size === calendars.length, {
+      error: 'A calendar is listed once',
+    }),
+});
+export type FeaturedComparisonVersion = z.infer<typeof featuredComparisonVersionSchema>;
+
+/**
+ * Whose eyes a step is read through: the step's own perspective when it has one, else the
+ * path's, else no one in particular (`null`).
+ */
+export function stepPerspective(
+  path: Pick<ReadingPathVersion, 'perspectiveEntityId'>,
+  item: Pick<ReadingPathItem, 'perspectiveEntityId'>,
+): string | null {
+  return item.perspectiveEntityId ?? path.perspectiveEntityId;
+}

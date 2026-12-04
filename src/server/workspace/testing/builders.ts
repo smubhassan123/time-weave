@@ -140,3 +140,24 @@ export function participationOp(
     sourceIds: [],
   };
 }
+
+/** A comparison of the given lives, in lane order, with no window and the default calendars. */
+export function saveComparisonOp(
+  comparisonId: string,
+  entityIds: string[],
+  slug: string | null = 'two-lives',
+): Extract<Operation, { op: 'save_featured_comparison' }> {
+  return {
+    op: 'save_featured_comparison',
+    comparisonId,
+    ...(slug === null ? {} : { slug }),
+    version: {
+      title: 'Two lives',
+      summary: null,
+      entityIds,
+      mode: 'lanes',
+      viewWindow: null,
+      displayCalendars: ['hijri', 'ce'],
+    },
+  };
+}

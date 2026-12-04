@@ -3,12 +3,14 @@ import 'server-only';
 import { entityTypeSchema } from '@/shared/model';
 import type { Operation } from '@/shared/model';
 
-import { archiveEntity, archiveEvent } from './archive';
+import { archiveEntity, archiveEvent, archiveItem } from './archive';
 import {
   archiveStep,
   claimSlug,
+  IDENTITY_TABLE,
   insert,
   keyOf,
+  readinessRow,
   readinessStep,
   refer,
   referAll,
@@ -16,12 +18,13 @@ import {
   startChange,
   writeVersion,
 } from './draft';
-import type { Draft } from './draft';
+import type { Draft, Revision } from './draft';
 import { checkEntity, deriveField } from './fields';
 import type { RichTextColumns } from './fields';
 import {
   entityVersionRow,
   eventVersionRow,
+  featuredComparisonVersionRow,
   participationVersionRow,
   placeVersionRow,
   readingPathItemRows,
@@ -414,6 +417,34 @@ export async function savePlace(draft: Draft, op: Op<'save_place'>): Promise<voi
   });
 }
 
+/**
+ * The slug of a reading path or featured comparison is given when it is created and never
+ * changes: a new one needs it and claims it, a saved one may repeat its own.
+ */
+async function claimOrKeepSlug(
+  draft: Draft,
+  type: 'reading_path' | 'featured_comparison',
+  id: string,
+  next: Revision,
+  slug: string | undefined,
+): Promise<void> {
+  if (next.isNew) {
+    if (slug === undefined) {
+      reject(draft, 'invalid', type, id, `a new ${type.replace('_', ' ')} needs a slug`);
+      return;
+    }
+    await claimSlug(draft, type, id, slug);
+    draft.steps.push(insert(IDENTITY_TABLE[type], { id, slug }));
+  } else if (
+    slug !== undefined &&
+    next.identity !== null &&
+    'slug' in next.identity &&
+    next.identity.slug !== slug
+  ) {
+    reject(draft, 'invalid', type, id, 'keeps its slug; it is given when it is created');
+  }
+}
+
 /** The items of the new revision are written in full: the revision is the path as it now reads. */
 export async function saveReadingPath(draft: Draft, op: Op<'save_reading_path'>): Promise<void> {
   const { pathId: id, version, items } = op;
@@ -437,27 +468,7 @@ export async function saveReadingPath(draft: Draft, op: Op<'save_reading_path'>)
   if (next === null) {
     return;
   }
-  if (next.isNew) {
-    if (op.slug === undefined) {
-      reject(draft, 'invalid', 'reading_path', id, 'a new reading path needs a slug');
-    } else {
-      await claimSlug(draft, 'reading_path', id, op.slug);
-      draft.steps.push(insert('reading_paths', { id, slug: op.slug }));
-    }
-  } else if (
-    op.slug !== undefined &&
-    next.identity !== null &&
-    'slug' in next.identity &&
-    next.identity.slug !== op.slug
-  ) {
-    reject(
-      draft,
-      'invalid',
-      'reading_path',
-      id,
-      'keeps its slug; it is given when the path is created',
-    );
-  }
+  await claimOrKeepSlug(draft, 'reading_path', id, next, op.slug);
   writeVersion(draft, {
     type: 'reading_path',
     id,
@@ -465,6 +476,30 @@ export async function saveReadingPath(draft: Draft, op: Op<'save_reading_path'>)
     change: next.isNew ? 'created' : 'revised',
     version: insert('reading_path_versions', readingPathVersionRow(id, next.revision, version)),
     items: readingPathItemRows(id, next.revision, items, notes),
+  });
+}
+
+/** The lives of a featured comparison must exist and not be archived. */
+export async function saveFeaturedComparison(
+  draft: Draft,
+  op: Op<'save_featured_comparison'>,
+): Promise<void> {
+  const { comparisonId: id, version } = op;
+  const next = await startChange(draft, 'featured_comparison', id, 'either');
+  await referAll(draft, 'entity', version.entityIds, 'a life of the comparison');
+  if (next === null) {
+    return;
+  }
+  await claimOrKeepSlug(draft, 'featured_comparison', id, next, op.slug);
+  writeVersion(draft, {
+    type: 'featured_comparison',
+    id,
+    revision: next.revision,
+    change: next.isNew ? 'created' : 'revised',
+    version: insert(
+      'featured_comparison_versions',
+      featuredComparisonVersionRow(id, next.revision, version),
+    ),
   });
 }
 
@@ -478,13 +513,8 @@ export async function saveReadingPath(draft: Draft, op: Op<'save_reading_path'>)
  */
 export async function setReadiness(draft: Draft, op: Op<'set_readiness'>): Promise<void> {
   const { type, id, readiness } = op;
-  const { entities, events, readingPaths } = draft.deps.repos;
-  const found =
-    type === 'entity'
-      ? await entities.get(id)
-      : type === 'event'
-        ? await events.get(id)
-        : await readingPaths.get(id);
+  const { events } = draft.deps.repos;
+  const found = await readinessRow(draft, type, id);
   if (found === null) {
     reject(
       draft,
@@ -522,7 +552,11 @@ export async function setReadiness(draft: Draft, op: Op<'set_readiness'>): Promi
 export async function archive(draft: Draft, op: Op<'archive'>): Promise<void> {
   if (op.type === 'entity') {
     await archiveEntity(draft, op.id, op.redirectTo);
-  } else {
+  } else if (op.type === 'event') {
     await archiveEvent(draft, op.id, op.redirectTo);
+  } else if (op.redirectTo !== undefined) {
+    reject(draft, 'invalid', op.type, op.id, 'has no duplicate to redirect to');
+  } else {
+    await archiveItem(draft, op.type, op.id);
   }
 }

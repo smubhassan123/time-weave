@@ -17,6 +17,7 @@ import {
   id,
   mentionNode,
   participationOp,
+  saveComparisonOp,
   saveRuleOp,
   storyOf,
   textNode,
@@ -679,6 +680,157 @@ describe('reading paths', () => {
     ]);
     const renamed = await refusal([path('another', [])]);
     expect(renamed.problems[0]?.reason).toContain('keeps its slug');
+  });
+});
+
+describe('reordering a reading path', () => {
+  const step = (n: number, eventId: string, position: number) => ({
+    itemId: id(60 + n),
+    position,
+    eventId,
+    endpoint: null,
+    narrative: null,
+    perspectiveEntityId: null,
+  });
+  const path = (items: ReturnType<typeof step>[], slug?: string): Operation => ({
+    op: 'save_reading_path',
+    pathId: id(50),
+    ...(slug === undefined ? {} : { slug }),
+    version: { title: 'The early years', summary: null, perspectiveEntityId: null },
+    items,
+  });
+
+  it('keeps the id of each step and only rewrites the positions', async () => {
+    const { ws, edit } = await withHistory();
+    await edit([path([step(0, HIJRA, 0), step(1, BADR, 1)], 'early')]);
+    await edit([path([step(1, BADR, 0), step(0, HIJRA, 1)])]);
+
+    const positionsOf = (revision: number) =>
+      Object.fromEntries(
+        ws
+          .rows('reading_path_items')
+          .filter((row) => row.revision === revision)
+          .map((row): [string, unknown] => [String(row.item_id), row.position]),
+      );
+    expect(positionsOf(1)).toEqual({ [id(60)]: 0, [id(61)]: 1 });
+    expect(positionsOf(2)).toEqual({ [id(61)]: 0, [id(60)]: 1 });
+  });
+
+  it('adds no timing rule: the order of a path is editorial', async () => {
+    const { ws, edit } = await withHistory();
+    await edit([path([step(0, HIJRA, 0), step(1, BADR, 1)], 'early')]);
+    await edit([path([step(1, BADR, 0), step(0, HIJRA, 1)])]);
+
+    expect(ws.rows('timing_rules')).toEqual([]);
+    expect(ws.rows('timing_rule_versions')).toEqual([]);
+    const tables = new Set(
+      ws.applied.flatMap((plan) =>
+        plan.steps.flatMap((planned) => ('table' in planned ? [planned.table] : [])),
+      ),
+    );
+    expect([...tables].filter((table) => table.startsWith('timing_rule'))).toEqual([]);
+  });
+});
+
+describe('featured comparisons', () => {
+  const OTHER = id(10);
+  const COMPARISON = id(90);
+
+  async function withTwoLives() {
+    const context = await withHistory();
+    await context.edit([createEntityOp(OTHER, id(11), 'umar', 'Umar')]);
+    return context;
+  }
+
+  it('is created as a draft with its first revision, and a window is stored as range text', async () => {
+    const { ws, edit } = await withTwoLives();
+    const op = saveComparisonOp(COMPARISON, [PERSON, OTHER]);
+    const window = {
+      lower: '-42521587200',
+      lowerInclusive: true,
+      upper: '-42400000000',
+      upperInclusive: false,
+    };
+    const result = await edit([{ ...op, version: { ...op.version, viewWindow: window } }]);
+
+    expect(result.changedRecords).toEqual([
+      { type: 'featured_comparison', id: COMPARISON, revision: 1, change: 'created' },
+    ]);
+    expect(ws.rows('featured_comparisons')).toMatchObject([
+      { id: COMPARISON, slug: 'two-lives', readiness: 'draft', archived_at: null },
+    ]);
+    expect(ws.rows('featured_comparison_versions')).toMatchObject([
+      {
+        featured_comparison_id: COMPARISON,
+        revision: 1,
+        entity_ids: [PERSON, OTHER],
+        view_window: '[-42521587200,-42400000000)',
+        display_calendars: ['hijri', 'ce'],
+      },
+    ]);
+  });
+
+  it('needs a slug when new, keeps it afterwards, and refuses a taken one', async () => {
+    const { edit, refusal } = await withTwoLives();
+    expect(
+      (await refusal([saveComparisonOp(COMPARISON, [PERSON], null)])).problems[0]?.reason,
+    ).toContain('slug');
+    await edit([saveComparisonOp(COMPARISON, [PERSON])]);
+    await edit([saveComparisonOp(COMPARISON, [OTHER], null)]);
+    expect(
+      (await refusal([saveComparisonOp(COMPARISON, [OTHER], 'renamed')])).problems[0]?.reason,
+    ).toContain('keeps its slug');
+    expect(
+      (await refusal([saveComparisonOp(id(91), [OTHER], 'two-lives')])).problems[0]?.reason,
+    ).toContain('taken');
+  });
+
+  it('refuses a life that does not exist or is archived', async () => {
+    const { edit, refusal } = await withTwoLives();
+    const missing = await refusal([saveComparisonOp(COMPARISON, [id(99)])]);
+    expect(missing.problems[0]).toMatchObject({ type: 'entity', id: id(99) });
+    await edit([{ op: 'archive', type: 'entity', id: OTHER }]);
+    const archived = await refusal([saveComparisonOp(COMPARISON, [PERSON, OTHER])]);
+    expect(archived.problems[0]).toMatchObject({ type: 'entity', id: OTHER });
+  });
+
+  it('is marked ready and archived like a reading path', async () => {
+    const { ws, edit, refusal } = await withTwoLives();
+    await edit([saveComparisonOp(COMPARISON, [PERSON])]);
+    const ready = await edit([
+      { op: 'set_readiness', type: 'featured_comparison', id: COMPARISON, readiness: 'ready' },
+    ]);
+    expect(ready.readinessChanges).toEqual([
+      { type: 'featured_comparison', id: COMPARISON, from: 'draft', to: 'ready' },
+    ]);
+    const archived = await edit([{ op: 'archive', type: 'featured_comparison', id: COMPARISON }]);
+    expect(archived.changedRecords).toEqual([
+      { type: 'featured_comparison', id: COMPARISON, revision: 1, change: 'archived' },
+    ]);
+    expect(ws.rows('featured_comparisons')).toMatchObject([
+      { readiness: 'ready', archived_at: ANY_TIME },
+    ]);
+    const again = await refusal([saveComparisonOp(COMPARISON, [PERSON], null)]);
+    expect(again.problems[0]?.reason).toContain('archived');
+  });
+
+  it('archives a reading path, and refuses a redirect for either', async () => {
+    const { ws, edit, refusal } = await withTwoLives();
+    await edit([
+      {
+        op: 'save_reading_path',
+        pathId: id(50),
+        slug: 'early',
+        version: { title: 'Early', summary: null, perspectiveEntityId: null },
+        items: [],
+      },
+    ]);
+    const refused = await refusal([
+      { op: 'archive', type: 'reading_path', id: id(50), redirectTo: id(51) },
+    ]);
+    expect(refused.kind).toBe('invalid');
+    await edit([{ op: 'archive', type: 'reading_path', id: id(50) }]);
+    expect(ws.rows('reading_paths')).toMatchObject([{ archived_at: ANY_TIME }]);
   });
 });
 

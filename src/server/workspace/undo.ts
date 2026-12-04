@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { z } from 'zod';
 
+import { formatNumrange } from '@/server/codec/numrange';
 import { RepoError } from '@/server/repo';
 import type { TableRow } from '@/server/repo';
 import { changedRecordSchema, readinessChangeSchema, undoRequestSchema } from '@/shared/model';
@@ -18,8 +19,10 @@ import {
   createDraft,
   IDENTITY_TABLE,
   keyOf,
+  readinessRow,
   readinessStep,
   refer,
+  referAll,
   reject,
   VERSION_TABLE,
   writeVersion,
@@ -165,6 +168,8 @@ async function referRestored(draft: Draft, type: ChangedRecord['type'], version:
         );
       }
     }
+  } else if ('entity_ids' in row) {
+    await referAll(draft, 'entity', row.entity_ids, 'a life of the comparison');
   } else if ('display_class' in row && row.place_id !== null) {
     await refer(draft, 'place', row.place_id, `the place of ${type} ${row.event_id}`);
   }
@@ -188,12 +193,17 @@ async function restore(draft: Draft, change: ChangedRecord): Promise<void> {
   await referRestored(draft, type, before);
   const revision = current.revision + 1;
   const { created_at: _createdAt, ...row } = before.row;
+  // A comparison's window is read as a bound object and written as the database's range text.
+  const written =
+    'view_window' in row && row.view_window !== null
+      ? { ...row, view_window: formatNumrange(row.view_window) }
+      : row;
   writeVersion(draft, {
     type,
     id,
     revision,
     change: 'restored',
-    version: { op: 'insert', table: VERSION_TABLE[type], row: { ...row, revision } },
+    version: { op: 'insert', table: VERSION_TABLE[type], row: { ...written, revision } },
     sourceIds: before.sourceIds,
     assets: before.assets.map((asset) => ({ ...asset, revision })),
     items: before.items.map((item) => ({ ...item, revision })),
@@ -303,13 +313,7 @@ export async function undoEdit(deps: WorkspaceDeps, input: unknown): Promise<Edi
     await checkUnchanged(draft, change);
   }
   for (const flag of flags) {
-    const { entities, events, readingPaths } = deps.repos;
-    const found =
-      flag.type === 'entity'
-        ? await entities.get(flag.id)
-        : flag.type === 'event'
-          ? await events.get(flag.id)
-          : await readingPaths.get(flag.id);
+    const found = await readinessRow(draft, flag.type, flag.id);
     if (found?.readiness !== flag.to) {
       reject(
         draft,

@@ -2,7 +2,7 @@ import 'server-only';
 
 import type { RecordType } from '@/shared/model';
 
-import { keyOf, reject, touch } from './draft';
+import { archiveStep, keyOf, reject, touch } from './draft';
 import type { Draft } from './draft';
 import type { Problem } from './errors';
 
@@ -246,5 +246,27 @@ export async function archiveEvent(
   }
   if (touch(draft, 'event', id)) {
     await archiveOne(draft, 'event', id, redirectTo);
+  }
+}
+
+/**
+ * Archives a reading path or featured comparison. Nothing depends on one, so there is nothing
+ * to check but that it exists and is not archived already.
+ */
+export async function archiveItem(
+  draft: Draft,
+  type: 'reading_path' | 'featured_comparison',
+  id: string,
+): Promise<void> {
+  if (!touch(draft, type, id)) {
+    return;
+  }
+  const identity = await draft.access[type].identity(id);
+  if (identity === null) {
+    reject(draft, 'not_found', type, id, 'does not exist');
+  } else if (identity.archived_at !== null) {
+    reject(draft, 'refused', type, id, 'is already archived');
+  } else {
+    archiveStep(draft, type, id, (await draft.access[type].current(id))?.revision ?? 1);
   }
 }

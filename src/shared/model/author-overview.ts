@@ -9,9 +9,9 @@ import { idSchema, readinessSchema } from './primitives';
  * plan a publish uses, and the page draws it. Every object is strict.
  */
 
-/** A page of the author's screens: the editor of an entity or event, or a list that has no editor yet. */
+/** A page of the author's screens: the editor of an entity, event, reading path, or featured comparison, or a list that has no editor yet. */
 export const workspaceTargetSchema = z.strictObject({
-  type: z.enum(['entity', 'event', 'reading_path', 'source']),
+  type: z.enum(['entity', 'event', 'reading_path', 'featured_comparison', 'source']),
   id: idSchema,
 });
 export type WorkspaceTarget = z.infer<typeof workspaceTargetSchema>;
@@ -61,24 +61,27 @@ export const workspaceItemKindSchema = z.enum([
   'group',
   'event',
   'reading_path',
+  'featured_comparison',
 ]);
 export type WorkspaceItemKind = z.infer<typeof workspaceItemKindSchema>;
 
 export const changeItemSchema = z.strictObject({
   kind: workspaceItemKindSchema,
   /** The record type the readiness edit names. */
-  type: z.enum(['entity', 'event', 'reading_path']),
+  type: z.enum(['entity', 'event', 'reading_path', 'featured_comparison']),
   id: idSchema,
   title: z.string(),
   /** `new`: not in the live release; `changed`: a newer revision than the live release holds; `removed`: in the live release, but a draft now. */
   what: z.enum(['new', 'changed', 'removed']),
+  /** What changed, when the revisions say ("2 steps reordered"); `null` when they do not. */
+  detail: z.string().nullable(),
   readiness: readinessSchema,
 });
 export type ChangeItem = z.infer<typeof changeItemSchema>;
 
 export const overviewSchema = z.strictObject({
   check: checkResponseSchema,
-  /** Entities, events (not lifespans), and reading paths that are ready or drafts. */
+  /** Entities, events (not lifespans), reading paths, and featured comparisons that are ready or drafts. */
   ready: z.int().min(0),
   drafts: z.int().min(0),
   attention: z.array(attentionItemSchema),

@@ -27,3 +27,10 @@ export const slugSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 /** `ready` items may enter a release; `draft` items may not (plan 7.4). */
 export const readinessSchema = z.enum(['ready', 'draft']);
 export type Readiness = z.infer<typeof readinessSchema>;
+
+/** The display calendars a reader can choose (plan 5.2): Hijri (AH) and CE. */
+export const displayCalendarSchema = z.enum(['hijri', 'ce']);
+export type DisplayCalendar = z.infer<typeof displayCalendarSchema>;
+
+/** How a comparison draws its lives: one lane each, or merged into one line. */
+export const comparisonModeSchema = z.enum(['lanes', 'merged']);

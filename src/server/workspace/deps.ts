@@ -30,6 +30,7 @@ export interface WorkspaceRepos {
     | 'listItemsWithPerspective'
     | 'listVersionsWithPerspective'
   >;
+  readonly featuredComparisons: Methods<'featuredComparisons', Versioned | 'getBySlug'>;
   readonly roles: Methods<'roles', 'get'>;
   readonly workspaceEdits: Methods<'workspaceEdits', 'get' | 'findUndoOf' | 'apply'>;
 }

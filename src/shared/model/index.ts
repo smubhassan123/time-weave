@@ -120,6 +120,33 @@ export type {
 } from './author-import';
 
 export {
+  comparisonEditorDataSchema,
+  comparisonEditorPageSchema,
+  comparisonListItemSchema,
+  pathEditorDataSchema,
+  pathEditorOptionsSchema,
+  pathEditorPageSchema,
+  pathListItemSchema,
+  pathListSchema,
+  pathPartSchema,
+  pathStepSchema,
+  pathTimingResponseSchema,
+} from './author-paths';
+export type {
+  ComparisonEditorData,
+  ComparisonEditorPage,
+  ComparisonListItem,
+  PathEditorData,
+  PathEditorOptions,
+  PathEditorPage,
+  PathList,
+  PathListItem,
+  PathPart,
+  PathStep,
+  PathTimingResponse,
+} from './author-paths';
+
+export {
   authoredParticipationSchema,
   eventEditorDataSchema,
   eventEditorOptionsSchema,
@@ -144,6 +171,7 @@ export {
   entityVersionSchema,
   eventKindSchema,
   eventVersionSchema,
+  featuredComparisonVersionSchema,
   participationVersionSchema,
   placeVersionSchema,
   readingPathItemSchema,
@@ -152,12 +180,14 @@ export {
   roleTimingPropertySchema,
   sourceKindSchema,
   sourceVersionSchema,
+  stepPerspective,
 } from './content';
 export type {
   DisplayClass,
   EntityVersion,
   EventKind,
   EventVersion,
+  FeaturedComparisonVersion,
   ParticipationVersion,
   PlaceVersion,
   ReadingPathItem,
@@ -205,6 +235,8 @@ export type {
 } from './edits';
 
 export {
+  comparisonModeSchema,
+  displayCalendarSchema,
   endpointSchema,
   entityTypeSchema,
   idSchema,
@@ -214,11 +246,10 @@ export {
   roleKeySchema,
   slugSchema,
 } from './primitives';
-export type { Endpoint, EntityType, Readiness } from './primitives';
+export type { DisplayCalendar, Endpoint, EntityType, Readiness } from './primitives';
 
 export {
   agesSchema,
-  comparisonModeSchema,
   comparisonQuerySchema,
   comparisonResponseSchema,
   compositionSchema,
@@ -235,7 +266,6 @@ export {
   dateNoteSchema,
   dateWordingSchema,
   datesSettingOf,
-  displayCalendarSchema,
   endpointRefSchema,
   entityListSchema,
   entityResponseSchema,

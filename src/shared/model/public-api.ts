@@ -22,6 +22,8 @@ import {
   orderAnswerSchema,
 } from './engine-answers';
 import {
+  comparisonModeSchema,
+  displayCalendarSchema,
   endpointSchema,
   entityTypeSchema,
   idSchema,
@@ -69,8 +71,6 @@ export const entityListSchema = z
   .transform((text) => [...new Set(text.split(','))])
   .pipe(z.array(idSchema).min(1).max(MAX_SELECTED_ENTITIES));
 
-export const comparisonModeSchema = z.enum(['lanes', 'merged']);
-
 /** The viewport `[from, to)` must start before it ends. */
 const windowStartsBeforeEnd = ({
   from,
@@ -91,9 +91,6 @@ export const comparisonQuerySchema = z
     cursor: nonBlankSchema.optional(),
   })
   .refine(windowStartsBeforeEnd, windowError);
-
-/** The display calendars a reader can choose (plan 5.2): Hijri (AH) and CE. */
-export const displayCalendarSchema = z.enum(['hijri', 'ce']);
 
 /**
  * The `dates` setting a featured weave asks its readers for, from the calendars the author

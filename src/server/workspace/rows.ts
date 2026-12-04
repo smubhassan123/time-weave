@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { formatNumrange } from '@/server/codec/numrange';
 import type { TableInsert } from '@/server/repo';
 import { searchTextOf } from '@/server/rich-text-lookup';
 import { nameTexts } from '@/shared/conventions';
@@ -7,6 +8,7 @@ import type { EntityNamesV1 } from '@/shared/conventions';
 import type {
   EntityVersion,
   EventVersion,
+  FeaturedComparisonVersion,
   ParticipationVersion,
   PlaceVersion,
   ReadingPathItem,
@@ -175,6 +177,23 @@ export function readingPathVersionRow(
     title: version.title,
     summary: version.summary,
     perspective_entity_id: version.perspectiveEntityId,
+  };
+}
+
+export function featuredComparisonVersionRow(
+  comparisonId: string,
+  revision: number,
+  version: FeaturedComparisonVersion,
+): TableInsert<'featured_comparison_versions'> {
+  return {
+    featured_comparison_id: comparisonId,
+    revision,
+    title: version.title,
+    summary: version.summary,
+    entity_ids: version.entityIds,
+    mode: version.mode,
+    view_window: version.viewWindow === null ? null : formatNumrange(version.viewWindow),
+    display_calendars: version.displayCalendars,
   };
 }
 

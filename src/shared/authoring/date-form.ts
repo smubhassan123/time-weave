@@ -1,7 +1,7 @@
 import { AXIS_POLICY_ID, HIJRI_DAY_TOLERANCE, getCalendar, normalizeDate } from '@/shared/calendar';
 import type { Bucket, DateFields, DateInput, NormalizedDate } from '@/shared/calendar';
 import { assertNever, fillTemplate } from '@/shared/helpers';
-import type { DateOriginal, DateRuleFields, SourceCalendar } from '@/shared/model';
+import type { DateOriginal, DateRuleFields, NumrangeBounds, SourceCalendar } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 const text = strings.author.entity.date;
@@ -291,6 +291,26 @@ export function dateRuleFields(form: DateForm): DateResult {
     default:
       return assertNever(normalized);
   }
+}
+
+export type WindowResult =
+  | { readonly ok: true; readonly window: NumrangeBounds }
+  | { readonly ok: false; readonly message: string };
+
+/**
+ * The window a date bounds, for a place that needs one (the window a featured comparison opens
+ * on), or what is wrong with the date. An approximate or pending date has no bound and is
+ * refused; nothing here guesses one.
+ */
+export function dateWindow(form: DateForm): WindowResult {
+  const read = dateRuleFields(form);
+  if (!read.ok) {
+    return read;
+  }
+  const { bound } = read.fields.definition;
+  return bound === null
+    ? { ok: false, message: text.errors.noWindow }
+    : { ok: true, window: bound };
 }
 
 interface StoredParts {

@@ -27,6 +27,8 @@ export type PlanInsertTable =
   | 'reading_paths'
   | 'reading_path_versions'
   | 'reading_path_items'
+  | 'featured_comparisons'
+  | 'featured_comparison_versions'
   | 'timing_rules'
   | 'timing_rule_versions';
 
@@ -62,7 +64,7 @@ export type UpdateStep =
     }
   | {
       readonly op: 'update';
-      readonly table: 'reading_paths';
+      readonly table: 'reading_paths' | 'featured_comparisons';
       readonly id: string;
       readonly set: Pick<TableUpdate<'reading_paths'>, 'readiness' | 'archived_at'>;
     }

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   entityVersionSchema,
   eventVersionSchema,
+  featuredComparisonVersionSchema,
   participationVersionSchema,
   placeVersionSchema,
   readingPathItemSchema,
@@ -40,6 +41,7 @@ export const recordTypeSchema = z.enum([
   'source',
   'place',
   'reading_path',
+  'featured_comparison',
 ]);
 export type RecordType = z.infer<typeof recordTypeSchema>;
 
@@ -142,18 +144,32 @@ const saveReadingPathSchema = z
     path: ['items'],
   });
 
-/** Entities, events, and reading paths are ready or draft (plan 7.4). */
+/** The slug is given when the comparison is created and never changes. */
+const saveFeaturedComparisonSchema = z.strictObject({
+  op: z.literal('save_featured_comparison'),
+  comparisonId: idSchema,
+  slug: slugSchema.optional(),
+  version: featuredComparisonVersionSchema,
+});
+
+/** The records that are ready or draft (plan 7.4). */
+const readinessTypeSchema = z.enum(['entity', 'event', 'reading_path', 'featured_comparison']);
+
+/** Entities, events, reading paths, and featured comparisons are ready or draft (plan 7.4). */
 const setReadinessSchema = z.strictObject({
   op: z.literal('set_readiness'),
-  type: z.enum(['entity', 'event', 'reading_path']),
+  type: readinessTypeSchema,
   id: idSchema,
   readiness: readinessSchema,
 });
 
-/** Archives an entity or event. `redirectTo` archives it as a duplicate of that item. */
+/**
+ * Archives an entity, event, reading path, or featured comparison. `redirectTo` archives an
+ * entity or event as a duplicate of that item.
+ */
 const archiveSchema = z.strictObject({
   op: z.literal('archive'),
-  type: z.enum(['entity', 'event']),
+  type: readinessTypeSchema,
   id: idSchema,
   redirectTo: idSchema.optional(),
 });
@@ -171,6 +187,7 @@ export const operationSchema = z.discriminatedUnion('op', [
   saveSourceSchema,
   savePlaceSchema,
   saveReadingPathSchema,
+  saveFeaturedComparisonSchema,
   setReadinessSchema,
   archiveSchema,
 ]);
@@ -219,7 +236,7 @@ export type ChangedRecord = z.infer<typeof changedRecordSchema>;
 
 /** One readiness flag an edit changed (`workspace_edits.readiness_changes`). */
 export const readinessChangeSchema = z.strictObject({
-  type: z.enum(['entity', 'event', 'reading_path']),
+  type: readinessTypeSchema,
   id: idSchema,
   from: readinessSchema,
   to: readinessSchema,
