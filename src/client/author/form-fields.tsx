@@ -52,6 +52,7 @@ export function TextField({
   note,
   placeholder,
   onEnter,
+  readOnly = false,
   arabic = false,
 }: FieldFrameProps & {
   readonly value: string;
@@ -59,6 +60,8 @@ export function TextField({
   /** What Enter does here instead of submitting the form the field is in. */
   readonly onEnter?: () => void;
   readonly placeholder?: string;
+  /** Shown, and reachable by keyboard, but not changed here. */
+  readonly readOnly?: boolean;
   /** An Arabic-script field: right to left, in the Arabic typeface. */
   readonly arabic?: boolean;
 }) {
@@ -70,6 +73,7 @@ export function TextField({
           type="text"
           value={value}
           placeholder={placeholder}
+          readOnly={readOnly}
           onKeyDown={
             onEnter === undefined
               ? undefined

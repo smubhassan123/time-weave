@@ -1,4 +1,5 @@
 import { moveItem } from '@/client/helpers/move-item';
+import { slugError } from '@/shared/authoring';
 import type {
   Endpoint,
   PathEditorData,
@@ -29,6 +30,8 @@ export interface StepDraft {
 /** The reading-path editor's form (W15): strings and flags, no model objects but the note. */
 export interface PathForm {
   readonly title: string;
+  /** Typed once, when the path is created (empty makes one from the title); a saved one's own. */
+  readonly slug: string;
   readonly summary: string;
   /** Whose eyes the whole path is read through, or `null` for no one in particular. */
   readonly perspectiveEntityId: string | null;
@@ -39,13 +42,22 @@ export interface PathForm {
 
 export interface PathFormErrors {
   readonly title?: string;
+  readonly slug?: string;
 }
 
-export const hasPathErrors = (errors: PathFormErrors): boolean => errors.title !== undefined;
+export const hasPathErrors = (errors: PathFormErrors): boolean =>
+  errors.title !== undefined || errors.slug !== undefined;
 
 /** A new path: empty, and a draft. */
 export function newPathForm(): PathForm {
-  return { title: '', summary: '', perspectiveEntityId: null, readiness: 'draft', steps: [] };
+  return {
+    title: '',
+    slug: '',
+    summary: '',
+    perspectiveEntityId: null,
+    readiness: 'draft',
+    steps: [],
+  };
 }
 
 /** The form of a stored path, its steps in reading order. */
@@ -53,6 +65,7 @@ export function formOfPath(data: PathEditorData): PathForm {
   const { version } = data;
   return {
     title: version.title,
+    slug: data.slug,
     summary: version.summary ?? '',
     perspectiveEntityId: version.perspectiveEntityId,
     readiness: data.readiness,
@@ -89,8 +102,13 @@ export function withNoteDrafts(form: PathForm, data: PathEditorData): PathForm {
 export const samePathForm = (a: PathForm, b: PathForm): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 
-export function validatePathForm(form: PathForm): PathFormErrors {
-  return form.title.trim() === '' ? { title: text.errors.title } : {};
+/** What is wrong with the form; a saved path keeps the slug it has, so only a new one is checked for it. */
+export function validatePathForm(form: PathForm, isNew: boolean): PathFormErrors {
+  const slug = isNew ? slugError(form.slug) : undefined;
+  return {
+    ...(form.title.trim() === '' ? { title: text.errors.title } : {}),
+    ...(slug === undefined ? {} : { slug }),
+  };
 }
 
 /** The stored version of the form. A blank summary is none. */

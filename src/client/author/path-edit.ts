@@ -1,4 +1,4 @@
-import { slugOf } from '@/shared/authoring';
+import { chosenSlug } from '@/shared/authoring';
 import { fillTemplate } from '@/shared/helpers';
 import type { Operation, WorkspaceEdit } from '@/shared/model';
 import { strings } from '@/shared/strings';
@@ -32,7 +32,7 @@ export function planPathEdit(
   baseline: PathForm | null,
   pathId: string,
 ): PathEditPlan {
-  const errors = validatePathForm(form);
+  const errors = validatePathForm(form, baseline === null);
   if (hasPathErrors(errors)) {
     return { ok: false, errors };
   }
@@ -45,7 +45,7 @@ export function planPathEdit(
           {
             op: 'save_reading_path',
             pathId,
-            slug: slugOf(form.title, pathId, 'path'),
+            slug: chosenSlug(form.slug, form.title, pathId, 'path'),
             version: versionOfPathForm(form),
             items: itemsOfPathForm(form),
           },

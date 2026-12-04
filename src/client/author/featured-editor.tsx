@@ -9,6 +9,7 @@ import { authorApi } from '@/client/api/author-api';
 import { useApiAction } from '@/client/api/use-api-action';
 import { DateLabel } from '@/client/components/date-label';
 import { moveItem } from '@/client/helpers/move-item';
+import { chosenSlug } from '@/shared/authoring';
 import { labelDates } from '@/shared/calendar';
 import { fillTemplate } from '@/shared/helpers';
 import { comparisonModeSchema } from '@/shared/model';
@@ -35,6 +36,7 @@ import type { FeaturedForm, FeaturedFormErrors } from './featured-form';
 import controls from './form-controls.module.css';
 import { SegmentedField, SelectField, TextField, choose, optionsOf } from './form-fields';
 import pathStyles from './path-editor.module.css';
+import { SlugField } from './slug-field';
 
 const text = strings.author.featured.editor;
 
@@ -172,17 +174,15 @@ export function FeaturedEditor({
               update({ summary });
             }}
           />
-          {data === null ? (
-            <TextField
-              label={text.about.slug}
-              value={form.slug}
-              error={errors?.slug}
-              note={text.about.slugNote}
-              onChange={(slug) => {
-                update({ slug });
-              }}
-            />
-          ) : null}
+          <SlugField
+            typed={form.slug}
+            suggested={chosenSlug('', form.title, comparisonId, 'comparison')}
+            saved={data === null ? null : data.slug}
+            error={errors?.slug}
+            onChange={(slug) => {
+              update({ slug });
+            }}
+          />
         </section>
 
         <section aria-labelledby="lives-title" className={controls.card}>

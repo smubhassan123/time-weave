@@ -32,6 +32,7 @@ describe('the path form', () => {
   it('starts empty as a draft, and is made from a saved path with its steps in order', () => {
     expect(newPathForm()).toEqual({
       title: '',
+      slug: '',
       summary: '',
       perspectiveEntityId: null,
       readiness: 'draft',
@@ -41,7 +42,11 @@ describe('the path form', () => {
     const shuffled = { ...data, steps: [...data.steps].reverse() };
     const form = formOfPath(shuffled);
     expect(ids(form.steps)).toEqual([STEP_1, STEP_2, STEP_3]);
-    expect(form).toMatchObject({ title: 'The road to Badr', perspectiveEntityId: ALI_ID });
+    expect(form).toMatchObject({
+      title: 'The road to Badr',
+      slug: 'the-road-to-badr',
+      perspectiveEntityId: ALI_ID,
+    });
     expect(form.steps[1]).toMatchObject({
       eventId: BADR_ID,
       perspectiveEntityId: expect.any(String) as string,
@@ -49,11 +54,14 @@ describe('the path form', () => {
   });
 
   it('asks for a title and stores a blank summary as none', () => {
-    expect(validatePathForm({ ...newPathForm(), title: '  ' })).toEqual({
+    expect(validatePathForm({ ...newPathForm(), title: '  ' }, true)).toEqual({
       title: expect.any(String) as string,
     });
     const form = { ...formOfPath(savedPath()), title: ' A path ', summary: '  ' };
-    expect(validatePathForm(form)).toEqual({});
+    expect(validatePathForm(form, false)).toEqual({});
+    expect(validatePathForm({ ...form, slug: 'Not A Slug' }, true)).toHaveProperty('slug');
+    expect(validatePathForm({ ...form, slug: 'Not A Slug' }, false)).toEqual({});
+    expect(validatePathForm({ ...form, slug: 'the-road' }, true)).toEqual({});
     expect(versionOfPathForm(form)).toEqual({
       title: 'A path',
       summary: null,

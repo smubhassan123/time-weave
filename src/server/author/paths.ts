@@ -14,6 +14,7 @@ import {
   readingPathItemSchema,
   readingPathVersionSchema,
   readinessSchema,
+  roleWording,
 } from '@/shared/model';
 import type {
   ComparisonEditorPage,
@@ -156,23 +157,20 @@ function excerptOf(text: string | null): string | null {
 }
 
 /** What each entity does in each event, as a role, a headline, and the start of the account. */
-async function readParts(repos: PathPageRepos): Promise<PathPart[]> {
-  const [rows, roles] = await Promise.all([
-    repos.participations.list(),
-    repos.roles.list({ includeArchived: true }),
-  ]);
+async function readParts(
+  repos: PathPageRepos,
+  rows: readonly TableRow<'participations'>[],
+): Promise<PathPart[]> {
+  const roles = await repos.roles.list({ includeArchived: true });
   const versions = await inChunks(
     rows.map((row) => row.id),
     (ids) => repos.participations.getCurrentMany(ids),
   );
-  const labels = new Map(roles.map((role) => [role.key, role.label]));
+  const byKey = new Map(roles.map((role) => [role.key, role]));
   return versions.map((version) => ({
     eventId: version.event_id,
     entityId: version.entity_id,
-    roleLabel:
-      version.role_label !== null && version.role_label.trim() !== ''
-        ? version.role_label
-        : (labels.get(version.role_key) ?? version.role_key),
+    roleLabel: roleWording(version.role_label, byKey.get(version.role_key), version.role_key),
     headline: version.headline,
     text: excerptOf(version.narrative_text),
   }));
@@ -189,7 +187,7 @@ async function readPathOptions(repos: PathPageRepos): Promise<PathEditorOptions>
     events: itemsOf(events, entities, participations),
     sources: await listSourceOptionsFrom(repos),
     lifespans: entities.map(({ row }) => ({ entityId: row.id, eventId: row.lifespan_event_id })),
-    parts: await readParts(repos),
+    parts: await readParts(repos, participations),
   };
 }
 
@@ -222,6 +220,7 @@ export async function loadPathEditor(
   return pathEditorPageSchema.parse({
     data: {
       id,
+      slug: row.slug,
       readiness: readinessSchema.parse(row.readiness),
       version: readingPathVersionOfRow(version),
       revision: version.revision,
@@ -257,6 +256,7 @@ export async function loadComparisonEditor(
   return comparisonEditorPageSchema.parse({
     data: {
       id,
+      slug: row.slug,
       readiness: readinessSchema.parse(row.readiness),
       version: featuredComparisonVersionOfRow(version),
       revision: version.revision,

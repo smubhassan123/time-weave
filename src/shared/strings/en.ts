@@ -598,6 +598,15 @@ export const en = {
         error: 'Publishing did not start. {message}',
       },
     },
+    // The address of a path or a comparison: made from the title, which the author can change
+    // until the record is saved, and fixed after.
+    slugField: {
+      label: 'Address',
+      newNote:
+        'Made from the title; change it if you like. Lowercase words joined by hyphens. It cannot change once saved.',
+      savedNote: 'The address cannot change.',
+      error: 'Use lowercase letters, digits and single hyphens.',
+    },
     path: {
       list: {
         heading: 'Reading paths',
@@ -750,9 +759,6 @@ export const en = {
           heading: 'The comparison',
           title: 'Title',
           summary: 'Summary',
-          slug: 'Address',
-          slugNote:
-            'Lowercase words joined by hyphens, such as “ali-and-umar”. It cannot change once saved; leave it empty to make one from the title.',
         },
         lives: {
           heading: 'The lives, in lane order',
@@ -802,7 +808,6 @@ export const en = {
         },
         errors: {
           title: 'Enter a title.',
-          slug: 'Use lowercase letters, digits and single hyphens.',
           lives: 'Choose at least one life.',
           calendars: 'Show at least one calendar.',
         },

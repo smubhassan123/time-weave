@@ -8,6 +8,7 @@ import type { SyntheticEvent } from 'react';
 import { authorApi } from '@/client/api/author-api';
 import { useApiAction } from '@/client/api/use-api-action';
 import type { TextWorld } from '@/client/components/rich-text-editor/text-summary';
+import { chosenSlug } from '@/shared/authoring';
 import { fillTemplate } from '@/shared/helpers';
 import { stepPerspective } from '@/shared/model';
 import type { PathEditorData, PathEditorOptions } from '@/shared/model';
@@ -34,6 +35,7 @@ import type { PathForm, PathFormErrors, StepDraft } from './path-form';
 import { PathStepPreview } from './path-step-preview';
 import { nameOfEntity, sharedStepExample } from './path-steps';
 import { PathStepsSection } from './path-steps-section';
+import { SlugField } from './slug-field';
 import { usePathTiming } from './use-path-timing';
 import { useSaveOnLeave } from './use-save-on-leave';
 
@@ -226,6 +228,15 @@ export function PathEditor({
               update({ summary });
             }}
           />
+          <SlugField
+            typed={form.slug}
+            suggested={chosenSlug('', form.title, pathId, 'path')}
+            saved={data === null ? null : data.slug}
+            error={errors?.slug}
+            onChange={(slug) => {
+              update({ slug });
+            }}
+          />
         </section>
 
         <section aria-labelledby="perspective-title" className={controls.card}>
@@ -276,7 +287,10 @@ export function PathEditor({
         {errors !== null && hasPathErrors(errors) && (
           <div role="alert" className={styles.problems}>
             <p>{text.fixFirst}</p>
-            <ul>{errors.title !== undefined && <li>{errors.title}</li>}</ul>
+            <ul>
+              {errors.title !== undefined && <li>{errors.title}</li>}
+              {errors.slug !== undefined && <li>{errors.slug}</li>}
+            </ul>
           </div>
         )}
         {saveError !== null && (

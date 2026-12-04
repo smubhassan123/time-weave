@@ -32,6 +32,7 @@ vi.mock('@/client/api/author-api', () => ({
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const text = strings.author.featured.editor;
+const slugText = strings.author.slugField;
 
 let container: HTMLElement;
 let root: Root;
@@ -132,7 +133,7 @@ describe('the featured comparison editor for a new comparison', () => {
     await mount({ data: null, entities });
     expect(container.querySelector('h1')?.textContent).toBe(text.newTitle);
     expect(container.textContent).toContain(text.lives.empty);
-    expect(container.textContent).toContain(text.about.slugNote);
+    expect(container.textContent).toContain(slugText.newNote);
     expect(container.textContent).toContain(text.window.none);
     const ticks = [...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
     expect(ticks.map((tick) => tick.checked)).toEqual([true, true]);
@@ -150,7 +151,7 @@ describe('the featured comparison editor for a new comparison', () => {
   it('creates it with its address, the lives in the order chosen, and the mode', async () => {
     await mount({ data: null, entities });
     await type(text.about.title, 'Two companions');
-    await type(text.about.slug, 'two-companions');
+    await type(slugText.label, 'two-companions');
     await pick(text.lives.add, ABU_BAKR_ID);
     await click(button(text.lives.addButton));
     await pick(text.lives.add, ALI_ID);
@@ -195,10 +196,11 @@ describe('the featured comparison editor for a new comparison', () => {
 });
 
 describe('the featured comparison editor for a saved comparison', () => {
-  it('shows it, keeps its address out of the form, and archives it when nothing is unsaved', async () => {
+  it('shows it with its address read-only, and archives it when nothing is unsaved', async () => {
     await mount({ data: savedComparison(), entities });
     expect(container.querySelector('h1')?.textContent).toBe('Two companions');
-    expect(container.textContent).not.toContain(text.about.slug);
+    expect(container.textContent).toContain(slugText.savedNote);
+    expect(container.textContent).not.toContain(slugText.newNote);
     expect(button(text.aside.archive.open).disabled).toBe(false);
     await click(button(text.aside.archive.open));
     await click(button(text.aside.archive.confirm));

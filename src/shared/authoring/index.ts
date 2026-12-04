@@ -15,4 +15,4 @@ export type {
   Era,
   WindowResult,
 } from './date-form';
-export { createEntityOperation, lifespanSlugOf, slugOf } from './new-entity';
+export { chosenSlug, createEntityOperation, lifespanSlugOf, slugError, slugOf } from './new-entity';

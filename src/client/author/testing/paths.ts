@@ -96,6 +96,7 @@ export function pathOptions(patch: Partial<PathEditorOptions> = {}): PathEditorO
 export function savedPath(patch: Partial<PathEditorData> = {}): PathEditorData {
   return {
     id: PATH_ID,
+    slug: 'the-road-to-badr',
     readiness: 'draft',
     revision: 2,
     version: { title: 'The road to Badr', summary: null, perspectiveEntityId: ALI_ID },
@@ -142,6 +143,7 @@ export const savedComparison = (
   patch: Partial<ComparisonEditorData> = {},
 ): ComparisonEditorData => ({
   id: COMPARISON_ID,
+  slug: 'two-companions',
   readiness: 'draft',
   revision: 1,
   version: {

@@ -1,6 +1,5 @@
-import { dateWindow, emptyDateForm, slugOf } from '@/shared/authoring';
+import { chosenSlug, dateWindow, emptyDateForm, slugError } from '@/shared/authoring';
 import type { DateForm } from '@/shared/authoring';
-import { slugSchema } from '@/shared/model';
 import type {
   ComparisonEditorData,
   DisplayCalendar,
@@ -29,7 +28,7 @@ export type WindowChoice =
 export interface FeaturedForm {
   readonly title: string;
   readonly summary: string;
-  /** Typed once, when the comparison is created; empty makes one from the title. */
+  /** Typed once, when the comparison is created (empty makes one from the title); a saved one's own. */
   readonly slug: string;
   readonly readiness: Readiness;
   /** The lives in lane order. */
@@ -72,7 +71,7 @@ export function formOfComparison(data: ComparisonEditorData): FeaturedForm {
   return {
     title: version.title,
     summary: version.summary ?? '',
-    slug: '',
+    slug: data.slug,
     readiness: data.readiness,
     entityIds: version.entityIds,
     mode: version.mode,
@@ -103,12 +102,10 @@ export function windowOfChoice(
 /** What is wrong with the form; a saved comparison keeps the slug it has, so only a new one is checked for it. */
 export function validateFeaturedForm(form: FeaturedForm, isNew: boolean): FeaturedFormErrors {
   const window = windowOfChoice(form.window);
-  const slug = form.slug.trim();
+  const slug = isNew ? slugError(form.slug) : undefined;
   return {
     ...(form.title.trim() === '' ? { title: text.errors.title } : {}),
-    ...(isNew && slug !== '' && !slugSchema.safeParse(slug).success
-      ? { slug: text.errors.slug }
-      : {}),
+    ...(slug === undefined ? {} : { slug }),
     ...(form.entityIds.length === 0 ? { lives: text.errors.lives } : {}),
     ...(form.calendars.length === 0 ? { calendars: text.errors.calendars } : {}),
     ...(window.ok ? {} : { window: window.message }),
@@ -134,4 +131,4 @@ export function versionOfFeaturedForm(form: FeaturedForm): FeaturedComparisonVer
 
 /** The address of a new comparison: the one typed, else one made from the title. */
 export const slugOfFeaturedForm = (form: FeaturedForm, comparisonId: string): string =>
-  form.slug.trim() === '' ? slugOf(form.title, comparisonId, 'comparison') : form.slug.trim();
+  chosenSlug(form.slug, form.title, comparisonId, 'comparison');

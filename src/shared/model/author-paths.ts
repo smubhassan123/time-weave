@@ -81,6 +81,7 @@ export type PathEditorOptions = z.infer<typeof pathEditorOptionsSchema>;
 
 export const pathEditorDataSchema = z.strictObject({
   id: idSchema,
+  slug: z.string(),
   readiness: readinessSchema,
   version: readingPathVersionSchema,
   revision: z.int().min(1),
@@ -98,6 +99,7 @@ export type PathEditorPage = z.infer<typeof pathEditorPageSchema>;
 
 export const comparisonEditorDataSchema = z.strictObject({
   id: idSchema,
+  slug: z.string(),
   readiness: readinessSchema,
   version: featuredComparisonVersionSchema,
   revision: z.int().min(1),

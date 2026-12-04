@@ -141,6 +141,7 @@ describe('the reading path editor', () => {
 
     expect(page?.data).toMatchObject({
       id: PATH,
+      slug: 'the-road-to-badr',
       readiness: 'draft',
       revision: 1,
       version: { title: 'The road to Badr', perspectiveEntityId: ALI },
@@ -194,6 +195,7 @@ describe('the featured comparison editor', () => {
     const page = await loadComparisonEditor(repos, COMPARISON);
     expect(page?.data).toMatchObject({
       id: COMPARISON,
+      slug: 'two-lives',
       revision: 1,
       version: { entityIds: [ALI], mode: 'merged', viewWindow: window },
     });

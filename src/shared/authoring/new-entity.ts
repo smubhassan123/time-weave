@@ -1,4 +1,5 @@
 import { fillTemplate, normalizeSearchText } from '@/shared/helpers';
+import { slugSchema } from '@/shared/model';
 import type { EntityType, EntityVersion, Operation } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -12,6 +13,16 @@ export function slugOf(name: string, id: string, fallback = 'entity'): string {
     .replace(/^-+|-+$/g, '');
   return `${words === '' ? fallback : words}-${id.slice(0, 8)}`;
 }
+
+/** The address the author typed for a new record, else the one made from its name. */
+export const chosenSlug = (typed: string, name: string, id: string, fallback: string): string =>
+  typed.trim() === '' ? slugOf(name, id, fallback) : typed.trim();
+
+/** What is wrong with the address typed for a new record: nothing when it is empty (one is made) or a slug. */
+export const slugError = (typed: string): string | undefined =>
+  typed.trim() === '' || slugSchema.safeParse(typed.trim()).success
+    ? undefined
+    : strings.author.slugField.error;
 
 /** The slug of an entity's lifespan event: the entity's slug and `-lifespan`. */
 export const lifespanSlugOf = (entitySlug: string): string => `${entitySlug}-lifespan`;

@@ -37,6 +37,7 @@ vi.mock('@/client/api/author-api', () => ({
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const text = strings.author.path.editor;
+const slugText = strings.author.slugField;
 
 let container: HTMLElement;
 let root: Root;
@@ -83,10 +84,21 @@ async function click(element: HTMLElement) {
   });
 }
 
-async function type(label: string, value: string) {
-  const input = [...container.querySelectorAll('input')].find(
+const inputLabelled = (label: string) =>
+  [...container.querySelectorAll('input')].find(
     (candidate) => container.querySelector(`label[for="${candidate.id}"]`)?.textContent === label,
   );
+
+function addressField(): HTMLInputElement {
+  const input = inputLabelled(slugText.label);
+  if (input === undefined) {
+    throw new Error('no address field');
+  }
+  return input;
+}
+
+async function type(label: string, value: string) {
+  const input = inputLabelled(label);
   if (input === undefined) {
     throw new Error(`no field ${label}`);
   }
@@ -150,6 +162,8 @@ describe('the reading path editor for a new path', () => {
     expect(container.textContent).toContain(text.errors.title);
 
     await type(text.about.name, 'The road to Badr');
+    expect(addressField().value).toMatch(/^the-road-to-badr-/);
+    expect(addressField().readOnly).toBe(false);
     await click(button(text.add.event));
     await pick(text.add.eventLabel, BADR_ID);
     await click(button(text.add.addButton));
@@ -165,6 +179,20 @@ describe('the reading path editor for a new path', () => {
     ]);
     expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/^\/author\/paths\/.+/));
   });
+
+  it('creates the path with the address the author typed, and refuses one that is not a slug', async () => {
+    await mount({ data: null, options: pathOptions() });
+    await type(text.about.name, 'The road to Badr');
+    await type(slugText.label, 'Not A Slug');
+    await click(button(text.save));
+    expect(authorApi.saveEdit).not.toHaveBeenCalled();
+    expect(container.textContent).toContain(slugText.error);
+
+    await type(slugText.label, 'badr-road');
+    await click(button(text.save));
+    const edit = vi.mocked(authorApi.saveEdit).mock.calls[0]?.[0];
+    expect(edit?.operations).toEqual([expect.objectContaining({ slug: 'badr-road' })]);
+  });
 });
 
 describe('the reading path editor for a saved path', () => {
@@ -172,6 +200,7 @@ describe('the reading path editor for a saved path', () => {
     await mount({ data: savedPath(), options: pathOptions() });
     expect(container.querySelector('h1')?.textContent).toBe('The road to Badr');
     expect(container.textContent).toContain(text.saved);
+    expect(addressField()).toMatchObject({ value: 'the-road-to-badr', readOnly: true });
     expect(container.textContent).toContain(text.readiness.markReady);
     expect(container.textContent).toContain(
       'At The Hijra, readers of this path see ʿAlī’s part first.',
