@@ -61,6 +61,9 @@ export function attentionList(input: AttentionInput): AttentionItem[] {
   const pathTitles = new Map(
     manifest.readingPaths.map(({ row, version }) => [row.id, version.title]),
   );
+  const comparisonTitles = new Map(
+    manifest.comparisons.map(({ row, version }) => [row.id, version.title]),
+  );
 
   const eventTarget = (id: string): WorkspaceTarget => {
     const owner = lifespanOwners.get(id);
@@ -89,8 +92,9 @@ export function attentionList(input: AttentionInput): AttentionItem[] {
         return { type: 'reading_path', id: ref.id };
       case 'source':
         return { type: 'source', id: ref.id };
-      case 'place':
       case 'featured_comparison':
+        return { type: 'featured_comparison', id: ref.id };
+      case 'place':
       case 'asset':
         return null;
       default:
@@ -121,7 +125,7 @@ export function attentionList(input: AttentionInput): AttentionItem[] {
       case 'place':
         return references.name('place', ref.id) ?? ref.id;
       case 'featured_comparison':
-        return ref.id;
+        return comparisonTitles.get(ref.id) ?? ref.id;
       default:
         return assertNever(ref.type);
     }

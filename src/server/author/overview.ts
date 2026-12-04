@@ -8,26 +8,40 @@ import { lookupEntryOfVersion } from '@/server/rich-text-lookup';
 import type { SessionClient } from '@/server/supabase/session-client';
 import { createMentionIndex } from '@/shared/editor';
 import { entityTypeSchema, overviewSchema, readinessSchema } from '@/shared/model';
-import type { Overview } from '@/shared/model';
+import type { ChangeItem, Overview } from '@/shared/model';
 
 import { attentionList } from './attention';
-import { changedSince } from './changes';
+import { changedSince, describePathChange } from './changes';
 import type { WorkspaceItem } from './changes';
 import { readEntities } from './entities';
 import { readEvents } from './events';
 import { releasesFrom } from './releases';
 
-/** The entities, events (not lifespans, which follow their entity), and reading paths as they stand. */
+/**
+ * The entities, events (not lifespans, which follow their entity), reading paths, and featured
+ * comparisons as they stand.
+ */
 async function workspaceItems(
   repos: Repositories,
   entities: Awaited<ReturnType<typeof readEntities>>,
 ): Promise<WorkspaceItem[]> {
-  const [events, paths] = await Promise.all([readEvents(repos), repos.readingPaths.list()]);
-  const pathVersions = await inChunks(
-    paths.map((row) => row.id),
-    (ids) => repos.readingPaths.getCurrentMany(ids),
-  );
+  const [events, paths, comparisons] = await Promise.all([
+    readEvents(repos),
+    repos.readingPaths.list(),
+    repos.featuredComparisons.list(),
+  ]);
+  const [pathVersions, comparisonVersions] = await Promise.all([
+    inChunks(
+      paths.map((row) => row.id),
+      (ids) => repos.readingPaths.getCurrentMany(ids),
+    ),
+    inChunks(
+      comparisons.map((row) => row.id),
+      (ids) => repos.featuredComparisons.getCurrentMany(ids),
+    ),
+  ]);
   const pathRows = new Map(paths.map((row) => [row.id, row]));
+  const comparisonRows = new Map(comparisons.map((row) => [row.id, row]));
   return [
     ...entities.map(({ row, version }): WorkspaceItem => ({
       kind: entityTypeSchema.parse(row.entity_type),
@@ -62,10 +76,28 @@ async function workspaceItems(
             },
           ];
     }),
+    ...comparisonVersions.flatMap((version): WorkspaceItem[] => {
+      const row = comparisonRows.get(version.featured_comparison_id);
+      return row === undefined
+        ? []
+        : [
+            {
+              kind: 'featured_comparison',
+              type: 'featured_comparison',
+              id: row.id,
+              title: version.title,
+              readiness: readinessSchema.parse(row.readiness),
+              revision: version.revision,
+            },
+          ];
+    }),
   ];
 }
 
-/** The revision each entity, event, and reading path is pinned at in the live release, by `type:id`. */
+/**
+ * The revision each entity, event, reading path, and featured comparison is pinned at in the
+ * live release, by `type:id`.
+ */
 async function pinnedRevisions(
   repos: Repositories,
   releaseId: string,
@@ -75,12 +107,42 @@ async function pinnedRevisions(
     if (
       item.item_type === 'entity' ||
       item.item_type === 'event' ||
-      item.item_type === 'reading_path'
+      item.item_type === 'reading_path' ||
+      item.item_type === 'featured_comparison'
     ) {
       pinned.set(`${item.item_type}:${item.item_id}`, item.revision);
     }
   }
   return pinned;
+}
+
+/**
+ * Says what changed in each reading path the live release holds at an older revision, from the
+ * steps of the two revisions (FU-97). The other kinds say only that they changed.
+ */
+async function withPathDetails(
+  repos: Repositories,
+  items: readonly ChangeItem[],
+  now: ReadonlyMap<string, number>,
+  pinned: ReadonlyMap<string, number>,
+): Promise<ChangeItem[]> {
+  return Promise.all(
+    items.map(async (item) => {
+      const key = `${item.type}:${item.id}`;
+      const [held, current] = [pinned.get(key), now.get(key)];
+      if (item.type !== 'reading_path' || item.what !== 'changed') {
+        return item;
+      }
+      if (held === undefined || current === undefined) {
+        return item;
+      }
+      const [before, after] = await Promise.all([
+        repos.readingPaths.listItems(item.id, held),
+        repos.readingPaths.listItems(item.id, current),
+      ]);
+      return { ...item, detail: describePathChange(before, after) };
+    }),
+  );
 }
 
 /**
@@ -98,10 +160,18 @@ export async function loadOverviewFrom(repos: Repositories): Promise<Overview> {
   ]);
   const check = checkOfPlan(plan);
   const live = releases.releases.find((release) => release.id === site.current_release_id);
-  const changes =
-    live === undefined
-      ? changedSince(items, new Map())
-      : changedSince(items, await pinnedRevisions(repos, live.id));
+  const pinned =
+    live === undefined ? new Map<string, number>() : await pinnedRevisions(repos, live.id);
+  const found = changedSince(items, pinned);
+  const changes = {
+    ...found,
+    items: await withPathDetails(
+      repos,
+      found.items,
+      new Map(items.map((item) => [`${item.type}:${item.id}`, item.revision])),
+      pinned,
+    ),
+  };
 
   return overviewSchema.parse({
     check,

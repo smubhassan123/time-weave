@@ -1,12 +1,13 @@
 import 'server-only';
 
-import { compareText, normalizeSearchText } from '@/shared/helpers';
+import { compareText, normalizeSearchText, plural } from '@/shared/helpers';
 import type { ChangeItem, WorkspaceItemKind } from '@/shared/model';
+import { strings } from '@/shared/strings';
 
 /** The most rows "Changed since release N" lists; the rest are counted. */
 export const MAX_CHANGES = 100;
 
-/** An entity, event, or reading path as the workspace holds it now. */
+/** An entity, event, reading path, or featured comparison as the workspace holds it now. */
 export interface WorkspaceItem {
   readonly kind: WorkspaceItemKind;
   readonly type: ChangeItem['type'];
@@ -50,6 +51,7 @@ export function changedSince(
             id: item.id,
             title: item.title,
             what,
+            detail: null,
             readiness: item.readiness,
           },
         ];
@@ -61,4 +63,74 @@ export function changedSince(
       compareText(a.id, b.id),
   );
   return { items: sorted.slice(0, limit), more: Math.max(0, sorted.length - limit) };
+}
+
+/** The part of a stored step that decides whether it was edited (not where it stands). */
+interface Step {
+  readonly item_id: string;
+  readonly position: number;
+  readonly event_id: string;
+  readonly endpoint: string | null;
+  readonly narrative: unknown;
+  readonly perspective_entity_id: string | null;
+}
+
+/** The length of the longest run of `order` that rises, so the rest are the ones that moved. */
+function longestRise(order: readonly number[]): number {
+  const best: number[] = [];
+  order.forEach((value, index) => {
+    best[index] =
+      1 +
+      Math.max(
+        0,
+        ...order.flatMap((before, earlier) =>
+          earlier < index && before < value ? [best[earlier] ?? 0] : [],
+        ),
+      );
+  });
+  return Math.max(0, ...best);
+}
+
+/**
+ * What changed between two revisions of a reading path, from its steps: "1 step added",
+ * "2 steps reordered". A step is the same step across revisions by its `item_id`; it is edited
+ * when its event, endpoint, note, or perspective differ, and reordered when it is not in the
+ * longest run of steps that kept their relative order. `null` when no step changed (the title,
+ * summary, or perspective of the path itself did).
+ */
+export function describePathChange(before: readonly Step[], after: readonly Step[]): string | null {
+  const text = strings.author.workspace.changes.detail;
+  const was = new Map(before.map((step) => [step.item_id, step]));
+  const now = new Map(after.map((step) => [step.item_id, step]));
+  const byPosition = (a: Step, b: Step) => a.position - b.position;
+  const kept = [...after].sort(byPosition).filter((step) => was.has(step.item_id));
+  const keptBefore = [...before].sort(byPosition).filter((step) => now.has(step.item_id));
+  const wasAt = new Map(keptBefore.map((step, index) => [step.item_id, index]));
+  const counts = {
+    added: after.filter((step) => !was.has(step.item_id)).length,
+    removed: before.filter((step) => !now.has(step.item_id)).length,
+    edited: kept.filter((step) => {
+      const earlier = was.get(step.item_id);
+      return (
+        earlier !== undefined &&
+        JSON.stringify([
+          step.event_id,
+          step.endpoint,
+          step.narrative,
+          step.perspective_entity_id,
+        ]) !==
+          JSON.stringify([
+            earlier.event_id,
+            earlier.endpoint,
+            earlier.narrative,
+            earlier.perspective_entity_id,
+          ])
+      );
+    }).length,
+    reordered: kept.length - longestRise(kept.map((step) => wasAt.get(step.item_id) ?? 0)),
+  };
+  const parts = (['added', 'removed', 'edited', 'reordered'] as const).flatMap((what) =>
+    counts[what] === 0 ? [] : [plural(counts[what], text[what])],
+  );
+  return parts.length === 0 ? null : parts.join(', ');
 }

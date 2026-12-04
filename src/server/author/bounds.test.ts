@@ -6,7 +6,7 @@ import { endpointDateAt, occurrenceDateAt, span } from '@/server/release/testing
 
 import { beforeRule, entityVersion, eventVersion, id } from '../workspace/testing/builders';
 
-import { boundsFrom } from './bounds';
+import { boundsFrom, pathTimingFrom } from './bounds';
 import { authorRepositories } from './testing/author-repositories';
 
 const [ALI, ALI_LIFE] = [id(1), id(2)] as const;
@@ -97,5 +97,32 @@ describe('the bounds of an event', () => {
       lunar: expect.stringContaining('Age') as string,
       solar: expect.stringContaining('Age') as string,
     });
+  });
+});
+
+describe('the timing of the events for the path editor', () => {
+  const timingOf = (memory: MemoryRelease) => pathTimingFrom(authorRepositories(memory));
+
+  it('lists the windows of every event of the next release, and none for a draft', async () => {
+    const memory = world();
+    memory.rule(id(21), occurrenceDateAt(HIJRA, span(String(622 * YEAR), String(623 * YEAR))));
+    memory.event(id(12), eventVersion(id(12), 'The Truce'), { readiness: 'draft' });
+
+    const timing = await timingOf(memory);
+
+    expect(timing.status).toBe('available');
+    const events = timing.status === 'available' ? timing.events : [];
+    expect(events.map((event) => event.eventId).sort()).toEqual([ALI_LIFE, BADR, HIJRA].sort());
+    const hijra = events.find((event) => event.eventId === HIJRA);
+    expect(hijra?.start.lower).not.toBeNull();
+    // The Hijra is before Badr, so Badr's start is bounded only from below by the Hijra's.
+    expect(events.find((event) => event.eventId === BADR)?.start.upper).toBeNull();
+  });
+
+  it('is unavailable while the data has a problem or the rules contradict', async () => {
+    const memory = world();
+    memory.rule(id(21), endpointDateAt({ eventId: HIJRA, endpoint: 'start' }, span('0', '1')));
+    memory.rule(id(22), endpointDateAt({ eventId: HIJRA, endpoint: 'start' }, span('5', '6')));
+    expect(await timingOf(memory)).toEqual({ status: 'unavailable', reason: 'contradiction' });
   });
 });

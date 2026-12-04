@@ -16,6 +16,7 @@ import {
   checkResponseSchema,
   editResponseSchema,
   importResponseSchema,
+  pathTimingResponseSchema,
   publishOperationResponseSchema,
   publishResponseSchema,
   authorSessionResponseSchema,
@@ -28,6 +29,7 @@ import { GET as getCheck } from './check/route';
 import { POST as postEdit } from './edits/route';
 import { POST as postImport } from './imports/route';
 import { GET as getOperation } from './operations/[id]/route';
+import { GET as getPathTiming } from './path-timing/route';
 import { GET as getReleases, POST as postRelease, maxDuration } from './releases/route';
 import { GET as getSession } from './session/route';
 import { PUT as putWorkingCopy } from './working-copies/route';
@@ -139,6 +141,7 @@ describe('every author route', () => {
     ['POST /author/imports', () => postImport(request('POST', IMPORT), none)],
     ['PUT /author/working-copies', () => putWorkingCopy(request('PUT', WORKING_COPY), none)],
     ['GET /author/check', () => getCheck(request('GET'), none)],
+    ['GET /author/path-timing', () => getPathTiming(request('GET'), none)],
     ['GET /author/session', () => getSession(request('GET'), none)],
     ['POST /author/releases', () => postRelease(request('POST', {}), none)],
     ['GET /author/releases', () => getReleases(request('GET'), none)],
@@ -176,6 +179,20 @@ describe('every author route', () => {
     expect(response.status).not.toBe(401);
     expect(response.status).not.toBe(403);
     expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+});
+
+describe('GET /author/path-timing', () => {
+  it('answers the windows of the events of the next release', async () => {
+    signIn('author');
+    const response = await getPathTiming(request('GET'), none);
+
+    expect(response.status).toBe(200);
+    const body = pathTimingResponseSchema.parse(await json(response));
+    expect(body.status).toBe('available');
+    expect(body.status === 'available' && body.events.map((event) => event.eventId).sort()).toEqual(
+      [ABU_BAKR_LIFE, HIJRA, BADR].sort(),
+    );
   });
 });
 

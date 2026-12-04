@@ -18,7 +18,10 @@ export interface BodyDraftRepos {
 async function loadDraft<T extends { baseRevision: number | null }>(
   repos: BodyDraftRepos,
   schema: { safeParse: (value: unknown) => { success: true; data: T } | { success: false } },
-  target: { type: 'entity' | 'event' | 'participation'; field: 'body' | 'narrative' },
+  target: {
+    type: 'entity' | 'event' | 'participation' | 'reading_path_item';
+    field: 'body' | 'narrative';
+  },
   id: string,
   revision: number,
 ): Promise<T | null> {
@@ -55,6 +58,21 @@ export function loadNarrativeDraft(
     accountDraftSchema,
     { type: 'participation', field: 'narrative' },
     id,
+    revision,
+  );
+}
+
+/** The note a step of a reading path was last left with (plan 7.9: the path note). */
+export function loadPathNoteDraft(
+  repos: BodyDraftRepos,
+  itemId: string,
+  revision: number,
+): Promise<AccountDraft | null> {
+  return loadDraft(
+    repos,
+    accountDraftSchema,
+    { type: 'reading_path_item', field: 'narrative' },
+    itemId,
     revision,
   );
 }

@@ -119,6 +119,18 @@ describe('the attention list', () => {
     ]);
   });
 
+  it('links a problem in a featured comparison to its editor, by its title', async () => {
+    const memory = world();
+    memory.comparison(id(32), [ALI, id(99)]);
+    expect(await listOf(memory)).toEqual([
+      expect.objectContaining({
+        kind: 'problem',
+        title: 'Compared lives',
+        target: { type: 'featured_comparison', id: id(32) },
+      }),
+    ]);
+  });
+
   it('lists a mention of a draft person and a link to a draft event found in a text', async () => {
     const memory = world();
     memory.entity(id(5), id(6), {

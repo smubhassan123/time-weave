@@ -123,7 +123,7 @@ export async function readEvents(repos: EventPageRepos): Promise<EventEntry[]> {
  * whose it is, from its entity's current name. Participants are the entities of its active
  * participations.
  */
-function itemsOf(
+export function itemsOf(
   events: readonly EventEntry[],
   entities: readonly EntityEntry[],
   participations: readonly TableRow<'participations'>[],

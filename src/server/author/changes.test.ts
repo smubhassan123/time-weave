@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { changedSince } from './changes';
+import { changedSince, describePathChange } from './changes';
 import type { WorkspaceItem } from './changes';
 
 const item = (n: number, patch: Partial<WorkspaceItem> = {}): WorkspaceItem => ({
@@ -52,5 +52,46 @@ describe('what changed since the live release', () => {
     const { items, more } = changedSince(many, new Map(), 3);
     expect(items).toHaveLength(3);
     expect(more).toBe(2);
+  });
+});
+
+describe('what changed in a reading path', () => {
+  const step = (n: number, position: number, patch: Partial<Step> = {}): Step => ({
+    item_id: `step-${String(n)}`,
+    position,
+    event_id: `event-${String(n)}`,
+    endpoint: null,
+    narrative: null,
+    perspective_entity_id: null,
+    ...patch,
+  });
+  type Step = Parameters<typeof describePathChange>[0][number];
+  const before = [step(1, 0), step(2, 1), step(3, 2), step(4, 3)];
+
+  it('says nothing when no step changed', () => {
+    expect(describePathChange(before, before)).toBeNull();
+  });
+
+  it('counts a step moved to another place once, however far it went', () => {
+    const after = [step(2, 0), step(3, 1), step(4, 2), step(1, 3)];
+    expect(describePathChange(before, after)).toBe('1 step reordered');
+    expect(describePathChange(before, [step(4, 0), step(3, 1), step(2, 2), step(1, 3)])).toBe(
+      '3 steps reordered',
+    );
+  });
+
+  it('counts steps added and removed, and does not count a step that only shifted', () => {
+    const after = [step(1, 0), step(5, 1), step(2, 2), step(4, 3)];
+    expect(describePathChange(before, after)).toBe('1 step added, 1 step removed');
+  });
+
+  it('counts a step whose note, event, or perspective changed as edited', () => {
+    const note = { schemaVersion: 1, doc: { type: 'doc' } };
+    const after = [
+      step(1, 0, { narrative: note }),
+      step(2, 1, { endpoint: 'end' }),
+      ...before.slice(2),
+    ];
+    expect(describePathChange(before, after)).toBe('2 steps edited');
   });
 });
