@@ -30,6 +30,8 @@ export const importSectionSchema = z.enum([
   'events',
   'participations',
   'rules',
+  'paths',
+  'comparisons',
 ]);
 export type ImportSection = z.infer<typeof importSectionSchema>;
 
@@ -42,6 +44,8 @@ export const importKindSchema = z.enum([
   'participation',
   'rule',
   'source',
+  'path',
+  'comparison',
 ]);
 export type ImportKind = z.infer<typeof importKindSchema>;
 
@@ -53,6 +57,8 @@ const countsSchema = z.strictObject({
   participation: z.int().min(0),
   rule: z.int().min(0),
   source: z.int().min(0),
+  path: z.int().min(0),
+  comparison: z.int().min(0),
 });
 export type ImportCounts = z.infer<typeof countsSchema>;
 

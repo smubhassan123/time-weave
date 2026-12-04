@@ -16,7 +16,17 @@ import type { Plan } from './plan';
 import { readImportFile } from './read-file';
 import { loadWorld } from './world';
 
-const none = { person: 0, polity: 0, group: 0, event: 0, participation: 0, rule: 0, source: 0 };
+const none = {
+  person: 0,
+  polity: 0,
+  group: 0,
+  event: 0,
+  participation: 0,
+  rule: 0,
+  source: 0,
+  path: 0,
+  comparison: 0,
+};
 
 const rejected = (request: ImportRequest, errors: readonly ImportRowError[]): ImportResponse =>
   importResponseSchema.parse({

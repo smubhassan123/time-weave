@@ -24,7 +24,7 @@ const partsOf = (date: Year): DateParts => ({
 });
 
 /** The form of the editor for a date of the file, so it is read, bounded, and refused the same way. */
-function dateFormOf(date: ImportDate): DateForm {
+export function dateFormOf(date: ImportDate): DateForm {
   return {
     ...emptyDateForm(),
     calendar: date.calendar,

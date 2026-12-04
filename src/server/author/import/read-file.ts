@@ -10,9 +10,11 @@ import { strings } from '@/shared/strings';
 
 import { importFileSchema, recordSchemas } from './records';
 import type {
+  ComparisonRecord,
   EntityRecord,
   EventRecord,
   ParticipationRecord,
+  PathRecord,
   RuleRecord,
   SourceRecord,
 } from './records';
@@ -31,6 +33,8 @@ export interface ImportRecords {
   readonly events: readonly Row<EventRecord>[];
   readonly participations: readonly Row<ParticipationRecord>[];
   readonly rules: readonly Row<RuleRecord>[];
+  readonly paths: readonly Row<PathRecord>[];
+  readonly comparisons: readonly Row<ComparisonRecord>[];
 }
 
 export interface ReadFile {
@@ -44,6 +48,8 @@ const NO_RECORDS: ImportRecords = {
   events: [],
   participations: [],
   rules: [],
+  paths: [],
+  comparisons: [],
 };
 
 interface Raw {
@@ -147,6 +153,9 @@ function csvRows(request: ImportRequest): { rows: Raw[]; errors: ImportRowError[
     return { rows: [], errors: [fileError(fillTemplate(text.badCsv, { message: fatal.message }))] };
   }
   const columns = header.map((column) => column.trim());
+  if (columns.includes('pathId') || columns.includes('comparisonId')) {
+    return { rows: [], errors: [fileError(text.jsonOnly)] };
+  }
   const section = sectionOfHeader(columns);
   if (section === null) {
     return { rows: [], errors: [fileError(text.unknownKind)] };
@@ -270,6 +279,8 @@ export function readImportFile(request: ImportRequest): ReadFile {
     events: readSection('events', recordSchemas.events, rows, errors),
     participations: readSection('participations', recordSchemas.participations, rows, errors),
     rules: readSection('rules', recordSchemas.rules, rows, errors),
+    paths: readSection('paths', recordSchemas.paths, rows, errors),
+    comparisons: readSection('comparisons', recordSchemas.comparisons, rows, errors),
   };
   if (errors.length === 0 && rows.length === 0) {
     errors.push(fileError(text.emptyFile));

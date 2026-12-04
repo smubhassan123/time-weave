@@ -3,6 +3,9 @@ import 'server-only';
 import { z } from 'zod';
 
 import {
+  comparisonModeSchema,
+  displayCalendarSchema,
+  endpointSchema,
   entityTypeSchema,
   eventKindSchema,
   idSchema,
@@ -122,12 +125,63 @@ export const importDateSchema = z.strictObject({
 });
 export type ImportDate = z.infer<typeof importDateSchema>;
 
+/**
+ * One step of a reading path. `event` is an id or a slug; a null `endpoint` is the whole event,
+ * and `start` or `end` is the birth or the end of a lifespan event. `note` is Markdown with the
+ * path note's tools, and `perspective` (an entity id or slug) overrides the path's.
+ */
+export const pathStepRecordSchema = z.strictObject({
+  itemId: idSchema.optional(),
+  event: nonBlankSchema,
+  endpoint: endpointSchema.nullish(),
+  note: z.string().nullish(),
+  perspective: nonBlankSchema.nullish(),
+});
+export type PathStepRecord = z.infer<typeof pathStepRecordSchema>;
+
+/** `steps` replaces all the steps of an existing path, in the order given. */
+export const pathRecordSchema = z
+  .strictObject({
+    pathId: idSchema.optional(),
+    slug: slugSchema.optional(),
+    title: nonBlankSchema.optional(),
+    summary: z.string().nullish(),
+    perspective: nonBlankSchema.nullish(),
+    steps: z.array(pathStepRecordSchema).optional(),
+  })
+  .refine((record) => record.pathId !== undefined || record.slug !== undefined, {
+    error: 'A reading path needs a pathId or a slug, to be matched on',
+    path: ['slug'],
+  });
+
+/**
+ * `entities` are the ids or slugs of the lives, in lane order. `window` is a date written like
+ * a rule's (`importDateSchema`), a window between two dates for the weave to open on, or null.
+ */
+export const comparisonRecordSchema = z
+  .strictObject({
+    comparisonId: idSchema.optional(),
+    slug: slugSchema.optional(),
+    title: nonBlankSchema.optional(),
+    summary: z.string().nullish(),
+    entities: z.array(nonBlankSchema).optional(),
+    mode: comparisonModeSchema.optional(),
+    window: importDateSchema.nullish(),
+    displayCalendars: z.array(displayCalendarSchema).optional(),
+  })
+  .refine((record) => record.comparisonId !== undefined || record.slug !== undefined, {
+    error: 'A featured comparison needs a comparisonId or a slug, to be matched on',
+    path: ['slug'],
+  });
+
 export const importFileSchema = z.strictObject({
   sources: z.array(z.unknown()).optional(),
   entities: z.array(z.unknown()).optional(),
   events: z.array(z.unknown()).optional(),
   participations: z.array(z.unknown()).optional(),
   rules: z.array(z.unknown()).optional(),
+  paths: z.array(z.unknown()).optional(),
+  comparisons: z.array(z.unknown()).optional(),
 });
 
 export const recordSchemas = {
@@ -136,6 +190,8 @@ export const recordSchemas = {
   events: eventRecordSchema,
   participations: participationRecordSchema,
   rules: ruleRecordSchema,
+  paths: pathRecordSchema,
+  comparisons: comparisonRecordSchema,
 } as const satisfies Record<ImportSection, z.ZodType>;
 
 export type SourceRecord = z.infer<typeof sourceRecordSchema>;
@@ -143,3 +199,5 @@ export type EntityRecord = z.infer<typeof entityRecordSchema>;
 export type EventRecord = z.infer<typeof eventRecordSchema>;
 export type ParticipationRecord = z.infer<typeof participationRecordSchema>;
 export type RuleRecord = z.infer<typeof ruleRecordSchema>;
+export type PathRecord = z.infer<typeof pathRecordSchema>;
+export type ComparisonRecord = z.infer<typeof comparisonRecordSchema>;

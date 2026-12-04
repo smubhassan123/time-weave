@@ -536,3 +536,237 @@ describe('importing into a workspace that has records', () => {
     );
   });
 });
+
+describe('importing reading paths and featured comparisons', () => {
+  const BADR_PATH = '40000000-0000-4000-8000-000000000001';
+  const COMPARISON = '40000000-0000-4000-8000-000000000002';
+
+  /** The people and event a path points at, with no sources. */
+  const base = () => ({
+    entities: [
+      { slug: ali.slug, entityType: ali.entityType, names: ali.names, body: ali.body },
+      sufyanIbnHarb,
+      sufyanIbnUmayya,
+    ],
+    events: [{ slug: 'badr', title: 'Battle of Badr', kind: 'duration' }],
+  });
+
+  const road = (patch: Record<string, unknown> = {}) => ({
+    pathId: BADR_PATH,
+    slug: 'the-road-to-badr',
+    title: 'The road to Badr',
+    perspective: 'ali',
+    steps: [
+      { event: 'ali-lifespan', endpoint: 'start', note: 'Born in **Mecca**.' },
+      { event: 'badr', perspective: 'abu-sufyan-ibn-harb', note: '[[ʿAlī]] fights.' },
+    ],
+    ...patch,
+  });
+
+  const comparison = (patch: Record<string, unknown> = {}) => ({
+    comparisonId: COMPARISON,
+    slug: 'two-lives',
+    title: 'Two lives',
+    entities: ['ali', 'abu-sufyan-ibn-harb'],
+    window: { calendar: 'gregorian', year: 570, to: { year: 650 } },
+    ...patch,
+  });
+
+  const pathItems = (workspace: ReturnType<typeof setup>['workspace']) =>
+    workspace
+      .rows('reading_path_items')
+      .map((row) => [row.item_id, row.position, row.endpoint, row.perspective_entity_id]);
+
+  it('adds a path with its steps and a comparison as drafts, matched later by id or slug', async () => {
+    const { workspace, run } = setup();
+    const response = await run(json({ ...base(), paths: [road()], comparisons: [comparison()] }));
+
+    expect(response).toMatchObject({
+      status: 'imported',
+      errors: [],
+      added: { path: 1, comparison: 1 },
+    });
+    expect(response.check?.status).toBe('consistent');
+    expect(workspace.rows('reading_paths')).toMatchObject([
+      { id: BADR_PATH, slug: 'the-road-to-badr', readiness: 'draft' },
+    ]);
+    expect(workspace.rows('featured_comparisons')).toMatchObject([
+      { id: COMPARISON, slug: 'two-lives', readiness: 'draft' },
+    ]);
+    const entityId = (slug: string) =>
+      workspace.rows('entities').find((row) => row.slug === slug)?.id;
+    expect(workspace.rows('reading_path_versions')[0]).toMatchObject({
+      title: 'The road to Badr',
+      perspective_entity_id: entityId('ali'),
+    });
+    expect(
+      workspace
+        .rows('reading_path_items')
+        .map((row) => [row.position, row.endpoint, row.perspective_entity_id]),
+    ).toEqual([
+      [0, 'start', null],
+      [1, null, entityId('abu-sufyan-ibn-harb')],
+    ]);
+    // The note is Markdown with the path-note tools: bold, and a mention that resolved.
+    expect(JSON.stringify(workspace.rows('reading_path_items')[0]?.narrative)).toContain('bold');
+    expect(workspace.rows('featured_comparison_versions')[0]).toMatchObject({
+      entity_ids: [entityId('ali'), entityId('abu-sufyan-ibn-harb')],
+      mode: 'lanes',
+      display_calendars: ['hijri', 'ce'],
+    });
+    expect(workspace.rows('featured_comparison_versions')[0]?.view_window).toEqual(
+      expect.stringMatching(/^\[.*,.*\)$/),
+    );
+  });
+
+  it('changes nothing when the same file is imported again, and keeps every step’s id', async () => {
+    const { workspace, run } = setup();
+    await run(json({ ...base(), paths: [road()], comparisons: [comparison()] }));
+    const before = pathItems(workspace);
+    const again = await run(json({ ...base(), paths: [road()], comparisons: [comparison()] }));
+
+    expect(again).toMatchObject({
+      status: 'unchanged',
+      added: { path: 0, comparison: 0 },
+      unchanged: { path: 1, comparison: 1 },
+    });
+    expect(workspace.applied).toHaveLength(1);
+    expect(pathItems(workspace)).toEqual(before);
+  });
+
+  it('keeps the id of a step that moved, matching it on its event and endpoint', async () => {
+    const { workspace, run } = setup();
+    await run(json({ ...base(), paths: [road()] }));
+    const [first, second] = pathItems(workspace);
+
+    const [birth, badr] = road().steps;
+    const response = await run(json({ paths: [{ pathId: BADR_PATH, steps: [badr, birth] }] }));
+
+    expect(response).toMatchObject({ status: 'imported', updated: { path: 1 } });
+    const items = workspace
+      .rows('reading_path_items')
+      .filter((row) => row.revision === 2)
+      .map((row) => [row.item_id, row.position]);
+    expect(items).toEqual([
+      [second?.[0], 0],
+      [first?.[0], 1],
+    ]);
+    // What a step leaves out is kept: the notes and the perspective moved with them.
+    const moved = workspace.rows('reading_path_items').filter((row) => row.revision === 2);
+    expect(moved[0]).toMatchObject({ perspective_entity_id: second?.[3] });
+    expect(moved[0]?.narrative).not.toBeNull();
+    // Nothing about the order writes a timing rule.
+    expect(workspace.rows('timing_rules')).toHaveLength(0);
+  });
+
+  it('keeps what a path or comparison file leaves out, and clears what it gives as null', async () => {
+    const { workspace, run } = setup();
+    await run(
+      json({ ...base(), paths: [road({ summary: 'Two steps.' })], comparisons: [comparison()] }),
+    );
+
+    await run(json({ paths: [{ slug: 'the-road-to-badr', title: 'Road to Badr' }] }));
+    expect(workspace.rows('reading_path_versions').at(-1)).toMatchObject({
+      title: 'Road to Badr',
+      summary: 'Two steps.',
+    });
+    expect(workspace.rows('reading_path_items').filter((row) => row.revision === 2)).toHaveLength(
+      2,
+    );
+
+    await run(json({ paths: [{ slug: 'the-road-to-badr', summary: null, perspective: null }] }));
+    expect(workspace.rows('reading_path_versions').at(-1)).toMatchObject({
+      summary: null,
+      perspective_entity_id: null,
+    });
+
+    await run(json({ comparisons: [{ slug: 'two-lives', window: null, mode: 'merged' }] }));
+    expect(workspace.rows('featured_comparison_versions').at(-1)).toMatchObject({
+      view_window: null,
+      mode: 'merged',
+    });
+  });
+
+  it('leaves the readiness of an existing path and comparison alone', async () => {
+    const { workspace, world, run } = setup();
+    await run(json({ ...base(), paths: [road()], comparisons: [comparison()] }));
+    world.update('reading_paths', BADR_PATH, { readiness: 'ready' });
+    await run(json({ paths: [road({ title: 'The road' })] }));
+    expect(workspace.rows('reading_paths')[0]?.readiness).toBe('ready');
+  });
+
+  it('reports each problem on its row and column, and writes nothing', async () => {
+    const { workspace, run } = setup();
+    const response = await run(
+      json({
+        ...base(),
+        paths: [
+          road({
+            steps: [
+              { event: 'nowhere' },
+              { event: 'badr', endpoint: 'start' },
+              { event: 'badr', perspective: 'nobody' },
+              { itemId: BADR_PATH, event: 'badr' },
+              { itemId: BADR_PATH, event: 'badr' },
+            ],
+          }),
+          { slug: 'untitled' },
+        ],
+        comparisons: [
+          comparison({
+            entities: ['ali', 'nobody'],
+            window: { calendar: 'hijri', year: 3, approximate: true },
+          }),
+          { slug: 'no-lives', title: 'No lives' },
+        ],
+      }),
+    );
+    expect(response.status).toBe('rejected');
+    expect(response.errors.map((error) => [error.section, error.row, error.column])).toEqual(
+      expect.arrayContaining([
+        ['paths', 1, 'steps'],
+        ['paths', 2, 'title'],
+        ['comparisons', 1, 'entities.1'],
+        ['comparisons', 1, 'window'],
+        ['comparisons', 2, 'entities'],
+      ]),
+    );
+    expect(workspace.rows('reading_paths')).toHaveLength(0);
+  });
+
+  it('reports the problems of the steps themselves', async () => {
+    const { run } = setup();
+    const response = await run(
+      json({
+        ...base(),
+        paths: [
+          road({
+            steps: [
+              { event: 'nowhere' },
+              { event: 'badr', endpoint: 'start' },
+              { event: 'badr', perspective: 'nobody' },
+            ],
+          }),
+        ],
+      }),
+    );
+    expect(response.errors.map((error) => error.column)).toEqual([
+      'steps.0.event',
+      'steps.1.endpoint',
+      'steps.2.perspective',
+    ]);
+  });
+
+  it('refuses an archived path, and a spreadsheet row of one', async () => {
+    const { world, run } = setup();
+    await run(json({ ...base(), paths: [road()] }));
+    world.update('reading_paths', BADR_PATH, { archived_at: '2026-01-01T00:00:00.000Z' });
+    const archived = await run(json({ paths: [road()] }));
+    expect(archived.errors[0]).toMatchObject({ section: 'paths', row: 1 });
+    expect(archived.errors[0]?.message).toContain('archived');
+
+    const csv = await run(importRequest('paths.csv', 'csv', 'pathId,title\nx,y'));
+    expect(csv.errors).toEqual([expect.objectContaining({ section: null })]);
+    expect(csv.errors[0]?.message).toContain('JSON');
+  });
+});
