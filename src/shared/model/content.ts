@@ -109,6 +109,19 @@ export const roleSchema = z.strictObject({
 });
 export type Role = z.infer<typeof roleSchema>;
 
+/**
+ * How a role is worded for one participation: its own label when it has a non-blank one, else
+ * the role's label, else the role's key (for a role that is not known).
+ */
+export function roleWording(
+  own: string | null | undefined,
+  role: { readonly label: string } | undefined,
+  key: string,
+): string {
+  const label = own?.trim() ?? '';
+  return label === '' ? (role?.label ?? key) : label;
+}
+
 export const sourceVersionSchema = z.strictObject({
   kind: sourceKindSchema,
   title: nonBlankSchema,

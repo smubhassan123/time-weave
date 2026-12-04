@@ -178,6 +178,7 @@ export {
   readingPathVersionSchema,
   roleSchema,
   roleTimingPropertySchema,
+  roleWording,
   sourceKindSchema,
   sourceVersionSchema,
   stepPerspective,

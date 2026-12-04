@@ -1,4 +1,5 @@
 import { compareText } from '@/shared/helpers';
+import { roleWording } from '@/shared/model';
 import type { EventVersion, RoleOption, SimilarEntityCandidate } from '@/shared/model';
 
 import type { EventForm } from './event-form';
@@ -47,10 +48,11 @@ export interface PreviewWorld {
 
 /** The author's own wording for a role, else the role's name, as the public page words it. */
 function roleLabelOf(draft: ParticipantDraft, roles: readonly RoleOption[]): string {
-  const own = draft.roleLabel.trim();
-  return own === ''
-    ? (roles.find((role) => role.key === draft.roleKey)?.label ?? draft.roleKey)
-    : own;
+  return roleWording(
+    draft.roleLabel,
+    roles.find((role) => role.key === draft.roleKey),
+    draft.roleKey,
+  );
 }
 
 const headlineOf = (draft: ParticipantDraft): string | null => {

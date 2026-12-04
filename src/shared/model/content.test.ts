@@ -10,6 +10,7 @@ import {
   readingPathVersionSchema,
   roleSchema,
   roleTimingPropertySchema,
+  roleWording,
   sourceVersionSchema,
   stepPerspective,
 } from './content';
@@ -165,6 +166,22 @@ describe('roles', () => {
     }
     expect(roleTimingPropertySchema.options).toHaveLength(5);
     expect(roleSchema.safeParse({ ...role, timingProperty: 'always' }).success).toBe(false);
+  });
+});
+
+describe('how a role is worded', () => {
+  const role = { label: 'Commander' };
+
+  it('is the participation’s own label, else the role’s, else the key', () => {
+    expect(roleWording('Led the left wing', role, 'commander')).toBe('Led the left wing');
+    expect(roleWording(null, role, 'commander')).toBe('Commander');
+    expect(roleWording(undefined, role, 'commander')).toBe('Commander');
+    expect(roleWording(null, undefined, 'commander')).toBe('commander');
+  });
+
+  it('takes a blank own label as none, and trims one that is not', () => {
+    expect(roleWording('   ', role, 'commander')).toBe('Commander');
+    expect(roleWording('  Scout ', role, 'commander')).toBe('Scout');
   });
 });
 
