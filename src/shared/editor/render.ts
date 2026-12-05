@@ -1,4 +1,5 @@
 import { assertNever, escapeHtml } from '@/shared/helpers';
+import { hrefs } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { arabicRuns } from './arabic-runs';
@@ -19,8 +20,8 @@ export interface RenderContext {
     >
   >;
   events: Readonly<Record<string, { href: string } | Redirect>>;
-  /** A cited source: where it is listed, and the title that names it. */
-  sources: Readonly<Record<string, { href: string; title: string }>>;
+  /** A cited source: the title that names it. A citation links to where the page lists it. */
+  sources: Readonly<Record<string, { title: string }>>;
   /** An image: its URL and its `srcset`. */
   assets: Readonly<Record<string, { src: string; srcset: string }>>;
   honorifics: Readonly<Record<string, { ligature: string; english: string; abbreviation: string }>>;
@@ -60,6 +61,18 @@ function lookup<T>(
     throw new RichTextReferenceError(kind, id);
   }
   return entry;
+}
+
+/** Where a citation goes: the listed source on the same page. */
+const sourceLink = (sourceId: string): string => `#${escapeHtml(hrefs.sourceAnchor(sourceId))}`;
+
+/**
+ * The same HTML with each source link pointing into `page` instead of the page it is shown on,
+ * for a view that lists no sources itself. Text is escaped, so only the renderer writes
+ * `href="#source-`.
+ */
+export function pointSourcesAt(html: string, page: string): string {
+  return html.replaceAll(`href="${sourceLink('')}`, `href="${escapeHtml(page)}${sourceLink('')}`);
 }
 
 const arabic = (value: string): string =>
@@ -166,7 +179,7 @@ export function renderRichText(doc: Doc, context: RenderContext): string {
         const label = [strings.richText.source, source.title, node.attrs.locator]
           .filter((part) => part !== null && part !== undefined)
           .join(', ');
-        return `<sup class="citation"><a href="${escapeHtml(source.href)}" aria-label="${escapeHtml(label)}">${String(citationNumber)}</a></sup>`;
+        return `<sup class="citation"><a href="${sourceLink(node.attrs.sourceId)}" aria-label="${escapeHtml(label)}">${String(citationNumber)}</a></sup>`;
       }
       default:
         return assertNever(node);
@@ -195,7 +208,7 @@ export function renderRichText(doc: Doc, context: RenderContext): string {
         if (reference !== null && reference !== undefined) {
           if ('sourceId' in reference) {
             const source = lookup(context.sources, reference.sourceId, 'source');
-            cite = `<cite${AUTO}><a href="${escapeHtml(source.href)}">${escapeHtml(source.title)}</a></cite>`;
+            cite = `<cite${AUTO}><a href="${sourceLink(reference.sourceId)}">${escapeHtml(source.title)}</a></cite>`;
           } else {
             cite = `<cite${AUTO}>${isolateArabic(reference.text)}</cite>`;
           }

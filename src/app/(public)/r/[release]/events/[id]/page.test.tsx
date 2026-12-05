@@ -144,6 +144,37 @@ describe('an event on its own', () => {
     expect(mocks.reading).toHaveBeenLastCalledWith(4, BADR, null, null);
   });
 
+  it('gives each listed source one anchor for the citations, even when two lists hold it', async () => {
+    const both = {
+      id: '00000000-0000-4000-8000-0000000000d1',
+      kind: 'book' as const,
+      title: 'Sīrat Ibn Hishām',
+      author: null,
+      locator: null,
+      url: null,
+      note: null,
+    };
+    const only = { ...both, id: '00000000-0000-4000-8000-0000000000d2', title: 'Lecture' };
+    const part = {
+      entityId: ALI,
+      eventId: BADR,
+      role: 'combatant',
+      roleLabel: 'Combatant',
+      headline: null,
+      narrativeHtml: null,
+      sources: [both],
+    };
+    mocks.reading.mockResolvedValue({
+      ...reading,
+      event: { ...reading.event, sources: [both, only] },
+      perspective: ALI,
+      parts: [part],
+    });
+    const html = await render({ as: ALI });
+    expect(html.match(new RegExp(`id="source-${both.id}"`, 'g'))).toHaveLength(1);
+    expect(html.match(new RegExp(`id="source-${only.id}"`, 'g'))).toHaveLength(1);
+  });
+
   it('has no chrome of a life: no contents, no position, no page turns', async () => {
     const html = await render();
     expect(html).not.toContain('Contents of this life');

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { hrefs } from '@/shared/model';
+
 import { RichTextReferenceError } from './errors';
-import { type RenderContext, renderRichText } from './render';
+import { pointSourcesAt, type RenderContext, renderRichText } from './render';
 import {
   ABU_BAKR,
   ACCOUNT_DOC,
@@ -39,7 +41,7 @@ function context(overrides: Partial<RenderContext> = {}): RenderContext {
     },
     events: { [BADR]: { href: '/r/7/events/badr' } },
     sources: {
-      [SOURCE]: { href: '/r/7/sources/ibn-hisham', title: 'Sīrat Ibn Hishām' },
+      [SOURCE]: { title: 'Sīrat Ibn Hishām' },
     },
     assets: {
       [MAP_ASSET]: {
@@ -76,7 +78,7 @@ const ABU_BAKR_LINK =
 const STORY_V1_GOLDEN =
   '<h2 dir="auto">Before Badr</h2>' +
   `<p dir="auto">${ABU_BAKR_LINK} ${HONORIFIC_RADI} marched with the Muslims.` +
-  '<sup class="citation"><a href="/r/7/sources/ibn-hisham" aria-label="Source, Sīrat Ibn Hishām, vol. 2, p. 14">1</a></sup></p>' +
+  `<sup class="citation"><a href="#source-${SOURCE}" aria-label="Source, Sīrat Ibn Hishām, vol. 2, p. 14">1</a></sup></p>` +
   '<h3 dir="auto">Those who marched</h3>' +
   '<ul><li dir="auto"><p dir="auto"><a class="mention" href="/r/7/lives/ali"><span class="name-latin" data-solo="">ʿAlī</span></a></p></li></ul>' +
   '<ol><li dir="auto"><p dir="auto">Scouts</p></li></ol>' +
@@ -293,7 +295,7 @@ describe('renderRichText', () => {
     });
   });
 
-  it('links a quotation to its source when the reference is a source id', () => {
+  it('links a quotation to its source on the same page when the reference is a source id', () => {
     const html = renderRichText(
       parsed(
         doc({
@@ -305,7 +307,7 @@ describe('renderRichText', () => {
     );
     expect(html).toBe(
       '<blockquote class="quotation"><p class="quotation-translation" dir="auto">Indeed</p>' +
-        '<cite dir="auto"><a href="/r/7/sources/ibn-hisham">Sīrat Ibn Hishām</a></cite></blockquote>',
+        `<cite dir="auto"><a href="#source-${SOURCE}">Sīrat Ibn Hishām</a></cite></blockquote>`,
     );
   });
 
@@ -381,5 +383,33 @@ describe('renderRichText', () => {
       context(),
     );
     expect(html.match(/>(\d)<\/a><\/sup>/g)).toEqual(['>1</a></sup>', '>2</a></sup>']);
+  });
+
+  it('links every citation to the id the page gives the listed source', () => {
+    const cite = { type: 'citation', attrs: { sourceId: SOURCE } };
+    const html = renderRichText(parsed(doc(paragraph(text('a'), cite, cite))), context());
+    expect(html.match(/href="([^"]*)"/g)).toEqual([
+      `href="#${hrefs.sourceAnchor(SOURCE)}"`,
+      `href="#${hrefs.sourceAnchor(SOURCE)}"`,
+    ]);
+  });
+});
+
+describe('pointSourcesAt', () => {
+  const cite = { type: 'citation', attrs: { sourceId: SOURCE } };
+  const html = renderRichText(
+    parsed(doc(paragraph(text('a'), cite), paragraph(text('href="#source-x"')))),
+    context(),
+  );
+
+  it('moves each source link to the page that lists the sources and leaves other links alone', () => {
+    const moved = pointSourcesAt(html, '/r/7/lives/ali/read/badr');
+    expect(moved).toContain(`href="/r/7/lives/ali/read/badr#source-${SOURCE}"`);
+    expect(moved).not.toContain(`href="#source-${SOURCE}"`);
+  });
+
+  it('cannot be fooled by text that looks like a link, which the renderer escapes', () => {
+    expect(html).toContain('href=&quot;#source-x&quot;');
+    expect(pointSourcesAt(html, '/p')).toContain('href=&quot;#source-x&quot;');
   });
 });

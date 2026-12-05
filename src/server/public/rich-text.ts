@@ -116,10 +116,7 @@ async function contextOf(
       ]),
     ),
     sources: Object.fromEntries(
-      sources.map((source) => [
-        source.source_id,
-        { href: hrefs.source(number, source.source_id), title: source.title },
-      ]),
+      sources.map((source) => [source.source_id, { title: source.title }]),
     ),
     assets: Object.fromEntries(
       ids((r) => r.assets).map((id) => {

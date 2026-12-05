@@ -63,7 +63,8 @@ export const hrefs = {
   /** Everyone in an event, with the life in view when there is one. */
   eventPeople: (release: number, id: string, lifeId?: string) =>
     `${root(release)}/events/${id}/people${query([['life', lifeId]])}`,
-  source: (release: number, id: string) => `${root(release)}/sources/${id}`,
+  /** The id of a listed source on the page that lists it; a citation links to `#` and this. */
+  sourceAnchor: (id: string) => `source-${id}`,
   asset: (release: number, id: string) => `${root(release)}/assets/${id}`,
   /**
    * A life read event by event, opening at `eventId` when given, in the author's telling when

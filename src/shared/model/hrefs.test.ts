@@ -15,8 +15,11 @@ describe('hrefs', () => {
   it('pins every page to the release number', () => {
     expect(hrefs.entity(3, A)).toBe(`/r/3/lives/${A}`);
     expect(hrefs.event(3, A)).toBe(`/r/3/events/${A}`);
-    expect(hrefs.source(3, A)).toBe(`/r/3/sources/${A}`);
     expect(hrefs.asset(3, A)).toBe(`/r/3/assets/${A}`);
+  });
+
+  it('names a listed source by an id a citation can link to on the same page', () => {
+    expect(hrefs.sourceAnchor(A)).toBe(`source-${A}`);
   });
 
   it('opens the undated events of a life under the life’s own page', () => {

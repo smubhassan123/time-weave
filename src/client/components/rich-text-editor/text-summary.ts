@@ -44,7 +44,7 @@ export function previewContext(doc: Doc, world: TextWorld): RenderContext {
     ),
     events: Object.fromEntries(world.events.map((event) => [event.id, { href: '#' }])),
     sources: Object.fromEntries(
-      world.sources.map((source) => [source.id, { href: '#', title: source.title }]),
+      world.sources.map((source) => [source.id, { title: source.title }]),
     ),
     assets: Object.fromEntries(assets.map((id) => [id, { src: assetUrl(id), srcset: '' }])),
     honorifics: honorificForms,
