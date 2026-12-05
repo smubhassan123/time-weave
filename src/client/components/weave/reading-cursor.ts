@@ -4,7 +4,6 @@ import type { CrossSectionAt } from '@/shared/model';
 
 import type { Words } from './date-words';
 import type { PlacedMark } from './layout';
-import type { Place } from './reading-line';
 import type { TimeScale } from './scale';
 
 /** A date or a span the reader put the line on (a jump, or a link): not an event. */
@@ -63,39 +62,20 @@ export function lineYear(scale: TimeScale, y: number): Words | null {
 }
 
 /**
- * The event the address holds the reading line to when the line is on no event, so that a reload,
- * in this release or a newer one, comes back to the same event by its id and not to a date that
- * the event may have moved from (plan 10.7): the closest event on the line or above it. `atLine`
- * is the event the dock shows for the line. A date the reader chose (a jump, or a link) stays a
- * date, and so does a line with no event above it.
- */
-export function anchorEvent(
-  atLine: { readonly mark: { readonly eventId: string }; readonly place: Place } | null,
-  chosenDate: boolean,
-): string | null {
-  return atLine === null || atLine.place === 'below' || chosenDate ? null : atLine.mark.eventId;
-}
-
-/**
  * Where the weave says the reading line is, in the address and in the links that leave the weave:
  * the event the line settled on, else the date or span it settled at (`date` is the text after
- * `cursor=date:`), unless `anchor` names the event to hold it to instead (`anchorEvent`). Before
- * the line has settled (nothing measured yet) it is the event the weave opened at, so a link made
- * at once still says where the view began. An event the line was put on and has left is no longer
- * the cursor.
+ * `cursor=date:`). Before the line has settled (nothing measured yet) it is the event the weave
+ * opened at, so a link made at once still says where the view began. An event the line was put on
+ * and has left is no longer the cursor.
  */
 export function addressCursor(
   settled: CrossSectionAt | null,
   opened: string | null,
-  anchor: string | null = null,
 ): { readonly eventId?: string; readonly date?: string } {
   if (settled === null) {
     return opened === null ? {} : { eventId: opened };
   }
-  if (settled.kind === 'event') {
-    return { eventId: settled.eventId };
-  }
-  return anchor === null
-    ? { date: crossSectionAtText(settled).slice('date:'.length) }
-    : { eventId: anchor };
+  return settled.kind === 'event'
+    ? { eventId: settled.eventId }
+    : { date: crossSectionAtText(settled).slice('date:'.length) };
 }

@@ -629,7 +629,7 @@ describe('Jump', () => {
     expect(state()).toMatchObject({ cursor: { kind: 'event', eventId: BADR } });
   });
 
-  it('keeps the address on the event above the line, by id, once it has left the event it was put on', async () => {
+  it('writes where the line is in the address once it has left the event it was put on', async () => {
     layOut();
     await mount();
     await jump('badr');
@@ -640,8 +640,7 @@ describe('Jump', () => {
       scroller?.dispatchEvent(new Event('scroll'));
     });
     await settled();
-    // Not a date, which a later release may have moved the event from: the event, by its id.
-    expect(state().cursor).toEqual({ kind: 'event', eventId: BADR });
+    expect(state().cursor?.kind).toBe('instant');
   });
 
   it('goes to a year, as the span of the year, for AH, CE, and BCE', async () => {
