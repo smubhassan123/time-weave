@@ -100,7 +100,9 @@ describe('publishing a release', () => {
     };
     published(await publish(slow, REQUEST));
     // Two lifespans and the two linked events make three groups: three results of 250 ms each.
+    // The solver's own latency is a real clock reading: some number, not the fake clock's.
     expect(world.operations[0]?.report).toEqual({
+      solveMs: expect.any(Number) as number,
       durationMs: 750,
       groups: 3,
       totalPoints: 8,

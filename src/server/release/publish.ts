@@ -147,6 +147,7 @@ export async function publish(deps: PublishDeps, request: PublishRequest): Promi
       totalEdges: built.stats.totalEdges,
       largestGroupPoints: built.stats.largestGroupPoints,
       largestGroupEdges: built.stats.largestGroupEdges,
+      solveMs: built.stats.solveMs,
       reusedResults: built.reusedResultIds.length,
       newResults: built.newResultIds.length,
       warnings: built.warnings.map(({ code, ruleId, message }) => ({ code, ruleId, message })),
