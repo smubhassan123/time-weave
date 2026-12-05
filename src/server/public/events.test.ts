@@ -53,6 +53,34 @@ describe('an event', () => {
     expect(response.participants.nextCursor).toBeNull();
   });
 
+  it('carries its page look and the files attached to the pinned revision, without their names', async () => {
+    const PHOTO = '00000000-0000-4000-8000-0000000000f1';
+    const { content } = scenario.deps.repos;
+    const deps = {
+      ...scenario.deps,
+      repos: {
+        ...scenario.deps.repos,
+        content: {
+          ...content,
+          eventAttachments: () =>
+            Promise.resolve([
+              {
+                asset_id: PHOTO,
+                media_type: 'image/png',
+                caption: 'The wells',
+                classification: 'place',
+              },
+            ]),
+        },
+      },
+    };
+    const { event: shared } = await getEvent(deps, scenario.release, BADR, undefined);
+    expect(shared.look).toBe('default');
+    expect(shared.attachments).toEqual([
+      { assetId: PHOTO, mediaType: 'image/png', caption: 'The wells' },
+    ]);
+  });
+
   it('renders its body with the one shared renderer, linking mentions to the pinned release', async () => {
     const { event: shared } = await event(HIJRA);
     expect(shared.bodyHtml).toContain(`<a class="mention" href="/r/1/lives/${ALI}">`);

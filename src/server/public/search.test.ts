@@ -69,6 +69,7 @@ const event = (
     kind: 'momentary',
     display_class: 'event',
     place_id: null,
+    look: 'default',
     body: null,
     body_schema_version: null,
     body_refs: { entities: refs, events: [], sources: [], assets: [] },

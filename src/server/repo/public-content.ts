@@ -32,7 +32,7 @@ const ENTITY_VERSION =
 const EVENT_IDENTITY = 'id, slug';
 const EVENT_SUMMARY = 'event_id, revision, title, kind, display_class';
 const EVENT_DETAIL =
-  'event_id, revision, title, title_ar, summary, body, body_schema_version, body_refs, kind, display_class, place_id';
+  'event_id, revision, title, title_ar, summary, body, body_schema_version, body_refs, kind, display_class, place_id, look';
 const PLACE = 'place_id, revision, name, original_script_name, approx_lat, approx_lon';
 const SOURCE = 'source_id, revision, kind, title, author, locator, url, note';
 const NARRATIVE = 'participation_id, revision, narrative, narrative_schema_version, narrative_refs';
@@ -96,7 +96,16 @@ export type EventDetail = Pick<
   | 'kind'
   | 'display_class'
   | 'place_id'
+  | 'look'
 > & { readonly slug: string };
+
+/** A file attached to an event revision a release pins, with what it is. */
+export interface ReleasedAttachment {
+  readonly asset_id: string;
+  readonly media_type: string;
+  readonly caption: string | null;
+  readonly classification: string | null;
+}
 
 export type PlaceRecord = Pick<
   Row<'place_versions'>,
@@ -448,6 +457,48 @@ export function createPublicContentRepo(db: Db) {
       return version === undefined || identity === undefined
         ? null
         : { ...version, slug: identity.slug };
+    },
+
+    /**
+     * The files attached to one pinned revision of an event, in the author's order. A verified
+     * upload is the only thing that can be attached (the database refuses anything else).
+     */
+    async eventAttachments(eventId: string, revision: number): Promise<ReleasedAttachment[]> {
+      const attached = rows(
+        await db
+          .from('event_assets')
+          .select('asset_id, caption, classification, ordering')
+          .eq('event_id', eventId)
+          .eq('revision', revision)
+          .order('ordering')
+          .order('asset_id'),
+        at('event_assets', 'eventAttachments'),
+      );
+      const types = new Map(
+        (
+          await inChunks(
+            attached.map((row) => row.asset_id),
+            async (chunk) =>
+              rows(
+                await db.from('assets').select('id, media_type').in('id', chunk),
+                at('assets', 'eventAttachments'),
+              ),
+          )
+        ).map((asset) => [asset.id, asset.media_type]),
+      );
+      return attached.flatMap((row) => {
+        const mediaType = types.get(row.asset_id);
+        return mediaType === undefined
+          ? []
+          : [
+              {
+                asset_id: row.asset_id,
+                media_type: mediaType,
+                caption: row.caption,
+                classification: row.classification,
+              },
+            ];
+      });
     },
 
     /** The ids of the release's events of one display class (the period bands). */

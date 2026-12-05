@@ -65,7 +65,10 @@ export function drawingOfSvg(svg: string): Drawing | null {
     return null;
   }
   try {
-    const json = match[1].replace(/&(?:lt|gt|quot|#39|amp);/gu, (entity) => UNESCAPES[entity] ?? entity);
+    const json = match[1].replace(
+      /&(?:lt|gt|quot|#39|amp);/gu,
+      (entity) => UNESCAPES[entity] ?? entity,
+    );
     const parsed = drawingSchema.safeParse(JSON.parse(json));
     return parsed.success ? parsed.data : null;
   } catch {

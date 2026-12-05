@@ -107,11 +107,7 @@ export interface MemoryRelease {
     options?: { title?: string; readiness?: 'ready' | 'draft'; perspectiveEntityId?: string },
   ): void;
   comparison(id: string, entityIds: string[], options?: { readiness?: 'ready' | 'draft' }): void;
-  asset(
-    id: string,
-    status?: 'pending' | 'verified' | 'rejected',
-    mediaType?: string,
-  ): void;
+  asset(id: string, status?: 'pending' | 'verified' | 'rejected', mediaType?: string): void;
   eventAsset(
     eventId: string,
     assetId: string,

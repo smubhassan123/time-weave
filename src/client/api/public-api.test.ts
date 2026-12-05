@@ -66,6 +66,8 @@ const event = {
     displayClass: 'event',
     summary: null,
     bodyHtml: null,
+    look: 'default',
+    attachments: [],
     place: null,
     timing: { start: bounds, end: bounds, status: 'exact', basis: 'source', explanationId: null },
     explanations: [],

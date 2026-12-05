@@ -643,6 +643,7 @@ function memoryContent(
               title_ar: null,
               summary: 'The migration to Medina.',
               place_id: null,
+              look: 'default',
               ...doc(eventId === HIJRA ? hijraBody : null, {
                 entities: [ALI],
                 events: [],
@@ -652,6 +653,7 @@ function memoryContent(
             },
       );
     },
+    eventAttachments: () => Promise.resolve([]),
     eventIdsOfClass: (_release, displayClass) =>
       Promise.resolve(
         events

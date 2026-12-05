@@ -1125,7 +1125,8 @@ export const en = {
           fileLabel: 'Files to attach',
           draw: 'Draw a sketch',
           videoLabel: 'Paste a link to a YouTube video',
-          videoNote: 'The link may carry a start time. The video is added to the story at the cursor.',
+          videoNote:
+            'The link may carry a start time. The video is added to the story at the cursor.',
           videoAdd: 'Add to the story',
           list: 'Files of this event',
           empty: 'Nothing is attached yet.',
@@ -1513,6 +1514,7 @@ export const en = {
       others: 'and {count} more',
     },
     event: { heading: 'The event' },
+    documents: { heading: 'Documents', untitled: 'PDF document', kind: 'PDF' },
     how: {
       heading: 'How we know',
       dateUndated: 'No date known',

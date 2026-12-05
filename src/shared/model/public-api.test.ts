@@ -231,6 +231,8 @@ describe('event response', () => {
       displayClass: 'event',
       summary: null,
       bodyHtml: null,
+      look: 'default',
+      attachments: [],
       place: null,
       timing,
       explanations: [],

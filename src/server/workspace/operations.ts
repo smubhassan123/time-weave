@@ -133,9 +133,21 @@ async function attachmentRows(
   for (const asset of assets) {
     const found = await draft.deps.repos.assets.get(asset.assetId);
     if (found === null) {
-      reject(draft, 'invalid', 'asset', asset.assetId, `an attachment of event ${eventId} does not exist`);
+      reject(
+        draft,
+        'invalid',
+        'asset',
+        asset.assetId,
+        `an attachment of event ${eventId} does not exist`,
+      );
     } else if (found.status !== 'verified') {
-      reject(draft, 'invalid', 'asset', asset.assetId, `is ${found.status}, so it cannot be attached`);
+      reject(
+        draft,
+        'invalid',
+        'asset',
+        asset.assetId,
+        `is ${found.status}, so it cannot be attached`,
+      );
     }
     rows.push({
       event_id: eventId,

@@ -382,12 +382,7 @@ export {
   storyDocSchema,
   storyFieldSchema,
 } from './rich-text';
-export type {
-  AccountField,
-  ImageClassification,
-  PathNoteField,
-  StoryField,
-} from './rich-text';
+export type { AccountField, ImageClassification, PathNoteField, StoryField } from './rich-text';
 
 export {
   dateDefinitionSchema,

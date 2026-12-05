@@ -96,6 +96,8 @@ const reading: ReadingEvent = {
     displayClass: 'event',
     summary: 'The first great battle',
     bodyHtml: '<p>They met at the wells of <a class="mention" href="/x">Badr</a>.</p>',
+    look: 'default',
+    attachments: [],
     place: { id: OTHER, name: 'Badr', originalScriptName: 'بدر', approxLat: null, approxLon: null },
     timing: {
       start: { lower: '1', lowerInclusive: true, upper: '2', upperInclusive: false },

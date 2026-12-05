@@ -26,6 +26,7 @@ import {
   displayCalendarSchema,
   endpointSchema,
   entityTypeSchema,
+  identifierSchema,
   idSchema,
   nonBlankSchema,
   roleKeySchema,
@@ -376,6 +377,18 @@ export const participantsQuerySchema = z.object({
 export type ParticipantsQuery = z.infer<typeof participantsQuerySchema>;
 
 /**
+ * A file attached to an event, as the reader's page lists it: where it is served is the release
+ * and the id (`hrefs.asset`). A PDF is offered to open; an image is a candidate for the page's
+ * look. The file's own name is never published.
+ */
+export const attachmentSchema = z.strictObject({
+  assetId: idSchema,
+  mediaType: nonBlankSchema,
+  caption: nonBlankSchema.nullable(),
+});
+export type Attachment = z.infer<typeof attachmentSchema>;
+
+/**
  * `GET /r/{release}/events/{id}?perspective=`: the perspective entity's participations with
  * their narratives first, then the event's shared content, then the first page of the others.
  * `perspective` is `null` for the neutral view (no perspective, or an entity that does not
@@ -399,6 +412,10 @@ export const eventResponseSchema = z.strictObject({
     summary: z.string().nullable(),
     bodyHtml: z.string().nullable(),
     place: placeSchema.nullable(),
+    /** The page look, as stored: a key of the conventions' page looks, or one they do not name. */
+    look: identifierSchema,
+    /** The files attached to the event, in the author's order. */
+    attachments: z.array(attachmentSchema),
     timing: eventTimingSchema,
     explanations: z.array(explanationSchema),
     sources: z.array(sourceSchema),

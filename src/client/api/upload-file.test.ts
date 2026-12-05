@@ -36,7 +36,11 @@ describe('uploading a file', () => {
     const result = await uploadFile(png());
     expect(result).toEqual({ ok: true, data: summary });
 
-    const [start, put, verify] = fetch.mock.calls as [string, RequestInit][];
+    const [start, put, verify] = fetch.mock.calls as [
+      [string, RequestInit],
+      [string, RequestInit],
+      [string],
+    ];
     expect(start[0]).toBe('/author/assets');
     // The file name travels as a label only; the checksum is the SHA-256 of the three bytes.
     const sent = JSON.parse(String(start[1].body)) as Record<string, unknown>;
