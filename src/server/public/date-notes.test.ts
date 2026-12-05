@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ReleasedDateRule } from '@/server/repo/public-content';
 
-import { dateNotesOf } from './date-notes';
+import { dateNotesOf, dateWordingsOf } from './date-notes';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const EVENT = id(1);
@@ -107,5 +107,29 @@ describe('date notes', () => {
       { endpoint: 'start', text: 'about 570' },
     ]);
     expect(notes[OTHER]?.precision).toBe('month');
+  });
+});
+
+describe('date wordings', () => {
+  const worded = (n: number, note: string, extra: Partial<ReleasedDateRule> = {}) =>
+    rule(n, { definition: { ...normalized, note }, ...extra });
+
+  it('give the author’s wordings of an event’s dates, in rule order', () => {
+    const rules = [worded(2, 'in the Year of the Elephant'), worded(1, 'Rabīʿ al-Awwal'), rule(3)];
+    expect(dateWordingsOf(rules, EVENT, null)).toEqual([
+      'Rabīʿ al-Awwal',
+      'in the Year of the Elephant',
+    ]);
+  });
+
+  it('keep only one end of the event when asked, and never another event’s', () => {
+    const rules = [
+      worded(1, 'Rabīʿ al-Awwal', { kind: 'endpoint_window', event_a_endpoint: 'start' }),
+      worded(2, 'Rabīʿ al-Awwal 11 AH', { kind: 'endpoint_window', event_a_endpoint: 'end' }),
+      worded(3, 'not this one', { event_a_id: OTHER }),
+    ];
+    expect(dateWordingsOf(rules, EVENT, 'start')).toEqual(['Rabīʿ al-Awwal']);
+    expect(dateWordingsOf(rules, EVENT, 'end')).toEqual(['Rabīʿ al-Awwal 11 AH']);
+    expect(dateWordingsOf(rules, OTHER, null)).toEqual(['not this one']);
   });
 });

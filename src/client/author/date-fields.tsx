@@ -84,9 +84,12 @@ function PartsFields({
 export function DateFields({
   value,
   onChange,
+  withNote = false,
 }: {
   readonly value: DateForm;
   readonly onChange: (value: DateForm) => void;
+  /** Offer the author's own wording of the date, which readers see beside it (a date rule). */
+  readonly withNote?: boolean;
 }) {
   return (
     <div className={styles.dateFields}>
@@ -123,6 +126,16 @@ export function DateFields({
           value={value.to}
           onChange={(to) => {
             onChange({ ...value, to });
+          }}
+        />
+      )}
+      {withNote && (
+        <TextField
+          label={text.note}
+          note={text.noteHint}
+          value={value.note}
+          onChange={(note) => {
+            onChange({ ...value, note });
           }}
         />
       )}

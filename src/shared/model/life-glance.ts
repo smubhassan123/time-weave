@@ -28,6 +28,8 @@ export type GlanceRow =
       readonly when: DateWords | null;
       /** The date is a range, not a day, so the row is drawn dashed. */
       readonly range: boolean;
+      /** The author's own wordings of the date ("Rabīʿ al-Awwal, in the Year of the Elephant"). */
+      readonly wordings: readonly string[];
     }
   | { readonly kind: 'continues' }
   | {
@@ -37,9 +39,13 @@ export type GlanceRow =
       readonly when: DateWords | null;
     };
 
-function bornOrDied(kind: 'born' | 'died', window: NumrangeBounds): GlanceRow {
+function bornOrDied(
+  kind: 'born' | 'died',
+  window: NumrangeBounds,
+  wordings: readonly string[],
+): GlanceRow {
   const when = labelDates(window);
-  return { kind, when, range: when !== null && !isOneDay(window) };
+  return { kind, when, range: when !== null && !isOneDay(window), wordings };
 }
 
 /**
@@ -52,9 +58,12 @@ export function lifeAtAGlance(life: {
   readonly died: NumrangeBounds;
   readonly isOngoing: boolean;
   readonly chapters: readonly GlanceChapter[];
+  /** The author's wordings of the start and of the end of the lifespan. */
+  readonly wordings?: { readonly born: readonly string[]; readonly died: readonly string[] };
 }): GlanceRow[] {
+  const wordings = life.wordings ?? { born: [], died: [] };
   return [
-    bornOrDied('born', life.born),
+    bornOrDied('born', life.born, wordings.born),
     ...life.chapters.map((chapter): GlanceRow => ({
       kind: chapter.office ? 'office' : 'chapter',
       id: chapter.id,
@@ -62,6 +71,6 @@ export function lifeAtAGlance(life: {
       // The years are what a row has room for; a window with an open side is worded in full.
       when: labelDateYears(chapter.extent) ?? labelDates(chapter.extent),
     })),
-    life.isOngoing ? { kind: 'continues' } : bornOrDied('died', life.died),
+    life.isOngoing ? { kind: 'continues' } : bornOrDied('died', life.died, wordings.died),
   ];
 }

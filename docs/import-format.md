@@ -179,7 +179,7 @@ In an `endpoint_date` rule, and in a comparison's `window`, **`date` is written 
 { "calendar": "gregorian", "year": 568, "to": { "year": 572 } }
 ```
 
-`calendar` is `gregorian`, `julian`, or `hijri`. The precision is the parts given (year, then month, then day). `to` makes it "between these dates". `era` is `ce` (the default) or `bce` for the solar calendars. `approximate`, `toleranceYears`, `intercalationUncertain`, and `intercalationDays` mean what they do in the editor.
+`calendar` is `gregorian`, `julian`, or `hijri`. The precision is the parts given (year, then month, then day). `to` makes it "between these dates". `era` is `ce` (the default) or `bce` for the solar calendars. `approximate`, `toleranceYears`, `intercalationUncertain`, and `intercalationDays` mean what they do in the editor. `note` is the author's own wording of the date ("Rabīʿ al-Awwal, in the Year of the Elephant"), shown to readers beside it; it moves no dates.
 
 ## Matching: re-importing updates, never duplicates
 

@@ -1055,6 +1055,9 @@ export const en = {
         from: 'From',
         to: 'To',
         betweenWording: 'between {from} and {to}',
+        note: 'How the sources put it (optional)',
+        noteHint:
+          'Shown to readers beside the date, for example “Rabīʿ al-Awwal, in the Year of the Elephant”. It moves no dates.',
         approximate: 'Approximate wording (“around”)',
         approximateNote: 'On its own this fixes no dates. Add a tolerance to let rules use it.',
         toleranceYears: 'Give or take (years)',
@@ -1070,6 +1073,7 @@ export const en = {
           tolerance: 'Enter the years either side as a whole number, 0 or more.',
           toleranceNeedsYear: 'A tolerance in years needs a date known to the year.',
           intercalationDays: 'Enter the days either way as a whole number, {min} or more.',
+          note: 'Keep the wording to {max} characters or fewer.',
           year: 'Enter the year as a whole number, 1 or more.',
           month: 'Enter the month as a number from 1 to 12.',
           day: 'Enter the day as a number from 1 to 31.',
@@ -1532,6 +1536,7 @@ export const en = {
       atLeast: 'Age {min} or more',
     },
     howLink: 'How do we know when?',
+    dateWordingLabel: 'As the sources put it:',
     part: {
       heading: 'Their part · {role}',
       label: 'Their part in this event',

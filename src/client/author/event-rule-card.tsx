@@ -155,6 +155,7 @@ function Controls({
             />
           )}
           <DateFields
+            withNote
             value={draft.date}
             onChange={(date) => {
               onChange({ ...draft, date });

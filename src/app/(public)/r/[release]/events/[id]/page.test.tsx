@@ -52,6 +52,7 @@ const reading: ReadingEvent = {
   perspective: null,
   parts: [],
   dates: { ah: '2 AH', ce: '624 CE' },
+  dateWordings: [],
   age: null,
   claims: [{ kind: 'date', dates: { ah: '2 AH', ce: '624 CE' }, basis: 'From the sources.' }],
   readAs: [names(ALI, 'ʿAlī')],
@@ -101,6 +102,14 @@ describe('an event on its own', () => {
     expect(html).toContain('They met at the wells.');
     expect(html).not.toContain('Their part');
     expect(html).toContain('Everyone at Battle of Badr');
+  });
+
+  it('shows the author’s wording of the date under the date line, and nothing when there is none', async () => {
+    expect(await render()).not.toContain('As the sources put it');
+    mocks.reading.mockResolvedValue({ ...reading, dateWordings: ['17 Ramaḍān, on a Friday'] });
+    const html = await render();
+    expect(html).toContain('As the sources put it:');
+    expect(html).toContain('17 Ramaḍān, on a Friday');
   });
 
   describe('with files attached', () => {

@@ -388,6 +388,7 @@ export {
 export type { AccountField, ImageClassification, PathNoteField, StoryField } from './rich-text';
 
 export {
+  DATE_NOTE_MAX,
   dateDefinitionSchema,
   dateFieldsSchema,
   dateOriginalSchema,

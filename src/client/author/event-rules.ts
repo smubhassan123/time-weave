@@ -415,11 +415,11 @@ export function bodyOfRule(rule: TimingRule, ctx: EventRuleContext): EventRuleBo
   switch (rule.kind) {
     case 'occurrence_window':
     case 'endpoint_window': {
-      const { original, approximate } = rule.definition;
+      const { original, approximate, note } = rule.definition;
       if (rule.eventA.eventId !== eventId || original === null) {
         return null;
       }
-      const date = dateFormOfOriginal(original, approximate);
+      const date = dateFormOfOriginal(original, approximate, note);
       return date === null
         ? null
         : {

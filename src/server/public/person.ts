@@ -12,6 +12,7 @@ import type { EntityType, GlanceRow, NumrangeBounds, Source } from '@/shared/mod
 import { strings } from '@/shared/strings';
 import { pointId, toNumrangeBounds } from '@/shared/timing';
 
+import { dateWordingsOf } from './date-notes';
 import type { PublicDeps } from './deps';
 import { getContents, getEntity } from './entities';
 import { releasedLives } from './home';
@@ -163,7 +164,12 @@ export async function getPerson(
   const personNames = names.success && entity.entity.type === 'person' ? names.data : null;
 
   const steps = readingOrder(contents);
+  const lifespanRules = await deps.repos.content.dateRules(release, [entity.lifespan.id]);
   const glance = lifeAtAGlance({
+    wordings: {
+      born: dateWordingsOf(lifespanRules, entity.lifespan.id, 'start'),
+      died: dateWordingsOf(lifespanRules, entity.lifespan.id, 'end'),
+    },
     born: entity.lifespan.timing.start,
     died: entity.lifespan.timing.end,
     isOngoing: entity.entity.isOngoing,

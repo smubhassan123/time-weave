@@ -84,6 +84,19 @@ function Claim({ claim }: { claim: HowWeKnowClaim }) {
   }
 }
 
+/** The author's own wordings of the date, as the sources put it, under the date line. */
+export function DateWordings({ wordings }: { wordings: readonly string[] }) {
+  if (wordings.length === 0) {
+    return null;
+  }
+  return (
+    <p className={styles.dateWording}>
+      <span className="visually-hidden">{strings.reading.dateWordingLabel} </span>
+      {wordings.join(' · ')}
+    </p>
+  );
+}
+
 /** The numbered claims behind the dates, and what a part in the event says about a life. */
 function HowWeKnow({ claims }: { claims: readonly HowWeKnowClaim[] }) {
   const words = strings.reading.how;
@@ -267,7 +280,7 @@ interface PartProps {
  * rest under the article.
  */
 export function ReadingArticle({ reading, place, eyebrow, turns, note }: ReadingArticleProps) {
-  const { event, parts, dates, age } = reading;
+  const { event, parts, dates, dateWordings, age } = reading;
   const text = strings.reading;
   const switcher = <ReadAs reading={reading} place={place} />;
   // The look from an image draws the event's first image behind its title (plan 11.9).
@@ -331,6 +344,7 @@ export function ReadingArticle({ reading, place, eyebrow, turns, note }: Reading
             {text.howLink}
           </a>
         </div>
+        <DateWordings wordings={dateWordings} />
 
         {note === undefined || note === null ? null : (
           <section className={styles.note} aria-labelledby="note-heading">

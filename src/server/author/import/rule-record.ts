@@ -35,6 +35,7 @@ export function dateFormOf(date: ImportDate): DateForm {
     toleranceYears: date.toleranceYears === undefined ? '' : String(date.toleranceYears),
     intercalationUncertain: date.intercalationUncertain ?? false,
     intercalationDays: date.intercalationDays === undefined ? '' : String(date.intercalationDays),
+    note: date.note ?? '',
   };
 }
 

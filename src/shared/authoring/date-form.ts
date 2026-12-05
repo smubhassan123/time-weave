@@ -1,6 +1,7 @@
 import { AXIS_POLICY_ID, HIJRI_DAY_TOLERANCE, getCalendar, normalizeDate } from '@/shared/calendar';
 import type { Bucket, DateFields, DateInput, NormalizedDate } from '@/shared/calendar';
 import { assertNever, fillTemplate } from '@/shared/helpers';
+import { DATE_NOTE_MAX } from '@/shared/model';
 import type { DateOriginal, DateRuleFields, NumrangeBounds, SourceCalendar } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -46,6 +47,8 @@ export interface DateForm {
   intercalationUncertain: boolean;
   /** Whole days either side of that date; empty leaves it pending, never adjusted silently. */
   intercalationDays: string;
+  /** The author's own wording of the date, shown to readers beside it; empty for none. */
+  note: string;
 }
 
 export const emptyDateParts = (): DateParts => ({
@@ -65,6 +68,7 @@ export const emptyDateForm = (): DateForm => ({
   toleranceYears: '',
   intercalationUncertain: false,
   intercalationDays: '',
+  note: '',
 });
 
 export type DateResult =
@@ -221,6 +225,11 @@ export function dateRuleFields(form: DateForm): DateResult {
   if (!from.ok) {
     return from;
   }
+  const written = form.note.trim();
+  if (written.length > DATE_NOTE_MAX) {
+    return { ok: false, message: fillTemplate(text.errors.note, { max: DATE_NOTE_MAX }) };
+  }
+  const note = written === '' ? {} : { note: written };
   let wording: string;
   let original: DateOriginal;
   let normalized: NormalizedDate;
@@ -261,6 +270,7 @@ export function dateRuleFields(form: DateForm): DateResult {
             original,
             bound: normalized.window,
             approximate: normalized.basis === 'tolerance',
+            ...note,
           },
         },
       };
@@ -271,7 +281,7 @@ export function dateRuleFields(form: DateForm): DateResult {
           originalText: normalized.label,
           normalizationState: 'not_required',
           normalizationPolicyVersion: null,
-          definition: { original, bound: null, approximate: true },
+          definition: { original, bound: null, approximate: true, ...note },
         },
       };
     case 'pending':
@@ -281,7 +291,7 @@ export function dateRuleFields(form: DateForm): DateResult {
           originalText: wording,
           normalizationState: 'pending',
           normalizationPolicyVersion: null,
-          definition: { original, bound: null, approximate: false },
+          definition: { original, bound: null, approximate: false, ...note },
         },
       };
     case 'invalid':
@@ -332,12 +342,17 @@ function formPartsOf(parts: StoredParts, calendar: SourceCalendar): DateParts {
 
 /**
  * The form that shows a stored date, or `null` for one this form cannot show (an instant).
- * `approximate` is the stored rule's flag: it lives beside the original, not in it.
+ * `approximate` and `note` are the stored rule's: they live beside the original, not in it.
  */
-export function dateFormOfOriginal(original: DateOriginal, approximate: boolean): DateForm | null {
+export function dateFormOfOriginal(
+  original: DateOriginal,
+  approximate: boolean,
+  note?: string,
+): DateForm | null {
   if (original.form === 'window') {
     return {
       ...emptyDateForm(),
+      note: note ?? '',
       calendar: original.calendar,
       mode: 'between',
       from: formPartsOf(original.from, original.calendar),
@@ -349,6 +364,7 @@ export function dateFormOfOriginal(original: DateOriginal, approximate: boolean)
   }
   return {
     ...emptyDateForm(),
+    note: note ?? '',
     calendar: original.calendar,
     from: formPartsOf(original, original.calendar),
     approximate,

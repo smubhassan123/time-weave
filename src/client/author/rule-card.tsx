@@ -114,6 +114,7 @@ export function RuleCard({
     >
       {draft.kind === 'date' && (
         <DateFields
+          withNote
           value={draft.date}
           onChange={(date) => {
             onChange({ ...draft, date });

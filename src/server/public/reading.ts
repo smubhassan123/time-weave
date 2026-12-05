@@ -19,6 +19,7 @@ import { strings } from '@/shared/strings';
 
 import { getComparisons } from './comparisons';
 import { getCrossSection } from './cross-section';
+import { dateWordingsOf } from './date-notes';
 import type { PublicDeps } from './deps';
 import { getContents } from './entities';
 import { getEvent } from './events';
@@ -160,25 +161,27 @@ export async function getReadingEvent(
   const response = await getEvent(deps, release, eventId, options.perspective);
   const { event, participants } = response;
   const led = response.perspective?.entityId;
-  const [crossSection, comparisons, within, ownParts, lifeParts, people] = await Promise.all([
-    led === undefined
-      ? null
-      : getCrossSection(deps, release, {
-          entities: [led],
-          at: { kind: 'event', eventId },
-          ages: 'lunar',
-        }),
-    led === undefined
-      ? []
-      : getComparisons(deps, release, led, { id: eventId, title: event.title }),
-    getSubEvents(deps, release, eventId, led),
-    led === undefined ? [] : content.participations(release, [led], eventId),
-    options.life === undefined ? [] : content.participations(release, [options.life], eventId),
-    content.entities(
-      release,
-      [options.life, led].flatMap((id) => (id === undefined ? [] : [id])),
-    ),
-  ]);
+  const [crossSection, comparisons, within, ownParts, lifeParts, people, dateRules] =
+    await Promise.all([
+      led === undefined
+        ? null
+        : getCrossSection(deps, release, {
+            entities: [led],
+            at: { kind: 'event', eventId },
+            ages: 'lunar',
+          }),
+      led === undefined
+        ? []
+        : getComparisons(deps, release, led, { id: eventId, title: event.title }),
+      getSubEvents(deps, release, eventId, led),
+      led === undefined ? [] : content.participations(release, [led], eventId),
+      options.life === undefined ? [] : content.participations(release, [options.life], eventId),
+      content.entities(
+        release,
+        [options.life, led].flatMap((id) => (id === undefined ? [] : [id])),
+      ),
+      content.dateRules(release, [eventId]),
+    ]);
   const named = (id: string | undefined) => {
     const found = people.find((person) => person.id === id);
     return found === undefined ? [] : [participantEntityOf(found)];
@@ -201,6 +204,7 @@ export async function getReadingEvent(
     perspective: lead,
     parts: response.perspective?.participations ?? [],
     dates,
+    dateWordings: dateWordingsOf(dateRules, eventId, endpoint),
     age,
     claims: howWeKnowClaims({
       timing,
