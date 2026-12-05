@@ -1,4 +1,4 @@
-import { assertNever, escapeHtml } from '@/shared/helpers';
+import { assertNever, escapeHtml, isolate } from '@/shared/helpers';
 import { hrefs } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -178,6 +178,7 @@ export function renderRichText(doc: Doc, context: RenderContext): string {
         const source = lookup(context.sources, node.attrs.sourceId, 'source');
         const label = [strings.richText.source, source.title, node.attrs.locator]
           .filter((part) => part !== null && part !== undefined)
+          .map((part, index) => (index === 0 ? part : isolate(part)))
           .join(', ');
         return `<sup class="citation"><a href="${sourceLink(node.attrs.sourceId)}" aria-label="${escapeHtml(label)}">${String(citationNumber)}</a></sup>`;
       }

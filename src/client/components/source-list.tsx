@@ -2,6 +2,7 @@ import { hrefs } from '@/shared/model';
 import type { Source } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { IsolatedText } from './isolated-text';
 import styles from './source-list.module.css';
 
 function SourceItem({ source, anchored }: { source: Source; anchored: boolean }) {
@@ -12,13 +13,17 @@ function SourceItem({ source, anchored }: { source: Source; anchored: boolean })
       <span className={styles.sourceKind}>{strings.reading.sources.kinds[source.kind]}</span>
       <span className={styles.sourceText}>
         {source.url === null ? (
-          label
+          <IsolatedText>{label}</IsolatedText>
         ) : (
           <a href={source.url} rel="noreferrer noopener" target="_blank">
-            {label}
+            <IsolatedText>{label}</IsolatedText>
           </a>
         )}
-        {source.note === null ? null : <span className={styles.sourceNote}>{source.note}</span>}
+        {source.note === null ? null : (
+          <span className={styles.sourceNote}>
+            <IsolatedText>{source.note}</IsolatedText>
+          </span>
+        )}
       </span>
     </li>
   );

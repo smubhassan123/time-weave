@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { IsolatedText } from './isolated-text';
 import styles from './link-list.module.css';
 
 export interface LinkListItem {
@@ -19,7 +20,9 @@ export function LinkList({ heading, items }: { heading: string; items: readonly 
         {items.map((item) => (
           <li key={item.id} className={styles.item}>
             <Link href={item.href} className={styles.link}>
-              <span className={styles.title}>{item.title}</span>
+              <span className={styles.title}>
+                <IsolatedText>{item.title}</IsolatedText>
+              </span>
               <span className={styles.meta}>{item.meta} ›</span>
             </Link>
           </li>

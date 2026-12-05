@@ -5,7 +5,7 @@
 
 const prophetHonorific = {
   ligature: 'ﷺ',
-  english: 'peace be upon him',
+  english: 'peace and blessings be upon him',
   abbreviation: '(pbuh)',
 };
 
@@ -13,6 +13,7 @@ export const en = {
   appName: 'Time Weave',
   nav: {
     label: 'Main',
+    skip: 'Skip to the page',
     home: 'Home',
     read: 'Read',
     weave: 'Weave',
@@ -1761,7 +1762,7 @@ export const en = {
       {
         heading: 'Names and honorifics',
         blocks: [
-          'Names are written in a simplified academic transliteration, with the common English form and the Arabic script kept beside it. An honorific such as ﷺ or raḍiya Allāhu ʿanhu is never part of a stored name. The author chooses, person by person, which honorific applies, because traditions differ, and you choose how it is shown: in Arabic, in English, or abbreviated.',
+          'Names are written in a simplified academic transliteration, with the common English form and the Arabic script kept beside it. An honorific, such as the blessing written after the Prophet’s name, is never part of a stored name. The author chooses, person by person, which honorific applies, because traditions differ, and you choose how it is shown: in Arabic, in English, or abbreviated.',
         ],
       },
       {

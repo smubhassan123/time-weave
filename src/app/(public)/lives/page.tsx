@@ -1,6 +1,7 @@
 import { LifeCard } from '@/client/components/life-card';
 import { LifeTabs } from '@/client/components/life-tabs';
 import { PageHead } from '@/client/components/page-head';
+import { titled } from '@/client/components/page-title';
 import { getCurrentLives } from '@/server/public/current-lives';
 import { hrefs } from '@/shared/model';
 import { strings } from '@/shared/strings';
@@ -10,6 +11,8 @@ import styles from './page.module.css';
 // The live release changes when the author publishes, and nothing here may need a database
 // when the app is built.
 export const dynamic = 'force-dynamic';
+
+export const metadata = titled(strings.lives.heading);
 
 /**
  * Every life of the live release (the shell's "Lives"): the same cards as the home page's

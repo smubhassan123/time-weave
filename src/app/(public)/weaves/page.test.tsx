@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { titled } from '@/client/components/page-title';
 import type { Home } from '@/server/public/home';
 
 import WeavesPage, { metadata } from './page';
@@ -48,7 +49,7 @@ describe('the weaves page', () => {
     expect(html).toContain('href="/r/5/weave?entities=a,b,c,d&amp;mode=lanes"');
     expect(html).toContain('4 lives');
     expect(html).toContain('2 polities');
-    expect(metadata.title).toBe('Weaves');
+    expect(metadata).toEqual(titled('Weaves'));
   });
 
   it('says so when no weave is featured, and when nothing is published yet', async () => {

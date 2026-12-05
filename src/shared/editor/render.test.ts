@@ -78,7 +78,7 @@ const ABU_BAKR_LINK =
 const STORY_V1_GOLDEN =
   '<h2 dir="auto">Before Badr</h2>' +
   `<p dir="auto">${ABU_BAKR_LINK} ${HONORIFIC_RADI} marched with the Muslims.` +
-  `<sup class="citation"><a href="#source-${SOURCE}" aria-label="Source, Sīrat Ibn Hishām, vol. 2, p. 14">1</a></sup></p>` +
+  `<sup class="citation"><a href="#source-${SOURCE}" aria-label="Source, \u2068Sīrat Ibn Hishām\u2069, \u2068vol. 2, p. 14\u2069">1</a></sup></p>` +
   '<h3 dir="auto">Those who marched</h3>' +
   '<ul><li dir="auto"><p dir="auto"><a class="mention" href="/r/7/lives/ali"><span class="name-latin" data-solo="">ʿAlī</span></a></p></li></ul>' +
   '<ol><li dir="auto"><p dir="auto">Scouts</p></li></ol>' +

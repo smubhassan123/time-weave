@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { titled } from '@/client/components/page-title';
 import { HIJRI_DAY_TOLERANCE } from '@/shared/calendar';
 import {
   PROGRESS_LIMIT,
@@ -38,7 +39,7 @@ describe.each(pages)('the $name page', ({ Page, metadata, text }) => {
     expect(html).toContain(`>${text.title}</h1>`);
     expect(html.match(/<h2[ >]/g)).toHaveLength(text.sections.length);
     expect(html).not.toMatch(/<h[3-6][ >]/);
-    expect(metadata.title).toBe(text.title);
+    expect(metadata).toEqual(titled(text.title));
   });
 
   it('labels each section by its heading', () => {

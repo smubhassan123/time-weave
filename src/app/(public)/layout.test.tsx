@@ -19,6 +19,12 @@ describe('public shell', () => {
     expect(html.match(/<nav aria-label="Main"/g)).toHaveLength(2);
   });
 
+  it('starts with a link past the header, to the main region that follows it', () => {
+    expect(html.indexOf('<a href="#main"')).toBeLessThan(html.indexOf('<header'));
+    expect(html).toContain('>Skip to the page</a>');
+    expect(html).toMatch(/<main id="main"/);
+  });
+
   it('links to the public pages and searches with a plain GET form', () => {
     for (const href of Object.values(publicRoutes)) {
       expect(html).toContain(`href="${href}"`);

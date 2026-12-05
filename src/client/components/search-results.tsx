@@ -1,30 +1,15 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 
-import { arabicRuns } from '@/shared/editor';
-import { fillTemplate, plural } from '@/shared/helpers';
+import { fillTemplate, isolate, plural } from '@/shared/helpers';
 import type { SearchResponse, SearchResult } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { ArabicText } from './arabic-text';
+import { IsolatedText } from './isolated-text';
 import { LifeGlyph } from './life-glyph';
 import { SearchKeys } from './search-keys';
 import styles from './search-results.module.css';
 
 const text = strings.search;
-
-/** A text with its Arabic phrases isolated, as every Arabic string on the page is (plan 10.9). */
-function Isolated({ children }: { children: string }) {
-  const parts: ReactNode[] = [];
-  let at = 0;
-  for (const run of arabicRuns(children)) {
-    parts.push(children.slice(at, run.start));
-    parts.push(<ArabicText key={run.start}>{children.slice(run.start, run.end)}</ArabicText>);
-    at = run.end;
-  }
-  parts.push(children.slice(at));
-  return <>{parts}</>;
-}
 
 const GLYPHS = { events: '•', places: '◇', paths: '≡' } as const;
 
@@ -58,16 +43,20 @@ function Result({ result, group }: { result: SearchResult; group: keyof typeof G
       )}
       <div className={styles.text}>
         <span className={styles.title}>
-          <Isolated>{result.label}</Isolated>
+          <IsolatedText>{result.label}</IsolatedText>
         </span>
-        {meta === '' ? null : <span className={styles.meta}>{meta}</span>}
+        {meta === '' ? null : (
+          <span className={styles.meta}>
+            <IsolatedText>{meta}</IsolatedText>
+          </span>
+        )}
         {result.snippet.length === 0 ? null : (
           <p className={styles.snippet} dir="auto">
             {result.snippet.map((segment, index) =>
               segment.match ? (
                 <mark key={index}>{segment.text}</mark>
               ) : (
-                <Isolated key={index}>{segment.text}</Isolated>
+                <IsolatedText key={index}>{segment.text}</IsolatedText>
               ),
             )}
           </p>
@@ -82,7 +71,7 @@ function Result({ result, group }: { result: SearchResult; group: keyof typeof G
               className={index === 0 ? styles.primary : styles.secondary}
               aria-label={fillTemplate(text.stepLabel, {
                 step: text.steps[step.kind],
-                title: result.label,
+                title: isolate(result.label),
               })}
               {...(index === 0 ? { 'data-search-first': '' } : {})}
             >

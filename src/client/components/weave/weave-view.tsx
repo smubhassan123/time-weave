@@ -275,14 +275,17 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
     );
   }, [release, ids, mode, zoom, cursor, settledAt, sharedOnly, openEventId, perspectiveId]);
 
-  /** Puts a place on the canvas (pixels from its top) on the reading line, smoothly or at once. */
+  /**
+   * Puts a place on the canvas (pixels from its top) on the reading line, smoothly or at once. A
+   * reader who asked for less motion always gets it at once.
+   */
   const scrollToLine = (y: number, smooth: boolean) => {
     const el = scroller.current;
     if (el === null) {
       return;
     }
     const top = measureLine(el, plane.current, lineEl.current)?.scrollTopFor(y) ?? Math.max(0, y);
-    if (smooth) {
+    if (smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       el.scrollTo({ top, behavior: 'smooth' });
     } else {
       el.scrollTop = top;

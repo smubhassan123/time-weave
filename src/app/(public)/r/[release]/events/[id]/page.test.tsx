@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { titled } from '@/client/components/page-title';
 import type { ReadingEvent } from '@/shared/model';
 
 import EventPage, { generateMetadata } from './page';
@@ -210,7 +211,7 @@ describe('an event on its own', () => {
   it('is titled with the event', async () => {
     const params = Promise.resolve({ release: '4', id: BADR });
     expect(await generateMetadata({ params, searchParams: Promise.resolve({}) })).toEqual({
-      title: 'Battle of Badr',
+      title: titled('Battle of Badr').title,
     });
     mocks.reading.mockResolvedValue(null);
     expect(await generateMetadata({ params, searchParams: Promise.resolve({}) })).toEqual({});

@@ -17,6 +17,7 @@ import { strings } from '@/shared/strings';
 import { ArabicText } from './arabic-text';
 import { DateLabel } from './date-label';
 import { EventCast } from './event-cast';
+import { IsolatedText } from './isolated-text';
 import { OrderTabs } from './order-tabs';
 import { PersonName } from './person-name';
 import { publicRoutes } from './public-routes';
@@ -309,8 +310,14 @@ export function ReadingArticle({ reading, place, eyebrow, turns, note }: Reading
               <ArabicText>{event.titleAr}</ArabicText>
             </span>
           )}
-          <h1 className={styles.heroTitle}>{event.title}</h1>
-          {event.summary === null ? null : <p className={styles.heroSummary}>{event.summary}</p>}
+          <h1 className={styles.heroTitle}>
+            <IsolatedText>{event.title}</IsolatedText>
+          </h1>
+          {event.summary === null ? null : (
+            <p className={styles.heroSummary}>
+              <IsolatedText>{event.summary}</IsolatedText>
+            </p>
+          )}
         </header>
 
         <div className={styles.meta}>

@@ -14,3 +14,18 @@
     padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
 }
+
+/* The first link on every page: visible only while the keyboard is on it (WCAG 2.4.1). */
+.skip {
+  position: absolute;
+  inset-inline-start: 8px;
+  top: -100px;
+  z-index: 10;
+  padding: 10px 16px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+}
+
+.skip:focus {
+  top: 8px;
+}

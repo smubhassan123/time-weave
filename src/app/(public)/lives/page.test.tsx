@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { titled } from '@/client/components/page-title';
 import type { Lives } from '@/server/public/lives';
 
-import LivesPage from './page';
+import LivesPage, { metadata } from './page';
 
 const current = vi.hoisted(() => ({ lives: vi.fn() }));
 vi.mock('@/server/public/current-lives', () => ({ getCurrentLives: current.lives }));
@@ -43,6 +44,10 @@ describe('the lives page', () => {
     expect(html).toContain(`href="/r/5/lives/${ALI}"`);
     expect(html).toContain(`href="/r/5/lives/${UMAYYADS}"`);
     expect(html).toContain('<bdi lang="ar" dir="rtl"');
+  });
+
+  it('is titled', () => {
+    expect(metadata).toEqual(titled('All lives'));
   });
 
   it('does not link to itself', async () => {

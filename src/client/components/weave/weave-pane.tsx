@@ -10,6 +10,7 @@ import type { EventResponse, ParticipantEntity } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { ArabicText } from '../arabic-text';
+import { IsolatedText } from '../isolated-text';
 import { PersonName } from '../person-name';
 import { RichText } from '../rich-text';
 
@@ -357,7 +358,9 @@ export function WeavePane(props: WeavePaneProps) {
             <ArabicText>{titleAr}</ArabicText>
           </span>
         )}
-        <h2 className={styles.title}>{mark.title}</h2>
+        <h2 className={styles.title}>
+          <IsolatedText>{mark.title}</IsolatedText>
+        </h2>
         <span className={styles.date}>
           <Dates {...mark.words} />
         </span>
