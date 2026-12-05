@@ -10,6 +10,7 @@ import {
   eventTimingSchema,
   MAX_PARTICIPANT_QUERY,
   participantsQuerySchema,
+  pathResponseSchema,
 } from './public-api';
 import { uuid } from './testing/ids';
 
@@ -299,6 +300,46 @@ describe('crossSectionAtText', () => {
   it('writes each cursor as the route reads it', () => {
     for (const text of [`event:${HIJRA}`, 'date:-86400', 'date:0..31536000']) {
       expect(crossSectionAtText(crossSectionAtSchema.parse(text))).toBe(text);
+    }
+  });
+});
+
+describe('reading path response', () => {
+  const step = {
+    itemId: uuid(21),
+    eventId: HIJRA,
+    endpoint: null,
+    perspectiveEntityId: ABU_BAKR,
+    narrativeHtml: '<p dir="auto">He left by night.</p>',
+    event: { id: HIJRA, title: 'Hijra', kind: 'duration', displayClass: 'event', timing },
+  };
+  const path = {
+    release: 42,
+    id: uuid(20),
+    title: 'The road to Badr',
+    summary: null,
+    perspectiveEntityId: ALI,
+    items: [step, { ...step, itemId: uuid(22), endpoint: 'end', perspectiveEntityId: null }],
+  };
+
+  it('has its steps in order, each with its end, perspective, note and the event’s timing', () => {
+    const parsed = pathResponseSchema.parse(path);
+    expect(parsed.items.map((item) => item.endpoint)).toEqual([null, 'end']);
+    expect(parsed.items[0]?.event.timing.status).toBe('bounded');
+  });
+
+  it('is strict: no display date, no array position, no end other than start or end', () => {
+    for (const bad of [
+      { ...path, items: [{ ...step, displayDate: '2 AH' }] },
+      { ...path, items: [{ ...step, position: 0 }] },
+      { ...path, items: [{ ...step, endpoint: 'middle' }] },
+      {
+        ...path,
+        items: [{ ...step, event: { ...step.event, timing: { ...timing, midpoint: '1' } } }],
+      },
+      { ...path, title: ' ' },
+    ]) {
+      expect(pathResponseSchema.safeParse(bad).success).toBe(false);
     }
   });
 });

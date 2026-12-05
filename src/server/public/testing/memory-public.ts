@@ -16,7 +16,7 @@ import type {
   ReleasedParticipation,
   ReleasedPath,
 } from '@/server/repo/public-content';
-import type { PublicLinksRepo } from '@/server/repo/public-links';
+import type { LinkedType, PublicLinksRepo } from '@/server/repo/public-links';
 import type { PublicRepos } from '@/server/repo/public-reads';
 import { getPublishedRelease } from '@/server/repo/public-release';
 import type { PublishedRelease } from '@/server/repo/public-release';
@@ -76,6 +76,14 @@ export const DUELS = id(18);
 export const BIG = id(20);
 export const SOURCE = id(30);
 export const LIFE_OF_ALI_PATH = id(50);
+
+/** A step of a path with no perspective of its own and no note. */
+export const NO_NOTE = {
+  perspective_entity_id: null,
+  narrative: null,
+  narrative_schema_version: null,
+  narrative_refs: null,
+} as const;
 export const FEATURED = id(60);
 export const RELEASE_NUMBER = 1;
 
@@ -416,10 +424,12 @@ export async function createScenarioFrom(input: WorldInput): Promise<Scenario> {
 
 /** Every person and event of the scenario is in the release, none is archived, and slugs name people. */
 function memoryLinks({ people, events }: ContentWorld): PublicLinksRepo {
-  const has = (type: 'entity' | 'event', itemId: string) =>
+  const has = (type: LinkedType, itemId: string) =>
     type === 'entity'
       ? people.some((person) => person.id === itemId)
-      : events.some((event) => event.id === itemId);
+      : type === 'event'
+        ? events.some((event) => event.id === itemId)
+        : itemId === LIFE_OF_ALI_PATH;
   return {
     pinnedAmong: (_release, type, ids) =>
       Promise.resolve(new Set(ids.filter((itemId) => has(type, itemId)))),
@@ -427,7 +437,11 @@ function memoryLinks({ people, events }: ContentWorld): PublicLinksRepo {
       const found =
         type === 'entity'
           ? people.find((person) => ('id' in ref ? person.id === ref.id : person.slug === ref.slug))
-          : events.find((event) => 'id' in ref && event.id === ref.id);
+          : type === 'event'
+            ? events.find((event) => 'id' in ref && event.id === ref.id)
+            : 'id' in ref && ref.id === LIFE_OF_ALI_PATH
+              ? { id: LIFE_OF_ALI_PATH }
+              : undefined;
       const id = found === undefined ? null : (found.id as string);
       return Promise.resolve(id === null ? null : { id, archived: false, pinned: id });
     },
@@ -807,6 +821,15 @@ function memoryContent(
         release,
         people.map((person) => person.id),
       ),
+    releasedPath: (release, pathId) =>
+      content
+        .releasedPaths(release)
+        .then((paths) => paths.find((path) => path.path_id === pathId) ?? null),
+    lifespanOwners: (release, eventIds) =>
+      content.entities(
+        release,
+        people.filter((person) => eventIds.includes(person.life)).map((person) => person.id),
+      ),
     releasedPaths: (): Promise<ReleasedPath[]> =>
       Promise.resolve([
         {
@@ -815,8 +838,8 @@ function memoryContent(
           summary: 'Ali, from Badr to the Hijra.',
           perspective_entity_id: ALI,
           items: [
-            { item_id: id(51), position: 0, event_id: BADR, endpoint: null },
-            { item_id: id(52), position: 1, event_id: HIJRA, endpoint: null },
+            { ...NO_NOTE, item_id: id(51), position: 0, event_id: BADR, endpoint: null },
+            { ...NO_NOTE, item_id: id(52), position: 1, event_id: HIJRA, endpoint: null },
           ],
         },
       ]),
@@ -833,4 +856,54 @@ function memoryContent(
       ]),
   };
   return content;
+}
+
+const NO_REFS = { entities: [], events: [], sources: [], assets: [] };
+
+export const TWO_ROADS = id(70);
+
+/** A path with a note, a step read as someone else, one end of a life, and an event twice. */
+export const twoRoads: ReleasedPath = {
+  path_id: TWO_ROADS,
+  title: 'Two roads',
+  summary: 'The way out, and the first battle.',
+  perspective_entity_id: ALI,
+  items: [
+    {
+      item_id: id(71),
+      position: 0,
+      event_id: HIJRA,
+      endpoint: null,
+      perspective_entity_id: null,
+      narrative: accountOf(textNode('He left by night.')).doc,
+      narrative_schema_version: 1,
+      narrative_refs: NO_REFS,
+    },
+    { ...NO_NOTE, item_id: id(72), position: 1, event_id: BADR, endpoint: null },
+    { ...NO_NOTE, item_id: id(73), position: 2, event_id: ALI_LIFE, endpoint: 'start' },
+    {
+      ...NO_NOTE,
+      item_id: id(74),
+      position: 3,
+      event_id: HIJRA,
+      endpoint: null,
+      perspective_entity_id: ABU_BAKR,
+    },
+    { ...NO_NOTE, item_id: id(75), position: 4, event_id: ABU_BAKR_LIFE, endpoint: 'end' },
+  ],
+};
+
+/** The scenario's repositories, but `path` is the one path the release has. */
+export function withPath(scenario: Scenario, path: ReleasedPath): PublicDeps {
+  const { content } = scenario.deps.repos;
+  return {
+    ...scenario.deps,
+    repos: {
+      ...scenario.deps.repos,
+      content: {
+        ...content,
+        releasedPath: (_release, pathId) => Promise.resolve(pathId === path.path_id ? path : null),
+      },
+    },
+  };
 }

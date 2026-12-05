@@ -104,7 +104,7 @@ Only if the milestone adds or changes SQL.
 
 ## 6. Merge and after
 
-- Merging needs the person's explicit go-ahead (auto mode refuses the merge call otherwise). When the PR is green and reviewed, ask once with a decision card: "Merge MNN into main" (recommended) / "Hold for my review". Don't ask before CI is green.
+- Merge the PR yourself once CI and the Vercel preview are green and your review is clean; don't ask the person first (their standing rule, 2026-12-04). If auto mode refuses the merge call, ask once with a decision card: "Merge MNN into main" (recommended) / "Hold for my review".
 - After merge: if migrations changed, watch the `Database migrations` run on `main` and confirm it succeeded (the hosted `supabase_migrations.schema_migrations` has the new version via the Supabase connector, read-only SQL). Check the production `/api/health` is `ok`.
 - Update project memory: milestone merged, PR number, decisions the person made, follow-ups for later milestones.
 - Resolve the thread.
@@ -114,7 +114,7 @@ Only if the milestone adds or changes SQL.
 - A dependency isn't merged, or `main` CI / migrations are red.
 - A gap in §1 falls in the "ask now" bucket.
 - A step needs something only they can do: a secret or env var (Vercel, GitHub), a Supabase dashboard setting, creating an account. Give the exact setting and a link; continue with the rest. Remember Vercel env changes need a redeploy.
-- Merging, or anything that touches the hosted database outside the workflow.
+- Anything that touches the hosted database outside the workflow, or a merge that auto mode refused.
 - The review loop hits 3 rounds without converging, or the milestone turns out larger than one PR (propose a split like M26a/b/c).
 
 ## Follow-ups file

@@ -364,6 +364,65 @@ describe('the lists of the home page', () => {
     expect(queries[1]?.calls.some((call) => call.args[0] === 'perspective_entity_id')).toBe(false);
   });
 
+  it('reads one reading path through its own pin, with each step’s perspective and note', async () => {
+    const step = {
+      item_id: B,
+      position: 0,
+      event_id: EVENT,
+      endpoint: 'start',
+      perspective_entity_id: A,
+      narrative: null,
+      narrative_schema_version: null,
+      narrative_refs: null,
+    };
+    const { db, queries } = createMockClient(
+      respond([{ item_id: PART, revision: 2 }]),
+      respond([
+        {
+          path_id: PART,
+          revision: 2,
+          title: 'The road',
+          summary: null,
+          perspective_entity_id: null,
+        },
+      ]),
+      respond([step]),
+    );
+    expect(await createPublicContentRepo(db).releasedPath(release, PART)).toEqual({
+      path_id: PART,
+      title: 'The road',
+      summary: null,
+      perspective_entity_id: null,
+      items: [step],
+    });
+    expect(queries[0]?.calls).toContainEqual({ method: 'in', args: ['item_id', [PART]] });
+    expect(queries[2]?.calls.find((call) => call.method === 'select')?.args[0]).toContain(
+      'perspective_entity_id, narrative, narrative_schema_version, narrative_refs',
+    );
+  });
+
+  it('knows no reading path the release does not pin', async () => {
+    const { db, queries } = createMockClient(respond([]));
+    expect(await createPublicContentRepo(db).releasedPath(release, PART)).toBeNull();
+    expect(queries).toHaveLength(1);
+  });
+
+  it('finds whose life an event is the lifespan of, among the entities the release pins', async () => {
+    const { db, queries } = createMockClient(
+      respond([{ id: A }]),
+      respond([{ item_id: A, revision: 2 }]),
+      respond([{ id: A, slug: 'ali', entity_type: 'person', lifespan_event_id: EVENT }]),
+      respond([{ entity_id: A, revision: 2, display_name: 'Ali' }]),
+    );
+    const owners = await createPublicContentRepo(db).lifespanOwners(release, [EVENT, EVENT]);
+    expect(owners.map((owner) => [owner.id, owner.version.display_name])).toEqual([[A, 'Ali']]);
+    expect(queries[0]?.calls).toContainEqual({
+      method: 'in',
+      args: ['lifespan_event_id', [EVENT]],
+    });
+    expect(queries[1]?.calls).toContainEqual({ method: 'in', args: ['item_id', [A]] });
+  });
+
   it('lists the featured comparisons the release pins, at their pinned revisions', async () => {
     const row = {
       featured_comparison_id: PART,

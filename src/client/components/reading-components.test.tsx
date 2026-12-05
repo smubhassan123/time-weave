@@ -59,16 +59,26 @@ describe('RichText', () => {
   });
 });
 
-const row = (id: string, title: string) => ({ id, chapterId: null, title, years: null });
+const row = (id: string, title: string) => ({
+  id,
+  chapterId: null,
+  title,
+  years: null,
+  href: `/r/2/lives/${LIFE}/read/${id}`,
+});
 
 const props: ReadingChromeProps = {
-  release: 2,
-  lifeId: LIFE,
   name: 'ʿAlī',
   arabic: undefined,
   honorific: undefined,
-  order: 'time',
-  hasTelling: true,
+  contentsLabel: 'Contents of this life',
+  order: {
+    current: 'time',
+    hrefs: {
+      time: `/r/2/lives/${LIFE}/read/${A}`,
+      telling: `/r/2/lives/${LIFE}/read/${A}?order=telling`,
+    },
+  },
   chapters: [],
   items: [row(A, 'First'), row(B, 'Second')],
   unplaced: [],
@@ -94,10 +104,33 @@ describe('ReadingChrome', () => {
     expect(html.match(/<dialog/g)).toHaveLength(1);
   });
 
-  it('does not offer a telling the life does not have', () => {
-    expect(renderToStaticMarkup(<ReadingChrome {...props} hasTelling={false} />)).not.toContain(
+  it('offers a telling only when it is given the two orders', () => {
+    expect(renderToStaticMarkup(<ReadingChrome {...props} />)).toContain('Author’s telling');
+    const { order: _order, ...withoutOrder } = props;
+    expect(renderToStaticMarkup(<ReadingChrome {...withoutOrder} />)).not.toContain(
       'Author’s telling',
     );
+  });
+
+  it('serves a reading path: its steps by their own links, and what it is about', () => {
+    const { order: _order, ...path } = props;
+    const html = renderToStaticMarkup(
+      <ReadingChrome
+        {...path}
+        name="The road to Badr"
+        contentsLabel="Steps of this reading path"
+        summary="From the Hijra to the first battle."
+        items={[
+          { ...row(A, 'First'), href: `/r/2/paths/${LIFE}/read/${A}` },
+          { ...row(B, 'Second'), href: `/r/2/paths/${LIFE}/read/${B}` },
+        ]}
+      />,
+    );
+    expect(html).toContain('The road to Badr');
+    expect(html).toContain('aria-label="Steps of this reading path"');
+    expect(html).toContain('From the Hijra to the first battle.');
+    expect(html).toContain(`href="/r/2/paths/${LIFE}/read/${B}"`);
+    expect(html).not.toContain('<h3');
   });
 
   it('lists no chapter heading for a life with no chapters', () => {

@@ -9,6 +9,7 @@ import type {
   AgeWords,
   ContentsOrder,
   ContentsResponse,
+  Endpoint,
   EventResponse,
   NumrangeBounds,
   ReadingEvent,
@@ -23,7 +24,7 @@ import { getContents } from './entities';
 import { getEvent } from './events';
 import { howWeKnowClaims } from './how-we-know';
 import { getSubEvents } from './sub-events';
-import { extentOfTiming, namesOf, participantEntityOf } from './views';
+import { extentOfTiming, namesOf, participantEntityOf, timingAtEnd } from './views';
 
 /**
  * What the reading pages of a life show (W2, M2, M3), put together from the public read services
@@ -142,13 +143,18 @@ function datingRulesOf(explanations: EventResponse['event']['explanations']): nu
  * for every perspective, so only the parts, the age, and the claims about the entity change.
  * `perspective` is the entity read as (`undefined`: everyone), and `life` the life in view, if any.
  * The age is the engine's bound on the event's start minus the entity's birth, so an unknown
- * birth or date gives none.
+ * birth or date gives none. `endpoint` reads one end of the event (a step at the birth or the
+ * death of a life): its date is that end's alone, and there is no age.
  */
 export async function getReadingEvent(
   deps: PublicDeps,
   release: PublishedRelease,
   eventId: string,
-  options: { readonly perspective: string | undefined; readonly life: string | undefined },
+  options: {
+    readonly perspective: string | undefined;
+    readonly life: string | undefined;
+    readonly endpoint?: Endpoint | null | undefined;
+  },
 ): Promise<ReadingEvent> {
   const { content } = deps.repos;
   const response = await getEvent(deps, release, eventId, options.perspective);
@@ -179,8 +185,10 @@ export async function getReadingEvent(
   };
   const lead = named(led)[0] ?? null;
   const roles = await content.roles(ownParts.map((row) => row.role_key));
-  const dates = labelDates(extentOfTiming(event.timing));
-  const age = ageWordsOf(crossSection?.entries[0]?.age?.seconds ?? null);
+  const endpoint = options.endpoint ?? null;
+  const timing = timingAtEnd(event.timing, endpoint);
+  const dates = labelDates(extentOfTiming(timing));
+  const age = endpoint === null ? ageWordsOf(crossSection?.entries[0]?.age?.seconds ?? null) : null;
 
   const offered = [
     ...(lifeParts.length === 0 ? [] : named(options.life)),
@@ -195,7 +203,7 @@ export async function getReadingEvent(
     dates,
     age,
     claims: howWeKnowClaims({
-      timing: event.timing,
+      timing,
       dates,
       datingRules: datingRulesOf(event.explanations),
       perspective:

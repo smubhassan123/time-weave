@@ -37,7 +37,8 @@ const PLACE = 'place_id, revision, name, original_script_name, approx_lat, appro
 const SOURCE = 'source_id, revision, kind, title, author, locator, url, note';
 const NARRATIVE = 'participation_id, revision, narrative, narrative_schema_version, narrative_refs';
 const PATH_VERSION = 'path_id, revision, title, summary, perspective_entity_id';
-const PATH_ITEM = 'path_id, revision, item_id, position, event_id, endpoint';
+const PATH_ITEM =
+  'path_id, revision, item_id, position, event_id, endpoint, perspective_entity_id, narrative, narrative_schema_version, narrative_refs';
 const FEATURED_VERSION =
   'featured_comparison_id, revision, title, entity_ids, mode, display_calendars, view_window';
 const DATE_RULE =
@@ -156,7 +157,14 @@ export interface ReleasedPath {
   readonly perspective_entity_id: string | null;
   readonly items: readonly Pick<
     Row<'reading_path_items'>,
-    'item_id' | 'position' | 'event_id' | 'endpoint'
+    | 'item_id'
+    | 'position'
+    | 'event_id'
+    | 'endpoint'
+    | 'perspective_entity_id'
+    | 'narrative'
+    | 'narrative_schema_version'
+    | 'narrative_refs'
   >[];
 }
 
@@ -307,6 +315,27 @@ export function createPublicContentRepo(db: Db) {
     /** The identity rows of the pinned entities among `ids`. */
     async entityIdentities(release: PublishedRelease, ids: readonly string[]) {
       return identitiesOf(await pinsOf(db, release, 'entity', ids));
+    },
+
+    /** The pinned entities whose lifespan event is one of `eventIds`: whose life an end of it is. */
+    async lifespanOwners(
+      release: PublishedRelease,
+      eventIds: readonly string[],
+    ): Promise<EntityRecord[]> {
+      const owners = await inChunks([...new Set(eventIds)], async (chunk) =>
+        rows(
+          await db.from('entities').select('id').in('lifespan_event_id', chunk).limit(chunk.length),
+          at('entities', 'lifespanOwners'),
+        ),
+      );
+      return entityRecords(
+        await pinsOf(
+          db,
+          release,
+          'entity',
+          owners.map((owner) => owner.id),
+        ),
+      );
     },
 
     /** The pinned entities among `ids`, each with its pinned version. */
@@ -677,6 +706,12 @@ export function createPublicContentRepo(db: Db) {
     /** Every reading path of the release with its items, by path id. */
     async releasedPaths(release: PublishedRelease): Promise<ReleasedPath[]> {
       return pathsOf(await allPinsOf(db, release, 'reading_path'));
+    },
+
+    /** One reading path of the release with its items, or `null` when the release does not pin it. */
+    async releasedPath(release: PublishedRelease, id: string): Promise<ReleasedPath | null> {
+      const [path] = await pathsOf(await pinsOf(db, release, 'reading_path', [id]));
+      return path ?? null;
     },
 
     /** The featured comparisons of the release, by id. */

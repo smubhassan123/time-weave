@@ -114,6 +114,31 @@ describe('an event read as a life', () => {
   });
 });
 
+describe('one end of an event, as a step of a reading path reads it', () => {
+  const at = (endpoint: 'start' | 'end' | null) =>
+    getReadingEvent(scenario.deps, scenario.release, PHASE, {
+      perspective: ALI,
+      life: undefined,
+      endpoint,
+    });
+
+  it('dates the end it reads and no more: a missing date stays missing', async () => {
+    // The phase has a date for its end only, so the whole event has none to give.
+    expect((await at(null)).dates).toBeNull();
+    expect((await at('end')).dates).toEqual({
+      ah: 'On or after 1389 AH',
+      ce: 'On or after 1970 CE',
+    });
+    expect((await at('start')).dates).toBeNull();
+  });
+
+  it('keeps the event’s own timing whole, and gives no age at one end of it', async () => {
+    const [whole, end] = await Promise.all([at(null), at('end')]);
+    expect(end.event.timing).toEqual(whole.event.timing);
+    expect(end.age).toBeNull();
+  });
+});
+
 describe('switching the perspective of an event', () => {
   it('never changes the timing, the title, the story or the sources', async () => {
     const [everyone, asAli, asAbuBakr, asBystander] = await Promise.all([

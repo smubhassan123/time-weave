@@ -7,11 +7,6 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## M45
 
-- **FU-90** (from M44) The reading-path page (`/r/{n}/paths/{id}`) must start with `openLink` (`src/app/(public)/r/[release]/open-link.ts`) like every other page of an edition, so a retired edition falls back to the latest with its notice. The sources and assets pages (M48, M46) do the same when they are built. → M45
-- **FU-39** (from M35) The home page lists reading paths with `hrefs.path(release, id, itemId?)` = `/r/{n}/paths/{id}[/read/{itemId}]` (`src/shared/model/hrefs.ts`), which 404s until the path page exists. A path's saved place is `saveProgress({ scope: 'path', id: pathId, target: itemId, … })`, keyed by the step's `item_id` so reordering never breaks it, and "x of N" counts the path's items. → M45
-- **FU-35** (from M32) The reading-path response schema and route (`/api/r/{release}/paths/{id}`) are not built; `PublicContentRepo.pathsOfPerspective` already reads a life's own path for `contents?order=telling`. Add the path schema to `src/shared/model/public-api.ts` beside the others. → M45
-- **FU-137** (from M31) The path editor's "Step N as readers will see it" shows the part of whoever the step is read as with its role, headline, and the first 300 characters of the account as plain text (`readParts`, `src/server/author/paths.ts`), not the reading page's own view of the event, because the perspective preview of the event editor (`PerspectivePreviewPanel`) is built from a whole event draft. Render the real view once the reader's step page exists. → M45
-
 ## M46
 
 - **FU-36** (from M32) Rich text links an asset to `/r/{release}/assets/{id}` (`src/shared/model/hrefs.ts`) and no route serves it yet; add the asset route, release-keyed, and with it image widths: the renderer's `srcset` has one `1x` entry and no `sizes` (`contextOf` in `src/server/public/rich-text.ts`), so readers get the same image at every size until then. → M46
@@ -22,6 +17,7 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## M47
 
+- **FU-149** (from M45) `releasedPaths` (the home page's list, `pathsOfPerspective` for a life's telling) now reads every step's note with it (`PATH_ITEM`, `src/server/repo/public-content.ts`), though both only need the events and the counts. Split the notes into their own read, as participations' narratives are (`narratives`). → M47
 - **FU-76** (from M39) `getSharedMost` (`src/server/public/shared-most.ts`) reads the participations of every released life to rank the lives sharing events with one, once per release (the compare page caches it). There is no read of participations by event for many events at once (`participants` pages one event), so a large release makes the first "Compare with…" slow. Add a by-event read and count from the life's own events only. → M47
 
 ## M48
@@ -34,6 +30,10 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## Any
 
+- **FU-137** (from M31) The path editor's "Step N as readers will see it" shows the part of whoever the step is read as with its role, headline, and the first 300 characters of the account as plain text (`readParts`, `src/server/author/paths.ts`), not the reading page's own view of the event, because the perspective preview of the event editor (`PerspectivePreviewPanel`) is built from a whole event draft. Render the real view once the reader's step page exists. Moved out of M45: the step page reads a published release, while the editor's preview is built from the workspace draft, so rendering the real view needs a draft-reading service that no milestone builds yet. → Any
+- **FU-147** (from M45) The path editor words a step at one end of a life with its own strings (`steps.lifespan`, "Beginning of {name}" for anything but a person), while the reader's step page words it from the entity type's names in `conventions` ("Founding of {name}", "Emergence of {name}", `getReadingPath`). Use one wording in both. → next change to `src/client/author/path-steps.ts`
+- **FU-148** (from M45) "Read as" on a reading path's step links to the event's own page (`?as=`), so reading the step as someone else leaves the path; the page has no `?as=` of its own as a life's page has. Add it, and keep the author's perspective for the step as the default. → next change to the reading path page
+- **FU-150** (from M45) The links in a step's note are read as the path's perspective (`getPath` renders every note once with `path.perspective_entity_id`), not the step's own perspective when it has one, so an event named in such a note opens the path's reading of it. Render each distinct perspective once. → next change to `src/server/public/paths.ts`
 - **FU-141** (from M43) A place has no page, so a place result's next step is "Find events here", which searches for the place's name (`getSearch`, `src/server/public/search.ts`): that finds events whose text names it, not the events whose `place_id` is it. When a place page (or an "events at this place" read) exists, point the step there. → the milestone that builds places
 - **FU-142** (from M43) A page a search result opened (`?hl=`) draws the matches of the query over its text (`SearchHighlight`), so a mention that matched only through an alias (an Arabic-script name found by "siddiq") is not highlighted: the page carries the mention's names, not its aliases. Give the rendered mention its aliases (a data attribute written by the shared renderer) and match them in `src/client/reader/highlight-matches.ts`. → next change to the shared renderer
 - **FU-143** (from M43) Every event of a release has a search document, so each life's lifespan event ("Life of Abu Bakr") is an event result beside the life itself. Leave the `lifespan` display class out of the documents in `searchDocuments` (`src/server/release/search.ts`) once the author sees it. → next change to the release search documents
@@ -67,7 +67,6 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 - **FU-46** (from M25) The event editor's place picker lists existing places only; there is no way to create a place from the author screens yet. → the Places editor's milestone
 - **FU-48** (from M36) A citation marker in rich text links to `hrefs.source(release, id)` = `/r/{n}/sources/{id}`, a page no milestone builds, while the reading page lists the sources beside the text without anchors. Give each listed source an anchor and make the renderer's source links point at it, or build the page. → M48 (with `/sources-and-method`)
 - **FU-49** (from M36) `getReadingEvent` (`src/server/public/reading.ts`) asks `getCrossSection` for the age of each event page, which reads every participation of the life, so the first view of each event of a large life is slow (later views are cached per release). If benchmarks show it, ask the engine's queries for the one age instead. → M47
-- **FU-51** (from M36) Saved reading progress records the position in the order the reader is in, so after reading in the author's telling the home page's "x of N" shows a telling position over the time-order total. Save the time-order position (or the order) when this matters. → M45
 - **FU-42** (from M24) Renaming an entity does not rename its lifespan event ("Life of X"); the title is set at creation only. Decide whether a rename should also save the lifespan event. → the milestone that edits lifespan events
 - **FU-43** (from M24) Nothing stops new code calling `fetch` directly instead of `apiFetch` (`src/client/api/api-fetch.ts`). Add a lint rule when a second caller appears. → next change to the browser API utility
 

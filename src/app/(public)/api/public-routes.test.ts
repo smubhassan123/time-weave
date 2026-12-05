@@ -7,6 +7,7 @@ import {
   BIG,
   CAROL,
   HIJRA,
+  LIFE_OF_ALI_PATH,
   createScenario,
 } from '@/server/public/testing/memory-public';
 import type { PublicRepos } from '@/server/repo/public-reads';
@@ -18,6 +19,7 @@ import { GET as entity } from './r/[release]/entities/[id]/route';
 import { GET as participants } from './r/[release]/events/[id]/participants/route';
 import { GET as event } from './r/[release]/events/[id]/route';
 import { GET as order } from './r/[release]/order/route';
+import { GET as path } from './r/[release]/paths/[id]/route';
 import { GET as search } from './r/[release]/search/route';
 import { GET as unplaced } from './r/[release]/unplaced/route';
 import { GET as current } from './releases/current/route';
@@ -78,6 +80,7 @@ describe('the public read routes', () => {
       ['order', call(order, { release: '1' }, { a: `${HIJRA}.start`, b: `${BADR}.start` })],
       ['unplaced', call(unplaced, { release: '1' }, { entities: CAROL })],
       ['search', call(search, { release: '1' }, { q: 'ali' })],
+      ['path', call(path, { release: '1', id: LIFE_OF_ALI_PATH })],
     ];
     for (const [name, pending] of cases) {
       const response = await pending;
@@ -114,6 +117,18 @@ describe('the public read routes', () => {
     ).toBe(400);
     expect((await call(event, { release: '1', id: 'not-an-id' })).status).toBe(400);
     expect((await call(search, { release: '1' }, { q: 'x'.repeat(201) })).status).toBe(400);
+  });
+
+  it('answer a reading path with its steps in the author’s order, and 404 for one the release lacks', async () => {
+    const found = await call(path, { release: '1', id: LIFE_OF_ALI_PATH });
+    expect(await found.json()).toMatchObject({
+      id: LIFE_OF_ALI_PATH,
+      title: 'The life of Ali',
+      items: [{ eventId: BADR }, { eventId: HIJRA }],
+    });
+    const missing = await call(path, { release: '1', id: HIJRA });
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get('cache-control')).toBe(CACHE_CONTROL.noStore);
   });
 
   it('answer a search with the groups of the release, and a blank search with none', async () => {

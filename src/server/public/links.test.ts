@@ -7,7 +7,14 @@ import { id } from '@/server/workspace/testing/builders';
 import type { PublicDeps } from './deps';
 import { noticeOf, resolveLink } from './links';
 import type { LinkRef } from './links';
-import { ABU_BAKR, ALI, BADR, HIJRA, createScenario } from './testing/memory-public';
+import {
+  ABU_BAKR,
+  ALI,
+  BADR,
+  HIJRA,
+  LIFE_OF_ALI_PATH,
+  createScenario,
+} from './testing/memory-public';
 import type { Scenario } from './testing/memory-public';
 
 let scenario: Scenario;
@@ -20,6 +27,8 @@ const MERGED = id(900);
 const RETIRED = id(901);
 const UNRELEASED = id(902);
 const MERGED_TWICE = id(903);
+const RETIRED_PATH = id(904);
+const MOVED_PATH = id(905);
 
 /** What the repositories know of old links: slugs, a merge, a retired item, and old titles. */
 const TRAILS: Record<string, Trail | null> = {
@@ -34,11 +43,21 @@ const TRAILS: Record<string, Trail | null> = {
   [`event:${BADR}`]: { id: BADR, archived: false, pinned: BADR },
   [`event:${MERGED_TWICE}`]: { id: MERGED_TWICE, archived: true, pinned: BADR },
   [`event:${RETIRED}`]: { id: RETIRED, archived: true, pinned: null },
+  [`reading_path:${LIFE_OF_ALI_PATH}`]: {
+    id: LIFE_OF_ALI_PATH,
+    archived: false,
+    pinned: LIFE_OF_ALI_PATH,
+  },
+  'reading_path:ali-path': { id: LIFE_OF_ALI_PATH, archived: false, pinned: LIFE_OF_ALI_PATH },
+  [`reading_path:${RETIRED_PATH}`]: { id: RETIRED_PATH, archived: true, pinned: null },
+  [`reading_path:${MOVED_PATH}`]: { id: MOVED_PATH, archived: true, pinned: LIFE_OF_ALI_PATH },
 };
 const TITLES: Record<string, string> = {
   [`entity:${MERGED}`]: 'Siege of Medina',
   [`event:${MERGED_TWICE}`]: 'Digging of the ditch',
   [`entity:${RETIRED}`]: 'The Lost Tribe',
+  [`reading_path:${RETIRED_PATH}`]: 'The road to Tabuk',
+  [`reading_path:${MOVED_PATH}`]: 'The road to Badr',
 };
 
 const links: PublicLinksRepo = {
@@ -70,6 +89,7 @@ function withReleases(retired: number[] = [], noCurrent = false): PublicDeps {
 }
 
 const life = (ref: string): LinkRef => ({ type: 'entity', ref });
+const path = (ref: string): LinkRef => ({ type: 'reading_path', ref });
 const event = (ref: string, lenient = false): LinkRef => ({
   type: 'event',
   ref,
@@ -204,6 +224,36 @@ describe('where an address leads', () => {
     });
   });
 
+  describe('reading paths', () => {
+    it('are open by their ids, and a slug becomes the id', async () => {
+      expect(
+        await resolveLink(withReleases(), { release: 1, refs: [path(LIFE_OF_ALI_PATH)] }),
+      ).toMatchObject({ kind: 'open', ids: [LIFE_OF_ALI_PATH] });
+      expect(await resolveLink(withReleases(), { release: 1, refs: [path('ali-path')] })).toEqual({
+        kind: 'redirect',
+        release: 1,
+        ids: [LIFE_OF_ALI_PATH],
+        moved: null,
+      });
+    });
+
+    it('say so, with the title they had, when the author retired them', async () => {
+      expect(await resolveLink(withReleases(), { release: 1, refs: [path(RETIRED_PATH)] })).toEqual(
+        {
+          kind: 'archived',
+          type: 'reading_path',
+          title: 'The road to Tabuk',
+        },
+      );
+    });
+
+    it('fall back to the latest edition, like every other item', async () => {
+      expect(
+        await resolveLink(withReleases([4]), { release: 4, refs: [path(LIFE_OF_ALI_PATH)] }),
+      ).toEqual({ kind: 'retired', current: 1 });
+    });
+  });
+
   describe('items a page can do without', () => {
     it('stay as written when the release has not got them', async () => {
       expect(
@@ -252,6 +302,16 @@ describe('the notice of a redirect', () => {
       moved: {
         from: 'Digging of the ditch',
         to: { title: 'The Battle of Badr', href: `/r/1/events/${BADR}` },
+      },
+    });
+  });
+
+  it('names a reading path that was folded into another, linked to the path page', async () => {
+    expect(await noticeFor({ moved: `reading_path:${MOVED_PATH}` })).toEqual({
+      edition: false,
+      moved: {
+        from: 'The road to Badr',
+        to: { title: 'The life of Ali', href: `/r/1/paths/${LIFE_OF_ALI_PATH}` },
       },
     });
   });

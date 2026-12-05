@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { readMarks } from '@/client/reader/reader-cookie';
 import { fillTemplate } from '@/shared/helpers';
-import { groupByChapter, hrefs, readCount, readStateOf } from '@/shared/model';
+import { groupByChapter, readCount, readStateOf } from '@/shared/model';
 import type { ContentsOrder, ReadingStep } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -20,6 +20,8 @@ type Years = { readonly ah: string; readonly ce: string } | null;
 export interface ChromeRow extends ReadingStep {
   readonly title: string;
   readonly years: Years;
+  /** Where the row opens. */
+  readonly href: string;
 }
 
 export interface ChromeChapter {
@@ -29,13 +31,19 @@ export interface ChromeChapter {
 }
 
 export interface ReadingChromeProps {
-  readonly release: number;
-  readonly lifeId: string;
+  /** The life's name, or the reading path's title. */
   readonly name: string;
   readonly arabic: string | undefined;
   readonly honorific: Parameters<typeof Honorific>[0]['forms'] | undefined;
-  readonly order: ContentsOrder;
-  readonly hasTelling: boolean;
+  /** What the contents are called, for a screen reader. */
+  readonly contentsLabel: string;
+  /** What a reading path is about, under its progress. */
+  readonly summary?: string | null | undefined;
+  /** The order a life is in, and where the event being read is in each; only a life with a telling has it. */
+  readonly order?: {
+    readonly current: ContentsOrder;
+    readonly hrefs: Readonly<Record<ContentsOrder, string>>;
+  };
   readonly chapters: readonly ChromeChapter[];
   readonly items: readonly ChromeRow[];
   readonly unplaced: readonly ChromeRow[];
@@ -78,14 +86,14 @@ function Arrow({
 }
 
 /**
- * The bar above a life being read and its contents (W2, M2, M3): the life's name, the ‹ › buttons
+ * The bar above a life or a reading path being read and its contents (W2, M2, M3): the name, the ‹ › buttons
  * and "x of N", the display settings, and the contents grouped into chapters with the reader's
  * read marks. On wide screens the contents are a rail; on narrow ones they open from the
  * "Contents · x / N" button as a sheet. Read marks come from the reader's own cookie in the
  * browser, so the server HTML, the same for everyone, shows none.
  */
 export function ReadingChrome(props: ReadingChromeProps) {
-  const { release, lifeId, order, currentId, position } = props;
+  const { order, currentId, position } = props;
   const [openFor, setOpenFor] = useState<string | null>(null);
   // The sheet belongs to the event it was opened on, so turning the page closes it.
   const open = openFor === currentId;
@@ -110,8 +118,6 @@ export function ReadingChrome(props: ReadingChromeProps) {
   const steps = [...props.items, ...props.unplaced];
   const total = steps.length;
   const chapters = new Map(props.chapters.map((chapter) => [chapter.id, chapter]));
-  const hrefOf = (eventId: string, chosen: ContentsOrder = order) =>
-    hrefs.lifeReading(release, lifeId, eventId, chosen);
   const text = strings.reading;
 
   const row = (step: ChromeRow) => {
@@ -119,7 +125,7 @@ export function ReadingChrome(props: ReadingChromeProps) {
     return (
       <li key={step.id}>
         <Link
-          href={hrefOf(step.id)}
+          href={step.href}
           prefetch={false}
           className={styles.row}
           data-state={state}
@@ -188,9 +194,9 @@ export function ReadingChrome(props: ReadingChromeProps) {
       <nav
         id="reading-contents"
         className={[styles.rail, open ? styles.railOpen : ''].join(' ')}
-        aria-label={text.contents.label}
+        aria-label={props.contentsLabel}
       >
-        <h2 className="visually-hidden">{text.contents.label}</h2>
+        <h2 className="visually-hidden">{props.contentsLabel}</h2>
         <div className={styles.railHead}>
           <span className={styles.progress}>
             {fillTemplate(text.contents.progress, {
@@ -208,20 +214,23 @@ export function ReadingChrome(props: ReadingChromeProps) {
             {text.contents.close}
           </button>
         </div>
-        {props.hasTelling ? (
+        {props.summary === undefined || props.summary === null ? null : (
+          <p className={styles.summary}>{props.summary}</p>
+        )}
+        {order === undefined ? null : (
           <div className={styles.order} role="group" aria-label={text.contents.order}>
             {(['time', 'telling'] as const).map((choice) => (
               <Link
                 key={choice}
-                href={hrefOf(currentId, choice)}
+                href={order.hrefs[choice]}
                 className={styles.orderChoice}
-                {...(choice === order ? { 'aria-current': 'true' as const } : {})}
+                {...(choice === order.current ? { 'aria-current': 'true' as const } : {})}
               >
                 {text.contents[choice]}
               </Link>
             ))}
           </div>
-        ) : null}
+        )}
         <div className={styles.list}>
           {groupByChapter(props.items).map((run, index) => {
             const chapter = run.chapterId === null ? undefined : chapters.get(run.chapterId);

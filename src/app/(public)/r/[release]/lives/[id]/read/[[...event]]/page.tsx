@@ -8,6 +8,7 @@ import { PageKeys } from '@/client/components/page-keys';
 import { titled } from '@/client/components/page-title';
 import { ReadingArticle } from '@/client/components/reading-article';
 import { ReadingChrome } from '@/client/components/reading-chrome';
+import { NothingToRead, ReadingLayout } from '@/client/components/reading-layout';
 import { ReadingProgress } from '@/client/components/reading-progress';
 import { getEventReading, getLifeContents } from '@/server/public/read-life';
 import { fillTemplate } from '@/shared/helpers';
@@ -19,6 +20,7 @@ import {
   openingPlace,
   readAsSchema,
   readingOrder,
+  readingPlace,
   releaseParamSchema,
 } from '@/shared/model';
 import { strings } from '@/shared/strings';
@@ -26,8 +28,6 @@ import { strings } from '@/shared/strings';
 import { addressOf } from '../../../../link-address';
 import type { Query } from '../../../../link-address';
 import { openLink } from '../../../../open-link';
-
-import styles from './page.module.css';
 
 // A release is read from the database, which the build has none of; every answer is kept per
 // release by the loaders, so this only decides what to do with it.
@@ -126,9 +126,9 @@ export default async function ReadLifePage({
   const place = openingPlace(steps, requested);
   if (place === null) {
     return (
-      <p className={styles.empty}>
+      <NothingToRead>
         {contents.life.name}: {strings.reading.empty}
-      </p>
+      </NothingToRead>
     );
   }
   const { current } = place;
@@ -146,7 +146,17 @@ export default async function ReadLifePage({
   if (reading === null) {
     notFound();
   }
-  const hrefOf = (eventId: string) => hrefs.lifeReading(release, id, eventId, contents.order);
+  const hrefOf = (eventId: string, chosen = contents.order) =>
+    hrefs.lifeReading(release, id, eventId, chosen);
+  const rowOf = (row: (typeof steps)[number]) => ({ ...row, href: hrefOf(row.id) });
+  // "x of N" counts the life's events in time order, whatever order they were read in.
+  const progressPlace =
+    contents.order === 'time'
+      ? place
+      : readingPlace(
+          readingOrder((await getLifeContents(release, id, 'time')) ?? contents),
+          current.id,
+        );
   const neighbour = (step: (typeof steps)[number] | null) =>
     step === null ? null : { title: step.title, href: hrefOf(step.id) };
   const previous = neighbour(place.previous);
@@ -161,18 +171,26 @@ export default async function ReadLifePage({
   return (
     <>
       <LinkNotices notice={notice} />
-      <div className={styles.reading}>
+      <ReadingLayout>
         <ReadingChrome
-          release={release}
-          lifeId={id}
           name={contents.life.name}
           arabic={contents.life.arabic}
           honorific={contents.life.honorific}
-          order={contents.order}
-          hasTelling={contents.hasTelling}
+          contentsLabel={strings.reading.contents.label}
+          {...(contents.hasTelling
+            ? {
+                order: {
+                  current: contents.order,
+                  hrefs: {
+                    time: hrefOf(current.id, 'time'),
+                    telling: hrefOf(current.id, 'telling'),
+                  },
+                },
+              }
+            : {})}
           chapters={contents.chapters}
-          items={contents.items}
-          unplaced={contents.unplaced}
+          items={contents.items.map(rowOf)}
+          unplaced={contents.unplaced.map(rowOf)}
           currentId={current.id}
           position={place.position}
           previousHref={previous?.href ?? null}
@@ -186,13 +204,14 @@ export default async function ReadLifePage({
         />
         <ReadingProgress
           release={release}
-          lifeId={id}
-          eventId={current.id}
-          position={place.position}
+          scope="life"
+          id={id}
+          target={current.id}
+          position={(progressPlace ?? place).position}
           title={current.title}
         />
         <PageKeys previousHref={previous?.href ?? null} nextHref={next?.href ?? null} />
-      </div>
+      </ReadingLayout>
     </>
   );
 }

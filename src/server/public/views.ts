@@ -22,6 +22,7 @@ import {
   sourceKindSchema,
 } from '@/shared/model';
 import type {
+  Endpoint,
   EventSummary,
   EventTiming,
   NumrangeBounds,
@@ -84,6 +85,11 @@ export function timingOf(
     basis: ordered.length > 0 && ordered.every(isFromSource) ? 'source' : 'inferred',
     explanationId: ordered[0]?.id ?? null,
   };
+}
+
+/** What a step of a reading path reads of an event's timing: all of it, or one end alone. */
+export function timingAtEnd(timing: EventTiming, endpoint: Endpoint | null): EventTiming {
+  return endpoint === null ? timing : { ...timing, start: timing[endpoint], end: timing[endpoint] };
 }
 
 /** The window an event may fall in: from the earliest its start can be to the latest its end can be. */
