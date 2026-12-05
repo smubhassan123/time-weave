@@ -62,6 +62,8 @@ export function savedEvent(patch: Partial<EventEditorData> = {}): EventEditorDat
     readiness: 'draft',
     revision: 1,
     bodyDraft: null,
+    assets: [],
+    assetFiles: [],
     version: {
       eventId: EVENT_ID,
       title: 'The Battle of the Trench',

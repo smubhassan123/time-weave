@@ -1,0 +1,155 @@
+/* "Media and drawings" (W6t section 5): tokens only. */
+
+.adders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.drop,
+.dropOver {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 96px;
+  padding: 12px;
+  border: 1.5px dashed var(--rule);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  text-align: center;
+  cursor: pointer;
+}
+
+.dropOver {
+  border-color: var(--ink);
+  background: var(--wash-1);
+}
+
+.dropTitle {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.dropNote {
+  color: var(--faded-ink);
+  font-size: 12.5px;
+}
+
+.draw {
+  display: flex;
+  flex: 0 0 180px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 96px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.linkRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.linkRow label {
+  flex: 1 1 260px;
+}
+
+.uploading {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1.5px dashed var(--rule);
+  border-radius: 10px;
+  color: var(--faded-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+
+.thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.what {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.caption {
+  flex: 1 1 200px;
+  width: auto;
+}
+
+.insert {
+  min-height: 38px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 19px;
+  background: var(--ink);
+  color: var(--ground);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.wide {
+  flex-basis: 100%;
+}

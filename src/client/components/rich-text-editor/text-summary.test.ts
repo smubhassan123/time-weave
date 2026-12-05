@@ -67,6 +67,34 @@ describe('the preview of a draft', () => {
   });
 });
 
+describe('the preview of an image and a video', () => {
+  const ASSET = '00000000-0000-4000-8000-0000000000a1';
+  const media: Doc = {
+    type: 'doc',
+    content: [
+      {
+        type: 'image',
+        attrs: { assetId: ASSET, caption: 'The route', classification: 'map', width: 'column' },
+      },
+      {
+        type: 'video',
+        attrs: { provider: 'youtube', videoId: 'abcdefghijk', start: 90, end: 120 },
+      },
+    ],
+  };
+
+  it('reads an image through the author’s own asset route', () => {
+    expect(previewHtml(media, world)).toContain(`src="/author/assets/${ASSET}"`);
+  });
+
+  it('keeps a video’s start and end in the page the reader gets', () => {
+    const html = previewHtml(media, world);
+    expect(html).toContain('abcdefghijk');
+    expect(html).toContain('90');
+    expect(html).toContain('120');
+  });
+});
+
 describe('what the status line counts', () => {
   it('counts words, and each person or group mentioned once', () => {
     const counts = countsOf(doc, world.people);

@@ -2,15 +2,16 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { SyntheticEvent } from 'react';
 
 import { authorApi } from '@/client/api/author-api';
 import { useApiAction } from '@/client/api/use-api-action';
+import type { MediaInsert } from '@/client/components/rich-text-editor/media';
 import type { TextRange } from '@/shared/editor';
 import { fillTemplate } from '@/shared/helpers';
 import { eventKindSchema } from '@/shared/model';
-import type { EventEditorData, EventEditorOptions } from '@/shared/model';
+import type { AssetSummary, EventEditorData, EventEditorOptions } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import asideStyles from './aside.module.css';
@@ -29,6 +30,8 @@ import {
   withDrafts,
 } from './event-form';
 import type { EventForm, EventFormErrors } from './event-form';
+import { attachFile, describeFile, inStoryIds } from './event-media';
+import { EventMediaSection } from './event-media-section';
 import { EventParticipantsSection } from './event-participants-section';
 import { EventRulesSection } from './event-rules-section';
 import controls from './form-controls.module.css';
@@ -54,6 +57,7 @@ function errorMessages(errors: EventFormErrors): string[] {
   return [
     ...(errors.title === undefined ? [] : [errors.title]),
     ...(errors.titleAr === undefined ? [] : [errors.titleAr]),
+    ...(errors.look === undefined ? [] : [errors.look]),
     ...Object.values(errors.rules),
     ...Object.values(errors.participants),
   ];
@@ -112,6 +116,12 @@ export function EventEditor({
   const [bodyProblem, setBodyProblem] = useState<string | null>(null);
   const { created, error: addPersonError, addPerson } = useNewPeople();
   const people = useMemo(() => [...options.entities, ...created], [options.entities, created]);
+  // What the editor knows of every file it shows: those the event has, and those just made.
+  const [files, setFiles] = useState<ReadonlyMap<string, AssetSummary>>(
+    () => new Map((data?.assetFiles ?? []).map((file) => [file.id, file])),
+  );
+  // How the story takes media in, which the media list uses to insert at the cursor.
+  const storyInsert = useRef<MediaInsert | null>(null);
   const [errors, setErrors] = useState<EventFormErrors | null>(null);
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
 
@@ -145,7 +155,21 @@ export function EventEditor({
   const savedEvent = {
     eventId,
     kept: { summary: data?.version.summary ?? null },
+    files,
   } as const;
+
+  // A file that was uploaded or drawn is attached to the event, in the story or not.
+  const takeFile = (file: AssetSummary, like?: string) => {
+    setFiles((current) => new Map(current).set(file.id, file));
+    setForm((current) => ({ ...current, assets: attachFile(current.assets, file, like) }));
+  };
+  const registerInsert = useCallback((insert: MediaInsert | null) => {
+    storyInsert.current = insert;
+  }, []);
+  const participantsOfEvent = useMemo(() => {
+    const ids = new Set(form.participants.map((row) => row.entityId));
+    return people.filter((entity) => ids.has(entity.id));
+  }, [form.participants, people]);
 
   const fullScreenContext = {
     back: strings.richTextEditor.fullScreen.back,
@@ -161,8 +185,11 @@ export function EventEditor({
     if (baseline === null || bodyProblem !== null || sameBody(form.body, baseline.body)) {
       return null;
     }
-    const plan = planEventEdit({ ...baseline, body: form.body }, baseline, savedEvent, () =>
-      crypto.randomUUID(),
+    const plan = planEventEdit(
+      { ...baseline, body: form.body, assets: form.assets },
+      baseline,
+      savedEvent,
+      () => crypto.randomUUID(),
     );
     return plan.ok ? plan.edit : null;
   });
@@ -416,6 +443,30 @@ export function EventEditor({
           }
           restored={data !== null && data.bodyDraft !== null}
           fullScreenContext={fullScreenContext}
+          media={{
+            files,
+            involved: participantsOfEvent,
+            onFile: takeFile,
+            onDescribe: (assetId, description) => {
+              setForm((current) => ({
+                ...current,
+                assets: describeFile(current.assets, assetId, description),
+              }));
+            },
+            registerInsert,
+          }}
+        />
+
+        <EventMediaSection
+          assets={form.assets}
+          files={files}
+          inStory={inStoryIds(form.body)}
+          involved={participantsOfEvent}
+          insert={() => storyInsert.current}
+          onAssetsChange={(assets) => {
+            update({ assets });
+          }}
+          onFile={takeFile}
         />
 
         <section aria-labelledby="look-title" className={controls.card}>
@@ -427,6 +478,7 @@ export function EventEditor({
             value={form.look}
             options={lookOptions(form.look)}
             note={text.look.note}
+            error={errors?.look}
             onChange={(look) => {
               update({ look });
             }}

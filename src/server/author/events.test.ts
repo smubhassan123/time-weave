@@ -163,6 +163,8 @@ interface World {
   sources: TableRow<'sources'>[];
   sourceVersions: TableRow<'source_versions'>[];
   workingCopies: TableRow<'rich_text_working_copies'>[];
+  eventAssets: TableRow<'event_assets'>[];
+  assets: TableRow<'assets'>[];
 }
 
 const latest = <T extends { revision: number }>(rows: T[], same: (row: T) => boolean): T[] => {
@@ -187,6 +189,8 @@ function repos(world: Partial<World>): EventPageRepos {
     sources = [],
     sourceVersions = [],
     workingCopies = [],
+    eventAssets = [],
+    assets = [],
   } = world;
   const active = <T extends { archived_at: string | null }>(rows: T[], includeArchived?: boolean) =>
     Promise.resolve(
@@ -204,7 +208,14 @@ function repos(world: Partial<World>): EventPageRepos {
           ) ?? null,
         ),
     },
+    assets: {
+      getMany: (ids) => Promise.resolve(assets.filter((asset) => ids.includes(asset.id))),
+    },
     events: {
+      listAssets: (eventId, revision) =>
+        Promise.resolve(
+          eventAssets.filter((row) => row.event_id === eventId && row.revision === revision),
+        ),
       list: () => active(events),
       getCurrentMany: (ids) =>
         Promise.resolve(
@@ -573,6 +584,41 @@ describe('loadEventEditor for a saved event', () => {
     expect(await draftsOf([broken])).toEqual([
       [id(31), 1, null],
       [id(30), 1, null],
+    ]);
+  });
+
+  it('lists the files attached to the current revision and what each file is', async () => {
+    const image = (n: number, patch: Partial<TableRow<'assets'>> = {}): TableRow<'assets'> => ({
+      id: id(n),
+      status: 'verified',
+      media_type: 'image/png',
+      byte_size: 10,
+      original_filename: `file-${String(n)}.png`,
+      content_hash: null,
+      storage_key: `assets/${id(n)}`,
+      created_at: AT,
+      ...patch,
+    });
+    const attach = (n: number, revision: number): TableRow<'event_assets'> => ({
+      event_id: id(TRENCH),
+      revision,
+      asset_id: id(n),
+      caption: 'A caption',
+      classification: 'map',
+      ordering: 0,
+    });
+    const page = await loadEventEditor(
+      repos({
+        ...withRules,
+        assets: [image(60), image(61, { media_type: 'application/pdf' }), image(62)],
+        eventAssets: [attach(60, 1), attach(61, 1), attach(62, 2)],
+      }),
+      id(TRENCH),
+    );
+    expect(page?.data?.assets.map((asset) => asset.assetId)).toEqual([id(60), id(61)]);
+    expect(page?.data?.assetFiles.map((file) => [file.id, file.mediaType])).toEqual([
+      [id(60), 'image/png'],
+      [id(61), 'application/pdf'],
     ]);
   });
 

@@ -318,6 +318,257 @@
   font-size: 12px;
 }
 
+/* Media: the image and video blocks, the Media menu, uploads in flight, and the drawing tool */
+
+.image {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--ground);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+}
+
+.imageFrame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 80px;
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.imageFrame img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 4px;
+}
+
+.imageTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.imageField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--faded-ink);
+  font-size: 12px;
+}
+
+.imageField input,
+.imageField select,
+.videoField input {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  /* 16px keeps mobile browsers from zooming into the field. */
+  font-size: 16px;
+}
+
+.imageCaption {
+  flex: 1 1 220px;
+}
+
+.imageWarning {
+  margin: 0;
+  color: var(--rubric);
+  font-size: 12.5px;
+}
+
+.videoField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--faded-ink);
+  font-size: 12px;
+}
+
+.videoField input {
+  width: 110px;
+}
+
+.mediaButton,
+.mediaButtonPrimary {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mediaButton:disabled,
+.mediaButtonPrimary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.mediaButtonPrimary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.mediaMenu {
+  position: relative;
+}
+
+.mediaMenuList {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 8px 24px rgb(42 36 32 / 16%);
+}
+
+.mediaMenuItem {
+  min-height: 40px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mediaMenuItem:hover,
+.mediaMenuItem:focus-visible {
+  background: var(--chip);
+}
+
+.mediaPanel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--ground);
+  font-family: var(--font-sans);
+}
+
+.mediaPanel .videoField {
+  flex: 1 1 260px;
+}
+
+.mediaPanel .videoField input {
+  width: 100%;
+}
+
+.uploads {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 14px;
+}
+
+.upload {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 14px;
+  border: 1.5px dashed var(--rule);
+  border-radius: 10px;
+  color: var(--faded-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+.drawingBackdrop {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgb(42 36 32 / 55%);
+}
+
+.drawingDialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(860px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.drawingTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.drawingCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: #fff;
+  cursor: crosshair;
+  /* The pen draws; the page does not scroll under it. */
+  touch-action: none;
+}
+
+.drawingColors,
+.drawingActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.drawingActions {
+  justify-content: flex-end;
+}
+
+.drawingColor {
+  width: 36px;
+  height: 36px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.drawingColor[aria-pressed='true'] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 /* The pickers */
 
 .picker {

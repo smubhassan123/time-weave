@@ -9,9 +9,12 @@ import type { MentionIndex, RichTextField } from '@/shared/editor';
 import type { SourceOption } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { insertBlock } from './insert-block';
+import { MediaMenu, VideoLinkPanel } from './media-menu';
 import { CitePanel, EventLinkPanel } from './panels';
 import type { EventTarget } from './people';
 import styles from './rich-text-editor.module.css';
+import type { MediaTools } from './use-media-tools';
 
 const text = strings.richTextEditor.toolbar;
 
@@ -86,17 +89,10 @@ function typeTrigger(editor: Editor, trigger: string): void {
 
 /** A quotation goes after the block the caret is in, or in place of an empty paragraph. */
 function insertQuotation(editor: Editor): void {
-  const { $from } = editor.state.selection;
-  const emptyParagraph =
-    $from.depth === 1 && $from.parent.type.name === 'paragraph' && $from.parent.content.size === 0;
-  editor
-    .chain()
-    .focus()
-    .insertContentAt(
-      emptyParagraph ? { from: $from.before(), to: $from.after() } : $from.after(1),
-      { type: 'quotation', attrs: { translation: '', original: null, reference: null } },
-    )
-    .run();
+  insertBlock(editor, {
+    type: 'quotation',
+    attrs: { translation: '', original: null, reference: null },
+  });
 }
 
 const STYLES: readonly TextStyle[] = ['paragraph', 'heading', 'subheading'];
@@ -120,13 +116,16 @@ export function Toolbar({
   field,
   events,
   sources,
+  media,
 }: {
   readonly editor: Editor;
   readonly field: RichTextField;
   readonly events: MentionIndex<EventTarget>;
   readonly sources: readonly SourceOption[];
+  /** Present where the field takes media: the story of a record. */
+  readonly media?: Pick<MediaTools, 'addImages' | 'addVideo' | 'newDrawing'>;
 }) {
-  const [panel, setPanel] = useState<'event' | 'cite' | null>(null);
+  const [panel, setPanel] = useState<'event' | 'cite' | 'video' | null>(null);
   const state = useEditorState({ editor, selector: ({ editor: current }) => stateOf(current) });
   const story = field === 'story';
   const close = () => {
@@ -234,6 +233,18 @@ export function Toolbar({
                 setPanel(panel === 'cite' ? null : 'cite');
               }}
             />
+            {media !== undefined && (
+              <MediaMenu
+                onFiles={media.addImages}
+                onDraw={() => {
+                  setPanel(null);
+                  media.newDrawing();
+                }}
+                onVideo={() => {
+                  setPanel('video');
+                }}
+              />
+            )}
             <span className={styles.spacer} />
             <Tool
               label={text.undo}
@@ -257,6 +268,15 @@ export function Toolbar({
           onClose={close}
           onChoose={(eventId) => {
             editor.chain().focus().setMark('eventRef', { eventId }).run();
+            setPanel(null);
+          }}
+        />
+      )}
+      {panel === 'video' && media !== undefined && (
+        <VideoLinkPanel
+          onClose={close}
+          onAdd={(span) => {
+            media.addVideo(span);
             setPanel(null);
           }}
         />

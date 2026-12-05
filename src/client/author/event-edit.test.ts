@@ -27,8 +27,12 @@ const NEW_ID = '00000000-0000-4000-8000-0000000000f2';
 const NEW_RULE_ID = '00000000-0000-4000-8000-0000000000f3';
 const NEW_PARTICIPATION_ID = '00000000-0000-4000-8000-0000000000f4';
 
-const saved: SavedEvent = { eventId: EVENT_ID, kept: { summary: 'A siege of Medina.' } };
-const created: SavedEvent = { eventId: EVENT_ID, kept: NEW_EVENT_FIELDS };
+const saved: SavedEvent = {
+  eventId: EVENT_ID,
+  kept: { summary: 'A siege of Medina.' },
+  files: new Map(),
+};
+const created: SavedEvent = { eventId: EVENT_ID, kept: NEW_EVENT_FIELDS, files: new Map() };
 
 const allocate = () => NEW_ID;
 
@@ -437,5 +441,72 @@ describe('saving a saved event', () => {
       allocate,
     );
     expect(kinds(plan)).toEqual(['save_event', 'remove_rule', 'set_readiness']);
+  });
+});
+
+describe('the files attached to an event (FU-20)', () => {
+  const MAP = '00000000-0000-4000-8000-0000000000a1';
+  const PDF = '00000000-0000-4000-8000-0000000000a2';
+  const attached = [
+    { assetId: MAP, caption: 'The route', classification: 'map' as const, ordering: 0 },
+    { assetId: PDF, caption: null, classification: null, ordering: 1 },
+  ];
+  const image = {
+    type: 'image' as const,
+    attrs: {
+      assetId: MAP,
+      caption: 'The route',
+      classification: 'map' as const,
+      width: 'column' as const,
+    },
+  };
+  const story = (...content: unknown[]) =>
+    ({
+      schemaVersion: 1,
+      doc: { type: 'doc', content: [{ type: 'paragraph' }, ...content] },
+    }) as EventForm['body'];
+
+  it('creates an event with its attachments in list order', () => {
+    const plan = planEventEdit(
+      { ...newEventForm(), title: 'Hijra', assets: attached },
+      null,
+      created,
+      allocate,
+    );
+    expect(opsOf(plan)[0]).toMatchObject({ op: 'create_event', assets: attached });
+  });
+
+  it('attaches a file the author added, and states every attachment in the edit', () => {
+    const form = { ...baseline(), assets: attached };
+    const [op] = opsOf(planEventEdit(form, baseline(), saved, allocate));
+    expect(op).toMatchObject({ op: 'save_event', assets: attached });
+  });
+
+  it('keeps the file in the list when the author removes its image from the story', () => {
+    const before = { ...baseline(), body: story(image), assets: attached };
+    const after = { ...before, body: story() };
+    const plan = planEventEdit(after, before, saved, allocate);
+    const [op] = opsOf(plan);
+    // The story changes; the attachments are exactly as they were.
+    expect(op).toMatchObject({ op: 'save_event', assets: attached });
+    expect(JSON.stringify(op)).not.toContain('"type":"image"');
+  });
+
+  it('detaches a file only when the author removes it from the list', () => {
+    const before = { ...baseline(), assets: attached };
+    const after = { ...before, assets: [{ ...attached[1], ordering: 0 }] };
+    const [op] = opsOf(planEventEdit(after as EventForm, before, saved, allocate));
+    expect(op).toMatchObject({ op: 'save_event', assets: [{ assetId: PDF, ordering: 0 }] });
+  });
+
+  it('writes no edit when only the list order was already as saved', () => {
+    const form = { ...baseline(), assets: attached };
+    expect(planEventEdit(form, form, saved, allocate)).toEqual({ ok: true, edit: null });
+  });
+
+  it('turns a blank caption into none', () => {
+    const form = { ...baseline(), assets: [{ ...attached[0], caption: '  ' }] } as EventForm;
+    const [op] = opsOf(planEventEdit(form, baseline(), saved, allocate));
+    expect(op).toMatchObject({ assets: [{ assetId: MAP, caption: null }] });
   });
 });

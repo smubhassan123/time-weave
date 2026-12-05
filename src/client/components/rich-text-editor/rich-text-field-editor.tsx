@@ -4,18 +4,21 @@ import type { JSONContent } from '@tiptap/core';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useEffect, useMemo, useState } from 'react';
 
-import { createMentionIndex, fieldOfEditorDoc } from '@/shared/editor';
+import { createMentionIndex, fieldOfEditorDoc, parseYouTubeLink } from '@/shared/editor';
 import type { RichTextField, RichTextValue, TextRange } from '@/shared/editor';
 import { fillTemplate } from '@/shared/helpers';
 import type { EventListItem, SimilarEntityCandidate, SourceOption } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { DrawingTool } from './drawing-tool';
 import { editorExtensions } from './editor-extensions';
 import { EditorLookupContext } from './editor-lookup';
 import { EditorNotices } from './editor-notices';
 import { createLatest } from './latest';
 import { browserStore, clearLocalCopy, readLocalCopy } from './local-copy';
 import type { WorkingCopyTarget } from './local-copy';
+import { MediaToolsContext } from './media';
+import type { EditorMedia, MediaTools as MediaToolsValue } from './media';
 import { eventTargetOf, personTargetOf } from './people';
 import { PickerPanel } from './picker-panel';
 import { createPickerStore } from './picker-store';
@@ -23,6 +26,8 @@ import styles from './rich-text-editor.module.css';
 import { RichTextPreview } from './rich-text-preview';
 import { countParts, countsOf } from './text-summary';
 import { Toolbar } from './toolbar';
+import { isImageFile, useMediaTools } from './use-media-tools';
+import type { MediaTools } from './use-media-tools';
 import { useWorkingCopy } from './use-working-copy';
 
 const text = strings.richTextEditor;
@@ -57,6 +62,8 @@ export interface RichTextFieldEditorProps<F extends RichTextField> {
   readonly restored: boolean;
   /** The bar of the full-screen view on a phone: the record and its state. */
   readonly fullScreenContext: { readonly back: string; readonly subtitle: string };
+  /** What the story needs of the record's media; absent for a field that takes none. */
+  readonly media?: EditorMedia;
 }
 
 /**
@@ -107,6 +114,8 @@ export function RichTextFieldEditor<F extends RichTextField>(props: RichTextFiel
     }),
   );
 
+  // The media tools are made after the editor, which is made once and reads them as they are then.
+  const [toolsLatest] = useState(() => createLatest<MediaTools | null>(null));
   const [keeper] = useState(() => createLatest(keep));
   useEffect(() => {
     keeper.set(keep);
@@ -118,6 +127,35 @@ export function RichTextFieldEditor<F extends RichTextField>(props: RichTextFiel
     immediatelyRender: false,
     editorProps: {
       attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': label },
+      // Image files dropped or pasted are uploaded; a pasted YouTube link becomes a video.
+      handleDrop: (_view, event) => {
+        const tools = toolsLatest.get();
+        const files = [...(event.dataTransfer?.files ?? [])].filter(isImageFile);
+        if (tools === null || files.length === 0) {
+          return false;
+        }
+        event.preventDefault();
+        tools.addImages(files);
+        return true;
+      },
+      handlePaste: (_view, event) => {
+        const tools = toolsLatest.get();
+        if (tools === null) {
+          return false;
+        }
+        const files = [...(event.clipboardData?.files ?? [])].filter(isImageFile);
+        const video = parseYouTubeLink(event.clipboardData?.getData('text/plain') ?? '');
+        if (files.length > 0) {
+          event.preventDefault();
+          tools.addImages(files);
+        } else if (video !== null) {
+          event.preventDefault();
+          tools.addVideo(video);
+        } else {
+          return false;
+        }
+        return true;
+      },
     },
     // The browser's copy, when it is newer than what the server kept (a lost connection).
     onCreate: ({ editor: created }) => {
@@ -160,6 +198,27 @@ export function RichTextFieldEditor<F extends RichTextField>(props: RichTextFiel
     },
   });
 
+  const story = field === 'story';
+  const tools = useMediaTools(editor, story ? props.media : undefined);
+  useEffect(() => {
+    toolsLatest.set(story && props.media !== undefined ? tools : null);
+  });
+  const { media } = props;
+  const mediaValue = useMemo<MediaToolsValue | null>(
+    () =>
+      story && media !== undefined
+        ? {
+            files: media.files,
+            involved: media.involved,
+            describe: (assetId, description) => media.onDescribe?.(assetId, description),
+            editDrawing: tools.editDrawing,
+          }
+        : null,
+    // The tools are made again with every render; what they do for a block does not change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [story, media],
+  );
+
   // A version was written with this text: the working copy has done its work.
   const { discard } = keep;
   useEffect(() => {
@@ -186,7 +245,6 @@ export function RichTextFieldEditor<F extends RichTextField>(props: RichTextFiel
     ? text.status.saved
     : (kept ?? (workingCopy === null ? text.status.afterSave : text.status.unsaved));
 
-  const story = field === 'story';
   const wrapper = fullScreen ? styles.fullScreen : styles.field;
 
   return (
@@ -254,34 +312,77 @@ export function RichTextFieldEditor<F extends RichTextField>(props: RichTextFiel
       </div>
 
       <EditorLookupContext.Provider value={lookup}>
-        <div className={styles.fullScreenBody} hidden={mode !== 'edit'}>
-          <div className={styles.frame}>
-            {editor !== null && (
-              <Toolbar editor={editor} field={field} events={eventIndex} sources={sources} />
-            )}
-            <div
-              className={story ? styles.surface : [styles.surface, styles.surfaceSmall].join(' ')}
-            >
-              <EditorContent editor={editor} />
-            </div>
-            <PickerPanel store={store} />
-            {editor !== null && <EditorNotices editor={editor} people={lookup.people} />}
-            <div className={styles.statusLine}>
-              <span role="status">
-                {saveState}
-                {restored || restoredFromBrowser ? ` · ${text.status.restored}` : ''}
-              </span>
-              {counts?.map((part) => (
-                <span key={part}>{part}</span>
-              ))}
-              {problem !== null && (
-                <p role="alert" className={styles.problem}>
-                  {fillTemplate(text.invalid, { message: problem })}
-                </p>
+        <MediaToolsContext.Provider value={mediaValue}>
+          <div className={styles.fullScreenBody} hidden={mode !== 'edit'}>
+            <div className={styles.frame}>
+              {editor !== null && (
+                <Toolbar
+                  editor={editor}
+                  field={field}
+                  events={eventIndex}
+                  sources={sources}
+                  {...(story && props.media !== undefined ? { media: tools } : {})}
+                />
               )}
+              {(tools.uploads.length > 0 || tools.failures.length > 0) && (
+                <div className={styles.uploads}>
+                  {tools.uploads.map((upload) => (
+                    <div key={upload.key} role="status" className={styles.upload}>
+                      {fillTemplate(text.media.uploading, { name: upload.name })}
+                    </div>
+                  ))}
+                  {tools.failures.length > 0 && (
+                    <div role="alert">
+                      {tools.failures.map((message, index) => (
+                        <p key={index} className={styles.problem}>
+                          {message}
+                        </p>
+                      ))}
+                      <button
+                        type="button"
+                        className={styles.mediaButton}
+                        onClick={tools.dismissFailures}
+                      >
+                        {text.media.dismiss}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              <div
+                className={story ? styles.surface : [styles.surface, styles.surfaceSmall].join(' ')}
+              >
+                <EditorContent editor={editor} />
+              </div>
+              <PickerPanel store={store} />
+              {editor !== null && <EditorNotices editor={editor} people={lookup.people} />}
+              <div className={styles.statusLine}>
+                <span role="status">
+                  {saveState}
+                  {restored || restoredFromBrowser ? ` · ${text.status.restored}` : ''}
+                </span>
+                {counts?.map((part) => (
+                  <span key={part}>{part}</span>
+                ))}
+                {problem !== null && (
+                  <p role="alert" className={styles.problem}>
+                    {fillTemplate(text.invalid, { message: problem })}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+          {tools.drawing !== null && (
+            <DrawingTool
+              initial={tools.drawing.initial}
+              onCancel={tools.closeDrawing}
+              onSaved={(asset) => {
+                tools.drawing?.onSaved(asset);
+                tools.closeDrawing();
+              }}
+            />
+          )}
+        </MediaToolsContext.Provider>
       </EditorLookupContext.Provider>
       {mode === 'preview' && <RichTextPreview value={value} world={world} />}
       <div className={styles.hints}>

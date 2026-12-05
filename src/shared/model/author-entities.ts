@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { assetSummarySchema } from './assets';
 import { storyDraftSchema } from './author-rich-text';
 import { entityNamesSchema, entityVersionSchema } from './content';
 import { entityTypeSchema, identifierSchema, idSchema, readinessSchema } from './primitives';
@@ -58,5 +59,7 @@ export const entityEditorDataSchema = z.strictObject({
   rules: z.array(authoredRuleSchema),
   /** The other entities that are not archived. */
   others: z.array(similarEntityCandidateSchema),
+  /** The files the story points at: what the editor shows of each. */
+  assetFiles: z.array(assetSummarySchema),
 });
 export type EntityEditorData = z.infer<typeof entityEditorDataSchema>;

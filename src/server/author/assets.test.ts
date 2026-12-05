@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { AppError } from '@/server/http';
 import { sha256Hex } from '@/server/helpers/sha256-hex';
+import { AppError } from '@/server/http';
 import { drawingToSvg } from '@/shared/authoring';
 import type { Drawing, UploadRequest } from '@/shared/model';
 

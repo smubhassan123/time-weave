@@ -105,6 +105,7 @@ function repos(world: Partial<World>): EntityPageRepos {
     workingCopies = [],
   } = world;
   return {
+    assets: { getMany: () => Promise.resolve([]) },
     workingCopies: {
       get: (targetType, targetId, field) =>
         Promise.resolve(

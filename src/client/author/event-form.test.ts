@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { AssetSummary } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import {
@@ -29,6 +30,8 @@ import {
 
 const what = strings.author.event.editor.what.errors;
 const who = strings.author.event.editor.who.errors;
+
+const NO_FILES = new Map<string, AssetSummary>();
 
 const filled = (patch: Partial<EventForm> = {}): EventForm => ({
   ...newEventForm(),
@@ -92,21 +95,25 @@ describe('eventVersionOfForm', () => {
 
 describe('validateEventForm', () => {
   it('asks for a title, and for the Arabic title to be in Arabic script', () => {
-    expect(validateEventForm(filled({ title: ' ' }), EVENT_ID).title).toBe(what.title);
-    expect(validateEventForm(filled({ titleAr: 'Khandaq' }), EVENT_ID).titleAr).toBe(what.titleAr);
-    expect(hasErrors(validateEventForm(filled({ titleAr: 'الخندق' }), EVENT_ID))).toBe(false);
+    expect(validateEventForm(filled({ title: ' ' }), EVENT_ID, NO_FILES).title).toBe(what.title);
+    expect(validateEventForm(filled({ titleAr: 'Khandaq' }), EVENT_ID, NO_FILES).titleAr).toBe(
+      what.titleAr,
+    );
+    expect(hasErrors(validateEventForm(filled({ titleAr: 'الخندق' }), EVENT_ID, NO_FILES))).toBe(
+      false,
+    );
   });
 
   it('says what is wrong with each rule that is not finished, by its id', () => {
     const draft = newEventRuleDraft('order', 'r1');
-    const errors = validateEventForm(filled({ rules: [draft] }), EVENT_ID);
+    const errors = validateEventForm(filled({ rules: [draft] }), EVENT_ID, NO_FILES);
     expect(errors.rules).toEqual({ r1: strings.author.event.rules.errors.chooseEvent });
   });
 
   it('checks each participant: who, the role, the headline, and no role twice', () => {
     const row = { ...newParticipantDraft('p1', []), entityId: PERSON_ID };
     const errors = (participants: EventForm['participants']) =>
-      validateEventForm(filled({ participants }), EVENT_ID).participants;
+      validateEventForm(filled({ participants }), EVENT_ID, NO_FILES).participants;
     expect(errors([newParticipantDraft('p1', [])])).toEqual({ p1: who.entity });
     expect(errors([{ ...row, roleKey: '' }])).toEqual({ p1: who.role });
     expect(errors([{ ...row, headline: 'x'.repeat(201) }])).toEqual({ p1: who.headline });
@@ -160,12 +167,35 @@ describe('withDrafts', () => {
   });
 });
 
+describe('the look from an image (FU-78)', () => {
+  const MAP = '00000000-0000-4000-8000-0000000000a1';
+  const image = (mediaType: string): ReadonlyMap<string, AssetSummary> =>
+    new Map([[MAP, { id: MAP, mediaType, byteSize: 1, filename: null, status: 'verified' }]]);
+  const attached = [{ assetId: MAP, caption: null, classification: null, ordering: 0 }];
+  const look = strings.author.event.editor.look.needsImage;
+
+  it('needs an attached image to draw', () => {
+    expect(validateEventForm(filled({ look: 'event_image' }), EVENT_ID, NO_FILES).look).toBe(look);
+    const pdf = filled({ look: 'event_image', assets: attached });
+    expect(validateEventForm(pdf, EVENT_ID, image('application/pdf')).look).toBe(look);
+    const picture = filled({ look: 'event_image', assets: attached });
+    expect(validateEventForm(picture, EVENT_ID, image('image/png')).look).toBeUndefined();
+  });
+
+  it('asks nothing of the other looks', () => {
+    expect(validateEventForm(filled({ look: 'night_stars' }), EVENT_ID, NO_FILES).look).toBe(
+      undefined,
+    );
+  });
+});
+
 describe('lookOptions', () => {
   it('offers the conventions looks by name', () => {
     expect(lookOptions('default')).toEqual([
       { value: 'default', label: 'Plain vellum' },
       { value: 'night_stars', label: 'Night, star pattern' },
       { value: 'earth_dust', label: 'Earth and dust' },
+      { value: 'event_image', label: 'One of its images' },
     ]);
   });
 
