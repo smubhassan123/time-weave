@@ -12,10 +12,10 @@ import {
   uploadTicketSchema,
 } from '@/shared/model';
 
-import { POST as postUpload } from './assets/route';
 import { GET as getDrawing } from './assets/[id]/drawing/route';
 import { GET as getFile } from './assets/[id]/route';
 import { POST as postVerify } from './assets/[id]/verify/route';
+import { POST as postUpload } from './assets/route';
 import { POST as postDrawing } from './drawings/route';
 
 const state = vi.hoisted(() => {

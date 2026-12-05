@@ -5,7 +5,7 @@ import { sniffMediaType } from './sniff-media-type';
 const bytes = (...values: (number | string)[]): Uint8Array =>
   Uint8Array.from(
     values.flatMap((value) =>
-      typeof value === 'number' ? [value] : [...value].map((char) => char.charCodeAt(0)),
+      typeof value === 'number' ? [value] : Array.from(new TextEncoder().encode(value)),
     ),
   );
 

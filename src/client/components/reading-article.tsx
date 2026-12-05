@@ -282,7 +282,9 @@ export function ReadingArticle({ reading, place, eyebrow, turns, note }: Reading
       <article className={styles.article}>
         {eyebrow === null ? null : <span className={styles.eyebrow}>{eyebrow}</span>}
         <header
-          className={lookImage === undefined ? styles.hero : `${styles.hero} ${styles.heroImage}`}
+          className={
+            lookImage === undefined ? styles.hero : [styles.hero, styles.heroImage].join(' ')
+          }
           style={
             lookImage === undefined
               ? undefined

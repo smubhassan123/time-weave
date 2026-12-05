@@ -3,7 +3,7 @@ import 'server-only';
 const startsWith = (bytes: Uint8Array, signature: readonly number[], offset = 0): boolean =>
   signature.every((byte, index) => bytes[offset + index] === byte);
 
-const ascii = (text: string): number[] => [...text].map((char) => char.charCodeAt(0));
+const ascii = (text: string): number[] => Array.from(new TextEncoder().encode(text));
 
 /**
  * The media type a file's first bytes say it is, or `null` when they are none of the types the

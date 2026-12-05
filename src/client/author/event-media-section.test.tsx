@@ -138,8 +138,9 @@ describe('Media and drawings', () => {
     const input = container.querySelector<HTMLInputElement>('input[type="url"]');
     const type = async (value: string) => {
       await act(async () => {
-        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-        set?.call(input, value);
+        // React tracks the value itself: set it as the platform does, then tell React.
+        const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        descriptor?.set?.call(input, value);
         input?.dispatchEvent(new Event('input', { bubbles: true }));
         await Promise.resolve();
       });

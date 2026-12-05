@@ -86,10 +86,15 @@ async function enter(input: HTMLInputElement, value: string) {
   });
 }
 
-const field = (label: string) =>
-  [...container.querySelectorAll('label')]
+const field = (label: string): HTMLInputElement => {
+  const found = [...container.querySelectorAll('label')]
     .find((candidate) => candidate.textContent.startsWith(label))
-    ?.querySelector('input,select') as HTMLInputElement | null;
+    ?.querySelector('input,select');
+  if (found === null || found === undefined) {
+    throw new Error(`expected a field labelled ${label}`);
+  }
+  return found as HTMLInputElement;
+};
 
 beforeEach(() => {
   installLayoutStubs();
@@ -186,11 +191,11 @@ describe('media in the story editor', () => {
         attrs: { provider: 'youtube', videoId: 'abcdefghijk', start: 90, end: 120 },
       }),
     );
-    expect(field('Starts at')?.value).toBe('1:30');
-    expect(field('Ends at')?.value).toBe('2:00');
-    await enter(field('Ends at') as HTMLInputElement, '2m30s');
+    expect(field('Starts at').value).toBe('1:30');
+    expect(field('Ends at').value).toBe('2:00');
+    await enter(field('Ends at'), '2m30s');
     expect(JSON.stringify(onChange.mock.lastCall)).toContain('"start":90,"end":150');
-    await enter(field('Ends at') as HTMLInputElement, '');
+    await enter(field('Ends at'), '');
     expect(JSON.stringify(onChange.mock.lastCall)).toContain('"start":90,"end":null');
   });
 
@@ -202,9 +207,9 @@ describe('media in the story editor', () => {
       }),
     );
     onChange.mockClear();
-    await enter(field('Ends at') as HTMLInputElement, '1:00');
+    await enter(field('Ends at'), '1:00');
     expect(container.textContent).toContain('The end must come after the start.');
-    await enter(field('Starts at') as HTMLInputElement, 'later');
+    await enter(field('Starts at'), 'later');
     expect(container.textContent).toContain('Write a time such as');
     expect(onChange).not.toHaveBeenCalled();
   });

@@ -43,7 +43,7 @@ describe('uploading a file', () => {
     ];
     expect(start[0]).toBe('/author/assets');
     // The file name travels as a label only; the checksum is the SHA-256 of the three bytes.
-    const sent = JSON.parse(String(start[1].body)) as Record<string, unknown>;
+    const sent = JSON.parse(start[1].body as string) as Record<string, unknown>;
     expect(sent).toMatchObject({ mediaType: 'image/png', byteSize: 3, filename: 'map.png' });
     expect(String(sent.sha256)).toMatch(/^[0-9a-f]{64}$/u);
     expect(put[0]).toBe('https://files.test/up?t=1');

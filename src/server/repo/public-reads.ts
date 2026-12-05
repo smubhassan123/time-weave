@@ -3,11 +3,11 @@ import 'server-only';
 import { serviceRoleClient } from '@/server/supabase/service-role-client';
 
 import { createArtifactRepo } from './artifacts';
+import type { ArtifactRepo } from './artifacts';
 import { createAssetRepo } from './assets';
 import type { AssetRepo } from './assets';
 import { createAttachmentRepo } from './attachments';
 import type { AttachmentRepo } from './attachments';
-import type { ArtifactRepo } from './artifacts';
 import type { Db } from './db';
 import { createPublicContentRepo } from './public-content';
 import type { PublicContentRepo } from './public-content';
