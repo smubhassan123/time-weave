@@ -163,29 +163,31 @@ export async function getEvent(
       : await content.participations(release, [perspectiveId], eventId);
   const exclude = own.length === 0 ? undefined : perspectiveId;
 
-  const [explanations, narratives, place, sources, participants, composition] = await Promise.all([
-    timing.explanations(release, [resolved]),
-    content.narratives(
-      release,
-      own.map((row) => row.participation_id),
-    ),
-    detail.place_id === null ? [] : content.places(release, [detail.place_id]),
-    content.sourcesOf(release, [
-      { type: 'event', id: eventId, revision: detail.revision },
-      ...own.map((row) => ({
-        type: 'participation' as const,
-        id: row.participation_id,
-        revision: row.revision,
-      })),
-    ]),
-    participantsPage(
-      deps,
-      release,
-      { eventId, role: undefined, query: undefined, exclude },
-      undefined,
-    ),
-    compositionOf(deps, release, eventId, exclude),
-  ]);
+  const [explanations, narratives, place, sources, participants, composition, attached] =
+    await Promise.all([
+      timing.explanations(release, [resolved]),
+      content.narratives(
+        release,
+        own.map((row) => row.participation_id),
+      ),
+      detail.place_id === null ? [] : content.places(release, [detail.place_id]),
+      content.sourcesOf(release, [
+        { type: 'event', id: eventId, revision: detail.revision },
+        ...own.map((row) => ({
+          type: 'participation' as const,
+          id: row.participation_id,
+          revision: row.revision,
+        })),
+      ]),
+      participantsPage(
+        deps,
+        release,
+        { eventId, role: undefined, query: undefined, exclude },
+        undefined,
+      ),
+      compositionOf(deps, release, eventId, exclude),
+      content.eventAttachments(eventId, detail.revision),
+    ]);
 
   const [bodyHtml, ...narrativeHtml] = await renderStored(
     deps,
@@ -238,6 +240,12 @@ export async function getEvent(
       displayClass: displayClassSchema.parse(detail.display_class),
       summary: detail.summary,
       bodyHtml: bodyHtml ?? null,
+      look: detail.look,
+      attachments: attached.map((file) => ({
+        assetId: file.asset_id,
+        mediaType: file.media_type,
+        caption: file.caption,
+      })),
       place:
         placeRecord === undefined
           ? null

@@ -11,6 +11,7 @@ import { z } from 'zod';
  * - `not_found` (404): the thing asked for does not exist.
  * - `conflict` (409): the request clashes with the current state (a taken id, a refused edit).
  * - `unprocessable` (422): well-formed, but the data it carries is wrong.
+ * - `rate_limited` (429): too many requests from one address; the `Retry-After` header says when to try again.
  * - `internal` (500): something failed on the server. The message never carries its details.
  */
 export const apiErrorCodeSchema = z.enum([
@@ -20,6 +21,7 @@ export const apiErrorCodeSchema = z.enum([
   'not_found',
   'conflict',
   'unprocessable',
+  'rate_limited',
   'internal',
 ]);
 export type ApiErrorCode = z.infer<typeof apiErrorCodeSchema>;

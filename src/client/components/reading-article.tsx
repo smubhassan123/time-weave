@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
-import { containsArabicScript } from '@/shared/conventions';
+import { containsArabicScript, pageLookOf } from '@/shared/conventions';
 import { assertNever, fillTemplate } from '@/shared/helpers';
 import { EVERYONE, hrefs } from '@/shared/model';
 import type {
@@ -283,12 +283,29 @@ export function ReadingArticle({ reading, place, eyebrow, turns, note }: Reading
   const { event, parts, dates, dateWordings, age } = reading;
   const text = strings.reading;
   const switcher = <ReadAs reading={reading} place={place} />;
+  // The look from an image draws the event's first image behind its title (plan 11.9).
+  const lookImage =
+    pageLookOf(event.look) === 'event_image'
+      ? event.attachments.find((file) => file.mediaType.startsWith('image/'))
+      : undefined;
+  const documents = event.attachments.filter((file) => file.mediaType === 'application/pdf');
   return (
     <>
       <SearchHighlight />
       <article className={styles.article}>
         {eyebrow === null ? null : <span className={styles.eyebrow}>{eyebrow}</span>}
-        <header className={styles.hero}>
+        <header
+          className={
+            lookImage === undefined ? styles.hero : [styles.hero, styles.heroImage].join(' ')
+          }
+          style={
+            lookImage === undefined
+              ? undefined
+              : ({
+                  '--look-image': `url("${hrefs.asset(reading.release, lookImage.assetId)}")`,
+                } as CSSProperties)
+          }
+        >
           {event.titleAr === null ? null : (
             <span className={styles.heroArabic}>
               <ArabicText>{event.titleAr}</ArabicText>
@@ -354,6 +371,24 @@ export function ReadingArticle({ reading, place, eyebrow, turns, note }: Reading
               {text.event.heading}
             </h2>
             <RichText html={event.bodyHtml} dropCap />
+          </section>
+        )}
+
+        {documents.length === 0 ? null : (
+          <section aria-labelledby="documents-heading" className={styles.documents}>
+            <h2 id="documents-heading" className={styles.label}>
+              {text.documents.heading}
+            </h2>
+            <ul className={styles.documentList}>
+              {documents.map((file) => (
+                <li key={file.assetId}>
+                  <a href={hrefs.asset(reading.release, file.assetId)}>
+                    {file.caption ?? text.documents.untitled}
+                  </a>{' '}
+                  <span className={styles.documentKind}>{text.documents.kind}</span>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
       </article>

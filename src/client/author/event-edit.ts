@@ -1,10 +1,11 @@
 import { slugOf } from '@/shared/authoring';
 import { fillTemplate } from '@/shared/helpers';
-import type { ChangedRecord, Operation, WorkspaceEdit } from '@/shared/model';
+import type { AssetSummary, ChangedRecord, Operation, WorkspaceEdit } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { eventVersionOfForm, hasErrors, sameEventForm, validateEventForm } from './event-form';
 import type { EventForm, EventFormErrors, KeptEventFields } from './event-form';
+import { attachmentsOf } from './event-media';
 import { participationVersionOf } from './event-participants';
 import type { ParticipantDraft } from './event-participants';
 import { ruleOfDraft } from './event-rules';
@@ -17,6 +18,8 @@ export interface SavedEvent {
   readonly eventId: string;
   /** What this editor leaves as it is. */
   readonly kept: KeptEventFields;
+  /** What the editor knows of every file it can show: attached, in the story, or just made. */
+  readonly files: ReadonlyMap<string, AssetSummary>;
 }
 
 export type EventEditPlan =
@@ -66,6 +69,7 @@ function createEdit(form: EventForm, eventId: string, kept: KeptEventFields): Wo
         slug: slugOf(form.title, eventId, 'event'),
         version: eventVersionOfForm(form, eventId, kept),
         sourceIds: [...form.sourceIds],
+        ...(form.assets.length === 0 ? {} : { assets: attachmentsOf(form.assets) }),
       },
       ...form.participants.map((draft) => participationOperation(draft, eventId)),
       ...form.rules.map((draft) => ruleOperation(draft, { eventId, kind: form.kind })),
@@ -149,11 +153,17 @@ function saveEdit(
   const { eventId, kept } = saved;
   const operations: Operation[] = [];
   const version = eventVersionOfForm(form, eventId, kept);
+  // The attachments are always stated, so what the edit saves is exactly what the list shows.
+  const assets = attachmentsOf(form.assets);
   if (
-    JSON.stringify([version, form.sourceIds]) !==
-    JSON.stringify([eventVersionOfForm(baseline, eventId, kept), baseline.sourceIds])
+    JSON.stringify([version, form.sourceIds, assets]) !==
+    JSON.stringify([
+      eventVersionOfForm(baseline, eventId, kept),
+      baseline.sourceIds,
+      attachmentsOf(baseline.assets),
+    ])
   ) {
-    operations.push({ op: 'save_event', version, sourceIds: [...form.sourceIds] });
+    operations.push({ op: 'save_event', version, sourceIds: [...form.sourceIds], assets });
   }
   const participants = participantOperations(form, baseline, eventId, allocateId);
   operations.push(...participants.operations, ...ruleOperations(form, baseline, eventId));
@@ -181,7 +191,7 @@ export function planEventEdit(
   saved: SavedEvent,
   allocateId: () => string,
 ): EventEditPlan {
-  const errors = validateEventForm(form, saved.eventId);
+  const errors = validateEventForm(form, saved.eventId, saved.files);
   if (hasErrors(errors)) {
     return { ok: false, errors };
   }

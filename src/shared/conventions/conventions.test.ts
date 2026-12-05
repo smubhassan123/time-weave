@@ -18,7 +18,7 @@ import { CONVENTIONS_VERSION } from './version';
 
 describe('conventions version', () => {
   it('is a non-empty string', () => {
-    expect(CONVENTIONS_VERSION).toBe('islamic-history-2');
+    expect(CONVENTIONS_VERSION).toBe('islamic-history-3');
   });
 });
 
@@ -128,7 +128,7 @@ describe('page looks', () => {
   });
 
   it('read a stored key, and say so when a key is not one of them', () => {
-    expect(pageLookSchema.options).toEqual(['default', 'night_stars', 'earth_dust']);
+    expect(pageLookSchema.options).toEqual(['default', 'night_stars', 'earth_dust', 'event_image']);
     expect(pageLookOf('night_stars')).toBe('night_stars');
     expect(pageLookOf('vellum')).toBeNull();
   });

@@ -5,6 +5,14 @@ import 'server-only';
  * the session-bound client of the signed-in author and answers with what the response schema in
  * `src/shared/model/author-api.ts` describes.
  */
+export {
+  authorAssetDeps,
+  readAssetFile,
+  readDrawing,
+  saveDrawing,
+  startUpload,
+  verifyUpload,
+} from './assets';
 export { readAuthorBounds, readAuthorPathTiming } from './bounds';
 export { checkAuthorWorkspace } from './check';
 export { listAuthorEntities, listAuthorEntityCandidates, loadAuthorEntityEditor } from './entities';
@@ -18,3 +26,4 @@ export { saveAuthorWorkingCopy } from './working-copies';
 export { getPublishOperation } from './operations';
 export { publishAsAuthor } from './publish';
 export { listPublishedReleases } from './releases';
+export { verifyAuthorRelease } from './verify';

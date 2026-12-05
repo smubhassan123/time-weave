@@ -31,6 +31,7 @@ import { createEventRepo } from './events';
 import { createFeaturedComparisonRepo } from './featured-comparisons';
 import { createOperationRepo } from './operations';
 import { createParticipationRepo } from './participations';
+import { createPinnedInputRepo } from './pinned-inputs';
 import { createPlaceRepo } from './places';
 import { createReadingPathRepo } from './reading-paths';
 import { createReleaseRepo } from './releases';
@@ -45,6 +46,9 @@ import { createWorkspaceEditRepo } from './workspace-edits';
 export { createArtifactRepo, createServiceRoleArtifactRepo } from './artifacts';
 export type { ArtifactRepo } from './artifacts';
 export { createAssetRepo } from './assets';
+export type { AssetRepo, AssetRow, ReleasedAsset } from './assets';
+export { createAttachmentRepo, createServiceRoleAttachmentRepo } from './attachments';
+export type { AttachmentRepo } from './attachments';
 export { createAuthorRepo } from './authors';
 export type { Db, TableInsert, TableName, TableRow } from './db';
 export { createEntityRepo } from './entities';
@@ -55,12 +59,22 @@ export { createFeaturedComparisonRepo } from './featured-comparisons';
 export { createOperationRepo } from './operations';
 export type { JsonObject } from './operations';
 export { createParticipationRepo } from './participations';
+export { createPinnedInputRepo } from './pinned-inputs';
+export type { PinnedInputRepo } from './pinned-inputs';
 export { createPlaceRepo } from './places';
 export { createReadingPathRepo } from './reading-paths';
 export { createReleaseRepo } from './releases';
+export type { ReleaseRepo } from './releases';
 export { createResultRepo } from './results';
-export type { NewComponentResult, ResolvedEvent, ResultExplanation } from './results';
+export type {
+  ComponentResultRow,
+  NewComponentResult,
+  ResolvedEvent,
+  ResultExplanation,
+  ResultRepo,
+} from './results';
 export { createRoleRepo } from './roles';
+export type { RoleRepo } from './roles';
 export { createSiteStateRepo } from './site-state';
 export { createSourceRepo } from './sources';
 export { createTimingRuleRepo } from './timing-rules';
@@ -85,6 +99,7 @@ export function createRepositories(db: Db) {
     featuredComparisons: createFeaturedComparisonRepo(db),
     operations: createOperationRepo(db),
     participations: createParticipationRepo(db),
+    pinnedInputs: createPinnedInputRepo(db),
     places: createPlaceRepo(db),
     readingPaths: createReadingPathRepo(db),
     releases: createReleaseRepo(db),

@@ -32,6 +32,8 @@ export { CURRENT_RELEASE_CACHE_TAG, purgeCurrentReleaseCache } from './purge';
 export type { ReleaseDeps, ReleaseRepos } from './deps';
 export { planRelease } from './plan';
 export type { ReleasePlan } from './plan';
+export { verifyRelease } from './verify';
+export type { VerifyDeps } from './verify';
 export { checkOfPlan, checkWorkspace } from './workspace-check';
 export type { BuildStats } from './stats';
 export type {

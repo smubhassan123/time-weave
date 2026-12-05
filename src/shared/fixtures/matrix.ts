@@ -265,12 +265,14 @@ export const correctnessMatrix: MatrixRow[] = [
     case: 'Figurative image attached for a prophet',
     level: 'other',
     ownerMilestone: 'M46',
+    test: 'src/server/release/imagery-policy.test.ts',
   },
   {
     area: 'Image in rich text',
     case: 'Figurative image of a prophet placed inside an event body, not in `event_assets`',
     level: 'other',
     ownerMilestone: 'M46',
+    test: 'src/server/release/imagery-policy.test.ts',
   },
   {
     area: 'Mention rename',

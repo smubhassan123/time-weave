@@ -10,6 +10,41 @@ export {
 export type { BoundKind, EmptyNumrange, Numrange, NumrangeBounds } from './bounds';
 
 export {
+  assetResponseSchema,
+  assetStatusSchema,
+  assetSummarySchema,
+  DRAWING_COLORS,
+  DRAWING_MEDIA_TYPE,
+  DRAWING_SIZE,
+  drawingColorSchema,
+  drawingRequestSchema,
+  drawingResponseSchema,
+  drawingSchema,
+  eventAssetSchema,
+  eventAssetsSchema,
+  isImageMediaType,
+  MAX_POINTS_PER_STROKE,
+  MAX_STROKES,
+  MAX_UPLOAD_BYTES,
+  UPLOAD_MEDIA_TYPES,
+  uploadRequestSchema,
+  uploadTicketSchema,
+} from './assets';
+export type {
+  AssetResponse,
+  AssetStatus,
+  AssetSummary,
+  Drawing,
+  DrawingColor,
+  DrawingRequest,
+  DrawingResponse,
+  EventAsset,
+  UploadMediaType,
+  UploadRequest,
+  UploadTicket,
+} from './assets';
+
+export {
   authorSessionResponseSchema,
   checkResponseSchema,
   checkStatusSchema,
@@ -25,6 +60,8 @@ export {
   publishResponseSchema,
   publishWarningSchema,
   releasesResponseSchema,
+  releaseVerificationSchema,
+  VERIFY_MISMATCH_KINDS,
   releaseSummarySchema,
   ruleReferenceSchema,
   validationProblemSchema,
@@ -43,6 +80,7 @@ export type {
   PublishResponse,
   PublishWarning,
   ReleasesResponse,
+  ReleaseVerification,
   ReleaseSummary,
   RuleReference,
   ValidationProblem,
@@ -347,7 +385,7 @@ export {
   storyDocSchema,
   storyFieldSchema,
 } from './rich-text';
-export type { AccountField, PathNoteField, StoryField } from './rich-text';
+export type { AccountField, ImageClassification, PathNoteField, StoryField } from './rich-text';
 
 export {
   DATE_NOTE_MAX,

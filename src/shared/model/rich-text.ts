@@ -156,6 +156,7 @@ export const imageClassificationSchema = z.enum([
   'object',
   'photograph_of_person',
 ]);
+export type ImageClassification = z.infer<typeof imageClassificationSchema>;
 
 const imageNodeSchema = z.strictObject({
   type: z.literal(NODE.image),

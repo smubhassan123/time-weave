@@ -20,6 +20,7 @@ import {
   publishOperationResponseSchema,
   publishResponseSchema,
   authorSessionResponseSchema,
+  releaseVerificationSchema,
   releasesResponseSchema,
   workingCopySavedSchema,
 } from '@/shared/model';
@@ -30,6 +31,7 @@ import { POST as postEdit } from './edits/route';
 import { POST as postImport } from './imports/route';
 import { GET as getOperation } from './operations/[id]/route';
 import { GET as getPathTiming } from './path-timing/route';
+import { GET as getVerification } from './releases/[number]/verify/route';
 import { GET as getReleases, POST as postRelease, maxDuration } from './releases/route';
 import { GET as getSession } from './session/route';
 import { PUT as putWorkingCopy } from './working-copies/route';
@@ -37,10 +39,18 @@ import { PUT as putWorkingCopy } from './working-copies/route';
 // The session the routes see, the repositories they read, and the services below the routes
 // that need the database or the platform.
 const state = vi.hoisted(() => {
-  const empty: { db: unknown; repositories: unknown; artifacts: unknown } = {
+  const empty: {
+    db: unknown;
+    repositories: unknown;
+    artifacts: unknown;
+    files: unknown;
+    release: ((number: number) => Promise<unknown>) | undefined;
+  } = {
     db: undefined,
     repositories: undefined,
     artifacts: undefined,
+    files: undefined,
+    release: undefined,
   };
   return empty;
 });
@@ -54,6 +64,10 @@ vi.mock('@/server/repo', async (importOriginal) => ({
   ...(await importOriginal<typeof Repo>()),
   createRepositories: () => state.repositories,
   createServiceRoleArtifactRepo: () => state.artifacts,
+  createServiceRoleAttachmentRepo: () => state.files,
+}));
+vi.mock('@/server/repo/public-release', () => ({
+  getPublishedRelease: (_db: unknown, number: number) => state.release?.(number),
 }));
 vi.mock('@/server/workspace', async (importOriginal) => ({
   ...(await importOriginal<typeof Workspace>()),
@@ -114,7 +128,9 @@ function smallWorld(): MemoryRelease {
 function signIn(visitor: Visitor, world: MemoryRelease = smallWorld()): MemoryRelease {
   state.db = fakeSession(visitor).db;
   state.repositories = authorRepositories(world);
-  state.artifacts = world.deps.artifacts;
+  state.artifacts = { ...world.deps.artifacts, ...world.verifyDeps.artifacts };
+  state.files = world.verifyDeps.files;
+  state.release = world.verifyDeps.release;
   return world;
 }
 
@@ -125,6 +141,7 @@ const request = (method: string, body?: unknown) =>
   });
 const none = { params: Promise.resolve({}) };
 const withId = (value: string) => ({ params: Promise.resolve({ id: value }) });
+const withNumber = (value: string) => ({ params: Promise.resolve({ number: value }) });
 
 async function json(response: Response): Promise<unknown> {
   return response.json();
@@ -146,6 +163,10 @@ describe('every author route', () => {
     ['POST /author/releases', () => postRelease(request('POST', {}), none)],
     ['GET /author/releases', () => getReleases(request('GET'), none)],
     ['GET /author/operations/{id}', () => getOperation(request('GET'), withId(id(1)))],
+    [
+      'GET /author/releases/{number}/verify',
+      () => getVerification(request('GET'), withNumber('1')),
+    ],
   ] as const;
 
   it.each(routes)('%s rejects a visitor with no session as 401', async (_name, call) => {
@@ -398,6 +419,39 @@ describe('GET /author/check', () => {
     const body = checkResponseSchema.parse(await json(await getCheck(request('GET'), none)));
     expect(body.status).toBe('contradiction');
     expect(world.log).toEqual([]);
+  });
+});
+
+describe('GET /author/releases/{number}/verify', () => {
+  it('checks that a published release reproduces, and reports what a lost file breaks', async () => {
+    const world = signIn('author');
+    world.asset(id(30));
+    world.eventAsset(HIJRA, id(30), { caption: 'The route', classification: 'map' });
+    await postRelease(request('POST', {}), none);
+
+    const whole = await getVerification(request('GET'), withNumber('1'));
+    expect(whole.status).toBe(200);
+    expect(whole.headers.get('cache-control')).toBe('no-store');
+    expect(releaseVerificationSchema.parse(await json(whole))).toMatchObject({
+      release: 1,
+      reproduced: true,
+      mismatches: [],
+      missingAssets: [],
+    });
+
+    world.storedFiles.delete(`assets/${id(30)}`);
+    const lost = await getVerification(request('GET'), withNumber('1'));
+    expect(lost.status).toBe(200);
+    expect(releaseVerificationSchema.parse(await json(lost))).toMatchObject({
+      reproduced: false,
+      missingAssets: [{ assetId: id(30), reason: 'no_file' }],
+    });
+  });
+
+  it('answers 400 for a number that is not a release number', async () => {
+    signIn('author');
+    expect((await getVerification(request('GET'), withNumber('0'))).status).toBe(400);
+    expect((await getVerification(request('GET'), withNumber('one'))).status).toBe(400);
   });
 });
 

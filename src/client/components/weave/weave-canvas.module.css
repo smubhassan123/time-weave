@@ -554,6 +554,39 @@
   font-size: 11px;
 }
 
+/* A crowded period of one life: one dashed pill that says how many events could fall in it. */
+.group {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  width: calc(var(--lane) - 12px);
+  padding: 1px 4px;
+  overflow: hidden;
+  border: 1px dashed var(--pigment);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui, inherit);
+  font-size: 10.5px;
+  line-height: 11px;
+  text-align: center;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.group:hover,
+.group:focus-visible {
+  outline: 2px solid var(--rubric);
+  outline-offset: 1px;
+}
+
+/* What the weave leaves out at this zoom, said in words under it. */
+.omitted {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
 .preview {
   position: absolute;
   z-index: 6;

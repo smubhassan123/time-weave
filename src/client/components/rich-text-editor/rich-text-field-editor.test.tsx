@@ -32,6 +32,7 @@ const ali: SimilarEntityCandidate = {
   names: { version: 1, english: 'Ali' },
   summary: null,
   honorificKey: null,
+  imageryPolicy: 'default',
 };
 
 const saved: RichTextValue<'story'> = {

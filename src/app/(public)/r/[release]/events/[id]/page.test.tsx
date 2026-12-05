@@ -42,6 +42,8 @@ const reading: ReadingEvent = {
     displayClass: 'event',
     summary: null,
     bodyHtml: '<p>They met at the wells.</p>',
+    look: 'default',
+    attachments: [],
     place: null,
     timing: { start: window, end: window, status: 'bounded', basis: 'source', explanationId: null },
     explanations: [],
@@ -108,6 +110,38 @@ describe('an event on its own', () => {
     const html = await render();
     expect(html).toContain('As the sources put it:');
     expect(html).toContain('17 Ramaḍān, on a Friday');
+  });
+
+  describe('with files attached', () => {
+    const PHOTO = '00000000-0000-4000-8000-0000000000f1';
+    const REPORT = '00000000-0000-4000-8000-0000000000f2';
+    const attachments = [
+      { assetId: REPORT, mediaType: 'application/pdf', caption: 'The excavation report' },
+      { assetId: PHOTO, mediaType: 'image/jpeg', caption: 'The wells' },
+    ];
+    const withFiles = (look: string) => ({
+      ...reading,
+      event: { ...reading.event, look, attachments },
+    });
+
+    it('draws one of the event’s own images behind the title for the look from an image', async () => {
+      mocks.reading.mockResolvedValue(withFiles('event_image'));
+      const html = await render();
+      // The first image, never the PDF, through the release-keyed asset route.
+      expect(html).toContain(`--look-image:url(&quot;/r/4/assets/${PHOTO}&quot;)`);
+    });
+
+    it('draws no image for any other look', async () => {
+      mocks.reading.mockResolvedValue(withFiles('night_stars'));
+      expect(await render()).not.toContain('--look-image');
+    });
+
+    it('lists a PDF to open, which is never shown inside the page', async () => {
+      mocks.reading.mockResolvedValue(withFiles('default'));
+      const html = await render();
+      expect(html).toContain(`<a href="/r/4/assets/${REPORT}">The excavation report</a>`);
+      expect(html).not.toContain(`href="/r/4/assets/${PHOTO}"`);
+    });
   });
 
   it('is read as one of its participants with `as`, and as everyone for `everyone`', async () => {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { assetSummarySchema, eventAssetsSchema } from './assets';
 import { authoredRuleSchema, similarEntityCandidateSchema } from './author-entities';
 import { accountDraftSchema, sourceOptionSchema, storyDraftSchema } from './author-rich-text';
 import {
@@ -87,6 +88,10 @@ export const eventEditorDataSchema = z.strictObject({
   participations: z.array(authoredParticipationSchema),
   /** Every active rule that has the event as its first or second event. */
   rules: z.array(authoredRuleSchema),
+  /** The files attached to the current revision, in the order of the media list (W6t section 5). */
+  assets: eventAssetsSchema,
+  /** The files the attachments and the story point at: what the editor shows of each. */
+  assetFiles: z.array(assetSummarySchema),
 });
 export type EventEditorData = z.infer<typeof eventEditorDataSchema>;
 

@@ -17,7 +17,8 @@ Time Weave has one author who edits a private workspace, and anonymous readers w
 | The author | Signed in with email and password (`aal1`); a TOTP code (`aal2`) is optional and also accepted | Full access to authored content, through row-level security (`is_author()`). |
 | Any other signed-in user | Cannot exist in MVP 1 (sign-ups are off) | Nothing. `is_author()` is false, so no policy matches. |
 | The server | Next.js route handlers and server components in `src/server`, using the service-role key | Everything (it bypasses row-level security), so it is used only where listed below. |
-| The cleanup script | `npm run cleanup`, run by the author with the service-role key from their own `.env` | Everything. Not deployed, never scheduled (M46). |
+| The cleanup script | `npm run cleanup`, run by the author with the service-role key from their own `.env` | Everything. Not deployed, never scheduled (M46). It also prunes old releases through `tw_prune_release` (M48a). |
+| The backup scripts | `npm run backup` and `npm run restore:attachments`, run by the author on their own machine | `backup` reads the whole database (the connection string `SUPABASE_DB_URL`) and every Storage object (service-role key). `restore:attachments` writes Storage and refuses a URL that is not this machine. Not deployed, never scheduled (M48a). |
 
 ### In the database
 
@@ -55,7 +56,7 @@ Time Weave has one author who edits a private workspace, and anonymous readers w
 - Every author route also checks the session first, with one helper (`requireAuthor()` in `src/server`), and returns 401 or 403 before it does anything else (M23). The route guard gives a clear error, and the database is the backstop.
 - Publishing is an author route too. It writes release and result rows as the author, under the same policies, and it calls `advance_site_state(release, operation, report)` as the author, which moves the pointer and finishes the operation in one transaction.
 - **No Supabase client exists in the browser.** Sign-in (and the optional TOTP challenge) and sign-out are route handlers or server actions that call Supabase from `src/server` and set the session cookie. The anon key is never a `NEXT_PUBLIC_*` variable. M4's mention of "browser client factories" is dropped for this reason (AGENTS.md rule 4 and M7's acceptance criterion).
-- Author file uploads and downloads go through author routes that check the author first and then use the service-role client for Storage, because the bucket has no policy for the author's session.
+- Author file uploads and downloads go through author routes that check the author first and then use the service-role client for Storage, because the bucket has no policy for the author's session. An upload is three steps (M46): `POST /author/assets` records a pending asset and answers with a **signed upload URL** for its temporary key `tmp/{id}` (made with the service-role client; it is good for one object, so no policy for the author's session is needed and the bucket stays private); the browser sends the file straight to that URL, so it never passes through a route and Vercel's request body limit does not apply; and `POST /author/assets/{id}/verify` downloads what arrived, checks its size, its type (from its own first bytes, not the name the browser gave), and its SHA-256 against the one the browser declared, moves it to `assets/{id}`, and only then marks the asset verified. A file that fails is marked rejected and is never attachable. The author's own pages read a file through `GET /author/assets/{id}`, which only the author can call.
 
 ### How the server reads released data
 
@@ -77,6 +78,7 @@ The rules that make A safe:
 3. **Explicit columns.** Public repositories never use `select *`. From identity rows they may read only: `id`, `slug`, `entity_type`, `lifespan_event_id`, `owner_entity_id`, `archived_at`, and `redirect_to_*`, all needed to resolve old links (invariant 13, plan §7.7). They never read `readiness`, `workspace_edits`, `rich_text_working_copies`, the author's unpublished versions, or any table not named in a release. M32's unit tests, with a mocked client, assert the selected columns and that every query is filtered by release.
 4. **No cookies, no sessions.** Public routes do not read cookies, headers, or auth, so they stay cacheable per release (AGENTS.md).
 5. **Read only.** Public repositories never write. Rate limiting (M48) keeps its counters outside the database.
+6. **Files follow the same rule.** `GET /r/{release}/assets/{id}` serves a file only when `tw_released_asset(release, asset)` finds it: attached to an event revision the release pins, or inside the text of a pinned event or entity. The function is callable by `service_role` alone, so the rule "only what a release holds" is held in SQL, not only in the route. Any other asset id answers 404, whatever the id. Files are served with the type read from their bytes, `X-Content-Type-Options: nosniff`, and (for SVG) `Content-Security-Policy: sandbox`.
 
 ### The key
 
@@ -87,6 +89,12 @@ The rules that make A safe:
 ### Reading needs no account
 
 Readers never sign in in MVP 1. The public site, the public API, and every shared link work anonymously. Reader progress is a first-party cookie that the server does not read for public routes (M35). Reader accounts arrive in P2 on this same auth setup. A reader there is an authenticated user who is not in `authors`, so `is_author()` is false and the policies above keep them out of every authored table. P2 turns sign-ups on for readers only, and the author row remains the only one that satisfies `is_author()`.
+
+### Rate limiting the public routes
+
+Anonymous readers can ask for anything public, so `src/proxy.ts` limits how often one client may (M48a). It counts requests per client IP (the first hop of `X-Forwarded-For`) in a fixed one-minute window, and answers `429` with a `Retry-After` header beyond the limit (the shared error shape on `/api/…`, plain text on a page). Search costs the most per request, so it also counts against its own, smaller allowance. The author's routes, `/api/health` and the build's static files are not counted. Limits are `PUBLIC_RATE_LIMIT_PER_MINUTE` and `PUBLIC_SEARCH_RATE_LIMIT_PER_MINUTE` (defaults in [`docs/operations.md`](../operations.md#limits)).
+
+The counters live in the memory of one server instance, with a bounded number of keys. They are **per instance and best-effort**: another instance, or a restart, starts from zero, so they stop a client that hammers one instance and cannot promise a global cap. A global cap is the platform's job, and `docs/operations.md` recommends the one Vercel WAF rate-limit rule the free plan allows. Nothing about the client is stored or logged: a refused request is logged as an aggregate line (route, scope, retry seconds) and never the IP.
 
 ### Hand checks
 

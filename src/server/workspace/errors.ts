@@ -13,9 +13,9 @@ import type { RecordType } from '@/shared/model';
  */
 export type WorkspaceEditErrorKind = 'invalid' | 'not_found' | 'refused' | 'conflict';
 
-/** One thing that stopped an edit. `type` is the kind of record, `role`, or `edit` for the whole. */
+/** One thing that stopped an edit. `type` is the kind of record, `role`, `asset`, or `edit` for the whole. */
 export interface Problem {
-  readonly type: RecordType | 'role' | 'edit';
+  readonly type: RecordType | 'role' | 'asset' | 'edit';
   readonly id: string;
   readonly reason: string;
 }

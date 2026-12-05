@@ -92,8 +92,8 @@ export function moduleOf(rel) {
   if (parts[0] !== 'src') {
     return null;
   }
-  // The server start-up hook sits at the root of src and is app code: it may import the server.
-  if (parts.length === 2 && /^instrumentation\.(ts|tsx|mts)$/.test(parts[1] ?? '')) {
+  // The server start-up hook and the proxy sit at the root of src and are app code: they may import the server.
+  if (parts.length === 2 && /^(instrumentation|proxy)\.(ts|tsx|mts)$/.test(parts[1] ?? '')) {
     return 'app';
   }
   switch (parts[1]) {

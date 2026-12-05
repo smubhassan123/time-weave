@@ -6,6 +6,7 @@ import { requireAuthor } from '@/server/auth/require-author';
 import type { Author } from '@/server/auth/require-author';
 import { cacheHeaders } from '@/server/helpers/cache-headers';
 import type { CachePolicy } from '@/server/helpers/cache-headers';
+import { logMetric, routeName } from '@/server/helpers/log-metric';
 
 import { AppError, errorResponse } from './errors';
 
@@ -102,6 +103,10 @@ function handle<P extends Schema, Q extends Schema, B extends Schema, Access ext
         'body',
       );
       const data = await run({ ...granted, params, query, body, request });
+      // A file (`fileResponse`) sets its own headers; everything else is JSON.
+      if (data instanceof Response) {
+        return data;
+      }
       return Response.json(data, { status: options.status ?? 200, headers: cacheHeaders(cache) });
     } catch (error) {
       return errorResponse(error);
@@ -132,7 +137,9 @@ export function authorRoute<
 
 /**
  * The route wrapper for a public read route. It never reads cookies or auth, so the answer can
- * be cached per release with `options.cache` (plan 9.1).
+ * be cached per release with `options.cache` (plan 9.1). It logs how long each answer took, as
+ * one `public_read` metric line (route, status, milliseconds; plan 13.3). A request the CDN
+ * answers from its cache never reaches it, so the lines are the reads the app itself served.
  */
 export function publicRoute<
   P extends Schema = undefined,
@@ -142,5 +149,15 @@ export function publicRoute<
   options: PublicRouteOptions<P, Q, B>,
   handler: (input: RouteInput<P, Q, B>) => Promise<unknown>,
 ): RouteHandler {
-  return handle(options, options.cache, () => Promise.resolve({}), handler);
+  const run = handle(options, options.cache, () => Promise.resolve({}), handler);
+  return async (request, context) => {
+    const started = performance.now();
+    const response = await run(request, context);
+    logMetric('public_read', {
+      route: routeName(new URL(request.url).pathname),
+      status: response.status,
+      ms: Math.round(performance.now() - started),
+    });
+    return response;
+  };
 }

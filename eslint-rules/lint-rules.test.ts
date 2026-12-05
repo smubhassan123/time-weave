@@ -370,6 +370,19 @@ describe('module table', () => {
     );
   });
 
+  it('treats src/proxy.ts as app code', async () => {
+    await expectClean(
+      "import { check } from '@/server/http/public-rate-limit';\n\nexport const exported = check;\n",
+      'src/proxy.ts',
+    );
+    await expectViolation(
+      "import { run } from '../scripts/cleanup';\n\nexport const exported = run;\n",
+      'src/proxy.ts',
+      BOUNDARIES,
+      'forbidden',
+    );
+  });
+
   it('bans app importing scripts and scripts importing app', async () => {
     await expectViolation(
       "import { run } from '../../../scripts/cleanup';\n\nexport const exported = run;\n",

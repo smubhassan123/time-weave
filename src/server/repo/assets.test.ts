@@ -58,6 +58,33 @@ describe('asset repository', () => {
     ]);
   });
 
+  it('insertPending keeps the id the key is made from and the hash the file must have', async () => {
+    const hash = 'c'.repeat(64);
+    const { db, queries } = createMockClient(respond({ id: 'a1' }));
+    await createAssetRepo(db).insertPending({
+      id: 'a1',
+      content_hash: hash,
+      storage_key: 'tmp/a1',
+      media_type: 'image/png',
+      byte_size: 1,
+      original_filename: 'a.png',
+    });
+    expect(queries[0]?.calls[0]).toEqual({
+      method: 'insert',
+      args: [
+        {
+          id: 'a1',
+          content_hash: hash,
+          storage_key: 'tmp/a1',
+          media_type: 'image/png',
+          byte_size: 1,
+          original_filename: 'a.png',
+          status: 'pending',
+        },
+      ],
+    });
+  });
+
   it('markVerified writes the hash and the permanent key together', async () => {
     const hash = 'a'.repeat(64);
     const { db, queries } = createMockClient(respond({ id: 'a1' }));
@@ -90,5 +117,45 @@ describe('asset repository', () => {
     const { db, queries } = createMockClient(respond({ id: 'a1' }));
     await createAssetRepo(db).markRejected('a1');
     expect(queries[0]?.calls[0]).toEqual({ method: 'update', args: [{ status: 'rejected' }] });
+  });
+
+  it('getMany reads the assets with these ids, a chunk at a time', async () => {
+    const ids = Array.from({ length: 120 }, (_, n) => `a${String(n)}`);
+    const { db, queries } = createMockClient(
+      respond([{ id: 'a1' }]),
+      respond([{ id: 'a51' }]),
+      respond([]),
+    );
+    expect(await createAssetRepo(db).getMany(ids)).toHaveLength(2);
+    expect(queries.map((query) => query.calls)).toEqual([
+      [
+        { method: 'select', args: [] },
+        { method: 'in', args: ['id', ids.slice(0, 50)] },
+      ],
+      [
+        { method: 'select', args: [] },
+        { method: 'in', args: ['id', ids.slice(50, 100)] },
+      ],
+      [
+        { method: 'select', args: [] },
+        { method: 'in', args: ['id', ids.slice(100)] },
+      ],
+    ]);
+  });
+
+  it('released asks the release-pinned function, and answers null when the release holds no such file', async () => {
+    const held = createMockClient(
+      respond([{ storage_key: 'assets/a1', media_type: 'image/png', content_hash: 'h' }]),
+    );
+    expect(await createAssetRepo(held.db).released('r1', 'a1')).toEqual({
+      storage_key: 'assets/a1',
+      media_type: 'image/png',
+      content_hash: 'h',
+    });
+    expect(held.rpcs).toEqual([
+      { fn: 'tw_released_asset', args: { p_release_id: 'r1', p_asset_id: 'a1' } },
+    ]);
+    const none = createMockClient(respond([]));
+    expect(await createAssetRepo(none.db).released('r1', 'a2')).toBeNull();
   });
 });

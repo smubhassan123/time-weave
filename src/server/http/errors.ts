@@ -29,6 +29,7 @@ export const STATUS_OF_CODE: Readonly<Record<ApiErrorCode, number>> = {
   not_found: 404,
   conflict: 409,
   unprocessable: 422,
+  rate_limited: 429,
   internal: 500,
 };
 

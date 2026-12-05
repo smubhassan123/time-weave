@@ -214,6 +214,7 @@ export function attentionList(input: AttentionInput): AttentionItem[] {
         case 'missing':
         case 'lifespan_readiness':
         case 'asset_unavailable':
+        case 'imagery_policy':
         case 'invalid_data':
         case 'compile':
           return 'problem';

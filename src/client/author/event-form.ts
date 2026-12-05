@@ -1,7 +1,9 @@
 import { containsArabicScript, pageLookOf, pageLooks } from '@/shared/conventions';
 import { displayClassSchema } from '@/shared/model';
 import type {
+  AssetSummary,
   DisplayClass,
+  EventAsset,
   EventEditorData,
   EventKind,
   EventVersion,
@@ -9,6 +11,7 @@ import type {
 } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { lookImageOf } from './event-media';
 import {
   newParticipantDraft,
   participantDraftOf,
@@ -46,6 +49,8 @@ export interface EventForm {
   readonly participants: readonly ParticipantDraft[];
   /** The story (M27): written in the rich-text editor, which reports each text it can save. */
   readonly body: EventVersion['body'];
+  /** The files attached to the event (W6t section 5), in list order. */
+  readonly assets: readonly EventAsset[];
 }
 
 /**
@@ -71,6 +76,7 @@ export function newEventForm(): EventForm {
     rules: [],
     participants: [],
     body: null,
+    assets: [],
   };
 }
 
@@ -105,6 +111,7 @@ export function formOfEvent(data: EventEditorData): EventForm {
     rules: data.rules.map((rule) => draftOfRule(rule, ctx)),
     participants: data.participations.map(participantDraftOf),
     body: version.body,
+    assets: data.assets,
   };
 }
 
@@ -154,6 +161,7 @@ export function eventVersionOfForm(
 export interface EventFormErrors {
   readonly title?: string;
   readonly titleAr?: string;
+  readonly look?: string;
   /** By rule id. */
   readonly rules: Readonly<Record<string, string>>;
   /** By participation id. */
@@ -164,13 +172,18 @@ export function hasErrors(errors: EventFormErrors): boolean {
   return (
     errors.title !== undefined ||
     errors.titleAr !== undefined ||
+    errors.look !== undefined ||
     Object.keys(errors.rules).length > 0 ||
     Object.keys(errors.participants).length > 0
   );
 }
 
 /** Everything that stops a save, in words the author can act on. */
-export function validateEventForm(form: EventForm, eventId: string): EventFormErrors {
+export function validateEventForm(
+  form: EventForm,
+  eventId: string,
+  files: ReadonlyMap<string, AssetSummary>,
+): EventFormErrors {
   const rules: Record<string, string> = {};
   for (const draft of form.rules) {
     const result = ruleOfDraft(draft, { eventId, kind: form.kind });
@@ -182,6 +195,10 @@ export function validateEventForm(form: EventForm, eventId: string): EventFormEr
   return {
     ...(form.title.trim() === '' ? { title: text.errors.title } : {}),
     ...(titleAr !== '' && !containsArabicScript(titleAr) ? { titleAr: text.errors.titleAr } : {}),
+    // The look from an image needs an image to draw.
+    ...(form.look === 'event_image' && lookImageOf(form.assets, files) === null
+      ? { look: strings.author.event.editor.look.needsImage }
+      : {}),
     rules,
     participants: validateParticipants(form.participants),
   };

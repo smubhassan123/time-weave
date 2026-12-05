@@ -32,6 +32,32 @@
   color: #faf7f2;
 }
 
+/* The look from an image: the event's own image under a layer dark enough for the title. */
+.heroImage {
+  background:
+    linear-gradient(rgb(20 17 14 / 55%), rgb(20 17 14 / 78%)),
+    var(--look-image) center / cover,
+    var(--night-plate);
+}
+
+.documents {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.documentList {
+  margin: 0;
+  padding-inline-start: 1.2em;
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+.documentKind {
+  color: var(--faded-ink);
+  font-size: 12px;
+}
+
 .heroArabic {
   align-self: flex-start;
   color: #d9b86a;

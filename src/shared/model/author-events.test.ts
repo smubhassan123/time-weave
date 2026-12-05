@@ -50,6 +50,7 @@ describe('the event pages’ shapes', () => {
               names: { version: 1, english: 'ʿAlī' },
               summary: null,
               honorificKey: null,
+              imageryPolicy: 'default',
             },
           ],
           events: [item],

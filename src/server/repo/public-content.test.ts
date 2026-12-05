@@ -77,7 +77,7 @@ describe('public content reads', () => {
         'event_versions',
         [
           'select',
-          'event_id, revision, title, title_ar, summary, body, body_schema_version, body_refs, kind, display_class, place_id',
+          'event_id, revision, title, title_ar, summary, body, body_schema_version, body_refs, kind, display_class, place_id, look',
         ],
         ['eq', 'event_id', EVENT],
         ['eq', 'revision', 4],
@@ -87,6 +87,36 @@ describe('public content reads', () => {
     expect(queries[2]).toEqual(
       expectedQuery('events', ['select', 'id, slug'], ['eq', 'id', EVENT], ['limit', 1]),
     );
+  });
+
+  it('read the files attached to a pinned event revision with their types, in the author’s order', async () => {
+    const PDF = '00000000-0000-4000-8000-0000000000f2';
+    const PNG = '00000000-0000-4000-8000-0000000000f1';
+    const { db, queries } = createMockClient(
+      respond([
+        { asset_id: PNG, caption: 'The wells', classification: 'place', ordering: 0 },
+        { asset_id: PDF, caption: null, classification: null, ordering: 1 },
+      ]),
+      respond([
+        { id: PDF, media_type: 'application/pdf' },
+        { id: PNG, media_type: 'image/png' },
+      ]),
+    );
+    expect(await createPublicContentRepo(db).eventAttachments(EVENT, 4)).toEqual([
+      { asset_id: PNG, media_type: 'image/png', caption: 'The wells', classification: 'place' },
+      { asset_id: PDF, media_type: 'application/pdf', caption: null, classification: null },
+    ]);
+    expect(queries[0]).toEqual(
+      expectedQuery(
+        'event_assets',
+        ['select', 'asset_id, caption, classification, ordering'],
+        ['eq', 'event_id', EVENT],
+        ['eq', 'revision', 4],
+        ['order', 'ordering'],
+        ['order', 'asset_id'],
+      ),
+    );
+    expect(queries[1]?.table).toBe('assets');
   });
 
   it('list the participations of entities through the release function, in a total order', async () => {

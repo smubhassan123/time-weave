@@ -24,6 +24,7 @@ const other: SimilarEntityCandidate = {
   names: { version: 1, english: 'Abū Bakr' },
   summary: null,
   honorificKey: null,
+  imageryPolicy: 'default',
 };
 
 function render(props: Omit<Parameters<typeof EntityEditor>[0], 'events' | 'sources'>): string {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { assetSummarySchema } from './assets';
 import { storyDraftSchema } from './author-rich-text';
 import { entityNamesSchema, entityVersionSchema } from './content';
 import { entityTypeSchema, identifierSchema, idSchema, readinessSchema } from './primitives';
@@ -30,13 +31,15 @@ export type AuthoredRule = z.infer<typeof authoredRuleSchema>;
 
 /**
  * Another entity, as a duplicate warning (plan 7.1) and the mention picker (plan 7.9) read it:
- * every name form, the one-line summary that tells it from a namesake, and its honorific key.
+ * every name form, the one-line summary that tells it from a namesake, its honorific key, and
+ * its imagery policy (the editor warns when an image of a person does not fit it).
  */
 export const similarEntityCandidateSchema = entityListItemSchema.extend({
   aliases: z.array(z.string()),
   names: entityNamesSchema,
   summary: z.string().nullable(),
   honorificKey: identifierSchema.nullable(),
+  imageryPolicy: identifierSchema,
 });
 export type SimilarEntityCandidate = z.infer<typeof similarEntityCandidateSchema>;
 
@@ -56,5 +59,7 @@ export const entityEditorDataSchema = z.strictObject({
   rules: z.array(authoredRuleSchema),
   /** The other entities that are not archived. */
   others: z.array(similarEntityCandidateSchema),
+  /** The files the story points at: what the editor shows of each. */
+  assetFiles: z.array(assetSummarySchema),
 });
 export type EntityEditorData = z.infer<typeof entityEditorDataSchema>;

@@ -16,6 +16,7 @@ import {
 import { fillTemplate } from '@/shared/helpers';
 import { entityTypeSchema } from '@/shared/model';
 import type {
+  AssetSummary,
   EntityEditorData,
   EntityType,
   EventListItem,
@@ -65,6 +66,7 @@ function candidateOf(data: EntityEditorData): SimilarEntityCandidate {
     names: data.version.names,
     summary: data.version.summary,
     honorificKey: data.version.honorificKey,
+    imageryPolicy: data.version.imageryPolicy,
   };
 }
 
@@ -207,6 +209,10 @@ export function EntityEditor({
   // The revision the saved version is at: the story's working copy starts from it.
   const [revision, setRevision] = useState<number | null>(data?.revision ?? null);
   const [bodyProblem, setBodyProblem] = useState<string | null>(null);
+  // The files the story shows: those it holds, and those just uploaded or drawn.
+  const [files, setFiles] = useState<ReadonlyMap<string, AssetSummary>>(
+    () => new Map((data?.assetFiles ?? []).map((file) => [file.id, file])),
+  );
   const { created, error: addPersonError, addPerson } = useNewPeople();
   // Everyone the story can mention: the others, the entity itself, and the people just added.
   const people = useMemo(
@@ -463,6 +469,20 @@ export function EntityEditor({
                 }
           }
           restored={data !== null && data.bodyDraft !== null}
+          media={{
+            files,
+            // An image in an entity's own story goes with that entity.
+            involved: [
+              {
+                displayName,
+                honorificKey: form.honorificKey === '' ? null : form.honorificKey,
+                imageryPolicy: form.imageryPolicy,
+              },
+            ],
+            onFile: (file) => {
+              setFiles((current) => new Map(current).set(file.id, file));
+            },
+          }}
           fullScreenContext={{
             back: strings.richTextEditor.fullScreen.back,
             subtitle: fillTemplate(strings.richTextEditor.fullScreen.subtitle, {

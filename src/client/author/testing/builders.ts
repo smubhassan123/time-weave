@@ -61,6 +61,7 @@ export function savedPerson(patch: Partial<EntityEditorData> = {}): EntityEditor
     lifespanEventId: LIFESPAN_ID,
     revision: 1,
     bodyDraft: null,
+    assetFiles: [],
     version: {
       entityId: ENTITY_ID,
       displayName: 'Abu Bakr',

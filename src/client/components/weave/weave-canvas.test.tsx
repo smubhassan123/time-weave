@@ -131,6 +131,10 @@ const canvasOf = (
       onActivate={none}
       scrollerRef={null}
       onScroll={none}
+      view={null}
+      keep={new Set()}
+      listHref="/r/3/weave?view=list"
+      onGroup={none}
       newEventHref={null}
       {...extra}
     />,
@@ -339,5 +343,59 @@ describe('the legend', () => {
     expect(keys).toEqual(
       expect.arrayContaining(['known-day', 'between', 'after', 'before', 'uncertain-span', 'life']),
     );
+  });
+});
+
+describe('a dense weave', () => {
+  const crowded = comparison({
+    lives: [{ n: A, born: between(-50, -49), died: between(2000, 2001) }],
+    events: Array.from({ length: 40 }, (_, index) =>
+      event({ n: 100 + index, title: `Crowd ${String(index)}`, start: exact(500 + index * 3) }),
+    ),
+    parts: Array.from({ length: 40 }, (_, index) => [A, 100 + index] as const),
+  });
+  const dense = layoutWeave(crowded, new Set(), { zoom: 50 });
+  const out = canvasOf(dense, [quiet]);
+
+  it('says how many events could fall in a gathered period, and never that they happened there', () => {
+    expect(dense.groups.length).toBeGreaterThan(0);
+    expect(out).toContain(`${String(dense.groups[0]?.count)} events could fall in this period`);
+    expect(out).toMatch(
+      /aria-label="\d+ events could fall in this period, from [^"]+ to [^"]+\. Zoom in to see them\."/,
+    );
+    expect(count('group', out)).toBe(dense.groups.length);
+    // The events of a group are not drawn, and have no label.
+    expect([...out.matchAll(/aria-posinset=/g)]).toHaveLength(dense.marks.length);
+  });
+
+  it('states what it leaves out, and points to the list view that has everything', () => {
+    expect(out).toContain(
+      `${String(dense.groupedEvents)} events are gathered into periods at this zoom.`,
+    );
+    expect(out).toContain('An event that could fall in two periods is counted in both.');
+    expect(out).toContain(`${String(dense.hiddenLabels)} labels are left out for want of room.`);
+    expect(out).toMatch(
+      /Zoom in to see more\. <a [^>]*href="\/r\/3\/weave\?view=list"[^>]*>Open the list view/,
+    );
+  });
+
+  it('says nothing is left out when everything has room', () => {
+    const calm = canvasOf(layout, lives);
+    expect(calm).not.toContain('Zoom in to see more.');
+  });
+
+  it('draws only the marks near the view, numbered among all of them, and the ones kept', () => {
+    const spread = layoutWeave(crowded, new Set(), { zoom: 100 });
+    const bottom = spread.height;
+    const near = canvasOf(spread, [quiet], {
+      view: { top: bottom - 200, bottom },
+      keep: new Set([id(100)]),
+    });
+    const drawn = [...near.matchAll(/aria-posinset="(\d+)"/g)].map((match) => Number(match[1]));
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn.length).toBeLessThan(40);
+    expect(near).toContain('aria-setsize="40"');
+    expect(drawn).toContain(1); // the first event is kept, though far above
+    expect(near).toContain('Crowd 0.');
   });
 });
