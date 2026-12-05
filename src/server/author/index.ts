@@ -26,3 +26,4 @@ export { saveAuthorWorkingCopy } from './working-copies';
 export { getPublishOperation } from './operations';
 export { publishAsAuthor } from './publish';
 export { listPublishedReleases } from './releases';
+export { verifyAuthorRelease } from './verify';

@@ -38,6 +38,10 @@ function storageClient(error: Failure, stored = 'bytes') {
           calls.push({ bucket, method: 'upload', args });
           return answer({ path: args[0] });
         },
+        exists(...args: unknown[]) {
+          calls.push({ bucket, method: 'exists', args });
+          return answer(stored !== '');
+        },
         move(...args: unknown[]) {
           calls.push({ bucket, method: 'move', args });
           return answer({ message: 'Successfully moved' });
@@ -84,6 +88,15 @@ describe('attachment repository', () => {
     });
   });
 
+  it('exists asks the bucket whether the key holds an object', async () => {
+    const present = storageClient(null, 'abc');
+    expect(await createAttachmentRepo(present.db).exists('assets/a1')).toBe(true);
+    expect(present.calls).toEqual([
+      { bucket: 'attachments', method: 'exists', args: ['assets/a1'] },
+    ]);
+    expect(await createAttachmentRepo(storageClient(null, '').db).exists('assets/a1')).toBe(false);
+  });
+
   it('put writes a new object and never replaces one', async () => {
     const { db, calls } = storageClient(null);
     await createAttachmentRepo(db).put('tmp/a1', new Uint8Array([1]), 'image/svg+xml');
@@ -107,6 +120,7 @@ describe('attachment repository', () => {
     for (const [operation, run] of [
       ['createUploadUrl', () => repo.createUploadUrl('tmp/a1')],
       ['download', () => repo.download('tmp/a1')],
+      ['exists', () => repo.exists('tmp/a1')],
       ['put', () => repo.put('tmp/a1', new Uint8Array(), 'image/png')],
       ['move', () => repo.move('tmp/a1', 'assets/a1')],
     ] as const) {

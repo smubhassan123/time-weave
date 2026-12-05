@@ -8,6 +8,7 @@ import {
   importResponseSchema,
   pathTimingResponseSchema,
   publishResponseSchema,
+  releaseVerificationSchema,
   uploadTicketSchema,
   workingCopySavedSchema,
   type BoundsQuery,
@@ -29,6 +30,13 @@ export const authorApi = {
   /** Answers only to the signed-in author: 200 for them, 401 or 403 for everyone else. */
   session: () =>
     apiFetch('/author/session', { method: 'GET', schema: authorSessionResponseSchema }),
+
+  /** The restore check: can this release be rebuilt exactly from what the database holds? */
+  verifyRelease: (number: number) =>
+    apiFetch(`/author/releases/${String(number)}/verify`, {
+      method: 'GET',
+      schema: releaseVerificationSchema,
+    }),
 
   /** The consistency of the workspace as it stands. */
   check: () => apiFetch('/author/check', { method: 'GET', schema: checkResponseSchema }),

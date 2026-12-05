@@ -45,6 +45,15 @@ export function createAttachmentRepo(db: Db) {
       return new Uint8Array(await data.arrayBuffer());
     },
 
+    /** Whether the bucket holds an object under this key (the restore check asks it of every file a release holds). */
+    async exists(key: string): Promise<boolean> {
+      const { data, error } = await bucket().exists(key);
+      if (error !== null) {
+        throw storageFailure('exists', key, error);
+      }
+      return data;
+    },
+
     /** Writes an object that is not there yet (a drawing's SVG, made by the server). */
     async put(key: string, bytes: Uint8Array, contentType: string): Promise<void> {
       const { error } = await bucket().upload(key, bytes, { contentType, upsert: false });

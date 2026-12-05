@@ -5,14 +5,18 @@ import type { createRepositories } from '@/server/repo';
 
 /**
  * The repositories the author services read and write, over the in-memory release world: what
- * `createRepositories` returns, as far as `checkWorkspace`, `publish`, and the operation and
- * release reads use them.
+ * `createRepositories` returns, as far as `checkWorkspace`, `publish`, `verifyRelease`, and the
+ * operation and release reads use them.
  */
 export function authorRepositories(world: MemoryRelease) {
   const repos = world.deps.repos;
+  const verify = world.verifyDeps.repos;
   const { operations, siteState } = world.publishDeps;
   return {
     ...repos,
+    ...verify,
+    assets: { ...repos.assets, ...verify.assets },
+    results: { ...repos.results, ...verify.results },
     operations: {
       ...operations,
       get: (id: string) => Promise.resolve(world.operations.find((row) => row.id === id) ?? null),
@@ -23,6 +27,7 @@ export function authorRepositories(world: MemoryRelease) {
     },
     releases: {
       ...repos.releases,
+      ...verify.releases,
       get: (id: string) => Promise.resolve(world.releases.find((row) => row.id === id) ?? null),
       listItems: (releaseId: string) =>
         Promise.resolve(world.items.filter((row) => row.release_id === releaseId)),

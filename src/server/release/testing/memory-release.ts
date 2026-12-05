@@ -12,6 +12,7 @@ import type {
   StoryField,
   TimingRule,
 } from '@/shared/model';
+import type { Json } from '@/shared/types';
 
 import {
   entityVersionRow,
@@ -26,6 +27,7 @@ import {
 import type { ReleaseDeps } from '../deps';
 import { DEFAULT_PUBLISH_LIMITS } from '../limits';
 import type { PublishDeps } from '../publish';
+import type { VerifyDeps } from '../verify';
 
 type Row = Record<string, unknown>;
 
@@ -62,6 +64,13 @@ export interface MemoryRelease {
    */
   readonly publishDeps: PublishDeps;
   readonly operations: readonly TableRow<'operations'>[];
+  /**
+   * What `verifyRelease` needs: the same rows read back as a release pins them, the graphs
+   * written to Storage, and `storedFiles`, the keys of the objects the bucket holds (every
+   * verified asset the test adds is in it, and a test removes a key to lose the file).
+   */
+  readonly verifyDeps: VerifyDeps;
+  readonly storedFiles: Set<string>;
   /** The live pointer. A test sets it to stand for another publish that moved it. */
   readonly siteState: { current_release_id: string | null };
   readonly clock: { ms: number };
@@ -178,6 +187,7 @@ export function createMemoryRelease(): MemoryRelease {
     insert(table, { id, archived_at: null, ...extra });
   };
 
+  const storedFiles = new Set<string>();
   const siteState: { current_release_id: string | null } = { current_release_id: null };
   const clock = { ms: Date.parse(TIME) };
   const operationRow = (id: string): Row => {
@@ -355,6 +365,158 @@ export function createMemoryRelease(): MemoryRelease {
           },
         },
       },
+    },
+
+    storedFiles,
+    get verifyDeps(): VerifyDeps {
+      const pins = (releaseId: string, type: string) =>
+        rowsOf('release_items').filter(
+          (item) => item.release_id === releaseId && item.item_type === type,
+        );
+      const versionOf = (table: string, owner: string, pin: Row) =>
+        rowsOf(table).find((row) => row[owner] === pin.item_id && row.revision === pin.revision);
+      const pinnedRows = (releaseId: string, type: string, table: string, owner: string) =>
+        pins(releaseId, type).flatMap((pin) => {
+          const version = versionOf(table, owner, pin);
+          return version === undefined ? [] : [{ pin, version }];
+        });
+      const identityOf = (table: string, id: unknown) =>
+        rowsOf(table).find((row) => row.id === id) ?? {};
+      return {
+        release: (number) => {
+          const release = rowsOf('releases').find(
+            (row) => row.number === number && row.published_at !== null,
+          );
+          if (release === undefined) {
+            return Promise.reject(new Error(`no published release ${String(number)}`));
+          }
+          return Promise.resolve({
+            id: String(release.id),
+            number,
+            normalizerVersion: String(release.normalizer_version),
+          } as unknown as Awaited<ReturnType<VerifyDeps['release']>>);
+        },
+        repos: {
+          releases: {
+            get: (id) =>
+              Promise.resolve(
+                typed(
+                  'releases',
+                  rowsOf('releases').filter((row) => row.id === id),
+                )[0] ?? null,
+              ),
+            listComponents: (releaseId) =>
+              Promise.resolve(
+                typed(
+                  'release_components',
+                  rowsOf('release_components').filter((row) => row.release_id === releaseId),
+                ),
+              ),
+          },
+          pinnedInputs: {
+            entities: (release) =>
+              Promise.resolve(
+                pinnedRows(release.id, 'entity', 'entity_versions', 'entity_id').map(
+                  ({ pin, version }) => ({
+                    id: String(pin.item_id),
+                    lifespan_event_id: String(
+                      identityOf('entities', pin.item_id).lifespan_event_id,
+                    ),
+                    is_ongoing: Boolean(version.is_ongoing),
+                    body_refs: (version.body_refs ?? null) as Json | null,
+                  }),
+                ),
+              ),
+            events: (release) =>
+              Promise.resolve(
+                pinnedRows(release.id, 'event', 'event_versions', 'event_id').map(
+                  ({ pin, version }) => ({
+                    id: String(pin.item_id),
+                    kind: String(version.kind),
+                    body_refs: (version.body_refs ?? null) as Json | null,
+                  }),
+                ),
+              ),
+            participations: (release) =>
+              Promise.resolve(
+                pinnedRows(
+                  release.id,
+                  'participation',
+                  'participation_versions',
+                  'participation_id',
+                ).map(({ pin, version }) => {
+                  const identity = identityOf('participations', pin.item_id);
+                  return {
+                    id: String(pin.item_id),
+                    entity_id: String(identity.entity_id),
+                    event_id: String(identity.event_id),
+                    role_key: String(identity.role_key),
+                    implied_rules_enabled: Boolean(version.implied_rules_enabled),
+                  };
+                }),
+              ),
+            rules: (release) =>
+              Promise.resolve(
+                typed(
+                  'timing_rule_versions',
+                  pinnedRows(release.id, 'timing_rule', 'timing_rule_versions', 'rule_id').map(
+                    ({ version }) => version,
+                  ),
+                ),
+              ),
+            attachments: (release) =>
+              Promise.resolve(
+                pins(release.id, 'event').flatMap((pin) =>
+                  rowsOf('event_assets')
+                    .filter((row) => row.event_id === pin.item_id && row.revision === pin.revision)
+                    .map((row) => ({
+                      event_id: String(row.event_id),
+                      asset_id: String(row.asset_id),
+                    })),
+                ),
+              ),
+          },
+          roles: { list: () => Promise.resolve(typed('roles', rowsOf('roles'))) },
+          results: {
+            findByHashes: (hashes, versions) =>
+              world.deps.repos.results.findByHashes(hashes, versions),
+            get: (id) =>
+              Promise.resolve(
+                typed(
+                  'component_results',
+                  rowsOf('component_results').filter((row) => row.id === id),
+                )[0] ?? null,
+              ),
+            listResolvedEvents: (ids) =>
+              Promise.resolve(
+                ids.flatMap((id) =>
+                  (written.get(id)?.events ?? []).map((event) => ({
+                    ...event,
+                    component_result_id: id,
+                  })),
+                ),
+              ),
+          },
+          assets: {
+            getMany: (ids) =>
+              Promise.resolve(
+                typed(
+                  'assets',
+                  rowsOf('assets')
+                    .filter((row) => ids.includes(String(row.id)))
+                    .map((row) => ({ storage_key: `assets/${String(row.id)}`, ...row })),
+                ),
+              ),
+          },
+        },
+        artifacts: {
+          getJson: (key) =>
+            artifacts.has(key)
+              ? Promise.resolve(artifacts.get(key))
+              : Promise.reject(new Error(`${key}: Object not found`)),
+        },
+        files: { exists: (key) => Promise.resolve(storedFiles.has(key)) },
+      };
     },
 
     get publishDeps(): PublishDeps {
@@ -583,6 +745,9 @@ export function createMemoryRelease(): MemoryRelease {
 
     asset(id, status = 'verified', mediaType = 'image/png') {
       insert('assets', { id, status, media_type: mediaType });
+      if (status === 'verified') {
+        storedFiles.add(`assets/${id}`);
+      }
     },
 
     eventAsset(eventId, assetId, fields) {

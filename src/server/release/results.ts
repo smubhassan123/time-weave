@@ -53,7 +53,7 @@ const potentialOf = (weight: Weight) => ({
 });
 
 /** The compiled graph and a feasible potential of a group, for order and difference queries. */
-function graphOf(compiled: CompileOutput, group: Group, solved: ConsistentSolveGroup) {
+export function graphOf(compiled: CompileOutput, group: Group, solved: ConsistentSolveGroup) {
   return {
     points: groupPoints(compiled, group),
     edges: group.edges.map((edge) => ({
@@ -68,14 +68,19 @@ function graphOf(compiled: CompileOutput, group: Group, solved: ConsistentSolveG
   };
 }
 
+/** The engine's queries over a solve that `rowsOf` reads the rows of a result from. */
+export function createResultQueries(compiled: CompileOutput, solved: SolveResult) {
+  return {
+    occupancy: createOccupancy(compiled, solved),
+    explanations: createExplanations(compiled, solved),
+  };
+}
+
 /** The resolved events and explanations of a solved group (plan 8.5, 8.6, 10.4). */
-function rowsOf(
+export function rowsOf(
   group: ConsistentSolveGroup,
   eventIds: readonly string[],
-  queries: {
-    occupancy: ReturnType<typeof createOccupancy>;
-    explanations: ReturnType<typeof createExplanations>;
-  },
+  queries: ReturnType<typeof createResultQueries>,
 ): { events: Omit<ResolvedEvent, 'component_result_id'>[]; explanations: ResultExplanation[] } {
   const events: Omit<ResolvedEvent, 'component_result_id'>[] = [];
   const explanations: ResultExplanation[] = [];
@@ -141,10 +146,7 @@ export async function writeResults(
     ).map((result) => [result.input_hash, result.id]),
   );
 
-  const queries = {
-    occupancy: createOccupancy(compiled, solved),
-    explanations: createExplanations(compiled, solved),
-  };
+  const queries = createResultQueries(compiled, solved);
   const solvedGroups = new Map(solved.groups.map((group) => [group.groupId, group]));
   const resultIds: string[] = [];
   const reusedResultIds: string[] = [];
