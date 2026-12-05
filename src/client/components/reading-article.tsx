@@ -17,6 +17,7 @@ import { strings } from '@/shared/strings';
 import { ArabicText } from './arabic-text';
 import { DateLabel } from './date-label';
 import { EventCast } from './event-cast';
+import { IsolatedText } from './isolated-text';
 import { OrderTabs } from './order-tabs';
 import { PersonName } from './person-name';
 import { publicRoutes } from './public-routes';
@@ -50,14 +51,22 @@ function distinctSources(sources: readonly Source[]): Source[] {
   );
 }
 
-function SourcesSection({ heading, sources }: { heading: string; sources: readonly Source[] }) {
+function SourcesSection({
+  heading,
+  sources,
+  notAnchored,
+}: {
+  heading: string;
+  sources: readonly Source[];
+  notAnchored?: ReadonlySet<string>;
+}) {
   if (sources.length === 0) {
     return null;
   }
   return (
     <section className={styles.asideSection} aria-label={heading}>
       <h2 className={styles.asideHeading}>{heading}</h2>
-      <SourceList sources={sources} />
+      <SourceList sources={sources} {...(notAnchored === undefined ? {} : { notAnchored })} />
     </section>
   );
 }
@@ -289,6 +298,9 @@ export function ReadingArticle({ reading, place, eyebrow, turns, note }: Reading
       ? event.attachments.find((file) => file.mediaType.startsWith('image/'))
       : undefined;
   const documents = event.attachments.filter((file) => file.mediaType === 'application/pdf');
+  // A source is anchored once on the page: in the part's list, then the event's if not already.
+  const partSources = distinctSources(parts.flatMap((part) => part.sources));
+  const listedFirst = new Set(partSources.map((source) => source.id));
   return (
     <>
       <SearchHighlight />
@@ -311,8 +323,14 @@ export function ReadingArticle({ reading, place, eyebrow, turns, note }: Reading
               <ArabicText>{event.titleAr}</ArabicText>
             </span>
           )}
-          <h1 className={styles.heroTitle}>{event.title}</h1>
-          {event.summary === null ? null : <p className={styles.heroSummary}>{event.summary}</p>}
+          <h1 className={styles.heroTitle}>
+            <IsolatedText>{event.title}</IsolatedText>
+          </h1>
+          {event.summary === null ? null : (
+            <p className={styles.heroSummary}>
+              <IsolatedText>{event.summary}</IsolatedText>
+            </p>
+          )}
         </header>
 
         <div className={styles.meta}>
@@ -396,11 +414,12 @@ export function ReadingArticle({ reading, place, eyebrow, turns, note }: Reading
       <aside className={styles.aside}>
         <HowWeKnow claims={reading.claims} />
         <OrderTabs eventTitle={event.title} comparisons={reading.comparisons} />
+        <SourcesSection heading={text.sources.part} sources={partSources} />
         <SourcesSection
-          heading={text.sources.part}
-          sources={distinctSources(parts.flatMap((part) => part.sources))}
+          heading={text.sources.event}
+          sources={distinctSources(event.sources)}
+          notAnchored={listedFirst}
         />
-        <SourcesSection heading={text.sources.event} sources={distinctSources(event.sources)} />
       </aside>
 
       <div className={styles.more}>

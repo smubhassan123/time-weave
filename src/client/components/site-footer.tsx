@@ -12,6 +12,7 @@ export function SiteFooter() {
       <p className={styles.disclaimer}>{strings.footer.disclaimer}</p>
       <div className={styles.links}>
         <Link href={publicRoutes.sourcesAndMethod}>{strings.footer.sourcesAndMethod}</Link>
+        <Link href={publicRoutes.privacy}>{strings.footer.privacy}</Link>
         <DisplaySettingsButton>{strings.footer.displaySettings}</DisplaySettingsButton>
       </div>
     </footer>

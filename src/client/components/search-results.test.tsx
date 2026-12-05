@@ -96,8 +96,8 @@ describe('the search page', () => {
       ['Show in weave', `/r/1/weave?entities=${A}&mode=lanes`],
     ]);
     expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
-      'Open: The Night Journey',
-      'Show in weave: The Night Journey',
+      'Open: \u2068The Night Journey\u2069',
+      'Show in weave: \u2068The Night Journey\u2069',
     ]);
     expect(links[0]?.hasAttribute('data-search-first')).toBe(true);
     expect(links[1]?.hasAttribute('data-search-first')).toBe(false);

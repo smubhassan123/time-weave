@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { titled } from '@/client/components/page-title';
 import type { LinkRef } from '@/server/public/links';
 import type { PathStepRow, ReadingPathContents } from '@/server/public/reading-path';
 import type { ReadingEvent } from '@/shared/model';
@@ -242,10 +243,10 @@ describe('the reading path page', () => {
   it('titles the page with the step and the path, opening at the first step when none is named', async () => {
     const params = (step?: string[]) => Promise.resolve({ release: '4', id: PATH, step });
     expect(await generateMetadata({ params: params(['read', SECOND]) })).toEqual({
-      title: 'Battle of Badr · The road to Badr',
+      title: titled('Battle of Badr', 'The road to Badr').title,
     });
     expect(await generateMetadata({ params: params() })).toEqual({
-      title: 'The Hijra · The road to Badr',
+      title: titled('The Hijra', 'The road to Badr').title,
     });
     mocks.path.mockResolvedValue(null);
     expect(await generateMetadata({ params: params() })).toEqual({});

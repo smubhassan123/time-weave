@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { titled } from '@/client/components/page-title';
 import type { EventPeople } from '@/server/public/people';
 
 import PeoplePage, { generateMetadata } from './page';
@@ -123,7 +124,7 @@ describe('everyone in an event', () => {
   it('is titled with the event and the page', async () => {
     const params = Promise.resolve({ release: '4', id: HIJRA });
     expect(await generateMetadata({ params, searchParams: Promise.resolve({}) })).toEqual({
-      title: 'The Hijra · Everyone in this event',
+      title: titled('The Hijra', 'Everyone in this event').title,
     });
     mocks.cast.mockResolvedValue(null);
     expect(await generateMetadata({ params, searchParams: Promise.resolve({}) })).toEqual({});

@@ -71,7 +71,7 @@ describe('the cast of an event', () => {
 
   it('titles a page with what is read, then where', () => {
     expect(titled('Battle of Badr', 'The life of ʿAlī')).toEqual({
-      title: 'Battle of Badr · The life of ʿAlī',
+      title: '\u2068Battle of Badr\u2069 · \u2068The life of ʿAlī\u2069',
     });
   });
 });

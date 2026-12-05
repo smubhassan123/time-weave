@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { honorifics } from '@/shared/conventions';
 import { strings } from '@/shared/strings';
 
 import { ArabicText } from './arabic-text';
@@ -39,8 +40,17 @@ describe('Honorific', () => {
   it('renders every form, with the ligature isolated', () => {
     const html = renderToStaticMarkup(<Honorific forms={strings.honorific.prophet} />);
     expect(isolated(html)).toEqual(['ﷺ']);
-    expect(html).toContain('<span class="honorific-english">peace be upon him</span>');
+    expect(html).toContain(
+      '<span class="honorific-english">peace and blessings be upon him</span>',
+    );
     expect(html).toContain('<span class="honorific-abbreviation">(pbuh)</span>');
+  });
+});
+
+describe('the honorific text in the strings', () => {
+  it('is the Prophet’s forms from the conventions, which are the only definition of them', () => {
+    expect(strings.honorific.prophet).toEqual(honorifics['the-prophet'].forms);
+    expect(strings.settings.honorific.options).toEqual(honorifics['the-prophet'].forms);
   });
 });
 
@@ -64,7 +74,12 @@ describe('DisplaySettingsButton', () => {
 
   it('shows the web labels for every setting as radio groups', () => {
     expect(html.match(/role="radiogroup"/g)).toHaveLength(5);
-    for (const label of ['AH, then CE', 'Lunar years', 'peace be upon him', 'Match my device']) {
+    for (const label of [
+      'AH, then CE',
+      'Lunar years',
+      'peace and blessings be upon him',
+      'Match my device',
+    ]) {
       expect(html).toContain(label);
     }
   });

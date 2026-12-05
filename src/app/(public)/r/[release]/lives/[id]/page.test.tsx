@@ -1,12 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { titled } from '@/client/components/page-title';
 import type { Person } from '@/server/public/person';
 import { honorifics } from '@/shared/conventions';
 
 import { openAsWritten } from '../../testing/open-link';
 
-import PersonPage from './page';
+import PersonPage, { generateMetadata } from './page';
 
 const mocks = vi.hoisted(() => ({ person: vi.fn(), open: vi.fn() }));
 vi.mock('../../open-link', () => ({ openLink: mocks.open }));
@@ -197,5 +198,14 @@ describe('the person page', () => {
     await expect(render()).rejects.toThrow('NOT_FOUND');
     await expect(render({ release: 'x' })).rejects.toThrow('NOT_FOUND');
     await expect(render({ id: 'not-an-id' })).rejects.toThrow('NOT_FOUND');
+  });
+
+  it('is titled with the name of the life, and not at all for an address that is not an id', async () => {
+    mocks.person.mockResolvedValue(person);
+    const params = (id: string) => Promise.resolve({ release: '4', id });
+    expect(await generateMetadata({ params: params(LIFE) })).toEqual(titled('Abu Bakr'));
+    expect(await generateMetadata({ params: params('abu-bakr') })).toEqual({});
+    mocks.person.mockResolvedValue(null);
+    expect(await generateMetadata({ params: params(LIFE) })).toEqual({});
   });
 });

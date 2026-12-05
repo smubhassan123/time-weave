@@ -3,7 +3,7 @@ export type { DeriveLookup, DerivedRichText, RichTextRefs } from './derive';
 export { RichTextReferenceError } from './errors';
 export { extensionsFor } from './extensions';
 export type { RichTextField } from './extensions';
-export { renderRichText } from './render';
+export { pointSourcesAt, renderRichText } from './render';
 export type { RenderContext } from './render';
 export { richTextSchemas } from './prosemirror-schemas';
 export { splitAccount } from './split-account';

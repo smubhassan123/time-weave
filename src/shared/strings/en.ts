@@ -5,7 +5,7 @@
 
 const prophetHonorific = {
   ligature: 'ﷺ',
-  english: 'peace be upon him',
+  english: 'peace and blessings be upon him',
   abbreviation: '(pbuh)',
 };
 
@@ -13,6 +13,7 @@ export const en = {
   appName: 'Time Weave',
   nav: {
     label: 'Main',
+    skip: 'Skip to the page',
     home: 'Home',
     read: 'Read',
     weave: 'Weave',
@@ -26,6 +27,7 @@ export const en = {
     disclaimer:
       "Dates and roles are the author's curation, and every event cites its sources. Where the sources are vague, Time Weave shows the uncertainty instead of choosing a date.",
     sourcesAndMethod: 'Sources and method',
+    privacy: 'Privacy',
     displaySettings: 'Display settings',
   },
   api: {
@@ -1659,6 +1661,166 @@ export const en = {
     intro: 'Every person, empire and tribe in this release. Open one to see who they were.',
     listHeading: 'Every life in this release',
     empty: 'No lives are published yet.',
+  },
+  // The weaves page: the author's featured comparisons of the live release.
+  weaves: {
+    title: 'Weaves',
+    heading: 'Weaves',
+    intro:
+      'A weave sets several lives side by side on one calendar. These are the ones the author has put together. Open one, and add or take away lives to make your own.',
+    listHeading: 'Weaves in this release',
+    empty: 'No weaves are featured yet. Open a life to start one.',
+  },
+  // The static pages of the shell (plan 1.5, 5.3, 9.1, 10.9, 11.3, 11.4, 11.7; ADR 0001). Each
+  // block is a paragraph, or a list when it is an array.
+  howDates: {
+    title: 'How dates work',
+    intro:
+      'The sources for early Islamic history disagree, round their numbers, or say nothing. Time Weave shows what the sources allow, and never pretends to know more.',
+    sections: [
+      {
+        heading: 'A date is a range of possible dates',
+        blocks: [
+          'A source may say a battle took place “in Ramaḍān of the second year”. It could then have happened on any day of that month. Time Weave keeps the whole range of days that are possible and draws it as a range.',
+          'A range says which days are possible. It does not say which are likely: no day inside it is more probable than another. For an event that happened at one moment, the range is the time it could have happened, not how long it lasted.',
+        ],
+      },
+      {
+        heading: 'What is never shown',
+        blocks: [
+          [
+            'A missing date stays missing. If no source dates an event, the page says so, and does not fill one in.',
+            'Unknown order stays unknown. If the sources do not say which of two events came first, the page says the order is not known, and does not put one first to tidy the page.',
+            'No midpoint is ever shown as a date. The middle of a range is not a date anyone recorded, so it is never written, and never used to place an event as though it were known.',
+            '“Around 595” and “about 600” stay as the source worded them. They place nothing on the calendar unless the author also gives a range.',
+          ],
+        ],
+      },
+      {
+        heading: 'Dates given only in relation to others',
+        blocks: [
+          'Many sources say “after Badr” or “two years before the Hijra”. Time Weave works out what such statements allow and shows the range that results, marked as worked out. Under “How we know” on each event, you can see which sources and which statements a date rests on.',
+        ],
+      },
+      {
+        heading: 'AH and CE',
+        blocks: [
+          'Dates are shown in the Hijri calendar (AH) and the Christian calendar (CE) together, with AH first unless you choose otherwise. CE dates before 1582 follow the Julian calendar, as historians write them.',
+          'A Hijri year covers parts of two CE years, so a label such as “3 AH (624–625 CE)” names both, and never rounds one into the other. Hijri numbering begins with the Hijra, so an event before it is placed by its relation to other events instead.',
+        ],
+      },
+      {
+        heading: 'How Hijri dates are converted',
+        blocks: [
+          'In the early centuries, a month began when the new crescent was sighted, which can differ from a calendar worked out by arithmetic by a day or two. Time Weave uses the arithmetic civil calendar, which counts in a fixed cycle of 30 years and begins on Friday 16 July 622 (Julian). Modern Umm al-Qura tables, made for present-day use, are not applied to historical dates.',
+          'Then it widens every Hijri day, month and year by two days at each end, so the range never leaves out a day on which the event could have happened. The date is still shown as the source gave it. Where a source settles a date more closely, for instance by naming the weekday, the author can narrow it.',
+          'Some historians hold that before 10 AH, months were sometimes shifted by intercalation (nasīʾ). Time Weave does not adjust dates for it by itself. Where the author marks a date as uncertain for this reason, its range is widened further, or the date is left unplaced with the source’s own words, and it is never changed quietly.',
+        ],
+      },
+      {
+        heading: 'Ages in lunar or solar years',
+        blocks: [
+          'Ages are counted in lunar years unless you choose solar years, because most early sources count that way. An age is a range too, such as “Age 52 to 54”, worked out from the possible dates of the person’s birth and of the event.',
+        ],
+      },
+      {
+        heading: 'Your display settings',
+        blocks: [
+          'Display settings, at the foot of every page, let you choose which calendar comes first (or show only one), lunar or solar ages, names in transliteration, Arabic script or both, the form of honorifics, and light or dark appearance.',
+          'These change how things are written, never what the sources allow: the same range is behind every choice. A shared link can carry the sharer’s calendar and age choices for that view. They are not saved as yours.',
+        ],
+      },
+    ],
+  },
+  sourcesMethod: {
+    title: 'Sources and method',
+    intro: 'How Time Weave knows what it says, and how it shows where it does not know.',
+    sections: [
+      {
+        heading: 'Who decides',
+        blocks: [
+          'The dates and roles are the author’s curation of the classical sources. Time Weave does not settle disputes between sources: where they disagree or are vague, it shows the uncertainty.',
+        ],
+      },
+      {
+        heading: 'Where the sources are shown',
+        blocks: [
+          'Every event, and each person’s part in it, cites its sources. They are listed beside the text, under “Sources for the event” and “Sources for their part”, with the kind of source and a link where one exists. A small number in the text is a citation. It leads to that source in the list.',
+        ],
+      },
+      {
+        heading: 'Dates come from cited rules',
+        blocks: [
+          'The author does not type a final date into an event. The author records what the sources say as rules: a stated date, a month or a year, “after Badr”, “two years before the Hijra”, “was alive during”. Each rule cites its source.',
+          'The timing engine then works out the possible range for every event from those rules, and the same rules always give the same ranges. Ages, who was alive at a moment, and which period an event falls in are worked out in the same way, and carry the uncertainty of the rules behind them. They are not tagged by hand.',
+          'A release is published only after it passes its checks, so a contradiction in the author’s rules is found and settled before readers see it.',
+          'How the dates are read, and what is never shown, is on the page called “How dates work”.',
+        ],
+      },
+      {
+        heading: 'Editions and links',
+        blocks: [
+          'Each time the author publishes, the data becomes a new numbered edition, and an edition never changes afterwards. Everything you read comes from one edition, so a publish never changes a page while you are reading it.',
+          '“Keep this exact edition of the data”, in “Share this view”, pins a link to the edition you are looking at, which is useful for citing. Without it, a link opens the latest edition. If a pinned edition has been retired, the link opens the latest one, with a note saying so. An old link to a person or event that was merged or retired still leads on, to what replaced it or back to the start.',
+        ],
+      },
+      {
+        heading: 'Names and honorifics',
+        blocks: [
+          'Names are written in a simplified academic transliteration, with the common English form and the Arabic script kept beside it. An honorific, such as the blessing written after the Prophet’s name, is never part of a stored name. The author chooses, person by person, which honorific applies, because traditions differ, and you choose how it is shown: in Arabic, in English, or abbreviated.',
+        ],
+      },
+      {
+        heading: 'Images',
+        blocks: [
+          'Time Weave shows no figurative picture of a prophet. Images of other historical figures are off unless the author deliberately turns them on for that person. Calligraphy, maps, places, manuscripts and objects are shown, each with a caption that describes it.',
+        ],
+      },
+    ],
+  },
+  privacy: {
+    title: 'Privacy',
+    intro: 'Time Weave is a reading site. It does not track you, and you need no account to read.',
+    sections: [
+      {
+        heading: 'No analytics, no third-party scripts',
+        blocks: [
+          'The site has no analytics and no advertising, and runs no script from another company. Its fonts are served from the site itself, so your browser makes no request to a font provider.',
+          'A video shows a play button. Nothing is requested from the video provider until you press it, and then the player loads from the provider’s privacy-enhanced address (youtube-nocookie.com). A link to a source opens that source’s own site only if you follow it.',
+        ],
+      },
+      {
+        heading: 'Cookies',
+        blocks: [
+          'The site sets one cookie of its own, named tw_reader, in your browser. It is set when you read a life or a reading path, and when you change a display setting. It holds your display settings, the place where you stopped in each of your last ten lives or paths, and the events you have read, up to 200. It lasts a year. The site’s pages never read it on the server, and it is not stored in any database. Clear your cookies and all of this is forgotten.',
+          'The author of the collection signs in to edit it, and signing in sets a sign-in cookie for the author. Readers never sign in and never receive it. Some pages ask the site whether the person viewing is the signed-in author, so that the author sees editing buttons. For everyone else the answer is no, and nothing is kept.',
+        ],
+      },
+      {
+        heading: 'What the site measures',
+        blocks: [
+          'To see whether the site is healthy, the server writes aggregate lines to its log: which kind of page was read (with ids replaced by placeholders), the status of the answer, how long it took, and when a request was refused for coming too fast. These lines never hold an address, a name, a cookie or anything else about a reader.',
+        ],
+      },
+      {
+        heading: 'Rate limiting',
+        blocks: [
+          'To keep the site available to everyone, it counts requests by IP address, in the memory of the server answering them, and refuses a client that asks far too often. The counts are kept nowhere else and are gone when that server restarts.',
+        ],
+      },
+      {
+        heading: 'Hosting',
+        blocks: [
+          'The host of the site keeps standard request logs, such as the time, the page asked for, the IP address and the browser, under its own retention. The site does not use them to follow readers.',
+        ],
+      },
+      {
+        heading: 'Accounts',
+        blocks: [
+          'Readers have no accounts, and nothing about what you read is stored on the server. If reader accounts are ever added, this page will say what is stored and for how long before they start.',
+        ],
+      },
+    ],
   },
   person: {
     // A person's page (W7, M9). The release has no pronouns for a life, so the words are neutral.

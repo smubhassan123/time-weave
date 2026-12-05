@@ -1,5 +1,7 @@
 import { LifeCard } from '@/client/components/life-card';
 import { LifeTabs } from '@/client/components/life-tabs';
+import { PageHead } from '@/client/components/page-head';
+import { titled } from '@/client/components/page-title';
 import { getCurrentLives } from '@/server/public/current-lives';
 import { hrefs } from '@/shared/model';
 import { strings } from '@/shared/strings';
@@ -10,6 +12,8 @@ import styles from './page.module.css';
 // when the app is built.
 export const dynamic = 'force-dynamic';
 
+export const metadata = titled(strings.lives.heading);
+
 /**
  * Every life of the live release (the shell's "Lives"): the same cards as the home page's
  * "Start with a life", with none left out. A card opens the life's own page.
@@ -19,10 +23,7 @@ export default async function LivesPage() {
   const text = strings.lives;
   return (
     <div className={styles.lives}>
-      <header className={styles.head}>
-        <h1 className={styles.heading}>{text.heading}</h1>
-        <p className={styles.intro}>{text.intro}</p>
-      </header>
+      <PageHead title={text.heading} intro={text.intro} />
       {lives === null || lives.tabs.length === 0 ? (
         <p className={styles.empty}>{text.empty}</p>
       ) : (

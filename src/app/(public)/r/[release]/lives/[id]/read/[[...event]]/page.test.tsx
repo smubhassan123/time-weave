@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { titled } from '@/client/components/page-title';
 import type { ReadingContents } from '@/server/public/reading';
 import type { ReadingEvent } from '@/shared/model';
 
@@ -365,7 +366,7 @@ describe('the reading page', () => {
   it('titles the page with the event and the life', async () => {
     const params = Promise.resolve({ release: '4', id: LIFE, event: [BADR] });
     expect(await generateMetadata({ params, searchParams: Promise.resolve({}) })).toEqual({
-      title: 'Battle of Badr · The life of ʿAlī',
+      title: titled('Battle of Badr', 'The life of ʿAlī').title,
     });
     // An event the life does not have opens at its first, which is what the page shows.
     const unknown = Promise.resolve({
@@ -374,7 +375,7 @@ describe('the reading page', () => {
       event: ['00000000-0000-4000-8000-0000000000ff'],
     });
     expect(await generateMetadata({ params: unknown, searchParams: Promise.resolve({}) })).toEqual({
-      title: 'The Hijra · The life of ʿAlī',
+      title: titled('The Hijra', 'The life of ʿAlī').title,
     });
     mocks.contents.mockResolvedValue(null);
     expect(await generateMetadata({ params, searchParams: Promise.resolve({}) })).toEqual({});

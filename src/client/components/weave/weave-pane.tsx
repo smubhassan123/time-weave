@@ -3,12 +3,14 @@
 import { useEffect, useId, useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 
+import { pointSourcesAt } from '@/shared/editor';
 import { fillTemplate, plural } from '@/shared/helpers';
 import { hrefs } from '@/shared/model';
 import type { EventResponse, ParticipantEntity } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { ArabicText } from '../arabic-text';
+import { IsolatedText } from '../isolated-text';
 import { PersonName } from '../person-name';
 import { RichText } from '../rich-text';
 
@@ -97,10 +99,12 @@ function Lead({
   data,
   lane,
   lives,
+  read,
 }: {
   data: EventResponse;
   lane: number;
   lives: readonly WeaveLifeView[];
+  read: string;
 }) {
   const life = lives[lane];
   if (life === undefined || data.perspective === null) {
@@ -116,7 +120,9 @@ function Lead({
         </span>
       </span>
       {part.headline === null ? null : <span className={styles.leadHeadline}>{part.headline}</span>}
-      {part.narrativeHtml === null ? null : <RichText html={part.narrativeHtml} />}
+      {part.narrativeHtml === null ? null : (
+        <RichText html={pointSourcesAt(part.narrativeHtml, read)} />
+      )}
     </div>
   ));
 }
@@ -202,7 +208,8 @@ function Absent({
   );
 }
 
-function Story({ data }: { data: EventResponse }) {
+/** The pane lists no sources, so a citation in its text opens them on the reading page, `read`. */
+function Story({ data, read }: { data: EventResponse; read: string }) {
   const id = useId();
   const { bodyHtml, summary } = data.event;
   if (bodyHtml === null && summary === null) {
@@ -213,7 +220,7 @@ function Story({ data }: { data: EventResponse }) {
       <h3 id={`${id}-story`} className={styles.label}>
         {strings.reading.event.heading}
       </h3>
-      {bodyHtml === null ? <p>{summary}</p> : <RichText html={bodyHtml} />}
+      {bodyHtml === null ? <p>{summary}</p> : <RichText html={pointSourcesAt(bodyHtml, read)} />}
     </section>
   );
 }
@@ -279,7 +286,7 @@ export function WeavePane(props: WeavePaneProps) {
       body = (
         <>
           {perspective === null ? null : (
-            <Lead data={loaded.data} lane={perspective} lives={lives} />
+            <Lead data={loaded.data} lane={perspective} lives={lives} read={read} />
           )}
           {sheet ? <Others data={loaded.data} lives={lives} /> : null}
           {sheet && sources > 0 ? (
@@ -289,7 +296,7 @@ export function WeavePane(props: WeavePaneProps) {
               <span aria-hidden="true">›</span>
             </a>
           ) : null}
-          <Story data={loaded.data} />
+          <Story data={loaded.data} read={read} />
           {sheet ? null : <Others data={loaded.data} lives={lives} />}
           <Absent absent={absent} lives={lives} />
         </>
@@ -351,7 +358,9 @@ export function WeavePane(props: WeavePaneProps) {
             <ArabicText>{titleAr}</ArabicText>
           </span>
         )}
-        <h2 className={styles.title}>{mark.title}</h2>
+        <h2 className={styles.title}>
+          <IsolatedText>{mark.title}</IsolatedText>
+        </h2>
         <span className={styles.date}>
           <Dates {...mark.words} />
         </span>

@@ -1,8 +1,11 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { z } from 'zod';
 
 import { ArchivedLink } from '@/client/components/archived-link';
 import { LinkNotices } from '@/client/components/link-notices';
+import { titled } from '@/client/components/page-title';
 import { PersonGlance } from '@/client/components/person-glance';
 import { PersonHero } from '@/client/components/person-hero';
 import {
@@ -16,7 +19,7 @@ import { publicRoutes } from '@/client/components/public-routes';
 import { SearchHighlight } from '@/client/components/search-highlight';
 import { SourceList } from '@/client/components/source-list';
 import { getLifePerson } from '@/server/public/read-person';
-import { hrefs } from '@/shared/model';
+import { hrefs, idSchema, releaseParamSchema } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import type { Query } from '../../link-address';
@@ -27,6 +30,20 @@ import styles from './page.module.css';
 // A release is read from the database, which the build has none of; every answer is kept per
 // release by the loader, so this only decides what to do with it.
 export const dynamic = 'force-dynamic';
+
+/** Used for the page title only: the page itself takes ids and slugs through `openLink`. */
+const paramsSchema = z.object({ release: releaseParamSchema, id: idSchema });
+
+/** The page is titled with the name of the life, and an address that is not an id has no title. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const parsed = paramsSchema.safeParse(await params);
+  const person = parsed.success ? await getLifePerson(parsed.data.release, parsed.data.id) : null;
+  return person === null ? {} : titled(person.name);
+}
 
 /**
  * A person's page (W7 on the web, M9 on a phone, one responsive page): the name in every form,
