@@ -637,6 +637,20 @@ export const en = {
         empty: 'Nothing has been published yet.',
         noNotes: 'No notes.',
         all: 'Release history',
+        verify: {
+          button: 'Check it reproduces',
+          checking: 'Checking…',
+          reproduced:
+            'Reproduces exactly: {groups} groups of events were recompiled and compared, and every file is there.',
+          notReproduced: 'Does not reproduce.',
+          file: 'File {id}: {reason}.',
+          fileReasons: {
+            no_record: 'no record in the database',
+            not_verified: 'not verified',
+            no_file: 'missing from storage',
+          },
+          failed: 'The check could not run: {message}',
+        },
       },
       history: {
         heading: 'Release history',

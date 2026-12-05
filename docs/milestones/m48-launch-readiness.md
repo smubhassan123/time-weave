@@ -10,7 +10,9 @@
 
 **Scope:** backup and restore runbook with a restore check of a pinned release; release retention, with old-release pruning added to the cleanup script (still run by hand); monitoring of §13.3 metrics; rate limiting on public routes; documented limits; accessibility, right-to-left, and honorific reviews.
 
+**Split:** M48a is everything in the scope above except the accessibility, right-to-left, and honorific reviews, which are left for the launch review that follows it. The runbook, backup, pruning, rate limiting, monitoring and limits are in [`docs/operations.md`](../operations.md).
+
 **Unit tests:** retention selection never prunes the current release or one inside the retention window; rate-limit helper.
 
 **Acceptance criteria**
-- [ ] A restored environment reproduces a pinned release.
+- [x] A restored environment reproduces a pinned release (M48a: [`docs/operations.md`](../operations.md), "Restore to a local stack" and "Check that a release reproduces").

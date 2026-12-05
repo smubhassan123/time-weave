@@ -1,6 +1,12 @@
 // The work of `npm run cleanup` (scripts/cleanup.mjs), given a Supabase client so a test can
 // give it a fake one. A dry run only reads; deleting happens only when `apply` is true.
-import { ATTACHMENTS_BUCKET, describeUpload, selectCleanup } from './cleanup-policy.mjs';
+import {
+  ATTACHMENTS_BUCKET,
+  describeRelease,
+  describeUpload,
+  selectCleanup,
+  selectPrunableReleases,
+} from './cleanup-policy.mjs';
 
 const PAGE = 1000;
 
@@ -70,12 +76,91 @@ async function referencedAmong(db, ids) {
   return referenced;
 }
 
+/** Every release (published or not) and the one the site points at, for the retention rules. */
+async function readReleases(db) {
+  const releases = [];
+  for (let from = 0; ; from += PAGE) {
+    const page = rowsOf(
+      await db
+        .from('releases')
+        .select('id, number, created_at, published_at')
+        .order('created_at')
+        .order('id')
+        .range(from, from + PAGE - 1),
+      'reading releases',
+    );
+    releases.push(...page);
+    if (page.length < PAGE) {
+      break;
+    }
+  }
+  const state = rowsOf(
+    await db.from('site_state').select('current_release_id').limit(1),
+    'reading site_state',
+  );
+  return { releases, currentReleaseId: state[0]?.current_release_id ?? null };
+}
+
+/**
+ * Finds the releases past the retention (ADR 0001) and, only with `apply`, prunes each one in a
+ * database transaction (`tw_prune_release`, which refuses the live release). A pinned link to a
+ * pruned release falls back to the latest release with a notice (plan 9.1).
+ */
+async function pruneReleases(db, { apply, keepMonths, keepRecent }, { now, log, warn }) {
+  const { releases, currentReleaseId } = await readReleases(db);
+  const doomed = selectPrunableReleases({
+    releases,
+    currentReleaseId,
+    now,
+    keepMonths,
+    keepRecent,
+  });
+  log(
+    `${apply ? 'Pruning' : 'Would prune'} ${String(doomed.length)} release(s) outside the last ${String(keepMonths)} month(s) and the ${String(keepRecent)} most recent (${String(releases.length)} in all).`,
+  );
+  for (const release of doomed) {
+    log(`  ${describeRelease(release)}`);
+  }
+  if (!apply) {
+    if (doomed.length > 0) {
+      log('Dry run: nothing was pruned. Run with --apply to prune these.');
+    }
+    return { doomed, removed: 0 };
+  }
+  let removed = 0;
+  for (const release of doomed) {
+    const pruned = await db.rpc('tw_prune_release', { p_release_id: release.id });
+    if (pruned.error !== null) {
+      warn(`  ${describeRelease(release)}: could not prune (${pruned.error.message}); kept.`);
+      continue;
+    }
+    const { items, components, searchDocuments, operations } = pruned.data;
+    log(
+      `  pruned ${describeRelease(release)} (${String(items)} items, ${String(components)} result links, ${String(searchDocuments)} search documents; ${String(operations)} operation(s) kept)`,
+    );
+    removed += 1;
+  }
+  log(`Pruned ${String(removed)} of ${String(doomed.length)}.`);
+  return { doomed, removed };
+}
+
 /**
  * Finds the unverified uploads past the retention that nothing refers to, says what they are,
- * and, only with `apply`, deletes each file and then its row. Returns the uploads it selected and
- * how many it deleted.
+ * and, only with `apply`, deletes each file and then its row. With `pruneReleases` it then does
+ * the same for old releases. Returns the uploads it selected and how many it deleted, and (when
+ * asked) the releases and how many it pruned.
  */
-export async function runCleanup(db, { apply, olderThanDays }, { now, log, warn }) {
+export async function runCleanup(db, args, io) {
+  const uploads = await cleanUploads(db, args, io);
+  if (!args.pruneReleases) {
+    return uploads;
+  }
+  const releases = await pruneReleases(db, args, io);
+  return { ...uploads, releases };
+}
+
+/** The unverified-uploads half of the run. */
+async function cleanUploads(db, { apply, olderThanDays }, { now, log, warn }) {
   const candidates = await unverifiedAssets(db);
   const referenced = await referencedAmong(
     db,

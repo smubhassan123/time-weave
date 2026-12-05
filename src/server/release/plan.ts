@@ -89,12 +89,14 @@ export async function planRelease(repos: ReleaseRepos, limits?: BuildLimits): Pr
   }
 
   limits?.checkRuntime();
-  const stats = buildStats(compiled);
-  if (limits !== undefined && stats.largestGroupPoints > limits.maxGroupPoints) {
-    throw new PublishLimitError('group_points', stats.largestGroupPoints, limits.maxGroupPoints);
+  const size = buildStats(compiled);
+  if (limits !== undefined && size.largestGroupPoints > limits.maxGroupPoints) {
+    throw new PublishLimitError('group_points', size.largestGroupPoints, limits.maxGroupPoints);
   }
 
+  const solveStarted = performance.now();
   const solved = solve(compiled);
+  const stats: BuildStats = { ...size, solveMs: performance.now() - solveStarted };
   const conflicts = solved.groups.flatMap((group) =>
     group.status === 'inconsistent' ? [contradictionOf(manifest, compiled, group)] : [],
   );

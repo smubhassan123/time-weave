@@ -217,6 +217,11 @@ describe('the release history', () => {
     expect(html).toContain('2026-11-28');
   });
 
+  it('offers the restore check on every release', () => {
+    const html = render(<ReleaseList releases={RELEASES} />);
+    expect(html.split(text.releases.verify.button)).toHaveLength(RELEASES.length + 1);
+  });
+
   it('says so when nothing has been published', () => {
     expect(render(<ReleaseList releases={[]} />)).toContain(text.releases.empty);
   });

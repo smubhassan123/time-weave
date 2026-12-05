@@ -213,6 +213,50 @@ export const releaseSummarySchema = z.strictObject({
 });
 export type ReleaseSummary = z.infer<typeof releaseSummarySchema>;
 
+/**
+ * What `GET /author/releases/{number}/verify` found (M48, docs/operations.md): whether the
+ * release can be rebuilt exactly from what the database holds. A problem is reported here with
+ * a 200, never thrown as a failure of the request.
+ *
+ * - `unreadable`: a pinned record is missing or does not read as its model.
+ * - `engine`: the engine refused the pinned input or crashed (this is a fault of the app, never
+ *   a contradiction in the author's data: a published release has none).
+ * - `engine_version`: the release was built by another version of the compiler, normalizer or
+ *   solver than the running one, so an exact rebuild is not possible with this build.
+ * - `result_missing`: no stored result for a recomputed group; `result_unlinked`: the result
+ *   exists but the release does not link it; `result_unexpected`: the release links a result no
+ *   recomputed group matches.
+ * - `bounds`: a stored window differs from the recomputed one. `graph`: the stored graph is
+ *   missing from Storage or differs from the recomputed one.
+ */
+export const VERIFY_MISMATCH_KINDS = [
+  'unreadable',
+  'engine',
+  'engine_version',
+  'result_missing',
+  'result_unlinked',
+  'result_unexpected',
+  'bounds',
+  'graph',
+] as const;
+
+export const releaseVerificationSchema = z.strictObject({
+  release: z.int().min(1),
+  /** The groups of connected events that were recompiled and solved. */
+  groups: z.int().min(0),
+  /** True when nothing below was found. */
+  reproduced: z.boolean(),
+  mismatches: z.array(z.strictObject({ kind: z.enum(VERIFY_MISMATCH_KINDS), message: z.string() })),
+  /** Files the release holds that the database or Storage does not. */
+  missingAssets: z.array(
+    z.strictObject({
+      assetId: idSchema,
+      reason: z.enum(['no_record', 'not_verified', 'no_file']),
+    }),
+  ),
+});
+export type ReleaseVerification = z.infer<typeof releaseVerificationSchema>;
+
 /** `GET /author/releases`: the published releases, newest first. */
 export const releasesResponseSchema = z.strictObject({ releases: z.array(releaseSummarySchema) });
 export type ReleasesResponse = z.infer<typeof releasesResponseSchema>;

@@ -65,7 +65,7 @@ The lint rules from M2 enforce the table below, in `eslint-rules/module-boundari
 | 3 | Fixtures | `src/shared/fixtures` | model, conventions, calendar, helpers. Only `*.test.ts` files may import it. |
 | 3 | Server | `src/server` (incl. `src/server/helpers`) | `src/shared` |
 | 3 | Client | `src/client/components`, `src/client/reader`, `src/client/api`, `src/client/author`, `src/client/helpers` | `src/shared` |
-| 4 | App | `src/app/(public)`, `src/app/author`, `src/instrumentation.ts` | everything above, but a `'use client'` file never imports `src/server` |
+| 4 | App | `src/app/(public)`, `src/app/author`, `src/instrumentation.ts`, `src/proxy.ts` | everything above, but a `'use client'` file never imports `src/server` |
 | — | Scripts | `scripts/` | `src/shared`, `src/server`. App code never imports scripts. |
 | — | Database | `supabase/` | SQL only |
 

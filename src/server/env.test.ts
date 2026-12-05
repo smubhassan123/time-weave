@@ -42,6 +42,20 @@ describe('parseServerEnv', () => {
     expect(env.publishMaxRuntimeMs).toBeUndefined();
   });
 
+  it('reads the optional rate limits, and leaves them out when not set', () => {
+    expect(parseServerEnv(valid).publicRateLimitPerMinute).toBeUndefined();
+    const env = parseServerEnv({
+      ...valid,
+      PUBLIC_RATE_LIMIT_PER_MINUTE: '120',
+      PUBLIC_SEARCH_RATE_LIMIT_PER_MINUTE: ' 10 ',
+    });
+    expect(env.publicRateLimitPerMinute).toBe(120);
+    expect(env.publicSearchRateLimitPerMinute).toBe(10);
+    expect(messageOf({ ...valid, PUBLIC_RATE_LIMIT_PER_MINUTE: '0' })).toContain(
+      'PUBLIC_RATE_LIMIT_PER_MINUTE must be a positive integer',
+    );
+  });
+
   it.each(['0', '-5', '1.5', 'many', '1e3'])('rejects %s as a publish limit', (value) => {
     expect(messageOf({ ...valid, PUBLISH_MAX_RUNTIME_MS: value })).toContain(
       'PUBLISH_MAX_RUNTIME_MS must be a positive integer',
