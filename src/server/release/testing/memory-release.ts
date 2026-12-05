@@ -107,7 +107,7 @@ export interface MemoryRelease {
     options?: { title?: string; readiness?: 'ready' | 'draft'; perspectiveEntityId?: string },
   ): void;
   comparison(id: string, entityIds: string[], options?: { readiness?: 'ready' | 'draft' }): void;
-  asset(id: string, status?: 'pending' | 'verified' | 'rejected'): void;
+  asset(id: string, status?: 'pending' | 'verified' | 'rejected', mediaType?: string): void;
   eventAsset(
     eventId: string,
     assetId: string,
@@ -581,8 +581,8 @@ export function createMemoryRelease(): MemoryRelease {
       });
     },
 
-    asset(id, status = 'verified') {
-      insert('assets', { id, status });
+    asset(id, status = 'verified', mediaType = 'image/png') {
+      insert('assets', { id, status, media_type: mediaType });
     },
 
     eventAsset(eventId, assetId, fields) {

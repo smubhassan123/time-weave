@@ -62,6 +62,8 @@ export function savedEvent(patch: Partial<EventEditorData> = {}): EventEditorDat
     readiness: 'draft',
     revision: 1,
     bodyDraft: null,
+    assets: [],
+    assetFiles: [],
     version: {
       eventId: EVENT_ID,
       title: 'The Battle of the Trench',
@@ -124,6 +126,7 @@ function candidateOf(id: string, displayName: string): SimilarEntityCandidate {
     names: { version: 1, english: displayName },
     summary: null,
     honorificKey: null,
+    imageryPolicy: 'default',
   };
 }
 

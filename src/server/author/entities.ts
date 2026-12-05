@@ -23,11 +23,13 @@ import type {
   SimilarEntityCandidate,
 } from '@/shared/model';
 
+import { imageIdsOf, loadAssetFiles } from './asset-files';
+import type { AssetFileRepos } from './asset-files';
 import { loadBodyDraft } from './body-draft';
 import type { BodyDraftRepos } from './body-draft';
 
 /** The repository methods the entity pages read. A test can supply a smaller set. */
-export interface EntityPageRepos extends BodyDraftRepos {
+export interface EntityPageRepos extends BodyDraftRepos, AssetFileRepos {
   readonly entities: Pick<Repositories['entities'], 'list' | 'getCurrentMany'>;
   readonly timingRules: Pick<Repositories['timingRules'], 'list' | 'listVersionsReferencingEvent'>;
   readonly sources: Pick<Repositories['sources'], 'listLinksForTarget'>;
@@ -105,6 +107,7 @@ export function candidateOf(entry: Entry): SimilarEntityCandidate {
     names: entityNamesSchema.parse(entry.version.names),
     summary: entry.version.summary,
     honorificKey: entry.version.honorific_key,
+    imageryPolicy: entry.version.imagery_policy,
   };
 }
 
@@ -165,17 +168,23 @@ export async function loadEntityEditor(
   }
 
   const links = await repos.sources.listLinksForTarget('entity', id, version.revision);
+  const bodyDraft = await loadBodyDraft(repos, 'entity', id, version.revision);
+  const entityVersion = entityVersionOfRow(version);
   return entityEditorDataSchema.parse({
     id,
     entityType: entityTypeSchema.parse(row.entity_type),
     readiness: readinessSchema.parse(row.readiness),
     lifespanEventId: row.lifespan_event_id,
-    version: entityVersionOfRow(version),
+    version: entityVersion,
     revision: version.revision,
-    bodyDraft: await loadBodyDraft(repos, 'entity', id, version.revision),
+    bodyDraft,
     sourceIds: links.map((link) => link.source_id),
     rules,
     others: entries.filter((entry) => entry.row.id !== id).map(candidateOf),
+    assetFiles: await loadAssetFiles(repos, [
+      ...imageIdsOf(entityVersion.body?.doc),
+      ...imageIdsOf(bodyDraft?.doc),
+    ]),
   });
 }
 

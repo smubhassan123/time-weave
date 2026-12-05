@@ -23,3 +23,5 @@ export { createMentionIndex, findPossibleMentions, matchMentions } from './menti
 export type { MentionIndex, MentionTarget, PossibleMention } from './mention-match';
 export type { Block, Doc, Inline, ListItem } from './doc-types';
 export { ATOM, textBlocksOf } from './text-blocks';
+export { formatVideoTime, parseVideoTime, parseYouTubeLink } from './video-link';
+export type { YouTubeSpan } from './video-link';

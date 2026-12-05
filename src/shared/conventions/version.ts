@@ -5,4 +5,4 @@
  * or its validator, honorific keys or display forms, the imagery policy, the default display
  * calendars, or the page looks. The author's own records, custom roles included, are data and never bump it.
  */
-export const CONVENTIONS_VERSION = 'islamic-history-2';
+export const CONVENTIONS_VERSION = 'islamic-history-3';

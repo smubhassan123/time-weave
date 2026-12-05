@@ -35,7 +35,9 @@ export type ItemRef = z.infer<typeof itemRefSchema>;
  *   because it is a draft, archived, or does not exist.
  * - `lifespan_readiness`: an entity and its lifespan event are not both ready or both draft.
  * - `image_incomplete`: an image has no caption or no classification.
- * - `asset_unavailable`: an image's file is not a verified upload.
+ * - `asset_unavailable`: an image's or attachment's file is not a verified upload.
+ * - `imagery_policy`: a figurative image (of a person) goes with an entity whose imagery policy
+ *   does not allow it (plan 11.7), attached to an event or inside the text of an event or entity.
  * - `invalid_data`: a stored rule or text does not read as its schema says.
  * - `compile`: the timing compiler could not use a rule, participation, or entity.
  */
@@ -46,6 +48,7 @@ export const problemCodeSchema = z.enum([
   'lifespan_readiness',
   'image_incomplete',
   'asset_unavailable',
+  'imagery_policy',
   'invalid_data',
   'compile',
 ]);

@@ -2,19 +2,24 @@
 
 import { NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import type { NodeViewProps } from '@tiptap/react';
-import { useContext, useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 
 import { ArabicText } from '@/client/components/arabic-text';
 import { honorificForms, honorifics } from '@/shared/conventions';
+import { formatVideoTime, parseVideoTime } from '@/shared/editor';
 import { fillTemplate } from '@/shared/helpers';
+import { DRAWING_MEDIA_TYPE, imageClassificationSchema } from '@/shared/model';
+import type { ImageClassification } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { EditorLookupContext } from './editor-lookup';
+import { MediaToolsContext, assetUrl, forbiddingPeople, namesOf } from './media';
 import { threadColor } from './people';
 import styles from './rich-text-editor.module.css';
 
 const text = strings.richTextEditor.node;
+const tools = text.tools;
 
 /** The class of a node's view, with the outline of a selected one. */
 const marked = (base: string | undefined, selected: boolean): string | undefined =>
@@ -174,36 +179,224 @@ function QuotationView({ node, selected, updateAttributes, deleteNode }: NodeVie
   );
 }
 
-/** 4:12 for 252 seconds into a video. */
-function clock(seconds: number): string {
-  const minutes = Math.floor(seconds / 60);
-  return `${String(minutes)}:${String(seconds % 60).padStart(2, '0')}`;
-}
+/** An image the story holds: its picture, and the tools that say what it shows. */
+function ImageView({ node, selected, updateAttributes, deleteNode }: NodeViewProps) {
+  const media = useContext(MediaToolsContext);
+  const [broken, setBroken] = useState(false);
+  const assetId = String(node.attrs.assetId);
+  const caption = typeof node.attrs.caption === 'string' ? node.attrs.caption : '';
+  const parsed = imageClassificationSchema.safeParse(node.attrs.classification);
+  const classification = parsed.success ? parsed.data : null;
+  const width = node.attrs.width === 'full' ? 'full' : 'column';
+  const file = media?.files.get(assetId);
+  const forbidding = forbiddingPeople(classification, media?.involved ?? []);
 
-/** An image the story already holds. Adding and editing images belongs to the media tools. */
-function ImageView({ node, selected }: NodeViewProps) {
-  const caption = typeof node.attrs.caption === 'string' ? node.attrs.caption : null;
+  function describe(change: { caption?: string; classification?: ImageClassification | null }) {
+    const next = {
+      caption: orNull(change.caption ?? caption),
+      classification: change.classification === undefined ? classification : change.classification,
+    };
+    updateAttributes(next);
+    media?.describe(assetId, next);
+  }
+
   return (
-    <NodeViewWrapper as="figure" className={marked(styles.media, selected)} data-type="image">
-      <strong>{text.image}</strong>
-      {caption !== null && <span>{caption}</span>}
-      <span className={styles.mediaNote}>{text.imageNote}</span>
+    <NodeViewWrapper as="figure" className={marked(styles.image, selected)} data-type="image">
+      <div className={styles.imageFrame}>
+        {broken ? (
+          <span className={styles.mediaNote}>{text.imageMissing}</span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- the author's own private file
+          <img
+            src={assetUrl(assetId)}
+            alt={caption === '' ? text.imageNoCaption : fillTemplate(text.imageAlt, { caption })}
+            onError={() => {
+              setBroken(true);
+            }}
+          />
+        )}
+      </div>
+      <div className={styles.imageTools} role="group" aria-label={tools.toolbar}>
+        <label className={styles.imageField}>
+          <span>{tools.classification}</span>
+          <select
+            value={classification ?? ''}
+            onChange={(event) => {
+              const chosen = imageClassificationSchema.safeParse(event.target.value);
+              describe({ classification: chosen.success ? chosen.data : null });
+            }}
+          >
+            <option value="">{tools.classificationChoose}</option>
+            {imageClassificationSchema.options.map((option) => (
+              <option key={option} value={option}>
+                {strings.imageClassifications[option]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={[styles.imageField, styles.imageCaption].join(' ')}>
+          <span>{tools.caption}</span>
+          <input
+            type="text"
+            value={caption}
+            placeholder={tools.captionPlaceholder}
+            onKeyDown={(event) => {
+              // Enter here must not save the record's form.
+              if (event.key === 'Enter') {
+                event.preventDefault();
+              }
+            }}
+            onChange={(event) => {
+              describe({ caption: event.target.value });
+            }}
+          />
+        </label>
+        <div role="group" aria-label={tools.width} className={styles.modes}>
+          {(['column', 'full'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              className={styles.mode}
+              aria-pressed={width === option}
+              onClick={() => {
+                updateAttributes({ width: option });
+              }}
+            >
+              {tools.widths[option]}
+            </button>
+          ))}
+        </div>
+        {file?.mediaType === DRAWING_MEDIA_TYPE && (
+          <button
+            type="button"
+            className={styles.mediaButton}
+            onClick={() => {
+              media?.editDrawing(assetId, (asset) => {
+                updateAttributes({ assetId: asset.id });
+              });
+            }}
+          >
+            {tools.editDrawing}
+          </button>
+        )}
+        <button
+          type="button"
+          className={styles.mediaButton}
+          title={tools.removeNote}
+          onClick={deleteNode}
+        >
+          {tools.remove}
+        </button>
+      </div>
+      {caption.trim() === '' && <p className={styles.imageWarning}>{tools.needsCaption}</p>}
+      {classification === null && (
+        <p className={styles.imageWarning}>{tools.needsClassification}</p>
+      )}
+      {forbidding.length > 0 && (
+        <p role="alert" className={styles.imageWarning}>
+          {fillTemplate(tools.policy, { names: namesOf(forbidding) })}
+        </p>
+      )}
     </NodeViewWrapper>
   );
 }
 
-/** A video the story already holds: where it plays from and to. */
-function VideoView({ node, selected }: NodeViewProps) {
+/** A time field of a video block: it commits on leaving the field, and says what is wrong. */
+function VideoTime({
+  label,
+  seconds,
+  blankMeans,
+  onCommit,
+}: {
+  readonly label: string;
+  readonly seconds: number | null;
+  readonly blankMeans?: string;
+  readonly onCommit: (text: string) => string | null;
+}) {
+  const [problem, setProblem] = useState<string | null>(null);
+  return (
+    <label className={styles.videoField}>
+      <span>{label}</span>
+      <input
+        // The text starts from the stored time again when the time changes under it (undo).
+        key={seconds ?? 'none'}
+        type="text"
+        inputMode="numeric"
+        defaultValue={seconds === null ? '' : formatVideoTime(seconds)}
+        placeholder={blankMeans ?? text.videoTimeHint}
+        aria-invalid={problem !== null}
+        onKeyDown={(event) => {
+          // Enter here must not save the record's form.
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            event.currentTarget.blur();
+          }
+        }}
+        onBlur={(event) => {
+          const issue = onCommit(event.target.value);
+          setProblem(issue);
+          if (issue !== null) {
+            event.target.value = seconds === null ? '' : formatVideoTime(seconds);
+          }
+        }}
+      />
+      {problem !== null && (
+        <span role="alert" className={styles.imageWarning}>
+          {problem}
+        </span>
+      )}
+    </label>
+  );
+}
+
+/** A video the story holds: where it plays from and to, which the author can change. */
+function VideoView({ node, selected, updateAttributes, deleteNode }: NodeViewProps) {
   const start = Number(node.attrs.start);
   const end = node.attrs.end === null ? null : Number(node.attrs.end);
   return (
     <NodeViewWrapper as="figure" className={marked(styles.media, selected)} data-type="video">
       <strong>{text.video}</strong>
-      <span>
-        {end === null
-          ? fillTemplate(text.videoFrom, { start: clock(start) })
-          : fillTemplate(text.videoSpan, { start: clock(start), end: clock(end) })}
-      </span>
+      <span className={styles.mediaNote}>{String(node.attrs.videoId)}</span>
+      <div className={styles.imageTools}>
+        <VideoTime
+          label={text.videoStart}
+          seconds={start}
+          onCommit={(value) => {
+            const time = parseVideoTime(value);
+            if (time === null) {
+              return text.videoTimeInvalid;
+            }
+            if (end !== null && time >= end) {
+              return text.videoEndInvalid;
+            }
+            updateAttributes({ start: time });
+            return null;
+          }}
+        />
+        <VideoTime
+          label={text.videoEnd}
+          seconds={end}
+          blankMeans={text.videoEndNone}
+          onCommit={(value) => {
+            if (value.trim() === '') {
+              updateAttributes({ end: null });
+              return null;
+            }
+            const time = parseVideoTime(value);
+            if (time === null) {
+              return text.videoTimeInvalid;
+            }
+            if (time <= start) {
+              return text.videoEndInvalid;
+            }
+            updateAttributes({ end: time });
+            return null;
+          }}
+        />
+        <button type="button" className={styles.mediaButton} onClick={deleteNode}>
+          {text.videoRemove}
+        </button>
+      </div>
     </NodeViewWrapper>
   );
 }

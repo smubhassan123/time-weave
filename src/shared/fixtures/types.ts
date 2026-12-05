@@ -283,8 +283,8 @@ export interface UnsupportedInput {
  * groups, derived status, age, or period membership, an example arrangement or witness, and
  * query occupancy. Rows about publishing, releases, links, rich text, imagery, import, payload
  * shape and pagination, and perspective presentation are not, and name the milestone that owns
- * their test.
+ * their test. Once that test exists, `test` names its file.
  */
 export type MatrixRow =
   | { area: string; case: string; level: 'engine'; fixtures: string[] }
-  | { area: string; case: string; level: 'other'; ownerMilestone: string };
+  | { area: string; case: string; level: 'other'; ownerMilestone: string; test?: string };

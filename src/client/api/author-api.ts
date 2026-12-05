@@ -1,15 +1,20 @@
 import {
+  assetResponseSchema,
   authorSessionResponseSchema,
   boundsResponseSchema,
   checkResponseSchema,
+  drawingResponseSchema,
   editResponseSchema,
   importResponseSchema,
   pathTimingResponseSchema,
   publishResponseSchema,
+  uploadTicketSchema,
   workingCopySavedSchema,
   type BoundsQuery,
+  type Drawing,
   type ImportRequest,
   type PublishRequest,
+  type UploadRequest,
   type WorkingCopyRequest,
   type WorkspaceEdit,
 } from '@/shared/model';
@@ -71,6 +76,26 @@ export const authorApi = {
    */
   pathTiming: () =>
     apiFetch('/author/path-timing', { method: 'GET', schema: pathTimingResponseSchema }),
+
+  /** Starts an upload: the asset is made, and the answer says where to send the file. */
+  startUpload: (request: UploadRequest) =>
+    apiFetch('/author/assets', { method: 'POST', body: request, schema: uploadTicketSchema }),
+
+  /** Checks the file that was sent, and makes it the asset (or rejects it). */
+  verifyUpload: (assetId: string) =>
+    apiFetch(`/author/assets/${assetId}/verify`, { method: 'POST', schema: assetResponseSchema }),
+
+  /** Saves a drawing as a new asset. */
+  saveDrawing: (drawing: Drawing) =>
+    apiFetch('/author/drawings', {
+      method: 'POST',
+      body: { drawing },
+      schema: assetResponseSchema,
+    }),
+
+  /** The strokes of a drawing made here, to edit it. */
+  readDrawing: (assetId: string) =>
+    apiFetch(`/author/assets/${assetId}/drawing`, { method: 'GET', schema: drawingResponseSchema }),
 
   /** Publishes the ready items. A blocked or failed publish is data (FU-30). */
   publish: (request: PublishRequest = {}) =>

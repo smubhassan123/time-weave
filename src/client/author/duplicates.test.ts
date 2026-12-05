@@ -24,6 +24,7 @@ function candidate(
     names: { version: 1, english: displayName, ...names },
     summary: null,
     honorificKey: null,
+    imageryPolicy: 'default',
   };
 }
 

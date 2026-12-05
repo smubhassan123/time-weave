@@ -26,15 +26,17 @@ import type {
   ParticipationVersion,
 } from '@/shared/model';
 
+import { imageIdsOf, loadAssetFiles } from './asset-files';
+import type { AssetFileRepos } from './asset-files';
 import { loadBodyDraft, loadNarrativeDraft } from './body-draft';
 import { candidateOf, readEntities } from './entities';
 import type { EntityEntry, EntityPageRepos } from './entities';
 import { listSourceOptionsFrom } from './source-options';
 
 /** The repository methods the event pages read. A test can supply a smaller set. */
-export interface EventPageRepos extends EntityPageRepos {
+export interface EventPageRepos extends EntityPageRepos, AssetFileRepos {
   readonly sources: Pick<Repositories['sources'], 'listLinksForTarget' | 'list' | 'getCurrentMany'>;
-  readonly events: Pick<Repositories['events'], 'list' | 'getCurrentMany'>;
+  readonly events: Pick<Repositories['events'], 'list' | 'getCurrentMany' | 'listAssets'>;
   readonly participations: Pick<
     Repositories['participations'],
     'list' | 'listByEvent' | 'getCurrentMany'
@@ -317,16 +319,30 @@ export async function loadEventEditor(
   }
   const { row, version } = entry;
   const links = await repos.sources.listLinksForTarget('event', id, version.revision);
+  const bodyDraft = await loadBodyDraft(repos, 'event', id, version.revision);
+  const attached = await repos.events.listAssets(id, version.revision);
+  const eventVersion = eventVersionOfRow(version);
   return eventEditorPageSchema.parse({
     data: {
       id,
       readiness: readinessSchema.parse(row.readiness),
-      version: eventVersionOfRow(version),
+      version: eventVersion,
       revision: version.revision,
-      bodyDraft: await loadBodyDraft(repos, 'event', id, version.revision),
+      bodyDraft,
       sourceIds: links.map((link) => link.source_id),
       participations: await loadParticipations(repos, id),
       rules: await loadRules(repos, id),
+      assets: attached.map((asset) => ({
+        assetId: asset.asset_id,
+        caption: asset.caption,
+        classification: asset.classification,
+        ordering: asset.ordering,
+      })),
+      assetFiles: await loadAssetFiles(repos, [
+        ...attached.map((asset) => asset.asset_id),
+        ...imageIdsOf(eventVersion.body?.doc),
+        ...imageIdsOf(bodyDraft?.doc),
+      ]),
     },
     options: await readOptions(repos, entities, items, id, version.place_id),
   });

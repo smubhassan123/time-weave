@@ -1,7 +1,8 @@
 import 'server-only';
 
+import type { TableInsert } from '@/server/repo';
 import { entityTypeSchema } from '@/shared/model';
-import type { Operation } from '@/shared/model';
+import type { EventAsset, Operation } from '@/shared/model';
 
 import { archiveEntity, archiveEvent, archiveItem } from './archive';
 import {
@@ -118,6 +119,48 @@ async function referPlace(draft: Draft, eventId: string, placeId: string | null)
   }
 }
 
+/**
+ * The attachment rows of an event's new revision. Each file must exist and be verified (the
+ * database refuses anything else); a file that is not is a problem of the edit.
+ */
+async function attachmentRows(
+  draft: Draft,
+  eventId: string,
+  revision: number,
+  assets: readonly EventAsset[],
+): Promise<TableInsert<'event_assets'>[]> {
+  const rows: TableInsert<'event_assets'>[] = [];
+  for (const asset of assets) {
+    const found = await draft.deps.repos.assets.get(asset.assetId);
+    if (found === null) {
+      reject(
+        draft,
+        'invalid',
+        'asset',
+        asset.assetId,
+        `an attachment of event ${eventId} does not exist`,
+      );
+    } else if (found.status !== 'verified') {
+      reject(
+        draft,
+        'invalid',
+        'asset',
+        asset.assetId,
+        `is ${found.status}, so it cannot be attached`,
+      );
+    }
+    rows.push({
+      event_id: eventId,
+      revision,
+      asset_id: asset.assetId,
+      caption: asset.caption,
+      classification: asset.classification,
+      ordering: asset.ordering,
+    });
+  }
+  return rows;
+}
+
 export async function createEvent(draft: Draft, op: Op<'create_event'>): Promise<void> {
   const { version } = op;
   const id = version.eventId;
@@ -129,6 +172,7 @@ export async function createEvent(draft: Draft, op: Op<'create_event'>): Promise
     reject(draft, 'invalid', 'event', id, 'only the lifespan event of an entity is a lifespan');
   }
   const body = await deriveField(draft, 'story', version.body, { type: 'event', id });
+  const assets = await attachmentRows(draft, id, 1, op.assets ?? []);
   if (next === null) {
     return;
   }
@@ -140,10 +184,14 @@ export async function createEvent(draft: Draft, op: Op<'create_event'>): Promise
     change: 'created',
     version: insert('event_versions', eventVersionRow(1, version, body)),
     sourceIds: op.sourceIds,
+    assets,
   });
 }
 
-/** An event's attachments are copied into each new revision unchanged (ADR 0002). */
+/**
+ * An event's attachments are the ones the edit states, or, when it states none, copied into the
+ * new revision unchanged (ADR 0002).
+ */
 export async function saveEvent(draft: Draft, op: Op<'save_event'>): Promise<void> {
   const { version } = op;
   const id = version.eventId;
@@ -169,7 +217,13 @@ export async function saveEvent(draft: Draft, op: Op<'save_event'>): Promise<voi
     );
   }
   const body = await deriveField(draft, 'story', version.body, { type: 'event', id });
-  const previous = await draft.deps.repos.events.listAssets(id, next.revision - 1);
+  const assets =
+    op.assets === undefined
+      ? (await draft.deps.repos.events.listAssets(id, next.revision - 1)).map((asset) => ({
+          ...asset,
+          revision: next.revision,
+        }))
+      : await attachmentRows(draft, id, next.revision, op.assets);
   writeVersion(draft, {
     type: 'event',
     id,
@@ -177,7 +231,7 @@ export async function saveEvent(draft: Draft, op: Op<'save_event'>): Promise<voi
     change: 'revised',
     version: insert('event_versions', eventVersionRow(next.revision, version, body)),
     sourceIds: op.sourceIds,
-    assets: previous.map((asset) => ({ ...asset, revision: next.revision })),
+    assets,
   });
 }
 

@@ -713,6 +713,9 @@ isOneToOne: true
 "tw_numrange_finite":
 { Args: { "r": unknown }; Returns: boolean
                            },
+"tw_released_asset":
+{ Args: { "p_asset_id": string; "p_release_id": string }; Returns: { "content_hash": string; "media_type": string; "storage_key": string }[]
+                           },
 "tw_released_events":
 { Args: { "p_display_class": string; "p_release_id": string }; Returns: { "event_id": string; "revision": number }[]
                            },

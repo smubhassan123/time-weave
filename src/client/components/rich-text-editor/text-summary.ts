@@ -5,6 +5,8 @@ import { fillTemplate } from '@/shared/helpers';
 import type { EventListItem, SimilarEntityCandidate, SourceOption } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { assetUrl } from './media';
+
 const text = strings.richTextEditor.status;
 
 /** What the editor knows of the workspace, to read a text the way a reader would. */
@@ -23,7 +25,7 @@ function nameOf(entity: SimilarEntityCandidate) {
 /**
  * The renderer's context for the editor's preview (plan 7.9, "Previews"): the same shape the
  * public pages build from a release, built from the draft workspace. Links lead nowhere, and an
- * image has no file here (the media tools supply it), so it shows only its caption.
+ * image is read through the author's own asset route.
  */
 export function previewContext(doc: Doc, world: TextWorld): RenderContext {
   const assets = doc.content.flatMap((block) =>
@@ -44,7 +46,7 @@ export function previewContext(doc: Doc, world: TextWorld): RenderContext {
     sources: Object.fromEntries(
       world.sources.map((source) => [source.id, { href: '#', title: source.title }]),
     ),
-    assets: Object.fromEntries(assets.map((id) => [id, { src: 'data:,', srcset: '' }])),
+    assets: Object.fromEntries(assets.map((id) => [id, { src: assetUrl(id), srcset: '' }])),
     honorifics: honorificForms,
   };
 }

@@ -72,6 +72,8 @@ const reading = (id: string, title: string): ReadingEvent => ({
     displayClass: 'event',
     summary: null,
     bodyHtml: '<p>The story of it.</p>',
+    look: 'default',
+    attachments: [],
     place: null,
     timing: {
       start: { lower: '1', lowerInclusive: true, upper: '2', upperInclusive: false },

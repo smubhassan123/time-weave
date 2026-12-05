@@ -1,5 +1,8 @@
 import 'server-only';
 
+import { entityAllowsFigurativeImages, isFigurativeImage } from '@/shared/conventions';
+import { isImageMediaType } from '@/shared/model';
+
 import { REASON } from './catalog';
 import type { RefType } from './catalog';
 import type { Manifest } from './manifest';
@@ -7,8 +10,10 @@ import type { ItemRef, ValidationProblem } from './types';
 
 /**
  * Plan 7.5 step 3 and 7.10: every reference of every item in the release leads to something in
- * the release, and every image is complete. All problems are listed, not only the first, so the
- * author can fix them together. It reads only the manifest, and writes nothing.
+ * the release, every image is complete, and no figurative image goes with an entity whose
+ * imagery policy forbids it (plan 11.7), whether the image is attached to an event or placed in
+ * the text of an event or an entity. All problems are listed, not only the first, so the author
+ * can fix them together. It reads only the manifest, and writes nothing.
  */
 export function checkManifest(manifest: Manifest): ValidationProblem[] {
   const { references } = manifest;
@@ -42,6 +47,60 @@ export function checkManifest(manifest: Manifest): ValidationProblem[] {
       refers: { type, id },
       message: `${subject} ${verb} ${references.label(type, id)}, which ${REASON[status]}${instead}`,
     });
+  };
+
+  // The entities an image goes with: an event's participants (and the entity whose lifespan it
+  // is), or the entity whose text it is in.
+  const participants = new Map<string, string[]>();
+  for (const { row } of manifest.participations) {
+    participants.set(row.event_id, [...(participants.get(row.event_id) ?? []), row.entity_id]);
+  }
+  const owners = new Map(
+    manifest.events.flatMap(({ row }) =>
+      row.owner_entity_id === null ? [] : [[row.id, row.owner_entity_id] as const],
+    ),
+  );
+  const involvedIn = (owner: ItemRef): string[] => {
+    if (owner.type === 'entity') {
+      return [owner.id];
+    }
+    const lifespanOf = owners.get(owner.id);
+    return [
+      ...(participants.get(owner.id) ?? []),
+      ...(lifespanOf === undefined ? [] : [lifespanOf]),
+    ];
+  };
+  const entities = new Map(manifest.entities.map(({ row, version }) => [row.id, version]));
+
+  /** A figurative image blocks the release when any entity it goes with does not allow one. */
+  const figurative = (
+    owner: ItemRef,
+    subject: string,
+    assetId: string,
+    classification: string | null | undefined,
+    involved: readonly string[],
+  ): void => {
+    if (!isFigurativeImage(classification)) {
+      return;
+    }
+    const forbidding = [...new Set(involved)].filter((id) => {
+      const entity = entities.get(id);
+      return (
+        entity !== undefined &&
+        !entityAllowsFigurativeImages({
+          honorificKey: entity.honorific_key,
+          imageryPolicy: entity.imagery_policy,
+        })
+      );
+    });
+    if (forbidding.length > 0) {
+      problems.push({
+        code: 'imagery_policy',
+        item: owner,
+        refers: { type: 'asset', id: assetId },
+        message: `${subject} has an image of a person (${assetId}), which the imagery policy of ${forbidding.map((id) => references.label('entity', id)).join(' and ')} does not allow (never for a prophet; otherwise allow it in the person's editor, or classify the image as what it shows)`,
+      });
+    }
   };
 
   const ruleOwner = (id: string): ItemRef => ({ type: 'timing_rule', id });
@@ -108,12 +167,7 @@ export function checkManifest(manifest: Manifest): ValidationProblem[] {
           message: `${own} has an image whose file (${image.assetId}) is ${asset === null || asset === undefined ? 'missing' : `not verified (${asset.status})`}`,
         });
       }
-      const lacks = [
-        isBlank(image.caption) ? 'caption' : null,
-        image.classification === null || image.classification === undefined
-          ? 'classification'
-          : null,
-      ].filter((name) => name !== null);
+      const lacks = lackOf(image.caption, image.classification);
       if (lacks.length > 0) {
         problems.push({
           code: 'image_incomplete',
@@ -122,25 +176,49 @@ export function checkManifest(manifest: Manifest): ValidationProblem[] {
           message: `${own} has an image with no ${lacks.join(' or ')} (${image.assetId})`,
         });
       }
+      figurative(owner, own, image.assetId, image.classification, involvedIn(owner));
     }
   }
 
   for (const attachment of manifest.eventAssets) {
-    const lacks = [
-      isBlank(attachment.caption) ? 'caption' : null,
-      attachment.classification === null ? 'classification' : null,
-    ].filter((name) => name !== null);
+    const owner: ItemRef = { type: 'event', id: attachment.event_id };
+    const asset = manifest.assets.get(attachment.asset_id);
+    const refers = { type: 'asset', id: attachment.asset_id } as const;
+    const subject = references.subject('event', attachment.event_id);
+    if (asset?.status !== 'verified') {
+      problems.push({
+        code: 'asset_unavailable',
+        item: owner,
+        refers,
+        message: `${subject} has an attachment whose file (${attachment.asset_id}) is ${asset === null || asset === undefined ? 'missing' : `not verified (${asset.status})`}`,
+      });
+    }
+    // A PDF is a document, not a picture: it has no classification to give.
+    const isPicture = asset === null || asset === undefined || isImageMediaType(asset.media_type);
+    const lacks = isPicture ? lackOf(attachment.caption, attachment.classification) : [];
     if (lacks.length > 0) {
       problems.push({
         code: 'image_incomplete',
-        item: { type: 'event', id: attachment.event_id },
-        refers: { type: 'asset', id: attachment.asset_id },
-        message: `${references.label('event', attachment.event_id)} has an attachment with no ${lacks.join(' or ')} (${attachment.asset_id})`,
+        item: owner,
+        refers,
+        message: `${subject} has an attachment with no ${lacks.join(' or ')} (${attachment.asset_id})`,
       });
     }
+    figurative(owner, subject, attachment.asset_id, attachment.classification, involvedIn(owner));
   }
 
   return problems;
+}
+
+/** What an image still needs before it can be published. */
+function lackOf(
+  caption: string | null | undefined,
+  classification: string | null | undefined,
+): string[] {
+  return [
+    isBlank(caption) ? 'caption' : null,
+    classification === null || classification === undefined ? 'classification' : null,
+  ].filter((name) => name !== null);
 }
 
 function isBlank(text: string | null | undefined): boolean {

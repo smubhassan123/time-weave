@@ -9,8 +9,11 @@ export { containsHonorific, honorificForms, honorificKeySchema, honorifics } fro
 export type { Honorific, HonorificForm, HonorificKey } from './honorifics';
 export {
   ALWAYS_ALLOWED_IMAGE_KINDS,
+  FIGURATIVE_IMAGE_KIND,
   allowsFigurativeImages,
+  entityAllowsFigurativeImages,
   imageryPolicies,
+  isFigurativeImage,
   imageryPolicyIssue,
   imageryPolicySchema,
 } from './imagery';

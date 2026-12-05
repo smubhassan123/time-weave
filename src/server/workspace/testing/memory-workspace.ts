@@ -125,6 +125,9 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
   );
 
   const repos: WorkspaceRepos = {
+    assets: {
+      get: (id) => list('assets', (row) => row.id === id).then((rows) => rows[0] ?? null),
+    },
     entities: {
       ...versioned('entities', 'entity_versions', 'entity_id'),
       getBySlug: bySlug('entities'),

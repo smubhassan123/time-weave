@@ -55,6 +55,7 @@ export function planNewPerson(
       names: namesPayload(names, 'person'),
       summary: null,
       honorificKey: null,
+      imageryPolicy: 'default',
     },
   };
 }

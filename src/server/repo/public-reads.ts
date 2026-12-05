@@ -4,6 +4,10 @@ import { serviceRoleClient } from '@/server/supabase/service-role-client';
 
 import { createArtifactRepo } from './artifacts';
 import type { ArtifactRepo } from './artifacts';
+import { createAssetRepo } from './assets';
+import type { AssetRepo } from './assets';
+import { createAttachmentRepo } from './attachments';
+import type { AttachmentRepo } from './attachments';
 import type { Db } from './db';
 import { createPublicContentRepo } from './public-content';
 import type { PublicContentRepo } from './public-content';
@@ -23,6 +27,9 @@ export interface PublicRepos {
   links: PublicLinksRepo;
   timing: PublicTimingRepo;
   artifacts: Pick<ArtifactRepo, 'getJson'>;
+  /** The files of a release: which asset it holds, and the object's bytes. */
+  assets: Pick<AssetRepo, 'released'>;
+  files: Pick<AttachmentRepo, 'download'>;
 }
 
 export function createPublicRepos(db: Db): PublicRepos {
@@ -33,6 +40,8 @@ export function createPublicRepos(db: Db): PublicRepos {
     links: createPublicLinksRepo(db),
     timing: createPublicTimingRepo(db),
     artifacts: createArtifactRepo(db),
+    assets: createAssetRepo(db),
+    files: createAttachmentRepo(db),
   };
 }
 

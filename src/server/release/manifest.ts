@@ -65,7 +65,7 @@ export interface Manifest {
   readonly sourceLinks: readonly { readonly target: ItemRef; readonly sourceId: string }[];
   /** Every rich-text field of an item in the release, derived. */
   readonly texts: readonly TextDoc[];
-  /** The file of every image a text uses: `null` when there is no such asset. */
+  /** The file of every image a text uses and every attachment: `null` when there is no such asset. */
   readonly assets: ReadonlyMap<string, TableRow<'assets'> | null>;
   /** Role key to timing property, for the compiler. */
   readonly roles: ReadonlyMap<string, RoleTimingProperty>;
@@ -334,7 +334,12 @@ export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
     ),
   );
 
-  const assetIds = [...new Set(texts.flatMap((text) => text.images.map((image) => image.assetId)))];
+  const assetIds = [
+    ...new Set([
+      ...texts.flatMap((text) => text.images.map((image) => image.assetId)),
+      ...eventAssets.map((attachment) => attachment.asset_id),
+    ]),
+  ];
   const assets = new Map(
     await Promise.all(assetIds.map(async (id) => [id, await repos.assets.get(id)] as const)),
   );

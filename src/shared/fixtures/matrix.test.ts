@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
@@ -73,6 +73,12 @@ describe('the correctness matrix (plan 14.1)', () => {
           true,
         );
       });
+      if (row.test !== undefined) {
+        const { test } = row;
+        it(`other row "${row.area}" names a test file that exists`, () => {
+          expect(existsSync(`${ROOT}${test}`)).toBe(true);
+        });
+      }
     }
   }
 
