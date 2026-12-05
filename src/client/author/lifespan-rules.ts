@@ -111,7 +111,8 @@ export function draftOfRule(stored: AuthoredRule, lifespanEventId: string): Life
     rule.eventA.eventId === lifespanEventId &&
     rule.definition.original !== null
   ) {
-    const date = dateFormOfOriginal(rule.definition.original, rule.definition.approximate);
+    const { original, approximate, note } = rule.definition;
+    const date = dateFormOfOriginal(original, approximate, note);
     if (date !== null) {
       return { kind: 'date', id, sourceIds, endpoint: rule.eventA.endpoint, date };
     }

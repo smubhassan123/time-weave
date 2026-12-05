@@ -68,6 +68,8 @@ export interface ReadingEvent {
   readonly parts: readonly ParticipationDetail[];
   /** The event's dates in both calendars; `null` for an event with no calendar bound. */
   readonly dates: DateWords | null;
+  /** The author's own wordings of the dates, shown beside them; empty for none. */
+  readonly dateWordings: readonly string[];
   /** The perspective's age at the event; `null` for everyone or when the release has no bound. */
   readonly age: AgeWords | null;
   readonly claims: readonly HowWeKnowClaim[];

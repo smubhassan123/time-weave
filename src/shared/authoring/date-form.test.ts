@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { AXIS_POLICY_ID } from '@/shared/calendar';
 import { dateCases } from '@/shared/fixtures';
-import { dateFieldsSchema } from '@/shared/model';
+import { DATE_NOTE_MAX, dateFieldsSchema } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { dateFormOfOriginal, dateRuleFields, emptyDateForm, emptyDateParts } from './date-form';
@@ -310,6 +310,51 @@ describe('dateRuleFields: approximate wording and the intercalation flag', () =>
       expect(shown).toEqual(input);
       expect(shown && dateRuleFields(shown)).toEqual(saved);
     }
+  });
+});
+
+describe('the wording of a date', () => {
+  const born = (note: string) => form({ calendar: 'julian', from: parts({ year: '570' }), note });
+
+  it('is saved beside the date, trimmed, and moves no bound', () => {
+    const plain = dateRuleFields(born(''));
+    const worded = dateRuleFields(born('  Rabīʿ al-Awwal, in the Year of the Elephant '));
+    if (!plain.ok || !worded.ok) {
+      throw new Error('expected saved dates');
+    }
+    expect(plain.fields.definition).not.toHaveProperty('note');
+    expect(worded.fields.definition.note).toBe('Rabīʿ al-Awwal, in the Year of the Elephant');
+    expect(worded.fields.definition.bound).toEqual(plain.fields.definition.bound);
+    expect(worded.fields.originalText).toBe(plain.fields.originalText);
+  });
+
+  it('is kept on a date with no bound too', () => {
+    const saved = dateRuleFields(
+      form({
+        calendar: 'julian',
+        from: parts({ year: '570' }),
+        approximate: true,
+        note: 'about the year of the treaty',
+      }),
+    );
+    expect(saved).toMatchObject({
+      ok: true,
+      fields: { definition: { bound: null, note: 'about the year of the treaty' } },
+    });
+  });
+
+  it('shows again in the form', () => {
+    const input = born('Rabīʿ al-Awwal, in the Year of the Elephant');
+    const saved = dateRuleFields(input);
+    if (!saved.ok || saved.fields.definition.original === null) {
+      throw new Error('expected a saved date');
+    }
+    const { original, approximate, note } = saved.fields.definition;
+    expect(dateFormOfOriginal(original, approximate, note)).toEqual(input);
+  });
+
+  it('refuses a wording that is too long', () => {
+    expect(dateRuleFields(born('x'.repeat(DATE_NOTE_MAX + 1)))).toMatchObject({ ok: false });
   });
 });
 

@@ -3,7 +3,7 @@ import 'server-only';
 import type { ReleasedDateRule } from '@/server/repo/public-content';
 import { compareText } from '@/shared/helpers';
 import { dateDefinitionSchema, endpointSchema, sourcePrecisionSchema } from '@/shared/model';
-import type { DateNote, DateWording } from '@/shared/model';
+import type { DateNote, DateWording, Endpoint } from '@/shared/model';
 
 /**
  * What the release's date rules say beside an event's bounds (plan 10.3): the precision of a
@@ -38,4 +38,26 @@ export function dateNotesOf(rules: readonly ReleasedDateRule[]): Record<string, 
     }
   }
   return Object.fromEntries(notes);
+}
+
+/**
+ * The author's own wordings of an event's dates ("Rabīʿ al-Awwal, in the Year of the
+ * Elephant"), in rule id order, for the page to show beside the date. `endpoint` keeps only the
+ * wordings of that end (a birth or a death); `null` keeps every one of the event's.
+ */
+export function dateWordingsOf(
+  rules: readonly ReleasedDateRule[],
+  eventId: string,
+  endpoint: Endpoint | null,
+): string[] {
+  return [...rules]
+    .filter(
+      (rule) =>
+        rule.event_a_id === eventId && (endpoint === null || rule.event_a_endpoint === endpoint),
+    )
+    .sort((a, b) => compareText(a.rule_id, b.rule_id))
+    .flatMap((rule) => {
+      const { note } = dateDefinitionSchema.parse(rule.definition);
+      return note === undefined ? [] : [note];
+    });
 }

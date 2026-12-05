@@ -100,10 +100,15 @@ describe('life at a glance', () => {
       <PersonGlance
         type="person"
         rows={[
-          { kind: 'born', when: when('Sometime between 572 CE and 574 CE'), range: true },
+          {
+            kind: 'born',
+            when: when('Sometime between 572 CE and 574 CE'),
+            range: true,
+            wordings: [],
+          },
           { kind: 'chapter', id: A, title: 'The Meccan years', when: when('610–622 CE') },
           { kind: 'office', id: B, title: 'Caliph', when: when('11–13 AH') },
-          { kind: 'died', when: when('1 January 634 CE'), range: false },
+          { kind: 'died', when: when('1 January 634 CE'), range: false, wordings: [] },
         ]}
         lived={null}
       />,
@@ -125,8 +130,8 @@ describe('life at a glance', () => {
       <PersonGlance
         type="person"
         rows={[
-          { kind: 'born', when: null, range: false },
-          { kind: 'died', when: null, range: false },
+          { kind: 'born', when: null, range: false, wordings: [] },
+          { kind: 'died', when: null, range: false, wordings: [] },
         ]}
         lived={null}
       />,
@@ -140,7 +145,10 @@ describe('life at a glance', () => {
     const html = renderToStaticMarkup(
       <PersonGlance
         type="person"
-        rows={[{ kind: 'born', when: when('570 CE'), range: false }, { kind: 'continues' }]}
+        rows={[
+          { kind: 'born', when: when('570 CE'), range: false, wordings: [] },
+          { kind: 'continues' },
+        ]}
         lived={null}
       />,
     );
@@ -173,8 +181,8 @@ describe('life at a glance for each kind of entity', () => {
       <PersonGlance
         type="polity"
         rows={[
-          { kind: 'born', when: when('661 CE'), range: false },
-          { kind: 'died', when: when('750 CE'), range: false },
+          { kind: 'born', when: when('661 CE'), range: false, wordings: [] },
+          { kind: 'died', when: when('750 CE'), range: false, wordings: [] },
         ]}
         lived={null}
       />,
@@ -188,7 +196,10 @@ describe('life at a glance for each kind of entity', () => {
     const group = renderToStaticMarkup(
       <PersonGlance
         type="group"
-        rows={[{ kind: 'born', when: when('610 CE'), range: false }, { kind: 'continues' }]}
+        rows={[
+          { kind: 'born', when: when('610 CE'), range: false, wordings: [] },
+          { kind: 'continues' },
+        ]}
         lived={null}
       />,
     );
@@ -201,8 +212,8 @@ describe('life at a glance for each kind of entity', () => {
       <PersonGlance
         type="person"
         rows={[
-          { kind: 'born', when: when('570 CE'), range: false },
-          { kind: 'died', when: when('632 CE'), range: false },
+          { kind: 'born', when: when('570 CE'), range: false, wordings: [] },
+          { kind: 'died', when: when('632 CE'), range: false, wordings: [] },
         ]}
         lived={null}
       />,

@@ -120,6 +120,7 @@ const reading: ReadingEvent = {
     },
   ],
   dates: { ah: 'Ramaḍān 2 AH', ce: 'March 624 CE' },
+  dateWordings: [],
   age: { lunar: 'Age 52 to 54', solar: 'Age 50 to 52' },
   claims: [
     {

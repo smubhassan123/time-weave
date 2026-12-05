@@ -187,15 +187,21 @@ export const dateOriginalSchema = z.discriminatedUnion('form', [
 ]);
 export type DateOriginal = z.infer<typeof dateOriginalSchema>;
 
+/** The longest wording an author can give a date. */
+export const DATE_NOTE_MAX = 300;
+
 /**
  * The payload of a date rule. `bound` is the normalized window and is present exactly when the
  * rule is normalized. `approximate` marks "around" wording: a label that adds no bound unless
  * the author supplied a tolerance (plan 5.12), in which case the bound is the tolerance window.
+ * `note` is the author's own wording of the date ("Rabīʿ al-Awwal, in the Year of the
+ * Elephant"), shown to readers beside the date. It never decides a bound.
  */
 export const dateDefinitionSchema = z.strictObject({
   original: dateOriginalSchema.nullable(),
   bound: numrangeBoundsSchema.nullable(),
   approximate: z.boolean(),
+  note: nonBlankSchema.max(DATE_NOTE_MAX).optional(),
 });
 export type DateDefinition = z.infer<typeof dateDefinitionSchema>;
 

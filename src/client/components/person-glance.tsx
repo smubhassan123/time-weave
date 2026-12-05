@@ -38,6 +38,12 @@ function Row({ row, type }: { row: GlanceRow; type: EntityType }) {
             </b>{' '}
             <When when={row.when} />
             {row.range ? <span className="visually-hidden"> ({text.rangeLabel})</span> : null}
+            {row.wordings.length === 0 ? null : (
+              <span className={styles.wording}>
+                <span className="visually-hidden">{strings.reading.dateWordingLabel} </span>
+                {row.wordings.join(' · ')}
+              </span>
+            )}
           </span>
         </li>
       );

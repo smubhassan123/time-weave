@@ -76,8 +76,8 @@ describe('a person page', () => {
   it('gives a life with no dates a born and died row with no date, and invents none', async () => {
     const carol = await person(CAROL);
     expect(carol.glance).toEqual([
-      { kind: 'born', when: null, range: false },
-      { kind: 'died', when: null, range: false },
+      { kind: 'born', when: null, range: false, wordings: [] },
+      { kind: 'died', when: null, range: false, wordings: [] },
     ]);
     expect(carol.lived).toBeNull();
   });
@@ -122,6 +122,18 @@ describe('a person page over dated lives', () => {
     editorialOrder: 0,
     impliedRulesEnabled: true,
   });
+  // Zayd's birth carries the author's own wording beside its date.
+  const born = endpointDateAt(
+    { eventId: ZAYD_LIFE, endpoint: 'start' },
+    span('-44179516800', '-44147980800'),
+  );
+  const wordedBirth =
+    born.kind === 'endpoint_window'
+      ? {
+          ...born,
+          definition: { ...born.definition, note: 'Rabīʿ al-Awwal, in the Year of the Elephant' },
+        }
+      : born;
   // A fifth life, a second battle that Abu Bakr, ʿAlī and Zayd took part in, and an office held.
   const input: WorldInput = {
     entities: [
@@ -158,6 +170,7 @@ describe('a person page over dated lives', () => {
           span('-41893728000', '-41893296000'),
         ),
       },
+      { id: id(9012), rule: wordedBirth },
     ],
   };
   let dated: Scenario;
@@ -185,6 +198,15 @@ describe('a person page over dated lives', () => {
     });
     // The office began in 632 CE, so the life lasted at least until then and nothing says more.
     expect(died).toMatchObject({ kind: 'died', range: true, when: { ce: 'On or after 632 CE' } });
+  });
+
+  it('shows the author’s wording of a birth beside its date, and none where there is none', async () => {
+    const [born, died] = (await person(ZAYD, dated)).glance;
+    expect(born).toMatchObject({
+      kind: 'born',
+      wordings: ['Rabīʿ al-Awwal, in the Year of the Elephant'],
+    });
+    expect(died).toMatchObject({ kind: 'died', wordings: [] });
   });
 
   it('shows the office held with the years it was held', async () => {

@@ -122,6 +122,7 @@ export const importDateSchema = z.strictObject({
   toleranceYears: z.int().optional(),
   intercalationUncertain: z.boolean().optional(),
   intercalationDays: z.int().optional(),
+  note: z.string().optional(),
 });
 export type ImportDate = z.infer<typeof importDateSchema>;
 

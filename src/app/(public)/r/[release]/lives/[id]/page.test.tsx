@@ -40,6 +40,7 @@ const person: Person = {
       kind: 'born',
       when: { ah: '572–574 CE', ce: 'Sometime between 572 CE and 574 CE' },
       range: true,
+      wordings: [],
     },
     { kind: 'chapter', id: PHASE, title: 'The Meccan years', when: { ah: '1 AH', ce: '610 CE' } },
     { kind: 'continues' },

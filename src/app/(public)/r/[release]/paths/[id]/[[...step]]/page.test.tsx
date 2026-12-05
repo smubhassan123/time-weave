@@ -86,6 +86,7 @@ const reading = (id: string, title: string): ReadingEvent => ({
   perspective: null,
   parts: [],
   dates: { ah: '1 AH', ce: '622 CE' },
+  dateWordings: [],
   age: null,
   claims: [{ kind: 'date', dates: { ah: '1 AH', ce: '622 CE' }, basis: 'The sources date it.' }],
   readAs: [],
