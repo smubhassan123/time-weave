@@ -61,12 +61,21 @@ const cursorEventOf = ({ cursor }: Query) =>
     ? cursor.slice('event:'.length)
     : undefined;
 
+/** The event, when the weave has it: an event the release no longer has opens nowhere. */
+const drawnEvent = (weave: Weave, eventId: string | null) =>
+  weave.comparison.events.some((event) => event.id === eventId) ? eventId : null;
+
+/** The event open in the pane, as a link may name it (`open={id}`). */
+const openEventOf = ({ open }: Query) => (typeof open === 'string' ? open : undefined);
+
 /**
  * The weave (W3 on the web, M5 on a phone): the lives of `?entities=` as threads down one
  * calendar, in the release named by the path. The rest of the query says where the view is
  * (plan 9.6): `mode`, `zoom`, `cursor=event:{id}` (the weave opens scrolled to that event),
  * `shared=1`, `from`/`to`, the window it first shows, and `open={id}` with `as={id|everyone}`,
- * the event open in the pane and who it is read as. An `open` that is not in the weave is ignored.
+ * the event open in the pane and who it is read as. An event the address names (`cursor`, `open`)
+ * that was merged into another is followed to it, with a notice; one that was retired, or that the
+ * weave does not draw, is dropped, and the weave opens at the date or window of the link instead.
  * `view=list` shows the same lives, filter, and event as a table in time order (W10, M12).
  */
 export default async function WeavePage({
@@ -78,22 +87,31 @@ export default async function WeavePage({
 }) {
   const query = await searchParams;
   const lives = entityRefs(query);
-  const cursor = cursorEventOf(query);
+  // The events the address names, after the lives: the reader's place, and the event open.
+  const named = (
+    [
+      ['cursor', cursorEventOf(query)],
+      ['open', openEventOf(query)],
+    ] as const
+  ).flatMap(([name, ref]) => (ref === undefined ? [] : [{ name, ref }]));
   const link = await openLink({
     release: (await params).release,
     query,
     refs: [
       ...lives,
-      ...(cursor === undefined
-        ? []
-        : [{ type: 'event' as const, ref: cursor, lenient: true as const }]),
+      ...named.map(({ ref }) => ({ type: 'event' as const, ref, lenient: true as const })),
     ],
     address: (release, ids) => ({
       pathname: hrefs.weavePath(release),
       query: {
         ...query,
         ...(lives.length === 0 ? {} : { entities: ids.slice(0, lives.length).join(',') }),
-        ...(cursor === undefined ? {} : { cursor: `event:${ids[lives.length] ?? cursor}` }),
+        ...Object.fromEntries(
+          named.map(({ name, ref }, index) => {
+            const id = ids[lives.length + index] ?? ref;
+            return [name, name === 'cursor' ? `event:${id}` : id];
+          }),
+        ),
       },
     }),
   });
@@ -141,14 +159,15 @@ export default async function WeavePage({
             mode: request.mode,
             ...opening,
             sharedOnly: request.shared === '1',
-            eventId: request.cursor?.kind === 'event' ? request.cursor.eventId : null,
+            eventId: drawnEvent(
+              weave,
+              request.cursor?.kind === 'event' ? request.cursor.eventId : null,
+            ),
             date:
               request.cursor === undefined || request.cursor.kind === 'event'
                 ? null
                 : request.cursor,
-            open: weave.comparison.events.some((event) => event.id === request.open)
-              ? (request.open ?? null)
-              : null,
+            open: drawnEvent(weave, request.open ?? null),
             as: request.as ?? EVERYONE,
           }}
         />

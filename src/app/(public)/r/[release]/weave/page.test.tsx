@@ -376,6 +376,41 @@ describe('the weave page', () => {
       });
     });
 
+    it('follows the event that is open, as it follows the one the weave opens at', async () => {
+      await render({ ...query, cursor: `event:${SHARED}`, open: MONTH, as: ALI });
+      const [input] = weave.open.mock.calls[0] as [
+        {
+          refs: unknown;
+          address: (release: number, ids: string[]) => { pathname: string; query: unknown };
+        },
+      ];
+      expect(input.refs).toEqual([
+        ...LIVES.map((life) => ({ type: 'entity', ref: life })),
+        { type: 'event', ref: SHARED, lenient: true },
+        { type: 'event', ref: MONTH, lenient: true },
+      ]);
+      // Both events that were merged away are put back as the events they became.
+      expect(input.address(5, [...LIVES, AFTER, BEFORE])).toEqual({
+        pathname: '/r/5/weave',
+        query: { ...query, cursor: `event:${AFTER}`, open: BEFORE, as: ALI },
+      });
+      // An address that names only the open event maps it to the one place it can be.
+      await render({ ...query, open: MONTH });
+      const [only] = weave.open.mock.calls[1] as [typeof input];
+      expect(only.address(5, [...LIVES, AFTER])).toEqual({
+        pathname: '/r/5/weave',
+        query: { ...query, open: AFTER },
+      });
+    });
+
+    it('opens an event that was retired with nothing to replace it nowhere, and says nothing of it', async () => {
+      const gone = id(97);
+      const html = await render({ ...query, cursor: `event:${gone}`, open: gone, as: ALI });
+      expect(html).not.toContain('Event opened from the weave');
+      expect(html).not.toContain(gone);
+      expect(html).toContain('aria-label="At the reading line"');
+    });
+
     it('shows the notice it brought the reader with, and offers to share the view', async () => {
       weave.open.mockResolvedValue({
         kind: 'open',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { layoutWeave } from './layout';
-import { addressCursor, lineYear, readingAt } from './reading-cursor';
+import { addressCursor, anchorEvent, lineYear, readingAt } from './reading-cursor';
 import type { Moment } from './reading-cursor';
 import { between, comparison, day, event, exact, id } from './testing/builders';
 
@@ -76,5 +76,29 @@ describe('addressCursor', () => {
   it('is the event the weave opened at until the line has settled', () => {
     expect(addressCursor(null, id(10))).toEqual({ eventId: id(10) });
     expect(addressCursor(null, null)).toEqual({});
+  });
+});
+
+describe('the address anchor', () => {
+  const instant = { kind: 'instant', at: day(1200) } as const;
+  const meeting = { eventId: id(10) };
+
+  it('holds a line on no event to the event on or above it, by id, in place of its date', () => {
+    expect(addressCursor(instant, null, id(10))).toEqual({ eventId: id(10) });
+    expect(anchorEvent({ mark: meeting, place: 'above' }, false)).toBe(id(10));
+    expect(anchorEvent({ mark: meeting, place: 'definitely' }, false)).toBe(id(10));
+  });
+
+  it('keeps the date when no event is above the line, or when the reader chose the date', () => {
+    expect(anchorEvent({ mark: meeting, place: 'below' }, false)).toBeNull();
+    expect(anchorEvent(null, false)).toBeNull();
+    expect(anchorEvent({ mark: meeting, place: 'above' }, true)).toBeNull();
+    expect(addressCursor(instant, null, anchorEvent(null, false))).toEqual({ date: day(1200) });
+  });
+
+  it('never takes the place of the event the line settled on', () => {
+    expect(addressCursor({ kind: 'event', eventId: id(11) }, null, id(10))).toEqual({
+      eventId: id(11),
+    });
   });
 });

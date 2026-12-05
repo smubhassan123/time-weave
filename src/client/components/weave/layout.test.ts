@@ -1,7 +1,8 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { xAt } from './drift';
-import { STITCH_SPACING, layoutWeave, LANE_UNITS } from './layout';
+import { LANE_UNITS, STITCH_SPACING, hitBox, labelBox, layoutWeave } from './layout';
 import type { PlacedMark, WeaveLayout } from './layout';
 import { between, comparison, day, event, exact, id, note } from './testing/builders';
 
@@ -364,7 +365,7 @@ describe('zoom', () => {
   it('says what each life did on a label only when zoomed in far enough', () => {
     const labelOf = (weave: WeaveLayout) => weave.labels.find((label) => label.eventId === id(12));
     expect(labelOf(zoomed(100))?.roles.map((part) => part.laneIndex)).toEqual([0, 1, 2]);
-    expect(labelOf(zoomed(20))?.roles).toEqual([]);
+    expect(labelOf(zoomed(68))?.roles).toEqual([]);
   });
 
   it('tells a mark what every life did in it', () => {
@@ -395,5 +396,186 @@ describe('merged mode', () => {
     expect(shared?.sharedWith).toEqual([0, 1, 2]);
     expect(shared?.y0).toBe(only(12).y0);
     expect(merged.height).toBe(layout.height);
+  });
+});
+
+/** Many events in a short time, of one life, and one far later: more than a screen can tell apart. */
+const crowded = (extra: readonly ReturnType<typeof event>[] = []) => {
+  const events = [
+    ...Array.from({ length: 40 }, (_, index) =>
+      event({ n: 100 + index, start: exact(500 + index * 3) }),
+    ),
+    event({ n: 200, start: exact(1500) }),
+    ...extra,
+  ];
+  return comparison({
+    lives: [{ n: A, born: between(-50, -49), died: between(2000, 2001) }],
+    events,
+    parts: events.map((each) => [A, Number(each.id.slice(-12))] as const),
+  });
+};
+
+describe('gathering crowded periods', () => {
+  const dense = layoutWeave(crowded(), new Set(), { zoom: 50 });
+  const crowdIds = Array.from({ length: 40 }, (_, index) => id(100 + index));
+
+  it('draws a group of the events that could fall in a crowded period, and not the events', () => {
+    expect(dense.groups.length).toBeGreaterThan(0);
+    expect(dense.groupedEvents).toBe(dense.groups.reduce((sum, group) => sum + group.count, 0));
+    expect(dense.marks.length + dense.groupedEvents).toBe(41);
+    for (const group of dense.groups) {
+      expect(group.y1).toBeGreaterThan(group.y0);
+    }
+  });
+
+  it('draws every event on its own when zoomed in enough to tell them apart', () => {
+    const near = layoutWeave(crowded(), new Set(), { zoom: 100 });
+    expect(near.groups).toEqual([]);
+    expect(near.marks).toHaveLength(41);
+  });
+
+  it('never gathers the event that is kept, though it still counts in the period', () => {
+    const drawn = new Set(dense.marks.map((mark) => mark.eventId));
+    const hidden = crowdIds.find((eventId) => !drawn.has(eventId));
+    const kept = layoutWeave(crowded(), new Set(), { zoom: 50, keep: new Set([hidden ?? '']) });
+    expect(kept.marks.map((mark) => mark.eventId)).toContain(hidden);
+    expect(kept.groups.map((group) => group.count)).toEqual(
+      dense.groups.map((group) => group.count),
+    );
+    expect(kept.groupedEvents).toBe(dense.groupedEvents - 1);
+  });
+
+  it('does not count an event with no date in any period', () => {
+    const withUndated = layoutWeave(
+      crowded([event({ n: 300, start: between(null, null) })]),
+      new Set(),
+      { zoom: 50 },
+    );
+    expect(withUndated.groups.map((group) => group.count)).toEqual(
+      dense.groups.map((group) => group.count),
+    );
+    expect(withUndated.marks.some((mark) => mark.eventId === id(300))).toBe(false);
+  });
+
+  const twoLives = (mode: 'lanes' | 'merged', sharedEvery: number) => {
+    const events = Array.from({ length: 20 }, (_, index) =>
+      event({ n: 100 + index, start: exact(100 + index * 3) }),
+    );
+    const world2 = comparison({
+      lives: lives.slice(0, 2),
+      events,
+      parts: events.flatMap((_, index) => {
+        const n = 100 + index;
+        return index % sharedEvery === 0
+          ? ([
+              [A, n],
+              [B, n],
+            ] as const)
+          : ([[index % 2 === 0 ? A : B, n]] as const);
+      }),
+    });
+    return layoutWeave(world2, new Set(), { zoom: 70, mode });
+  };
+
+  it('keeps an event two lives shared with its stitch, and gathers the others', () => {
+    const weave = twoLives('lanes', 5);
+    expect(weave.stitches).toHaveLength(4);
+    expect(weave.marks.filter((mark) => mark.sharedWith.length > 1)).toHaveLength(8);
+  });
+
+  it('gathers the events of every life together in one stream, and of each life in lanes', () => {
+    expect(twoLives('merged', 1000).groups.map((group) => group.count)).toEqual([20]);
+    expect(twoLives('lanes', 1000).groups.map((group) => [group.lane, group.count])).toEqual([
+      [0, 9],
+      [1, 10],
+    ]);
+  });
+});
+
+/** Events of up to three lives on a few days, some shared, some with words on their dates. */
+const worldArbitrary = fc
+  .record({
+    days: fc.array(fc.integer({ min: 0, max: 40 }), { minLength: 1, maxLength: 40 }),
+    owners: fc.array(fc.integer({ min: 1, max: 7 }), { minLength: 40, maxLength: 40 }),
+    approximate: fc.array(fc.boolean(), { minLength: 40, maxLength: 40 }),
+    titles: fc.array(fc.string({ minLength: 1, maxLength: 30 }), { minLength: 40, maxLength: 40 }),
+  })
+  .map(({ days, owners, approximate, titles }) => {
+    const events = days.map((offset, index) =>
+      event({ n: 100 + index, title: titles[index] ?? 'x', start: exact(offset) }),
+    );
+    return comparison({
+      lives,
+      events,
+      // Seven non-empty sets of the three lives: the bits of the number.
+      parts: events.flatMap((_, index) =>
+        lives.flatMap((life, lane) =>
+          ((owners[index] ?? 1) >> lane) & 1 ? ([[life.n, 100 + index]] as const) : [],
+        ),
+      ),
+      notes: Object.fromEntries(
+        events.flatMap((_, index) =>
+          approximate[index]
+            ? [[100 + index, note({ approximate: [{ endpoint: null, text: null }] })]]
+            : [],
+        ),
+      ),
+    });
+  });
+
+describe('the packing of labels', () => {
+  const settings = fc.record({
+    world: worldArbitrary,
+    zoom: fc.integer({ min: 30, max: 100 }),
+    mode: fc.constantFrom('lanes', 'merged'),
+  });
+
+  it('never lets two labels, or a label and the link of another event, cover each other', () => {
+    fc.assert(
+      fc.property(settings, ({ world: input, zoom, mode }) => {
+        const weave = layoutWeave(input, new Set(), { zoom, mode });
+        const overlap = (a: ReturnType<typeof labelBox>, b: ReturnType<typeof labelBox>) =>
+          a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+        weave.labels.forEach((label, index) => {
+          for (const other of weave.labels.slice(index + 1)) {
+            expect(overlap(labelBox(label), labelBox(other))).toBe(false);
+          }
+          for (const mark of weave.marks.filter((each) => each.eventId !== label.eventId)) {
+            expect(overlap(labelBox(label), hitBox(mark))).toBe(false);
+          }
+        });
+        expect(weave.labels.length + weave.hiddenLabels).toBe(
+          new Set(weave.marks.map((mark) => mark.eventId)).size,
+        );
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it('is the same whatever order the events and parts came in, ties broken by event id', () => {
+    const reordered = worldArbitrary.chain((input) =>
+      fc.record({
+        input: fc.constant(input),
+        events: fc.shuffledSubarray(input.events, { minLength: input.events.length }),
+        participations: fc.shuffledSubarray(input.participations, {
+          minLength: input.participations.length,
+        }),
+        zoom: fc.integer({ min: 30, max: 100 }),
+        mode: fc.constantFrom('lanes', 'merged'),
+      }),
+    );
+    // The scale holds functions, which only the same closure equals: compare what it says.
+    const shape = (weave: WeaveLayout) => ({
+      ...weave,
+      scale: [weave.scale.first, weave.scale.last, weave.scale.height],
+    });
+    fc.assert(
+      fc.property(reordered, ({ input, events, participations, zoom, mode }) => {
+        expect(
+          shape(layoutWeave({ ...input, events, participations }, new Set(), { zoom, mode })),
+        ).toEqual(shape(layoutWeave(input, new Set(), { zoom, mode })));
+      }),
+      { numRuns: 100 },
+    );
   });
 });

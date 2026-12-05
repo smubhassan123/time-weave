@@ -29,7 +29,7 @@ import { parseJump } from './jump';
 import { PIGMENTS, initialZoom, layoutWeave } from './layout';
 import type { PlacedMark } from './layout';
 import { measureLine } from './line-geometry';
-import { addressCursor, lineYear, readingAt } from './reading-cursor';
+import { addressCursor, anchorEvent, lineYear, readingAt } from './reading-cursor';
 import type { Moment } from './reading-cursor';
 import { eventAtLine, eventsOnLine, nearestEvents, stepTarget } from './reading-line';
 import { ReadingPanel } from './reading-panel';
@@ -81,6 +81,7 @@ export interface WeaveViewProps {
 
 /** The view as it is now: what is scrolled into sight, and where the reading line is on the canvas. */
 const viewOf = (el: HTMLDivElement, plane: HTMLElement | null, line: HTMLElement | null) => ({
+  measured: true,
   top: el.scrollTop,
   bottom: el.scrollTop + el.clientHeight,
   line: measureLine(el, plane, line)?.line ?? null,
@@ -114,7 +115,13 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
   const [moment, setMoment] = useState<Moment | null>(initial.date);
   const [jumpText, setJumpText] = useState('');
   const [jumpNote, setJumpNote] = useState<string | null>(null);
-  const [view, setView] = useState<{ top: number; bottom: number; line: number | null }>({
+  const [view, setView] = useState<{
+    measured: boolean;
+    top: number;
+    bottom: number;
+    line: number | null;
+  }>({
+    measured: false,
     top: 0,
     bottom: WINDOW_HEIGHT,
     line: null,
@@ -131,9 +138,16 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
   const opener = useRef<HTMLElement | null>(null);
 
   const ongoingIds = useMemo(() => new Set(ongoing), [ongoing]);
+  // The open event and the one the line was put on are drawn on their own, not gathered by period.
   const layout = useMemo(
-    () => layoutWeave(comparison, ongoingIds, { zoom, mode, sharedOnly }),
-    [comparison, ongoingIds, zoom, mode, sharedOnly],
+    () =>
+      layoutWeave(comparison, ongoingIds, {
+        zoom,
+        mode,
+        sharedOnly,
+        keep: new Set([openId, cursor].filter((eventId) => eventId !== null)),
+      }),
+    [comparison, ongoingIds, zoom, mode, sharedOnly, openId, cursor],
   );
   const order = useMemo(() => focusOrder(layout.marks), [layout.marks]);
   const ids = useMemo(() => lives.map((life) => life.id), [lives]);
@@ -181,6 +195,11 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
           (mark) => mark.eventId === focus.eventId && mark.laneIndex === focus.laneIndex,
         ) ?? order.find((mark) => mark.eventId === focus.eventId));
   const atLine = settledLine === null ? null : eventAtLine(order, settledLine);
+  // A line on no event is held in the address to the event above it, unless the reader chose a date.
+  const addressAnchor = anchorEvent(
+    atLine,
+    moment !== null && crossSectionAtText(moment) === settledText,
+  );
   const shownMark = focusMark ?? pickedMark ?? atLine?.mark;
 
   // The pane shows an event that is drawn, read as a life that takes part in it, else as everyone.
@@ -251,7 +270,7 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
         mode,
         zoom,
         // The address says where the line is now, so a link opens there.
-        ...addressCursor(settledAt, cursor),
+        ...addressCursor(settledAt, cursor, addressAnchor),
         sharedOnly,
         ...(openEventId === null ? {} : { open: openEventId }),
         ...(perspectiveId === null ? {} : { as: perspectiveId }),
@@ -259,7 +278,18 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
         ...displayOverridesOf(window.location.search),
       }),
     );
-  }, [release, ids, mode, zoom, cursor, settledAt, sharedOnly, openEventId, perspectiveId]);
+  }, [
+    release,
+    ids,
+    mode,
+    zoom,
+    cursor,
+    settledAt,
+    addressAnchor,
+    sharedOnly,
+    openEventId,
+    perspectiveId,
+  ]);
 
   /** Puts a place on the canvas (pixels from its top) on the reading line, smoothly or at once. */
   const scrollToLine = (y: number, smooth: boolean) => {
@@ -457,6 +487,10 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
     view: 'list',
     ...(where.eventId === undefined ? {} : { eventId: where.eventId }),
   });
+  // The marks drawn wherever they are scrolled to: the open event, the cursor, and the one in focus.
+  const keptIds = new Set(
+    [openId, cursor, focus?.eventId].filter((eventId) => eventId !== null && eventId !== undefined),
+  );
   const previous = stepOf(-1);
   const next = stepOf(1);
   const shownLife = shownMark === undefined ? undefined : lifeViews[shownMark.laneIndex];
@@ -591,6 +625,12 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
             onActivate={onActivate}
             scrollerRef={scroller}
             onScroll={onScroll}
+            view={view.measured ? view : null}
+            keep={keptIds}
+            listHref={listHref}
+            onGroup={(group) => {
+              changeZoom(group.zoom, (group.y0 + group.y1) / 2);
+            }}
             newEventHref={isAuthor ? newEventWithRoute : null}
           />
           {crowd === null ? null : (

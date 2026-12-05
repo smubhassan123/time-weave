@@ -3,10 +3,14 @@ import type {
   ComparisonResponse,
   ComparisonState,
   DateNote,
+  DateWording,
   EventSummary,
   NumrangeBounds,
 } from '@/shared/model';
+import { strings } from '@/shared/strings';
 
+import { groupDense } from './aggregate';
+import type { Group } from './aggregate';
 import { wordsOf } from './date-words';
 import type { Words } from './date-words';
 import { driftKeys, pathOf, xAt } from './drift';
@@ -37,16 +41,35 @@ const MIN_BEAD = 10;
 const MIN_BAND = 14;
 /** A thread is held at a shared event a little beyond the bead, in pixels. */
 const HOLD_MARGIN = 9;
-const LABEL_HEIGHT = 24;
+/** A label's height, in pixels; the height one event needs to be told apart from its neighbours. */
+export const LABEL_HEIGHT = 24;
 /** A label that also names each life's part is taller. */
 const ROLE_LABEL_HEIGHT = 44;
 /** A label may sit this far below its bead before it is left out for want of room. */
 const MAX_LABEL_PUSH = 40;
 /**
+ * Labels are not measured in the page: their bounds are estimated from their text, for the
+ * narrowest lane (the phone's 88 pixels), which is the one that leaves the least room. A label is
+ * 13 pixel serif on one line (7 pixels to a letter is a little over), with 12 pixels of padding,
+ * 14 pixels from its bead, and at most a lane less 18 pixels wide. A line naming each life's part
+ * is as wide as a label can be. A word badge is its text and 18 pixels of padding.
+ */
+const NARROW_LANE_PX = 88;
+const LABEL_CHAR_PX = 7;
+const LABEL_PADDING_PX = 12;
+const BADGE_PADDING_PX = 18;
+const LABEL_OFFSET_PX = 14;
+const LABEL_MAX_PX = NARROW_LANE_PX - 18;
+/** The link of a mark reaches this far past it (the CSS `inset: -6px -8px` of a bead 12 pixels wide). */
+const HIT_HALF_WIDTH_PX = 14;
+const HIT_MARGIN_PX = 6;
+/**
  * Ticks are about this many pixels apart at the least (a month is up to a tenth shorter than the
  * average one): the zoom level picks how fine they are (W4b).
  */
 const MIN_TICK_SPACING = 20;
+/** A group says "N events could fall in this period" in three short lines, so a bucket is this tall. */
+const GROUP_HEIGHT = 40;
 /** Zoomed in this far (about 100 pixels to a year), a label says what each life did (W4b, M5b). */
 const ROLES_AT_SECONDS_PER_PIXEL = 320_000n;
 
@@ -125,6 +148,10 @@ export interface PlacedLabel {
   readonly y: number;
   /** Each life's part, in lane order; empty until the view is zoomed in far enough. */
   readonly roles: readonly Part[];
+  readonly title: string;
+  readonly approximate: readonly DateWording[];
+  /** The width the label is expected to take, in pixels (see `NARROW_LANE_PX`). */
+  readonly width: number;
 }
 
 export interface Wash extends Band {
@@ -156,6 +183,12 @@ export interface WeaveLayout {
   readonly marks: readonly PlacedMark[];
   readonly stitches: readonly Stitch[];
   readonly labels: readonly PlacedLabel[];
+  /** Labels left out for want of room. Their events are still drawn. */
+  readonly hiddenLabels: number;
+  /** The crowded calendar buckets drawn as one mark each, instead of their events. */
+  readonly groups: readonly Group[];
+  /** How many events are left out of the drawing because they are in a group. */
+  readonly groupedEvents: number;
   readonly washes: readonly Wash[];
   readonly ticks: readonly PlacedTick[];
   readonly scale: TimeScale;
@@ -235,31 +268,87 @@ function bandOf(
 const labelHeight = (label: Pick<PlacedLabel, 'roles'>): number =>
   label.roles.length > 0 ? ROLE_LABEL_HEIGHT : LABEL_HEIGHT;
 
+/** Pixels as lane units, for the narrowest lane. */
+const unitsOf = (pixels: number) => (pixels * LANE_UNITS) / NARROW_LANE_PX;
+
+/** A rectangle of the canvas: lane units across, pixels down. */
+export interface Box {
+  readonly x0: number;
+  readonly x1: number;
+  readonly y0: number;
+  readonly y1: number;
+}
+
+/** The estimated size of a label from its words: its title, its badges, and a line of parts. */
+function labelWidth(
+  title: string,
+  approximate: readonly DateWording[],
+  roles: readonly Part[],
+): number {
+  if (roles.length > 0) {
+    return LABEL_MAX_PX;
+  }
+  const badges = approximate.reduce(
+    (sum, { text }) =>
+      sum + BADGE_PADDING_PX + (text ?? strings.weave.badge.approximate).length * LABEL_CHAR_PX,
+    0,
+  );
+  return Math.min(LABEL_MAX_PX, LABEL_PADDING_PX + title.length * LABEL_CHAR_PX + badges);
+}
+
+/** Where a label is on the canvas, and so what it covers. */
+export const labelBox = (label: PlacedLabel): Box => {
+  const x0 = label.x + unitsOf(LABEL_OFFSET_PX);
+  return { x0, x1: x0 + unitsOf(label.width), y0: label.y, y1: label.y + labelHeight(label) };
+};
+
+/** What a mark's link covers: a label never sits on it, for it is where a finger or a click lands. */
+export const hitBox = (mark: PlacedMark): Box => ({
+  x0: mark.x - unitsOf(HIT_HALF_WIDTH_PX),
+  x1: mark.x + unitsOf(HIT_HALF_WIDTH_PX),
+  y0: mark.y0 - HIT_MARGIN_PX,
+  y1: mark.y1 + HIT_MARGIN_PX,
+});
+
+const overlap = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+
 /**
- * Gives each label a row in the column of its life. Shared events and events with a word badge
- * ask first, then the rest in time order. A label that would sit too far from its bead is left
- * out for want of room: the event is still there, and its words are in the page for a reader.
+ * Gives each label a place below its bead where it covers no other label and no mark's link
+ * (the marks of its own event aside, which it sits beside). Shared events and events with a word
+ * badge ask first, then the rest in time order, and a tie is broken by the id of the event, so
+ * the places do not depend on the order the events came in. A label that would sit too far from
+ * its bead is left out for want of room: the event is still there, and its words are in the page
+ * for a reader.
  */
 function placeLabels(
   wanted: readonly (PlacedLabel & { readonly priority: boolean })[],
+  marks: readonly PlacedMark[],
 ): PlacedLabel[] {
-  const taken = new Map<number, Range[]>();
+  const taken: { readonly eventId: string | null; readonly box: Box }[] = marks.map((mark) => ({
+    eventId: mark.eventId,
+    box: hitBox(mark),
+  }));
   const placed: PlacedLabel[] = [];
-  const asking = [...wanted].sort((a, b) => Number(b.priority) - Number(a.priority) || a.y - b.y);
+  const asking = [...wanted].sort(
+    (a, b) =>
+      Number(b.priority) - Number(a.priority) ||
+      a.y - b.y ||
+      (a.eventId < b.eventId ? -1 : a.eventId > b.eventId ? 1 : 0),
+  );
   for (const { priority: _priority, ...label } of asking) {
-    const rows = taken.get(label.laneIndex) ?? [];
-    const height = labelHeight(label);
-    let y = label.y;
+    let at = label;
     for (
-      let clash = rows.find((row) => y < row.y1 && y + height > row.y0);
-      clash !== undefined;
-      clash = rows.find((row) => y < row.y1 && y + height > row.y0)
+      let clash = taken.find(
+        ({ eventId, box }) => eventId !== at.eventId && overlap(labelBox(at), box),
+      );
+      clash !== undefined && at.y - label.y <= MAX_LABEL_PUSH;
+      clash = taken.find(({ eventId, box }) => eventId !== at.eventId && overlap(labelBox(at), box))
     ) {
-      y = clash.y1;
+      at = { ...at, y: clash.box.y1 };
     }
-    if (y - label.y <= MAX_LABEL_PUSH) {
-      taken.set(label.laneIndex, [...rows, { y0: y, y1: y + height }]);
-      placed.push({ ...label, y });
+    if (at.y - label.y <= MAX_LABEL_PUSH) {
+      taken.push({ eventId: null, box: labelBox(at) });
+      placed.push(at);
     }
   }
   return placed.sort((a, b) => a.y - b.y || (a.eventId < b.eventId ? -1 : 1));
@@ -320,7 +409,12 @@ export interface LayoutOptions {
   readonly mode?: ComparisonState['mode'];
   /** Draw only the events two or more of the lives share. The scale does not change with it. */
   readonly sharedOnly?: boolean;
+  /** Events that are never left out of the drawing for being in a crowded bucket (the reader's). */
+  readonly keep?: ReadonlySet<string>;
 }
+
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const byId = (a: { readonly id: string }, b: { readonly id: string }) => compareText(a.id, b.id);
 
 /**
  * Lays out the whole weave: one thread per life, every event as its mark, the stitches of the
@@ -336,7 +430,17 @@ export function layoutWeave(
   const merged = options.mode === 'merged';
   const values = finiteValues(comparison.events);
   const scale = createScale(options.zoom ?? defaultZoom(comparison), values);
-  const events = new Map(comparison.events.map((event) => [event.id, event]));
+  // The layout is of what the response says, not of the order it says it in.
+  const sortedEvents = [...comparison.events].sort(byId);
+  const participations = [...comparison.participations].sort(
+    (a, b) =>
+      compareText(a.entityId, b.entityId) ||
+      compareText(a.eventId, b.eventId) ||
+      compareText(a.role, b.role) ||
+      compareText(a.roleLabel, b.roleLabel) ||
+      compareText(a.headline ?? '', b.headline ?? ''),
+  );
+  const events = new Map(sortedEvents.map((event) => [event.id, event]));
   const noteOf = (eventId: string) => comparison.dateNotes[eventId] ?? NO_NOTE;
   const width = (merged ? 1 : comparison.lanes.length) * LANE_UNITS;
   const lifespans = new Set(comparison.lanes.map((lane) => lane.lifespanEventId));
@@ -346,7 +450,7 @@ export function layoutWeave(
   // The lives that take part in each event, in lane order, and what each one did there.
   const laneOf = new Map(comparison.lanes.map((lane, index) => [lane.entityId, index]));
   const participants = new Map<string, number[]>();
-  for (const part of comparison.participations) {
+  for (const part of participations) {
     const index = laneOf.get(part.entityId);
     if (index !== undefined && events.has(part.eventId)) {
       const held = participants.get(part.eventId) ?? [];
@@ -358,7 +462,15 @@ export function layoutWeave(
   }
 
   // Each event of the selection as a band, once, wherever it is drawn.
-  const drawn = comparison.events.flatMap((event) => {
+  const ticks = placeTicks(scale);
+  // The buckets are the periods between the ticks of the Gregorian calendar, which are as fine as
+  // they can be while a bucket still has room for the words of its group.
+  const buckets = axisTicks(
+    scale.first,
+    scale.last,
+    Math.floor((scale.toPx(scale.last) - scale.toPx(scale.first)) / GROUP_HEIGHT),
+  ).map(({ value, label }) => ({ y: scale.toPx(value), value, label }));
+  const everyEvent = sortedEvents.flatMap((event) => {
     const lanes = participants.get(event.id);
     if (lanes === undefined || lifespans.has(event.id) || periodIds.has(event.id)) {
       return [];
@@ -373,6 +485,29 @@ export function layoutWeave(
     const minHeight = event.kind === 'duration' ? MIN_BAND : MIN_BEAD;
     return [{ event, mark, lanes, band: bandOf(scale, event, mark, false, minHeight) }];
   });
+
+  // Crowded calendar buckets become one mark each. Only an event of one life (or any, in one
+  // stream) is gathered: the stitch of a shared event stays, as the point of the weave.
+  const { groups, grouped } = groupDense(
+    everyEvent.flatMap(({ event, lanes }) => {
+      const { lower, upper } = extentOf(event.timing);
+      return lower === null || upper === null || (!merged && lanes.length > 1)
+        ? []
+        : [
+            {
+              eventId: event.id,
+              lane: merged ? 0 : (lanes[0] ?? 0),
+              y0: scale.toPx(lower),
+              y1: scale.toPx(upper),
+              kept: options.keep?.has(event.id) === true,
+            },
+          ];
+    }),
+    buckets,
+    scale.zoom,
+    LABEL_HEIGHT,
+  );
+  const drawn = everyEvent.filter(({ event }) => !grouped.has(event.id));
 
   // Threads drift together at the events they share; one stream has nothing to drift.
   const pulls = comparison.lanes.map((): Pull[] => []);
@@ -412,9 +547,7 @@ export function layoutWeave(
 
   const roleOf = (laneIndex: number, eventId: string) => {
     const entityId = comparison.lanes[laneIndex]?.entityId;
-    return comparison.participations.find(
-      (part) => part.entityId === entityId && part.eventId === eventId,
-    );
+    return participations.find((part) => part.entityId === entityId && part.eventId === eventId);
   };
   const marks = drawn.flatMap(({ event, mark, lanes: sharedWith, band }) =>
     (merged ? sharedWith.slice(0, 1) : sharedWith).map((laneIndex): PlacedMark => {
@@ -458,15 +591,20 @@ export function layoutWeave(
     drawn.map(({ event, mark, band, lanes: sharedWith }) => {
       const beads = marks.filter((placed) => placed.eventId === event.id);
       const isBead = mark.shape === 'known-day';
+      const roles = showRoles ? (beads[0]?.parts ?? []).filter((part) => part.role !== '') : [];
       return {
         eventId: event.id,
         laneIndex: merged ? 0 : Math.max(...sharedWith),
         x: Math.max(...beads.map((placed) => placed.x)),
         y: isBead ? (band.y0 + band.y1) / 2 - LABEL_HEIGHT / 2 : band.y0,
-        roles: showRoles ? (beads[0]?.parts ?? []).filter((part) => part.role !== '') : [],
+        roles,
+        title: event.title,
+        approximate: mark.approximate,
+        width: labelWidth(event.title, mark.approximate, roles),
         priority: sharedWith.length > 1 || mark.approximate.length > 0 || mark.pending.length > 0,
       };
     }),
+    marks,
   );
 
   const washes = comparison.periods.flatMap(({ eventId }): Wash[] => {
@@ -488,7 +626,9 @@ export function layoutWeave(
           },
         ];
   });
-  const ordered = [...washes].sort((a, b) => a.y0 - b.y0 || a.y1 - b.y1);
+  const ordered = [...washes].sort(
+    (a, b) => a.y0 - b.y0 || a.y1 - b.y1 || compareText(a.eventId, b.eventId),
+  );
 
   return {
     merged,
@@ -499,11 +639,14 @@ export function layoutWeave(
     marks,
     stitches,
     labels,
+    hiddenLabels: drawn.length - labels.length,
+    groups,
+    groupedEvents: grouped.size,
     washes: ordered.map((wash, index) => ({
       ...wash,
       depth: ordered.slice(0, index).filter((earlier) => earlier.y1 > wash.y0).length,
     })),
-    ticks: placeTicks(scale),
+    ticks,
     scale,
   };
 }

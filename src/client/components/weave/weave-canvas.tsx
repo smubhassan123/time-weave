@@ -9,6 +9,7 @@ import { strings } from '@/shared/strings';
 
 import { DateLabel } from '../date-label';
 
+import type { Group } from './aggregate';
 import { noteWords } from './date-words';
 import type { Words } from './date-words';
 import { xAt } from './drift';
@@ -16,6 +17,8 @@ import { focusOrder } from './focus-order';
 import { PIGMENTS } from './layout';
 import type { LaneLayout, PlacedMark, WeaveLayout } from './layout';
 import type { Crossing } from './reading-line';
+import { visibleSlice } from './virtual';
+import type { View } from './virtual';
 import styles from './weave-canvas.module.css';
 import { WeaveLegend } from './weave-legend';
 import { Dates, Name } from './weave-names';
@@ -114,6 +117,8 @@ function Mark({
   href,
   current,
   crossing,
+  position,
+  total,
   onFocus,
   onActivate,
 }: {
@@ -127,6 +132,9 @@ function Mark({
   href: string;
   current: boolean;
   crossing: Crossing | null;
+  /** Where the mark is among all the marks of the weave, for a reader of the few that are drawn. */
+  position: number;
+  total: number;
   onFocus: (key: MarkKey | null) => void;
   onActivate: (event: MouseEvent<HTMLElement>, key: MarkKey) => void;
 }) {
@@ -155,6 +163,8 @@ function Mark({
         left: `${String(Math.round((placed.x / width) * 100000) / 1000)}%`,
       }}
       data-lane={lane.index}
+      aria-posinset={position}
+      aria-setsize={total}
     >
       <a
         href={href}
@@ -337,6 +347,14 @@ export interface WeaveCanvasProps {
   readonly onActivate: (event: MouseEvent<HTMLElement>, key: MarkKey) => void;
   readonly scrollerRef: Ref<HTMLDivElement>;
   readonly onScroll: (event: UIEvent<HTMLDivElement>) => void;
+  /** What is scrolled into sight; only it and a screen each side are drawn. `null`: not measured yet. */
+  readonly view: View | null;
+  /** The events whose marks are drawn wherever they are: the open one, the cursor, the focused. */
+  readonly keep: ReadonlySet<string>;
+  /** The same lives as a table, which has every event: where the note of what is left out points. */
+  readonly listHref: string;
+  /** A group of events was asked for: the weave zooms in on its period. */
+  readonly onGroup: (group: Group) => void;
   /** Where writing a new event for a life is, for the signed-in author; `null` for everyone else. */
   readonly newEventHref: ((lifeId: string) => string) | null;
 }
@@ -364,15 +382,20 @@ export function WeaveCanvas({
   onActivate,
   scrollerRef,
   onScroll,
+  view,
+  keep,
+  listHref,
+  onGroup,
   newEventHref,
 }: WeaveCanvasProps) {
   const pigmentOf = (n: number) => styles[`p${String(n)}`] ?? '';
   const { width, height, merged } = layout;
   const percent = (x: number) => `${String(Math.round((x / width) * 100000) / 1000)}%`;
-  const placedLabels = layout.labels.flatMap((label) => {
-    const placed = layout.marks.find((candidate) => candidate.eventId === label.eventId);
-    return placed === undefined ? [] : [{ label, placed }];
-  });
+  const slice = visibleSlice(layout, view, keep);
+  const order = focusOrder(layout.marks);
+  const positionOf = new Map(
+    order.map((mark, index) => [`${mark.eventId}-${String(mark.laneIndex)}`, index + 1]),
+  );
   const hasMarks = layout.marks.length > 0 || layout.lanes.some((lane) => lane.thread !== null);
   const anchor =
     focus === null
@@ -464,7 +487,7 @@ export function WeaveCanvas({
                 aria-label={text.canvasLabel}
               >
                 <div className={styles.gutter} aria-hidden="true" />
-                {layout.ticks.map((tick) => (
+                {slice.ticks.map((tick) => (
                   <div
                     key={`${tick.calendar}-${tick.value}`}
                     className={[
@@ -479,7 +502,7 @@ export function WeaveCanvas({
                   </div>
                 ))}
                 <div className={styles.field}>
-                  {layout.washes.map((wash, index) => (
+                  {slice.washes.map((wash, index) => (
                     <div
                       key={wash.eventId}
                       className={[styles.wash, index % 2 === 1 ? styles.washAlt : ''].join(' ')}
@@ -539,7 +562,7 @@ export function WeaveCanvas({
                           ) : null,
                         ],
                   )}
-                  {layout.stitches.map((stitch) => {
+                  {slice.stitches.map((stitch) => {
                     const line = stitch.shape === 'known-day';
                     const middle = (stitch.y0 + stitch.y1) / 2;
                     return (
@@ -557,7 +580,7 @@ export function WeaveCanvas({
                     );
                   })}
                   <ul className={styles.marks}>
-                    {focusOrder(layout.marks).map((placed) => {
+                    {focusOrder(slice.marks).map((placed) => {
                       const lane = layout.lanes[placed.laneIndex];
                       return lane === undefined ? null : (
                         <Mark
@@ -572,13 +595,41 @@ export function WeaveCanvas({
                           href={hrefOf({ eventId: placed.eventId, laneIndex: placed.laneIndex })}
                           current={placed.eventId === currentEventId}
                           crossing={crossing.get(placed.eventId) ?? null}
+                          position={
+                            positionOf.get(`${placed.eventId}-${String(placed.laneIndex)}`) ?? 0
+                          }
+                          total={order.length}
                           onFocus={onFocus}
                           onActivate={onActivate}
                         />
                       );
                     })}
                   </ul>
-                  {placedLabels.map(({ label, placed }) => (
+                  {slice.groups.map((group) => (
+                    <button
+                      key={`${String(group.lane)}-${String(group.y0)}`}
+                      type="button"
+                      className={[
+                        styles.group,
+                        merged ? '' : pigmentOf(layout.lanes[group.lane]?.pigment ?? 1),
+                      ].join(' ')}
+                      style={{
+                        top: px(group.y0),
+                        height: px(group.y1 - group.y0),
+                        left: percent(layout.lanes[group.lane]?.home ?? 0),
+                      }}
+                      aria-label={fillTemplate(plural(group.count, text.group.label), {
+                        from: group.from,
+                        to: group.to,
+                      })}
+                      onClick={() => {
+                        onGroup(group);
+                      }}
+                    >
+                      {plural(group.count, text.group.text)}
+                    </button>
+                  ))}
+                  {slice.labels.map((label) => (
                     <div
                       key={label.eventId}
                       className={[
@@ -590,8 +641,8 @@ export function WeaveCanvas({
                       aria-hidden="true"
                     >
                       <span className={styles.labelHead}>
-                        <span className={styles.labelTitle}>{placed.title}</span>
-                        {placed.mark.approximate.map((wording) => (
+                        <span className={styles.labelTitle}>{label.title}</span>
+                        {label.approximate.map((wording) => (
                           <span
                             key={`${String(wording.endpoint)}${String(wording.text)}`}
                             className={styles.badge}
@@ -635,6 +686,15 @@ export function WeaveCanvas({
           </div>
         ) : null}
       </div>
+      {layout.hiddenLabels === 0 && layout.groupedEvents === 0 ? null : (
+        <p className={styles.omitted}>
+          {layout.hiddenLabels === 0 ? '' : `${plural(layout.hiddenLabels, text.omitted.labels)} `}
+          {layout.groupedEvents === 0
+            ? ''
+            : `${plural(layout.groupedEvents, text.omitted.groups)} ${text.omitted.twice} `}
+          {text.omitted.zoom} <Link href={listHref}>{text.omitted.list}</Link>
+        </p>
+      )}
       <WeaveLegend layout={layout} lives={lives} />
     </div>
   );

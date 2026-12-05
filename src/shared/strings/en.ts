@@ -158,6 +158,30 @@ export const en = {
       text: '{count} events close together here',
       spread: 'Spread them out',
     },
+    group: {
+      text: {
+        one: '{count} event could fall in this period',
+        other: '{count} events could fall in this period',
+      },
+      label: {
+        one: '{count} event could fall in this period, from {from} to {to}. Zoom in to see them.',
+        other:
+          '{count} events could fall in this period, from {from} to {to}. Zoom in to see them.',
+      },
+    },
+    omitted: {
+      labels: {
+        one: '{count} label is left out for want of room.',
+        other: '{count} labels are left out for want of room.',
+      },
+      groups: {
+        one: '{count} event is gathered into a period at this zoom.',
+        other: '{count} events are gathered into periods at this zoom.',
+      },
+      twice: 'An event that could fall in two periods is counted in both.',
+      zoom: 'Zoom in to see more.',
+      list: 'Open the list view',
+    },
     preview: {
       read: 'Click to read here',
       roleOf: '{name}: {role}',
