@@ -25,21 +25,23 @@ Run all four checks before every push (CI runs the same ones, with zero warnings
 npm run format:check && npm run lint && npm run typecheck && npm run test
 ```
 
-| Command                 | What it does                                               |
-| ----------------------- | ---------------------------------------------------------- |
-| `npm run format`        | Format everything with Prettier                            |
-| `npm run format:check`  | Check formatting without changing files                    |
-| `npm run lint`          | ESLint with `--max-warnings=0`                             |
-| `npm run lint:fix`      | ESLint with autofix                                        |
-| `npm run typecheck`     | TypeScript in strict mode, no emit                         |
-| `npm run test`          | Vitest unit tests (including the lint fixture tests)       |
-| `npm run test:coverage` | Vitest with a V8 coverage report                           |
-| `npm run check:bundle`  | After a build, fail if a Supabase key is in `.next/static` |
-| `npm run cleanup`       | List stale uploads (`-- --apply` deletes; author only)     |
-| `npm run db:start`      | Start the local Supabase stack (needs Docker)              |
-| `npm run db:stop`       | Stop the local Supabase stack                              |
-| `npm run db:reset`      | Rebuild the local database from `supabase/migrations`      |
-| `npm run db:types`      | Regenerate `src/shared/types/database.ts`                  |
+| Command                       | What it does                                               |
+| ----------------------------- | ---------------------------------------------------------- |
+| `npm run format`              | Format everything with Prettier                            |
+| `npm run format:check`        | Check formatting without changing files                    |
+| `npm run lint`                | ESLint with `--max-warnings=0`                             |
+| `npm run lint:fix`            | ESLint with autofix                                        |
+| `npm run typecheck`           | TypeScript in strict mode, no emit                         |
+| `npm run test`                | Vitest unit tests (including the lint fixture tests)       |
+| `npm run test:coverage`       | Vitest with a V8 coverage report                           |
+| `npm run check:bundle`        | After a build, fail if a Supabase key is in `.next/static` |
+| `npm run cleanup`             | List stale uploads (`-- --apply` deletes; author only)     |
+| `npm run backup`              | Back up the database and attachments (author only)         |
+| `npm run restore:attachments` | Upload a backup's files to the local stack                 |
+| `npm run db:start`            | Start the local Supabase stack (needs Docker)              |
+| `npm run db:stop`             | Stop the local Supabase stack                              |
+| `npm run db:reset`            | Rebuild the local database from `supabase/migrations`      |
+| `npm run db:types`            | Regenerate `src/shared/types/database.ts`                  |
 
 The import boundaries and the date and arithmetic bans are lint rules: see `eslint.config.mjs`
 and `eslint-rules/`. A pre-commit hook (Husky and lint-staged) formats and lints staged files.

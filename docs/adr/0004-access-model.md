@@ -17,7 +17,8 @@ Time Weave has one author who edits a private workspace, and anonymous readers w
 | The author | Signed in with email and password (`aal1`); a TOTP code (`aal2`) is optional and also accepted | Full access to authored content, through row-level security (`is_author()`). |
 | Any other signed-in user | Cannot exist in MVP 1 (sign-ups are off) | Nothing. `is_author()` is false, so no policy matches. |
 | The server | Next.js route handlers and server components in `src/server`, using the service-role key | Everything (it bypasses row-level security), so it is used only where listed below. |
-| The cleanup script | `npm run cleanup`, run by the author with the service-role key from their own `.env` | Everything. Not deployed, never scheduled (M46). |
+| The cleanup script | `npm run cleanup`, run by the author with the service-role key from their own `.env` | Everything. Not deployed, never scheduled (M46). It also prunes old releases through `tw_prune_release` (M48a). |
+| The backup scripts | `npm run backup` and `npm run restore:attachments`, run by the author on their own machine | `backup` reads the whole database (the connection string `SUPABASE_DB_URL`) and every Storage object (service-role key). `restore:attachments` writes Storage and refuses a URL that is not this machine. Not deployed, never scheduled (M48a). |
 
 ### In the database
 
@@ -88,6 +89,12 @@ The rules that make A safe:
 ### Reading needs no account
 
 Readers never sign in in MVP 1. The public site, the public API, and every shared link work anonymously. Reader progress is a first-party cookie that the server does not read for public routes (M35). Reader accounts arrive in P2 on this same auth setup. A reader there is an authenticated user who is not in `authors`, so `is_author()` is false and the policies above keep them out of every authored table. P2 turns sign-ups on for readers only, and the author row remains the only one that satisfies `is_author()`.
+
+### Rate limiting the public routes
+
+Anonymous readers can ask for anything public, so `src/proxy.ts` limits how often one client may (M48a). It counts requests per client IP (the first hop of `X-Forwarded-For`) in a fixed one-minute window, and answers `429` with a `Retry-After` header beyond the limit (the shared error shape on `/api/…`, plain text on a page). Search costs the most per request, so it also counts against its own, smaller allowance. The author's routes, `/api/health` and the build's static files are not counted. Limits are `PUBLIC_RATE_LIMIT_PER_MINUTE` and `PUBLIC_SEARCH_RATE_LIMIT_PER_MINUTE` (defaults in [`docs/operations.md`](../operations.md#limits)).
+
+The counters live in the memory of one server instance, with a bounded number of keys. They are **per instance and best-effort**: another instance, or a restart, starts from zero, so they stop a client that hammers one instance and cannot promise a global cap. A global cap is the platform's job, and `docs/operations.md` recommends the one Vercel WAF rate-limit rule the free plan allows. Nothing about the client is stored or logged: a refused request is logged as an aggregate line (route, scope, retry seconds) and never the IP.
 
 ### Hand checks
 

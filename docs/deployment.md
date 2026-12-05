@@ -27,6 +27,12 @@ Two optional variables set the publish limits (M22), as positive whole numbers: 
 it should stay under the platform's request time limit). A publish that reaches one fails with a
 resource-limit reason that names the numbers; nothing is cut short.
 
+Two more set the rate limit on public pages and the public API (M48a), per client IP per minute:
+`PUBLIC_RATE_LIMIT_PER_MINUTE` (default 300) and `PUBLIC_SEARCH_RATE_LIMIT_PER_MINUTE` (default 60, for
+search, on top of the first). Beyond either, a request gets `429` with `Retry-After`. The counters are
+per server instance; add the one Vercel WAF rule in [`operations.md`](operations.md#rate-limiting) as
+the global cap. Backups, restore, pruning and every limit are in that runbook too.
+
 Preview deployments may point at a separate Supabase project. They must never share the production
 service-role key with anything outside Vercel's secret store. Vercel also sets
 `VERCEL_GIT_COMMIT_SHA`, which `/api/health` reports (shortened).
