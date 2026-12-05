@@ -1,5 +1,6 @@
 import { LifeCard } from '@/client/components/life-card';
 import { LifeTabs } from '@/client/components/life-tabs';
+import { PageHead } from '@/client/components/page-head';
 import { getCurrentLives } from '@/server/public/current-lives';
 import { hrefs } from '@/shared/model';
 import { strings } from '@/shared/strings';
@@ -19,10 +20,7 @@ export default async function LivesPage() {
   const text = strings.lives;
   return (
     <div className={styles.lives}>
-      <header className={styles.head}>
-        <h1 className={styles.heading}>{text.heading}</h1>
-        <p className={styles.intro}>{text.intro}</p>
-      </header>
+      <PageHead title={text.heading} intro={text.intro} />
       {lives === null || lives.tabs.length === 0 ? (
         <p className={styles.empty}>{text.empty}</p>
       ) : (

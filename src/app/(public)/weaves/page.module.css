@@ -1,0 +1,13 @@
+.weaves {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+.empty {
+  margin: 0;
+  color: var(--faded-ink);
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.5;
+}
