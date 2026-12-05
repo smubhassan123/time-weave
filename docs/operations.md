@@ -1,7 +1,7 @@
 # Operations runbook
 
 How the author backs up Time Weave, proves a backup restores, prunes old releases, limits abusive
-traffic, and reads the numbers that say the site is healthy (plan §11.4, §13.1 to §13.4; [M48](milestones/m48-launch-readiness.md)).
+traffic, and reads the numbers that say the site is healthy (plan §13.3, §13.1 to §13.4; [M48](milestones/m48-launch-readiness.md)).
 Everything here is run by hand, on the author's own machine, with keys from their own `.env`. Nothing
 is scheduled or deployed ([ADR 0004](adr/0004-access-model.md)). Deploying and the environment
 variables are in [`deployment.md`](deployment.md).
@@ -221,13 +221,13 @@ Lower both together if the site is attacked; Vercel's firewall page shows each r
 
 ## Monitoring
 
-The metrics of plan §11.4 are aggregate and server-side. There is no analytics service, no
+The metrics of plan §13.3 are aggregate and server-side. There is no analytics service, no
 third-party script and no cookie beyond the reader's own progress cookie (ADR 0001). The app writes
 two kinds of line to standard output, which Vercel keeps in the runtime logs (project, **Logs**; search
 for `"metric":"public_read"` or `"metric":"rate_limited"`). A line holds numbers, route names with
 ids replaced (`/api/r/:n/events/:id`) and flags, and never an address or a name.
 
-| Metric (plan §11.4) | Where to read it |
+| Metric (plan §13.3) | Where to read it |
 | --- | --- |
 | Solver latency | The `solveMs` field of a publish operation's `report` (`operations` table, shown in the release list's history). It is the time the solver itself ran. |
 | Normalization failures | The `warnings` of a publish report with `code: "normalization_pending"`: each is a timing rule whose date is pending normalization and adds no bound. Also the attention list of the Overview. |
