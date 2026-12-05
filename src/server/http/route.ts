@@ -102,6 +102,10 @@ function handle<P extends Schema, Q extends Schema, B extends Schema, Access ext
         'body',
       );
       const data = await run({ ...granted, params, query, body, request });
+      // A file (`fileResponse`) sets its own headers; everything else is JSON.
+      if (data instanceof Response) {
+        return data;
+      }
       return Response.json(data, { status: options.status ?? 200, headers: cacheHeaders(cache) });
     } catch (error) {
       return errorResponse(error);

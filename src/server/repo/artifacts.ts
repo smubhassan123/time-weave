@@ -3,11 +3,8 @@ import 'server-only';
 import { serviceRoleClient } from '@/server/supabase/service-role-client';
 
 import type { Db } from './db';
-import { RepoError } from './errors';
 import { decode } from './outcome';
-
-/** The one private Storage bucket (ADR 0002, "Storage categories"; ADR 0004). */
-const BUCKET = 'attachments';
+import { ATTACHMENTS_BUCKET, storageFailure } from './storage';
 
 /**
  * Objects in the private `attachments` bucket. Storage is reached only with the service-role
@@ -23,15 +20,10 @@ export function createArtifactRepo(db: Db) {
      */
     async putJson(key: string, value: unknown): Promise<void> {
       const { error } = await db.storage
-        .from(BUCKET)
+        .from(ATTACHMENTS_BUCKET)
         .upload(key, JSON.stringify(value), { contentType: 'application/json', upsert: true });
       if (error !== null) {
-        throw new RepoError(
-          'database',
-          { table: `storage.${BUCKET}`, operation: 'putJson' },
-          `${key}: ${error.message}`,
-          { cause: error },
-        );
+        throw storageFailure('putJson', key, error);
       }
     },
 
@@ -41,10 +33,10 @@ export function createArtifactRepo(db: Db) {
      * written first.
      */
     async getJson(key: string): Promise<unknown> {
-      const context = { table: `storage.${BUCKET}`, operation: 'getJson' };
-      const { data, error } = await db.storage.from(BUCKET).download(key);
+      const context = { table: `storage.${ATTACHMENTS_BUCKET}`, operation: 'getJson' };
+      const { data, error } = await db.storage.from(ATTACHMENTS_BUCKET).download(key);
       if (error !== null) {
-        throw new RepoError('database', context, `${key}: ${error.message}`, { cause: error });
+        throw storageFailure('getJson', key, error);
       }
       const text = await data.text();
       return decode(() => JSON.parse(text) as unknown, context, key);

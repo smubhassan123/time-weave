@@ -30,6 +30,8 @@ export const isImageMediaType = (mediaType: string): boolean => mediaType.starts
 export const uploadRequestSchema = z.strictObject({
   mediaType: z.enum(UPLOAD_MEDIA_TYPES),
   byteSize: z.int().min(1).max(MAX_UPLOAD_BYTES),
+  /** The file's SHA-256, computed in the browser: verification checks the upload against it. */
+  sha256: z.string().regex(/^[0-9a-f]{64}$/u),
   /** For display only: it is stored as `original_filename` and never makes a key. */
   filename: nonBlankSchema.pipe(z.string().max(255)),
 });

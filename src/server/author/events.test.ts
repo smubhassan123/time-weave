@@ -434,6 +434,7 @@ describe('loadEventEditor for a new event', () => {
         names: { version: 1, english: 'ʿAlī' },
         summary: null,
         honorificKey: null,
+        imageryPolicy: 'default',
       },
     ]);
     expect(page?.options.sources).toEqual([

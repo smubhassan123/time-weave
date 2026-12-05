@@ -315,6 +315,9 @@ async function publishScenario(world: MemoryRelease, content: ContentWorld): Pro
     links: memoryLinks(content),
     timing: memoryTiming(world),
     artifacts: { getJson: (key) => Promise.resolve(world.artifacts.get(key)) },
+    // No file is held: the asset route has its own test.
+    assets: { released: () => Promise.resolve(null) },
+    files: { download: () => Promise.resolve(null) },
   };
   return {
     deps: { repos, cursorKey: deriveSigningKey('test-secret', 'tw-cursor-v1') },

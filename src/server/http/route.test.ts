@@ -126,6 +126,15 @@ describe('authorRoute', () => {
     expect(response.status).toBe(201);
   });
 
+  it('answers a file as the handler made it, with its own headers', async () => {
+    const route = authorRoute({}, () =>
+      Promise.resolve(new Response('bytes', { headers: { 'Content-Type': 'image/png' } })),
+    );
+    const response = await route(post('', 'http://localhost/author/x'), context());
+    expect(response.headers.get('content-type')).toBe('image/png');
+    expect(await response.text()).toBe('bytes');
+  });
+
   it('maps what the handler throws to the shared error body', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const fail = (error: Error) =>

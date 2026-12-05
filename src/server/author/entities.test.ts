@@ -277,6 +277,7 @@ describe('loadEntityEditor', () => {
         names: { version: 1, english: 'Abu Hurayra' },
         summary: null,
         honorificKey: null,
+        imageryPolicy: 'default',
       },
     ]);
   });
