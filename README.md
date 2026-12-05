@@ -35,6 +35,7 @@ npm run format:check && npm run lint && npm run typecheck && npm run test
 | `npm run test`          | Vitest unit tests (including the lint fixture tests)       |
 | `npm run test:coverage` | Vitest with a V8 coverage report                           |
 | `npm run check:bundle`  | After a build, fail if a Supabase key is in `.next/static` |
+| `npm run cleanup`       | List stale uploads (`-- --apply` deletes; author only)     |
 | `npm run db:start`      | Start the local Supabase stack (needs Docker)              |
 | `npm run db:stop`       | Stop the local Supabase stack                              |
 | `npm run db:reset`      | Rebuild the local database from `supabase/migrations`      |

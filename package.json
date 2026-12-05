@@ -12,6 +12,7 @@
     "build": "next build",
     "start": "next start",
     "check:bundle": "node scripts/check-client-bundle.mjs",
+    "cleanup": "node scripts/cleanup.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings=0",
