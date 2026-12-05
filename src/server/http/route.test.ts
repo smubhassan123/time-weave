@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockInstance } from 'vitest';
 import { z } from 'zod';
 
 import type { Author } from '@/server/auth/require-author';
@@ -159,6 +160,40 @@ describe('authorRoute', () => {
 });
 
 describe('publicRoute', () => {
+  let write: MockInstance<typeof process.stdout.write>;
+  const lines = () => write.mock.calls.map(([line]) => JSON.parse(String(line)) as unknown);
+
+  beforeEach(() => {
+    write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('logs one public_read metric per answer: the route, the status, and how long it took', async () => {
+    const route = publicRoute(
+      { cache: 'releaseKeyed', params: z.strictObject({ id: z.uuid() }) },
+      () => Promise.resolve({}),
+    );
+    await route(new Request(`http://localhost/api/r/7/events/${ID}`), context({ id: ID }));
+    await route(new Request('http://localhost/api/r/7/events/nope'), context({ id: 'nope' }));
+    expect(lines()).toEqual([
+      {
+        metric: 'public_read',
+        route: '/api/r/:n/events/:id',
+        status: 200,
+        ms: expect.any(Number) as number,
+      },
+      {
+        metric: 'public_read',
+        route: '/api/r/:n/events/nope',
+        status: 400,
+        ms: expect.any(Number) as number,
+      },
+    ]);
+  });
+
   it('never asks who the caller is, and caches by the route’s policy', async () => {
     const route = publicRoute(
       { cache: 'releaseKeyed', params: z.strictObject({ id: z.uuid() }) },

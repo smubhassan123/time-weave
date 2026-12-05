@@ -34,6 +34,8 @@ const serverEnvSchema = z
     SUPABASE_SERVICE_ROLE_KEY: nonEmpty,
     PUBLISH_MAX_GROUP_POINTS: optionalPositiveInteger,
     PUBLISH_MAX_RUNTIME_MS: optionalPositiveInteger,
+    PUBLIC_RATE_LIMIT_PER_MINUTE: optionalPositiveInteger,
+    PUBLIC_SEARCH_RATE_LIMIT_PER_MINUTE: optionalPositiveInteger,
   })
   .transform((env) => ({
     supabaseUrl: env.SUPABASE_URL,
@@ -46,6 +48,13 @@ const serverEnvSchema = z
     ...(env.PUBLISH_MAX_RUNTIME_MS === undefined
       ? {}
       : { publishMaxRuntimeMs: env.PUBLISH_MAX_RUNTIME_MS }),
+    // Left out when not set, so the rate-limit defaults (src/server/http/public-rate-limit.ts) apply.
+    ...(env.PUBLIC_RATE_LIMIT_PER_MINUTE === undefined
+      ? {}
+      : { publicRateLimitPerMinute: env.PUBLIC_RATE_LIMIT_PER_MINUTE }),
+    ...(env.PUBLIC_SEARCH_RATE_LIMIT_PER_MINUTE === undefined
+      ? {}
+      : { publicSearchRateLimitPerMinute: env.PUBLIC_SEARCH_RATE_LIMIT_PER_MINUTE }),
   }));
 
 export type ServerEnv = Readonly<z.output<typeof serverEnvSchema>>;

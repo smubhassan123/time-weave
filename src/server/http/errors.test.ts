@@ -72,6 +72,7 @@ describe('errorResponse', () => {
       not_found: 404,
       conflict: 409,
       unprocessable: 422,
+      rate_limited: 429,
       internal: 500,
     });
   });
