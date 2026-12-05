@@ -8,34 +8,21 @@
 //
 // A verified file is never touched, and neither is any file an event attaches or a text or a
 // release refers to (see scripts/cleanup-policy.mjs and scripts/cleanup-run.mjs).
-import { existsSync, readFileSync } from 'node:fs';
+//
+// It also prunes old releases (M48, ADR 0001), only when asked, and also as a dry run first:
+//
+//   npm run cleanup -- --prune-releases                  list the releases it would prune
+//   npm run cleanup -- --prune-releases --apply          prune them (and delete the uploads)
+//   npm run cleanup -- --prune-releases --keep-months 12 --keep-recent 10
+//
+// It keeps the live release, every release of the last 24 months, and the 20 most recent.
 import process from 'node:process';
 
 import { createClient } from '@supabase/supabase-js';
 
 import { parseCleanupArgs } from './cleanup-policy.mjs';
 import { runCleanup } from './cleanup-run.mjs';
-import { readDotenvValue } from './local-db-policy.mjs';
-
-// The author's own files; the environment beats them.
-const ENV_FILES = ['.env.local', '.env'];
-
-/** A setting from the environment, then from the author's `.env` files. */
-function setting(name) {
-  const fromEnv = process.env[name];
-  if (fromEnv !== undefined && fromEnv.trim() !== '') {
-    return fromEnv.trim();
-  }
-  for (const file of ENV_FILES) {
-    if (existsSync(file)) {
-      const value = readDotenvValue(readFileSync(file, 'utf8'), name);
-      if (value !== undefined && value.trim() !== '') {
-        return value.trim();
-      }
-    }
-  }
-  return undefined;
-}
+import { setting } from './setting.mjs';
 
 function fail(message) {
   console.error(`[cleanup] ${message}`);

@@ -616,17 +616,8 @@ select pg_temp.chk('prune: a component result used by a release cannot be delete
   pg_temp.run_as('postgres', null, format('delete from component_results where id = %L', (select cr1 from ids))), 'ERR:23503');
 insert into operations (id, kind, status, finished_at, parent_release_id, release_id)
   select gen_random_uuid(), 'publish', 'succeeded', now(), rel1, rel1 from ids;
--- KNOWN ADR 0002 CONFLICT, for M48 to handle: pruning must delete (or rewrite) the succeeded
--- operations rows that point at a release before it deletes the release. The schema stays as
--- the ADR says.
--- KNOWN ADR 0002 CONFLICT: `operations.release_id ... on delete set null` together with
--- `check (status <> 'succeeded' or release_id is not null)` means a release that a succeeded
--- operation points at cannot be pruned until that operation row is deleted first. The row
--- below records the current behaviour (expected: check_violation); see the M6 report.
-select pg_temp.chk('KNOWN: pruning a release referenced by a succeeded operation fails (23514) until the operation is deleted',
-  pg_temp.run_as('postgres', null, format(
-    $q$update site_state set current_release_id = null; delete from releases where id = %L$q$, (select rel1 from ids))), 'ERR:23514');
-delete from operations where status = 'succeeded';
+-- M48a (migration 20261205120000): a release that a succeeded operation names can be pruned. The
+-- operation is kept, and its release links become null (checked below and in m48_hand_checks.sql).
 insert into operations (kind, status, finished_at, failure_reason, parent_release_id)
   select 'publish', 'failed', now(), 'stale_parent', rel1 from ids;
 select pg_temp.chk('prune: delete the old release (live pointer moved to rel2); children cascade',
@@ -640,6 +631,8 @@ select pg_temp.chk('prune: published child release survives with parent_release_
   pg_temp.run_as('postgres', null, format('select (parent_release_id is null)::text from releases where id = %L', (select rel2 from ids))), 'OK:true');
 select pg_temp.chk('prune: finished operation survives with parent_release_id set null',
   pg_temp.run_as('postgres', null, $q$select count(*) from operations where status = 'failed' and parent_release_id is null$q$), 'OK:1');
+select pg_temp.chk('prune: the succeeded operation that named the release survives with both release links null',
+  pg_temp.run_as('postgres', null, $q$select count(*) from operations where status = 'succeeded' and release_id is null and parent_release_id is null$q$), 'OK:1');
 select pg_temp.chk('prune: a result no release uses can be deleted; its resolved events and explanations cascade',
   pg_temp.run_as('postgres', null, format(
     $q$delete from release_components where release_id = %L;

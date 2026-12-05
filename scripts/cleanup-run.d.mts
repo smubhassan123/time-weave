@@ -1,7 +1,11 @@
-import type { CleanupAsset } from './cleanup-policy.mjs';
+import type { CleanupArgs, CleanupAsset, CleanupRelease } from './cleanup-policy.mjs';
 
 export function runCleanup(
   db: unknown,
-  args: { apply: boolean; olderThanDays: number },
+  args: CleanupArgs,
   io: { now: number; log: (message: string) => void; warn: (message: string) => void },
-): Promise<{ doomed: CleanupAsset[]; removed: number }>;
+): Promise<{
+  doomed: CleanupAsset[];
+  removed: number;
+  releases?: { doomed: CleanupRelease[]; removed: number };
+}>;
