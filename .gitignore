@@ -12,6 +12,9 @@ next-env.d.ts
 # Temporary output of `npm run db:types`
 src/shared/types/database.ts.tmp
 
+# Backups written by `npm run backup` (they hold the whole database)
+backups/
+
 # Supabase CLI state
 supabase/.temp
 supabase/.branches
