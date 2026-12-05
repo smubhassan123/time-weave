@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { eventAssetsSchema } from './assets';
 import {
   entityVersionSchema,
   eventVersionSchema,
@@ -70,17 +71,24 @@ const saveEntitySchema = z.strictObject({
   sourceIds: sourceIdsSchema,
 });
 
+/**
+ * The files attached to the new revision of an event, each a verified asset (plan 13.1). Left
+ * out, a revision keeps the attachments of the one before it (ADR 0002, child rows copied
+ * forward); given, they are exactly the attachments of the new revision.
+ */
 const createEventSchema = z.strictObject({
   op: z.literal('create_event'),
   slug: slugSchema,
   version: eventVersionSchema,
   sourceIds: sourceIdsSchema,
+  assets: eventAssetsSchema.optional(),
 });
 
 const saveEventSchema = z.strictObject({
   op: z.literal('save_event'),
   version: eventVersionSchema,
   sourceIds: sourceIdsSchema,
+  assets: eventAssetsSchema.optional(),
 });
 
 /** A new participation, or the next revision of one (same entity, event, and role). */

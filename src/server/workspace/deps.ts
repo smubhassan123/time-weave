@@ -15,6 +15,7 @@ type Versioned = 'get' | 'getCurrent' | 'getVersion';
  * reach them (acceptance: the service never touches releases).
  */
 export interface WorkspaceRepos {
+  readonly assets: Methods<'assets', 'get'>;
   readonly entities: Methods<'entities', Versioned | 'getBySlug'>;
   readonly events: Methods<'events', Versioned | 'getBySlug' | 'listAssets'>;
   readonly participations: Methods<'participations', Versioned | 'listByEntity' | 'listByEvent'>;

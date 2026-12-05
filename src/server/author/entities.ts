@@ -105,6 +105,7 @@ export function candidateOf(entry: Entry): SimilarEntityCandidate {
     names: entityNamesSchema.parse(entry.version.names),
     summary: entry.version.summary,
     honorificKey: entry.version.honorific_key,
+    imageryPolicy: entry.version.imagery_policy,
   };
 }
 

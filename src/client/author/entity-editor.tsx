@@ -65,6 +65,7 @@ function candidateOf(data: EntityEditorData): SimilarEntityCandidate {
     names: data.version.names,
     summary: data.version.summary,
     honorificKey: data.version.honorificKey,
+    imageryPolicy: data.version.imageryPolicy,
   };
 }
 

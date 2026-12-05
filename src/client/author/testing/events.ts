@@ -124,6 +124,7 @@ function candidateOf(id: string, displayName: string): SimilarEntityCandidate {
     names: { version: 1, english: displayName },
     summary: null,
     honorificKey: null,
+    imageryPolicy: 'default',
   };
 }
 

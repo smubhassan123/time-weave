@@ -19,6 +19,7 @@ const ali: SimilarEntityCandidate = {
   names: { version: 1, english: 'Ali', transliteration: 'ʿAlī', arabic: 'علي' },
   summary: null,
   honorificKey: 'companion',
+  imageryPolicy: 'default',
 };
 
 const world: TextWorld = {

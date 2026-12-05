@@ -19,6 +19,7 @@ function person(
     names: { version: 1, english: displayName },
     summary: null,
     honorificKey: null,
+    imageryPolicy: 'default',
     ...patch,
   };
 }

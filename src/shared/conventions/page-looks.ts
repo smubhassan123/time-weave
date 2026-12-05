@@ -2,14 +2,15 @@ import { z } from 'zod';
 
 /**
  * The page looks an event can have, as the keys stored in `event_versions.look` (W6t, "The look
- * of its page"). Every look is a plain, geometric treatment of the event's page: no figurative
- * pattern. The look "from an image" needs an event's images and waits for the attachments
- * milestone (M46). The default is the database default.
+ * of its page"). Every look but one is a plain, geometric treatment of the event's page: no
+ * figurative pattern. `event_image` draws one of the event's own images behind the title, under
+ * a darkening layer so the title reads (plan 11.9). The default is the database default.
  */
 export const pageLooks = {
   default: { label: 'Plain vellum' },
   night_stars: { label: 'Night, star pattern' },
   earth_dust: { label: 'Earth and dust' },
+  event_image: { label: 'One of its images' },
 } as const;
 
 export type PageLook = keyof typeof pageLooks;

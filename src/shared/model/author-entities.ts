@@ -30,13 +30,15 @@ export type AuthoredRule = z.infer<typeof authoredRuleSchema>;
 
 /**
  * Another entity, as a duplicate warning (plan 7.1) and the mention picker (plan 7.9) read it:
- * every name form, the one-line summary that tells it from a namesake, and its honorific key.
+ * every name form, the one-line summary that tells it from a namesake, its honorific key, and
+ * its imagery policy (the editor warns when an image of a person does not fit it).
  */
 export const similarEntityCandidateSchema = entityListItemSchema.extend({
   aliases: z.array(z.string()),
   names: entityNamesSchema,
   summary: z.string().nullable(),
   honorificKey: identifierSchema.nullable(),
+  imageryPolicy: identifierSchema,
 });
 export type SimilarEntityCandidate = z.infer<typeof similarEntityCandidateSchema>;
 
