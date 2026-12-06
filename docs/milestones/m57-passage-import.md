@@ -9,7 +9,7 @@
 **Summary:** Bulk-add passages and their links through the existing import, so PDFs can be turned into one reviewable file.
 
 **Scope**
-- A `passages` list in the JSON import (imported after `events`), matched by id else reference, with `links` by event slug and relation; a CSV kind keyed by `passageId` or `reference`.
+- A `passages` list in the JSON import (imported after `events`), matched by id else reference, with fields `arabic`, `transliteration`, `translation`, `note`, and either `links` (event slug and relation) or `era` (`meccan-phase`, `medinan-phase`); a CSV kind keyed by `passageId` or `reference`.
 - Markdown quotations keep their Arabic original and reference (today they keep only the translation): a `> ` quotation followed by an Arabic paragraph and a `— Qur'an 33:10` line becomes a full quotation, and a reference that matches a passage points at it.
 - `docs/import-format.md` updated, and the starter dataset gains a few passages.
 

@@ -9,7 +9,7 @@
 **Summary:** Readers browse the Quran surah by surah and hadith by collection, and see when each passage was revealed or said.
 
 **Scope**
-- `/r/{n}/quran`: the surahs with how many of their verses are tied to events. `/r/{n}/quran/{surah}`: the linked passages in ayah order, each with "Revealed during …" events and their dates. `/r/{n}/hadith/{collection}` the same for hadith. `/r/{n}/passages/{id}`: one passage with Arabic, translation, source, note, and its events in time order.
+- `/r/{n}/quran`: the surahs with how many of their verses are tied to events. `/r/{n}/quran/{surah}`: the linked passages in ayah order, each with "Revealed during …" events and their dates, or "Revealed in the Meccan phase" for a verse placed only broadly. `/r/{n}/hadith/{collection}` the same for hadith. `/r/{n}/passages/{id}`: one passage with Arabic, transliteration, meaning, source, note, and its events in time order.
 - The event page and its read-as views show "Revealed in this event" and "Said in this event" sections.
 - Search returns passages (by reference, Arabic or translation), with highlighting.
 - Arabic in the Arabic typeface, right to left and isolated; honorifics follow display settings.

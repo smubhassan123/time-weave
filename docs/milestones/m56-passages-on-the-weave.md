@@ -10,7 +10,7 @@
 
 **Scope**
 - An event mark with linked passages carries a small passage marker; the event pane opened from the weave (W4) lists its passages.
-- A "Revelation" band, off by default and turned on from the weave's filters, places every Quran passage at its event's time, using the event's uncertainty marks; the same for hadith. Dense stretches aggregate with the M47 rules.
+- A "Revelation" band, off by default and turned on from the weave's filters, places every Quran passage at its event's time, using the event's uncertainty marks; the same for hadith. A verse placed only in the Meccan or Medinan phase shows as a faint span across that era, not as a point. Dense stretches aggregate with the M47 rules.
 - The reading line's life-at-a-moment panel lists passages revealed in its window.
 - The weave URL keeps the band's state, so shared links show it.
 
