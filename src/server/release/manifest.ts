@@ -18,6 +18,8 @@ import type {
 } from './catalog';
 import type { ReleaseRepos } from './deps';
 import { lifespanProblems } from './lifespan';
+import { readPassages } from './passages';
+import type { PassageEntry } from './passages';
 import { createDeriveLookup, readText } from './rich-text';
 import type { TextDoc } from './rich-text';
 import type { ItemRef, ValidationProblem } from './types';
@@ -40,6 +42,7 @@ export type ComparisonEntry = Entry<TableRow<'featured_comparisons'>, FeaturedCo
  * - An entity, reading path, or featured comparison is in when it is ready and not archived.
  * - An event is in when it is not archived and, if it is a lifespan, its owner is in; any other
  *   event must be ready. A lifespan follows its owner.
+ * - A passage is in when it is ready and not archived, with the links of its pinned revision.
  * - A participation is in when its entity and its event are both in; otherwise it is left out
  *   without a word (plan 7.4: excluding a draft excludes its participations).
  * - A rule has no readiness: it is in when its event A is in. Its event B must then be in too,
@@ -59,6 +62,9 @@ export interface Manifest {
   readonly places: readonly PlaceEntry[];
   readonly readingPaths: readonly PathEntry[];
   readonly comparisons: readonly ComparisonEntry[];
+  readonly passages: readonly PassageEntry[];
+  /** The hadith collections, which a hadith's reference is named with. */
+  readonly collections: readonly TableRow<'hadith_collections'>[];
   /** The attachments of the pinned revision of each event. */
   readonly eventAssets: readonly TableRow<'event_assets'>[];
   /** The sources cited by the pinned revision of each entity, event, participation, and rule. */
@@ -166,6 +172,7 @@ export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
     (ids) => repos.places.getCurrentMany(ids),
     (version) => version.place_id,
   );
+  const { passages, collections } = await readPassages(repos, problems);
 
   const liveEntities = new Map(
     [...entities].filter(([, { row }]) => row.archived_at === null && row.readiness === 'ready'),
@@ -219,6 +226,7 @@ export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
       featured_comparison: new Map(
         [...comparisons].map(([id, { version }]) => [id, version.title]),
       ),
+      passage: new Map(passages.map(({ row, label }) => [row.id, label])),
     },
   );
 
@@ -323,9 +331,16 @@ export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
     }
   }
 
+  for (const { row, version } of passages) {
+    const owner: ItemRef = { type: 'passage', id: row.id };
+    const stored = { doc: version.note, schemaVersion: version.note_schema_version };
+    add(readText('passage', owner, 'note', stored, lookup, problems));
+  }
+
   // Sources and places that items in the release refer to.
   const sourceIds = new Set([
     ...sourceLinks.map((link) => link.sourceId),
+    ...passages.flatMap(({ version }) => (version.source_id === null ? [] : [version.source_id])),
     ...texts.flatMap((text) => text.derived.refs.sources),
   ]);
   const placeIds = new Set(
@@ -366,6 +381,8 @@ export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
     places: referenced(places, new Set([...placeIds].filter((id) => livePlaces.has(id)))),
     readingPaths: byId(readingPaths),
     comparisons: byId(liveComparisons.values()),
+    passages: byId(passages),
+    collections,
     eventAssets,
     sourceLinks,
     texts,

@@ -23,6 +23,7 @@ export const itemTypeSchema = z.enum([
   'place',
   'reading_path',
   'featured_comparison',
+  'passage',
 ]);
 export type ItemType = z.infer<typeof itemTypeSchema>;
 

@@ -8,7 +8,7 @@ import type { NumrangeBounds, RoleTimingProperty } from '@/shared/model';
 
 import type { Db, TableRow } from './db';
 import { decodeViewWindow } from './featured-comparisons';
-import { listAll, rows } from './outcome';
+import { listAll, maybeRow, rows } from './outcome';
 import { allPinsOf, orPinned, pairsOf, pinsOf } from './public-pins';
 import type { Pins } from './public-pins';
 import type { PublishedRelease } from './public-release';
@@ -22,7 +22,9 @@ import type { PublishedRelease } from './public-release';
  * - Columns are named. From an identity row only `id`, `slug`, `entity_type`,
  *   `lifespan_event_id` and `owner_entity_id` are read (never `readiness`; `archived_at` and
  *   `redirect_to_*` only by `public-links.ts`, for old links),
- *   and from a participation version no narrative unless a perspective asks for it.
+ *   and from a participation version no narrative unless a perspective asks for it. A passage's
+ *   note is read only for the one passage a page opens. The one table that is not reached through
+ *   a pin is `hadith_collections` (names only), which names the collection of a pinned reference.
  * - Nothing here writes.
  */
 
@@ -54,6 +56,7 @@ type Row<
     | 'place_versions'
     | 'source_versions'
     | 'participation_versions'
+    | 'passage_versions'
     | 'reading_path_items'
     | 'featured_comparison_versions'
     | 'timing_rule_versions',
@@ -118,6 +121,50 @@ export type SourceRecord = Pick<
 
 /** A source as one record cites it: with where in it the record points, if it says. */
 export type CitedSource = SourceRecord & { readonly citation_locator: string | null };
+
+/**
+ * A passage of the release at its pinned revision, without its note (`tw_released_passages`):
+ * the reference's columns, the text, and where it is placed. Its events are `ReleasedPassageLink`s.
+ */
+export type ReleasedPassage = Pick<
+  Row<'passage_versions'>,
+  | 'passage_id'
+  | 'revision'
+  | 'kind'
+  | 'surah'
+  | 'first_ayah'
+  | 'last_ayah'
+  | 'collection_key'
+  | 'hadith_number'
+  | 'arabic'
+  | 'transliteration'
+  | 'translation'
+  | 'source_id'
+  | 'era_key'
+> & { readonly slug: string };
+
+/** What narrows a read of the release's passages: some ids, a kind, a surah, or a hadith collection. */
+export interface PassageFilter {
+  readonly ids?: readonly string[];
+  readonly kind?: 'quran' | 'hadith';
+  readonly surah?: number;
+  readonly collectionKey?: string;
+}
+
+/** An event a pinned passage revision is tied to, how, and the author's note on the link. */
+export type ReleasedPassageLink = Pick<
+  TableRow<'passage_links'>,
+  'passage_id' | 'event_id' | 'relation' | 'note'
+>;
+
+/** The note of one pinned passage revision. */
+export type PassageNote = Pick<
+  Row<'passage_versions'>,
+  'note' | 'note_schema_version' | 'note_refs'
+>;
+
+/** The names of a hadith collection, as a reference and a page show it. */
+export type CollectionNames = Pick<TableRow<'hadith_collections'>, 'key' | 'name_en' | 'name_ar'>;
 
 /** A date rule of the release, at the pinned revision: what its date says beside its bound. */
 export type ReleasedDateRule = Pick<
@@ -378,7 +425,10 @@ export function createPublicContentRepo(db: Db) {
         db
           .from('release_search_documents')
           .select('target_type, target_id, label, name_search, body_search')
-          .eq('release_id', release.id);
+          .eq('release_id', release.id)
+          // Passages are indexed too, but the search does not answer with them yet (M55), and
+          // they must not fill the limit that the documents it does answer with are cut at.
+          .in('target_type', [...SEARCH_GROUPS]);
       const context = at('release_search_documents', 'searchDocuments');
       const named = rows(
         await words
@@ -751,6 +801,94 @@ export function createPublicContentRepo(db: Db) {
             .or(orPinned('participation_id', chunk))
             .limit(chunk.length),
           at('participation_versions', 'narratives'),
+        ),
+      );
+    },
+
+    /**
+     * The passages of the release (those among `ids` when given, of one kind, of one surah, or
+     * of one hadith collection), at the revisions it pins and without their notes, in no
+     * particular order. The service puts them in the order a reader finds them in.
+     */
+    async releasedPassages(
+      release: PublishedRelease,
+      filter: PassageFilter,
+    ): Promise<ReleasedPassage[]> {
+      if (filter.ids?.length === 0) {
+        return [];
+      }
+      return listAll(
+        () =>
+          db
+            .rpc('tw_released_passages', {
+              p_release_id: release.id,
+              ...(filter.ids === undefined ? {} : { p_passage_ids: [...filter.ids] }),
+              ...(filter.kind === undefined ? {} : { p_kind: filter.kind }),
+              ...(filter.surah === undefined ? {} : { p_surah: filter.surah }),
+              ...(filter.collectionKey === undefined
+                ? {}
+                : { p_collection_key: filter.collectionKey }),
+            })
+            .order('passage_id'),
+        at('passage_versions', 'releasedPassages'),
+      );
+    },
+
+    /** The note of a passage at the revision the release pins (`revision` of `releasedPassages`). */
+    async passageNote(passageId: string, revision: number): Promise<PassageNote | null> {
+      return maybeRow(
+        await db
+          .from('passage_versions')
+          .select('note, note_schema_version, note_refs')
+          .eq('passage_id', passageId)
+          .eq('revision', revision)
+          .maybeSingle(),
+        at('passage_versions', 'passageNote'),
+      );
+    },
+
+    /** The events tied to the pinned revisions of some passages, or the passages tied to some events. */
+    async passageLinks(
+      release: PublishedRelease,
+      filter: { readonly passageIds?: readonly string[]; readonly eventIds?: readonly string[] },
+    ): Promise<ReleasedPassageLink[]> {
+      if (filter.passageIds?.length === 0 || filter.eventIds?.length === 0) {
+        return [];
+      }
+      return listAll(
+        () =>
+          db
+            .rpc('tw_released_passage_links', {
+              p_release_id: release.id,
+              ...(filter.passageIds === undefined ? {} : { p_passage_ids: [...filter.passageIds] }),
+              ...(filter.eventIds === undefined ? {} : { p_event_ids: [...filter.eventIds] }),
+            })
+            .order('passage_id')
+            .order('event_id')
+            .order('relation'),
+        at('passage_links', 'passageLinks'),
+      );
+    },
+
+    /** How many Quran passages the release has of each surah (a surah with none is absent). */
+    async surahCounts(release: PublishedRelease): Promise<Map<number, number>> {
+      const found = rows(
+        await db.rpc('tw_released_surah_counts', { p_release_id: release.id }).limit(114),
+        at('passage_versions', 'surahCounts'),
+      );
+      return new Map(found.map((count) => [count.surah, count.n]));
+    },
+
+    /** The names of these hadith collections, by key (a reference to a collection is named with them). */
+    async hadithCollections(keys: readonly string[]): Promise<CollectionNames[]> {
+      return inChunks([...new Set(keys)], async (chunk) =>
+        rows(
+          await db
+            .from('hadith_collections')
+            .select('key, name_en, name_ar')
+            .in('key', chunk)
+            .limit(chunk.length),
+          at('hadith_collections', 'hadithCollections'),
         ),
       );
     },

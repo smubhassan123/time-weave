@@ -553,6 +553,108 @@ describe('every public content query', () => {
   });
 });
 
+describe('the passages of a release', () => {
+  const passage = {
+    passage_id: A,
+    revision: 3,
+    slug: 'trench',
+    kind: 'quran',
+    surah: 33,
+    first_ayah: 9,
+    last_ayah: 10,
+    collection_key: null,
+    hadith_number: null,
+    arabic: 'x',
+    transliteration: null,
+    translation: 'y',
+    source_id: null,
+    era_key: null,
+  };
+
+  it('are listed through the release function, narrowed by what the page asks for', async () => {
+    const { db, rpcs, queries } = createMockClient(respond([passage]), respond([]));
+    const repo = createPublicContentRepo(db);
+    expect(await repo.releasedPassages(release, { kind: 'quran', surah: 33 })).toEqual([passage]);
+    await repo.releasedPassages(release, { ids: [A, B], collectionKey: 'bukhari' });
+    expect(rpcs).toEqual([
+      { fn: 'tw_released_passages', args: { p_release_id: 'r-1', p_kind: 'quran', p_surah: 33 } },
+      {
+        fn: 'tw_released_passages',
+        args: { p_release_id: 'r-1', p_passage_ids: [A, B], p_collection_key: 'bukhari' },
+      },
+    ]);
+    expect(queries).toEqual([]);
+  });
+
+  it('read nothing for no ids', async () => {
+    const { db, rpcs } = createMockClient();
+    const repo = createPublicContentRepo(db);
+    expect(await repo.releasedPassages(release, { ids: [] })).toEqual([]);
+    expect(await repo.passageLinks(release, { eventIds: [] })).toEqual([]);
+    expect(rpcs).toEqual([]);
+  });
+
+  it('list the events of passages, or the passages of events, through the release function', async () => {
+    const link = { passage_id: A, event_id: EVENT, relation: 'revealed_during', note: null };
+    const { db, rpcs } = createMockClient(respond([link]), respond([link]));
+    const repo = createPublicContentRepo(db);
+    expect(await repo.passageLinks(release, { passageIds: [A] })).toEqual([link]);
+    expect(await repo.passageLinks(release, { eventIds: [EVENT] })).toEqual([link]);
+    expect(rpcs).toEqual([
+      { fn: 'tw_released_passage_links', args: { p_release_id: 'r-1', p_passage_ids: [A] } },
+      { fn: 'tw_released_passage_links', args: { p_release_id: 'r-1', p_event_ids: [EVENT] } },
+    ]);
+  });
+
+  it('count the Quran passages of each surah', async () => {
+    const { db, rpcs } = createMockClient(
+      respond([
+        { surah: 2, n: 4 },
+        { surah: 33, n: 1 },
+      ]),
+    );
+    expect(await createPublicContentRepo(db).surahCounts(release)).toEqual(
+      new Map([
+        [2, 4],
+        [33, 1],
+      ]),
+    );
+    expect(rpcs).toEqual([{ fn: 'tw_released_surah_counts', args: { p_release_id: 'r-1' } }]);
+  });
+
+  it('read the note of one pinned revision, and only the columns of the note', async () => {
+    const stored = { note: null, note_schema_version: null, note_refs: null };
+    const { db, queries } = createMockClient(respond(stored));
+    expect(await createPublicContentRepo(db).passageNote(A, 3)).toEqual(stored);
+    expect(queries).toEqual([
+      expectedQuery(
+        'passage_versions',
+        ['select', 'note, note_schema_version, note_refs'],
+        ['eq', 'passage_id', A],
+        ['eq', 'revision', 3],
+        ['maybeSingle'],
+      ),
+    ]);
+  });
+
+  it('read the names of hadith collections', async () => {
+    const { db, queries } = createMockClient(
+      respond([{ key: 'bukhari', name_en: 'Bukhari', name_ar: null }]),
+    );
+    expect(await createPublicContentRepo(db).hadithCollections(['bukhari', 'bukhari'])).toEqual([
+      { key: 'bukhari', name_en: 'Bukhari', name_ar: null },
+    ]);
+    expect(queries).toEqual([
+      expectedQuery(
+        'hadith_collections',
+        ['select', 'key, name_en, name_ar'],
+        ['in', 'key', ['bukhari']],
+        ['limit', 1],
+      ),
+    ]);
+  });
+});
+
 describe('the search documents of a release', () => {
   const row = (id: string, label: string, name: string, body = '') => ({
     target_type: 'entity',
@@ -587,6 +689,7 @@ describe('the search documents of a release', () => {
         'release_search_documents',
         columns,
         ['eq', 'release_id', 'r-1'],
+        ['in', 'target_type', ['entity', 'event', 'place', 'reading_path']],
         ['ilike', 'name_search', '%abu%'],
         ['ilike', 'name_search', '%al-siddiq%'],
         ['order', 'label'],
@@ -597,6 +700,7 @@ describe('the search documents of a release', () => {
         'release_search_documents',
         columns,
         ['eq', 'release_id', 'r-1'],
+        ['in', 'target_type', ['entity', 'event', 'place', 'reading_path']],
         ['or', 'name_search.ilike.%abu%,body_search.ilike.%abu%'],
         ['or', 'name_search.ilike.%al-siddiq%,body_search.ilike.%al-siddiq%'],
         ['order', 'label'],

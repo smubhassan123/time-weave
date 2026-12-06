@@ -52,6 +52,7 @@ const reading: ReadingEvent = {
     timing: { start: window, end: window, status: 'bounded', basis: 'source', explanationId: null },
     explanations: [],
     sources: [],
+    passages: [],
   },
   perspective: null,
   parts: [],

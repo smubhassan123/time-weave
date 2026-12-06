@@ -3,10 +3,13 @@ import 'server-only';
 import { parseNonEmptyNumrange } from '@/server/codec/numrange';
 import type { ResolvedEvent, ResultExplanation, TableName, TableRow } from '@/server/repo';
 import { starterRoles } from '@/shared/conventions';
+import { STARTER_HADITH_COLLECTIONS } from '@/shared/model';
 import type {
   AccountField,
   EntityVersion,
   EventVersion,
+  PassageLink,
+  PassageVersion,
   PathNoteField,
   ParticipationVersion,
   StoryField,
@@ -18,6 +21,8 @@ import {
   entityVersionRow,
   eventVersionRow,
   participationVersionRow,
+  passageLinkRows,
+  passageVersionRow,
   placeVersionRow,
   readingPathItemRows,
   readingPathVersionRow,
@@ -43,6 +48,7 @@ const OWNER_COLUMN = {
   place_versions: 'place_id',
   reading_path_versions: 'path_id',
   featured_comparison_versions: 'featured_comparison_id',
+  passage_versions: 'passage_id',
 } as const;
 
 type VersionTable = keyof typeof OWNER_COLUMN;
@@ -103,7 +109,13 @@ export interface MemoryRelease {
   event(
     id: string,
     version: EventVersion,
-    options?: { readiness?: 'ready' | 'draft'; archived?: boolean; ownerEntityId?: string },
+    options?: {
+      readiness?: 'ready' | 'draft';
+      archived?: boolean;
+      ownerEntityId?: string;
+      /** The event's slug, which is its id unless a test needs another (an era's key). */
+      slug?: string;
+    },
   ): void;
   participation(id: string, version: ParticipationVersion, options?: { archived?: boolean }): void;
   rule(id: string, rule: TimingRule, options?: { archived?: boolean }): void;
@@ -116,6 +128,13 @@ export interface MemoryRelease {
     options?: { title?: string; readiness?: 'ready' | 'draft'; perspectiveEntityId?: string },
   ): void;
   comparison(id: string, entityIds: string[], options?: { readiness?: 'ready' | 'draft' }): void;
+  /** A passage (a draft unless `readiness` says ready) with the links of its first revision. */
+  passage(
+    id: string,
+    version: PassageVersion,
+    links?: readonly PassageLink[],
+    options?: { readiness?: 'ready' | 'draft'; archived?: boolean },
+  ): void;
   asset(id: string, status?: 'pending' | 'verified' | 'rejected', mediaType?: string): void;
   eventAsset(
     eventId: string,
@@ -291,6 +310,13 @@ export function createMemoryRelease(): MemoryRelease {
                     : null,
               }),
             ),
+        },
+        passages: {
+          list: (options) => live('passages', options),
+          getCurrentMany: currentMany('passage_versions', 'passage_id'),
+          listAllLinks: () => Promise.resolve(typed('passage_links', rowsOf('passage_links'))),
+          listCollections: () =>
+            Promise.resolve(typed('hadith_collections', rowsOf('hadith_collections'))),
         },
         assets: {
           get: (id) =>
@@ -636,7 +662,7 @@ export function createMemoryRelease(): MemoryRelease {
 
     event(id, version, options = {}) {
       identity('events', id, {
-        slug: id,
+        slug: options.slug ?? id,
         owner_entity_id: options.ownerEntityId ?? null,
         readiness: options.readiness ?? 'ready',
         archived_at: options.archived === true ? TIME : null,
@@ -745,6 +771,19 @@ export function createMemoryRelease(): MemoryRelease {
       });
     },
 
+    passage(id, version, links = [], options = {}) {
+      identity('passages', id, {
+        slug: id,
+        kind: version.reference.kind,
+        readiness: options.readiness ?? 'ready',
+        archived_at: options.archived === true ? TIME : null,
+      });
+      insert('passage_versions', passageVersionRow(id, 1, version, columns(version.note)));
+      passageLinkRows(id, 1, links).forEach((row) => {
+        insert('passage_links', row);
+      });
+    },
+
     asset(id, status = 'verified', mediaType = 'image/png') {
       insert('assets', { id, status, media_type: mediaType });
       if (status === 'verified') {
@@ -802,6 +841,13 @@ export function createMemoryRelease(): MemoryRelease {
   };
   for (const role of starterRoles) {
     insert('roles', { key: role.key, timing_property: role.timingProperty, archived_at: null });
+  }
+  for (const collection of STARTER_HADITH_COLLECTIONS) {
+    insert('hadith_collections', {
+      key: collection.key,
+      name_en: collection.nameEn,
+      name_ar: collection.nameAr,
+    });
   }
   return world;
 }

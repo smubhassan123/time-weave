@@ -86,6 +86,7 @@ const reading = (id: string, title: string): ReadingEvent => ({
     },
     explanations: [],
     sources: [],
+    passages: [],
   },
   perspective: null,
   parts: [],

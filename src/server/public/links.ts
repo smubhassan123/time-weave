@@ -4,7 +4,7 @@ import type { LinkedType } from '@/server/repo/public-links';
 import type { PublishedRelease } from '@/server/repo/public-release';
 import { assertNever } from '@/shared/helpers';
 import { hrefs, idSchema, noticeQuerySchema, slugSchema } from '@/shared/model';
-import type { LinkNotice } from '@/shared/model';
+import type { LinkNotice, MovedType } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
 import { orNull } from './or-null';
@@ -16,7 +16,7 @@ import { orNull } from './or-null';
  * an item retired without a successor says so. Only an item no release ever had is a 404.
  */
 
-/** One item an address names: a life, an event or a reading path, by id or (in an old link) by slug. */
+/** One item an address names: a life, an event, a reading path or a passage, by id or (in an old link) by slug. */
 export interface LinkRef {
   readonly type: LinkedType;
   readonly ref: string;
@@ -37,7 +37,7 @@ export type ResolvedLink =
       readonly kind: 'redirect';
       readonly release: number;
       readonly ids: string[];
-      readonly moved: { readonly type: LinkedType; readonly id: string } | null;
+      readonly moved: { readonly type: MovedType; readonly id: string } | null;
     }
   /** An item the release does not have, which was retired with nothing to take its place. */
   | { readonly kind: 'archived'; readonly type: LinkedType; readonly title: string }
@@ -49,7 +49,7 @@ type ItemLink =
   | { readonly kind: 'archived'; readonly title: string }
   | { readonly kind: 'unknown' };
 
-const LINKED_TYPES: readonly LinkedType[] = ['entity', 'event', 'reading_path'];
+const LINKED_TYPES: readonly LinkedType[] = ['entity', 'event', 'reading_path', 'passage'];
 
 const isId = (ref: string) => idSchema.safeParse(ref).success;
 
@@ -111,7 +111,7 @@ export async function resolveLink(
     ),
   );
   const ids: string[] = [];
-  let moved: { type: LinkedType; id: string } | null = null;
+  let moved: { type: MovedType; id: string } | null = null;
   let changed = false;
   for (const [index, item] of items.entries()) {
     const ref = request.refs[index];
@@ -125,7 +125,8 @@ export async function resolveLink(
       case 'redirect':
         ids.push(item.id);
         changed = true;
-        if (item.movedFrom !== null) {
+        // A passage is never merged into another, so it never moves.
+        if (item.movedFrom !== null && ref.type !== 'passage') {
           moved ??= { type: ref.type, id: item.movedFrom };
         }
         break;
@@ -152,7 +153,7 @@ export async function resolveLink(
 async function titleIn(
   { repos }: PublicDeps,
   release: PublishedRelease,
-  type: LinkedType,
+  type: MovedType,
   id: string,
 ): Promise<string | null> {
   switch (type) {
@@ -167,7 +168,7 @@ async function titleIn(
   }
 }
 
-const hrefOf = (type: LinkedType, release: number, id: string): string => {
+const hrefOf = (type: MovedType, release: number, id: string): string => {
   switch (type) {
     case 'entity':
       return hrefs.entity(release, id);

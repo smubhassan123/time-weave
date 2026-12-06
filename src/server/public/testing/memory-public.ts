@@ -29,6 +29,7 @@ import {
   eventVersion,
   id,
   mentionNode,
+  passageVersion,
   storyOf,
   textNode,
 } from '@/server/workspace/testing/builders';
@@ -40,6 +41,7 @@ import type {
   EntityVersion,
   EventVersion,
   ParticipationVersion,
+  PassageVersion,
   TimingRule,
 } from '@/shared/model';
 
@@ -75,6 +77,18 @@ export const UNKNOWN_D = id(17);
 export const DUELS = id(18);
 export const BIG = id(20);
 export const SOURCE = id(30);
+/** Al-Anfal 8:9, revealed during Badr. */
+export const PASSAGE_BADR = id(70);
+/** Al-Anfal 8:1-4: tied to Badr, to the Hijra, and to an event nothing dates. */
+export const PASSAGE_ANFAL = id(71);
+/** Al-Jumu'ah 62:9, placed in the Medinan phase and tied to no event. */
+export const PASSAGE_JUMUAH = id(72);
+/** Bukhari 1, said during the Hijra. */
+export const PASSAGE_INTENTIONS = id(73);
+/** Al-Anfal 8:70, a draft: not in the release. */
+export const PASSAGE_DRAFT = id(74);
+/** The slug of the period event that defines the Medinan phase. */
+export const MEDINAN_PHASE = 'medinan-phase';
 export const LIFE_OF_ALI_PATH = id(50);
 
 /** A step of a path with no perspective of its own and no note. */
@@ -164,13 +178,60 @@ function seed(world: MemoryRelease): Participation[] {
   world.entity(DAVE, DAVE_LIFE, { version: { ...entityVersion(DAVE, 'Dave'), isOngoing: true } });
   world.event(HIJRA, eventVersion(HIJRA, 'The Hijra'));
   world.event(BADR, eventVersion(BADR, 'The Battle of Badr'));
-  world.event(PERIOD, eventVersion(PERIOD, 'The Medinan period', 'period'));
+  world.event(PERIOD, eventVersion(PERIOD, 'The Medinan period', 'period'), {
+    slug: MEDINAN_PHASE,
+  });
   world.event(PHASE, eventVersion(PHASE, 'Ali in Medina', 'phase'));
   for (const unknown of UNKNOWN_EVENTS) {
     world.event(unknown, eventVersion(unknown, `Undated ${unknown.slice(-2)}`));
   }
   world.event(BIG, eventVersion(BIG, 'A battle of many'));
   world.event(DUELS, eventVersion(DUELS, 'The opening single combats'));
+
+  const passage = (reference: PassageVersion['reference'], translation: string, extra = {}) =>
+    passageVersion({ reference, translation, ...extra });
+  world.source(SOURCE, 'Sira');
+  world.passage(
+    PASSAGE_BADR,
+    passage({ kind: 'quran', surah: 8, firstAyah: 9, lastAyah: 9 }, 'When you sought help', {
+      note: accountOf(textNode('Revealed as the army met.')),
+      sourceId: SOURCE,
+    }),
+    [{ eventId: BADR, relation: 'revealed_during' }],
+  );
+  world.passage(
+    PASSAGE_ANFAL,
+    passage(
+      { kind: 'quran', surah: 8, firstAyah: 1, lastAyah: 4 },
+      'They ask you about the spoils',
+    ),
+    [
+      { eventId: UNKNOWN_A, relation: 'revealed_during' },
+      { eventId: BADR, relation: 'about', note: 'The spoils of the battle' },
+      { eventId: HIJRA, relation: 'about' },
+    ],
+  );
+  world.passage(
+    PASSAGE_JUMUAH,
+    passage({ kind: 'quran', surah: 62, firstAyah: 9, lastAyah: 9 }, 'When the call is made', {
+      eraKey: 'medinan-phase',
+    }),
+  );
+  world.passage(
+    PASSAGE_INTENTIONS,
+    passage(
+      { kind: 'hadith', collectionKey: 'bukhari', number: 1 },
+      'Actions are by intentions, and each person has what they intended. '.repeat(5),
+      { transliteration: null },
+    ),
+    [{ eventId: HIJRA, relation: 'said_during' }],
+  );
+  world.passage(
+    PASSAGE_DRAFT,
+    passage({ kind: 'quran', surah: 8, firstAyah: 70, lastAyah: 70 }, 'A draft'),
+    [{ eventId: BADR, relation: 'revealed_during' }],
+    { readiness: 'draft' },
+  );
 
   const rules: [string, TimingRule][] = [
     [id(40), occurrenceDateAt(HIJRA, instant('100'))],
@@ -312,7 +373,7 @@ async function publishScenario(world: MemoryRelease, content: ContentWorld): Pro
         : Promise.reject(new Error(`release ${String(number)} is not published`)),
     currentRelease: () => Promise.resolve(release),
     content: memoryContent(content, world, narrativeRequests, participantLimits),
-    links: memoryLinks(content),
+    links: memoryLinks(content, world),
     timing: memoryTiming(world),
     artifacts: { getJson: (key) => Promise.resolve(world.artifacts.get(key)) },
     // No file is held: the asset route has its own test.
@@ -335,8 +396,15 @@ const PEOPLE = [
   { id: DAVE, life: DAVE_LIFE, slug: 'dave', name: 'Dave', ongoing: true },
 ];
 
-const eventRow = (id: string, title: string, kind: string, displayClass: string): Row => ({
+const eventRow = (
+  id: string,
+  title: string,
+  kind: string,
+  displayClass: string,
+  slug = id,
+): Row => ({
   id,
+  slug,
   title,
   kind,
   display_class: displayClass,
@@ -352,7 +420,7 @@ export async function createScenario(): Promise<Scenario> {
     events: [
       eventRow(HIJRA, 'The Hijra', 'momentary', 'event'),
       eventRow(BADR, 'The Battle of Badr', 'momentary', 'event'),
-      eventRow(PERIOD, 'The Medinan period', 'duration', 'period'),
+      eventRow(PERIOD, 'The Medinan period', 'duration', 'period', MEDINAN_PHASE),
       eventRow(PHASE, 'Ali in Medina', 'duration', 'phase'),
       ...UNKNOWN_EVENTS.map((unknown) =>
         eventRow(unknown, `Undated ${unknown.slice(-2)}`, 'momentary', 'event'),
@@ -426,13 +494,15 @@ export async function createScenarioFrom(input: WorldInput): Promise<Scenario> {
 }
 
 /** Every person and event of the scenario is in the release, none is archived, and slugs name people. */
-function memoryLinks({ people, events }: ContentWorld): PublicLinksRepo {
+function memoryLinks({ people, events }: ContentWorld, world: MemoryRelease): PublicLinksRepo {
   const has = (type: LinkedType, itemId: string) =>
     type === 'entity'
       ? people.some((person) => person.id === itemId)
       : type === 'event'
         ? events.some((event) => event.id === itemId)
-        : itemId === LIFE_OF_ALI_PATH;
+        : type === 'passage'
+          ? world.items.some((item) => item.item_type === 'passage' && item.item_id === itemId)
+          : itemId === LIFE_OF_ALI_PATH;
   return {
     pinnedAmong: (_release, type, ids) =>
       Promise.resolve(new Set(ids.filter((itemId) => has(type, itemId)))),
@@ -441,15 +511,36 @@ function memoryLinks({ people, events }: ContentWorld): PublicLinksRepo {
         type === 'entity'
           ? people.find((person) => ('id' in ref ? person.id === ref.id : person.slug === ref.slug))
           : type === 'event'
-            ? events.find((event) => 'id' in ref && event.id === ref.id)
-            : 'id' in ref && ref.id === LIFE_OF_ALI_PATH
-              ? { id: LIFE_OF_ALI_PATH }
-              : undefined;
+            ? events.find((event) => ('id' in ref ? event.id === ref.id : event.slug === ref.slug))
+            : type === 'passage'
+              ? world.tables.passages?.find((passage) =>
+                  'id' in ref ? passage.id === ref.id : passage.slug === ref.slug,
+                )
+              : 'id' in ref && ref.id === LIFE_OF_ALI_PATH
+                ? { id: LIFE_OF_ALI_PATH }
+                : undefined;
       const id = found === undefined ? null : (found.id as string);
-      return Promise.resolve(id === null ? null : { id, archived: false, pinned: id });
+      return Promise.resolve(
+        id === null ? null : { id, archived: false, pinned: has(type, id) ? id : null },
+      );
     },
     lastTitle: () => Promise.resolve(null),
   };
+}
+
+/** The passage versions the release pins, with their slugs. */
+function pinnedPassages(world: MemoryRelease): { version: Row; slug: string }[] {
+  return world.items
+    .filter((item) => item.item_type === 'passage')
+    .flatMap((pin) => {
+      const version = (world.tables.passage_versions ?? []).find(
+        (row) => row.passage_id === pin.item_id && row.revision === pin.revision,
+      );
+      const identity = (world.tables.passages ?? []).find((row) => row.id === pin.item_id);
+      return version === undefined || identity === undefined
+        ? []
+        : [{ version, slug: String(identity.slug) }];
+    });
 }
 
 function memoryTiming(world: MemoryRelease): PublicTimingRepo {
@@ -644,7 +735,7 @@ function memoryContent(
           ? null
           : {
               ...summaryOf(event),
-              slug: eventId,
+              slug: event.slug as string,
               title_ar: null,
               summary: 'The migration to Medina.',
               place_id: null,
@@ -680,6 +771,94 @@ function memoryContent(
             label: document.label,
             nameSearch: document.name_search,
             bodySearch: document.body_search,
+          })),
+      ),
+    // The passages the builder pinned, read as `tw_released_passages` and its two siblings read them.
+    releasedPassages: (_release, filter) =>
+      Promise.resolve(
+        pinnedPassages(world)
+          .filter(
+            ({ version }) =>
+              (filter.ids === undefined || filter.ids.includes(String(version.passage_id))) &&
+              (filter.kind === undefined || version.kind === filter.kind) &&
+              (filter.surah === undefined || version.surah === filter.surah) &&
+              (filter.collectionKey === undefined ||
+                version.collection_key === filter.collectionKey),
+          )
+          .map(({ version, slug }) => ({
+            passage_id: String(version.passage_id),
+            revision: Number(version.revision),
+            slug,
+            kind: String(version.kind),
+            surah: version.surah as number | null,
+            first_ayah: version.first_ayah as number | null,
+            last_ayah: version.last_ayah as number | null,
+            collection_key: version.collection_key as string | null,
+            hadith_number: version.hadith_number as number | null,
+            arabic: String(version.arabic),
+            transliteration: version.transliteration as string | null,
+            translation: String(version.translation),
+            source_id: version.source_id as string | null,
+            era_key: version.era_key as string | null,
+          })),
+      ),
+    passageNote: (passageId, revision) => {
+      const version = (world.tables.passage_versions ?? []).find(
+        (row) => row.passage_id === passageId && row.revision === revision,
+      );
+      return Promise.resolve(
+        version === undefined
+          ? null
+          : {
+              note: (version.note ?? null) as never,
+              note_schema_version: (version.note_schema_version ?? null) as number | null,
+              note_refs: (version.note === null
+                ? null
+                : { entities: [], events: [], sources: [], assets: [] }) as never,
+            },
+      );
+    },
+    passageLinks: (_release, filter) => {
+      const pinned = pinnedPassages(world);
+      return Promise.resolve(
+        (world.tables.passage_links ?? [])
+          .filter(
+            (link) =>
+              pinned.some(
+                ({ version }) =>
+                  version.passage_id === link.passage_id &&
+                  version.revision === link.passage_revision,
+              ) &&
+              (filter.passageIds === undefined ||
+                filter.passageIds.includes(String(link.passage_id))) &&
+              (filter.eventIds === undefined || filter.eventIds.includes(String(link.event_id))),
+          )
+          .map((link) => ({
+            passage_id: String(link.passage_id),
+            event_id: String(link.event_id),
+            relation: String(link.relation),
+            note: link.note as string | null,
+          })),
+      );
+    },
+    surahCounts: () => {
+      const counts = new Map<number, number>();
+      for (const { version } of pinnedPassages(world)) {
+        if (version.kind === 'quran') {
+          const surah = Number(version.surah);
+          counts.set(surah, (counts.get(surah) ?? 0) + 1);
+        }
+      }
+      return Promise.resolve(counts);
+    },
+    hadithCollections: (keys) =>
+      Promise.resolve(
+        (world.tables.hadith_collections ?? [])
+          .filter((collection) => keys.includes(String(collection.key)))
+          .map((collection) => ({
+            key: String(collection.key),
+            name_en: String(collection.name_en),
+            name_ar: collection.name_ar as string | null,
           })),
       ),
     places: () => Promise.resolve([]),

@@ -23,6 +23,7 @@ export interface ReleaseRepos {
   readonly places: Methods<'places', Readable>;
   readonly readingPaths: Methods<'readingPaths', Readable | 'listItems'>;
   readonly featuredComparisons: Methods<'featuredComparisons', Readable>;
+  readonly passages: Methods<'passages', Readable | 'listAllLinks' | 'listCollections'>;
   readonly assets: Methods<'assets', 'get'>;
   readonly roles: Methods<'roles', 'list'>;
   readonly results: Methods<'results', 'findByHashes' | 'write'>;

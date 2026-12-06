@@ -1,6 +1,8 @@
 import 'server-only';
 
 import { latestBy } from '@/server/helpers/latest-by';
+import { passageReferenceSchema } from '@/shared/model';
+import type { PassageReference } from '@/shared/model';
 
 import type { Db, TableInsert, TableRow } from './db';
 import { done, listAll, maybeRow, row } from './outcome';
@@ -13,6 +15,39 @@ export type NewPassageLink = TableInsert<'passage_links'>;
 export type HadithCollectionRow = TableRow<'hadith_collections'>;
 
 const at = (table: string, operation: string) => ({ table, operation });
+
+/** The columns of a passage version that hold its reference. */
+export type ReferenceColumns = Pick<
+  PassageVersionRow,
+  'kind' | 'surah' | 'first_ayah' | 'last_ayah' | 'collection_key' | 'hadith_number'
+>;
+
+/**
+ * The reference a passage version's columns state, or the reasons they do not state one the
+ * model accepts (a row the database's own checks should have refused, but a hand-written one
+ * could break).
+ */
+export function passageReferenceOf(columns: ReferenceColumns): PassageReference | string {
+  const parsed = passageReferenceSchema.safeParse(
+    columns.kind === 'quran'
+      ? {
+          kind: columns.kind,
+          surah: columns.surah,
+          firstAyah: columns.first_ayah,
+          lastAyah: columns.last_ayah,
+        }
+      : {
+          kind: columns.kind,
+          collectionKey: columns.collection_key,
+          number: columns.hadith_number,
+        },
+  );
+  return parsed.success
+    ? parsed.data
+    : parsed.error.issues
+        .map((issue) => `${issue.path.map(String).join('.')}: ${issue.message}`)
+        .join('; ');
+}
 
 /**
  * Passages (Quran verses and hadith), their versions, and the event links of each revision.
@@ -140,6 +175,24 @@ export function createPassageRepo(db: Db) {
       );
     },
 
+    /**
+     * The links of every revision of every passage. The release builder keeps the links of the
+     * revisions it pins, which is one read instead of one per passage.
+     */
+    async listAllLinks(): Promise<PassageLinkRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('passage_links')
+            .select()
+            .order('passage_id')
+            .order('passage_revision')
+            .order('event_id')
+            .order('relation'),
+        at('passage_links', 'listAllLinks'),
+      );
+    },
+
     /** Every revision of every passage that links an event. */
     async listLinksReferencingEvent(eventId: string): Promise<PassageLinkRow[]> {
       return listAll(
@@ -161,6 +214,14 @@ export function createPassageRepo(db: Db) {
         return;
       }
       done(await db.from('passage_links').insert([...links]), at('passage_links', 'appendLinks'));
+    },
+
+    /** Every hadith collection, by key. */
+    async listCollections(): Promise<HadithCollectionRow[]> {
+      return listAll(
+        () => db.from('hadith_collections').select().order('key'),
+        at('hadith_collections', 'listCollections'),
+      );
     },
 
     async getCollection(key: string): Promise<HadithCollectionRow | null> {

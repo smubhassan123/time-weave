@@ -843,8 +843,17 @@ isOneToOne: true
 "tw_released_participations":
 { Args: { "p_entity_ids": string[]; "p_event_id"?: string; "p_release_id": string }; Returns: { "editorial_order": number; "entity_id": string; "event_id": string; "headline": string | null; "implied_rules_enabled": boolean; "participation_id": string; "revision": number; "role_key": string; "role_label": string | null }[]
                            },
+"tw_released_passage_links":
+{ Args: { "p_event_ids"?: string[]; "p_passage_ids"?: string[]; "p_release_id": string }; Returns: { "event_id": string; "note": string | null; "passage_id": string; "relation": string }[]
+                           },
+"tw_released_passages":
+{ Args: { "p_collection_key"?: string; "p_kind"?: string; "p_passage_ids"?: string[]; "p_release_id": string; "p_surah"?: number }; Returns: { "arabic": string; "collection_key": string | null; "era_key": string | null; "first_ayah": number | null; "hadith_number": number | null; "kind": string; "last_ayah": number | null; "passage_id": string; "revision": number; "slug": string; "source_id": string | null; "surah": number | null; "translation": string; "transliteration": string | null }[]
+                           },
 "tw_released_sub_events":
 { Args: { "p_event_id": string; "p_release_id": string }; Returns: { "event_id": string }[]
+                           },
+"tw_released_surah_counts":
+{ Args: { "p_release_id": string }; Returns: { "n": number; "surah": number }[]
                            },
 "tw_write_component_result":
 { Args: { "p_result": Json }; Returns: string

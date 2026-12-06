@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { STARTER_HADITH_COLLECTIONS } from './hadith-collections';
 import {
   ayahRangeProblem,
+  comparePassageReferences,
   formatReference,
   parseReference,
   passageReferenceSchema,
@@ -233,6 +234,53 @@ describe('the migration that seeds the reference tables', () => {
         collection.nameEn,
         collection.nameAr,
       ]),
+    );
+  });
+});
+
+describe('the order passages are found in', () => {
+  const sorted = (references: PassageReference[]) =>
+    [...references]
+      .sort(comparePassageReferences)
+      .map((reference) => formatReference(reference, collections));
+
+  it('puts the Quran first, by surah, then first ayah, then last ayah', () => {
+    expect(
+      sorted([hadith('bukhari', 1), quran(33, 9, 10), quran(8, 9), quran(8, 1, 4), quran(33, 9)]),
+    ).toEqual(['8:1-4', '8:9', '33:9', '33:9-10', 'Bukhari 1']);
+  });
+
+  it('puts hadith by collection, then number (not as text)', () => {
+    expect(
+      sorted([
+        hadith('muslim', 2),
+        hadith('bukhari', 10),
+        hadith('bukhari', 9),
+        hadith('abu-dawud', 5),
+      ]),
+    ).toEqual(['Abu Dawud 5', 'Bukhari 9', 'Bukhari 10', 'Muslim 2']);
+  });
+
+  it('is a total order that never contradicts itself', () => {
+    const reference = fc.oneof(
+      fc.record({
+        kind: fc.constant('quran' as const),
+        surah: fc.integer({ min: 1, max: 114 }),
+        firstAyah: fc.integer({ min: 1, max: 5 }),
+        lastAyah: fc.integer({ min: 1, max: 5 }),
+      }),
+      fc.record({
+        kind: fc.constant('hadith' as const),
+        collectionKey: fc.constantFrom('bukhari', 'muslim'),
+        number: fc.integer({ min: 1, max: 5 }),
+      }),
+    );
+    fc.assert(
+      fc.property(reference, reference, (a, b) => {
+        expect(
+          Math.sign(comparePassageReferences(a, b)) + Math.sign(comparePassageReferences(b, a)),
+        ).toBe(0);
+      }),
     );
   });
 });

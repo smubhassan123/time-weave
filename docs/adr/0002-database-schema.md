@@ -353,7 +353,7 @@ create index passage_links_event on passage_links (event_id);
 - **The reference is checked twice.** `passage_versions_reference_by_kind` checks the columns that belong to each kind, the composite foreign key `(passage_id, kind)` ties a version to its passage's kind (immutable, like an entity's type), and the trigger `passage_versions_ayah_range` (function `tw_check_passage_ayah_range`, security definer, revoked from every role) refuses a last ayah past the surah's `ayah_count`. A `check` cannot read another table, hence the trigger.
 - **Links have a real foreign key** to their version (the target is one table), unlike `source_links`.
 - **Triggers and access.** `passage_versions` and `passage_links` are append-only (update, delete, truncate); `passages` rejects a change to `kind` and `created_at`; the first-revision check applies as for the other identities. `quran_surahs` never changes. `hadith_collections` is never deleted and its key never changes, but the author may add and rename rows. RLS: the author owns the three passage tables, reads the surahs, and reads, adds, and renames collections; anonymous has nothing (ADR 0004).
-- **Readiness.** A passage is `draft` or `ready` like a reading path (see Readiness above), set with `set_readiness` and logged in `readiness_changes`. A new passage is a draft. M53 leaves an unready passage out of a release.
+- **Readiness.** A passage is `draft` or `ready` like a reading path (see Readiness above), set with `set_readiness` and logged in `readiness_changes`. A new passage is a draft. A release holds the passages that are `ready` and not archived (M53), each pinned in `release_items` with `item_type = 'passage'` at its current revision, with the links of that revision; an unready or archived passage is left out. Its search document has `target_type = 'passage'`. The public reads of the pinned passages are `tw_released_passages`, `tw_released_passage_links` and `tw_released_surah_counts` (service role only, `security invoker`, `stable`, no note), since the pin has no foreign key to the version tables; the note is read by pinned revision.
 - `tw_apply_workspace_edit` may insert into the three passage tables and set `passages.readiness` and `passages.archived_at`.
 
 ### Reading paths
@@ -565,7 +565,7 @@ create table release_items (
   release_id uuid    not null references releases (id) on delete cascade,
   item_type  text    not null check (item_type in
                ('entity','event','participation','timing_rule','source','place','reading_path',
-                'featured_comparison')),
+                'featured_comparison','passage')),
   item_id    uuid    not null,
   revision   integer not null check (revision >= 1),
   primary key (release_id, item_type, item_id)
@@ -582,7 +582,7 @@ insert into site_state (singleton) values (true);              -- in the migrati
 - A **candidate** release is written by the builder (M21) with `number` and `published_at` null. It is unreachable: readers see a release only through `site_state` or a number, and public queries filter `published_at is not null`. M22's SQL function `advance_site_state(p_release_id, p_operation_id, p_report)` (security definer, author only) locks the `site_state` row, checks that `current_release_id` equals the candidate's parent, sets `number` (one more than the highest), sets `published_at`, moves the pointer, and finishes the publish operation as `succeeded` with its report, all in one transaction. When the pointer no longer equals the parent it writes nothing and returns `{advanced: false, current_release_id}`; the caller then finishes the operation as failed with `stale_parent`. A trigger lets only that transition (and the `set null` on pruning, below) change a release row.
 - `parent_release_id` is `on delete set null`, so pruning an old release (M48a) leaves its children intact. The partial unique index is a backstop: two published releases never share a parent. Failed candidates may share one.
 - **Pruning** (M48a) is the function `tw_prune_release(p_release_id uuid) returns jsonb`, callable by the service role only and run by the cleanup script (`npm run cleanup -- --prune-releases`, by hand; ADR 0001, "Release retention"). It deletes the release, which takes its `release_items`, `release_components` and `release_search_documents` with it, and returns how many of each (and how many operations lost their link). It refuses the release `site_state` points at, and a release that does not exist. It deliberately leaves component results and their graphs in Storage: a result is shared by every release whose group has the same inputs, and the next publish with those inputs reuses it, so deleting one would only make that publish solve it again (follow-up FU-162 covers the ones nothing will ever reuse). Version rows are never pruned, so a pruned release can still be rebuilt from what remains.
-- `release_items` pins exactly one revision of every included entity, event, participation, rule, source, place, reading path, and featured comparison, and `(release_id, item_type, item_id)` is its primary key, the index §6.7 asks for. It has no foreign key to the item tables (the item is one of eight tables). The release validator checks every pin. Roles are not pinned (see [Custom roles](#custom-roles-and-the-conventions-version)). Attachments and links are pinned through the event revision they were copied into.
+- `release_items` pins exactly one revision of every included entity, event, participation, rule, source, place, reading path, featured comparison, and passage (M53), and `(release_id, item_type, item_id)` is its primary key, the index §6.7 asks for. It has no foreign key to the item tables (the item is one of nine tables). The release validator checks every pin. Roles are not pinned (see [Custom roles](#custom-roles-and-the-conventions-version)). Attachments and links are pinned through the event revision they were copied into.
 - The public id of a release in URLs is its `number`, so public routes are `/r/{number}/…` (for example `/r/42/events/{id}`), and a shared link that pins an edition carries the same number (plan §9.1, §9.6).
 
 ```sql
@@ -686,7 +686,7 @@ create table operations (
 
 create table release_search_documents (
   release_id  uuid not null references releases (id) on delete cascade,
-  target_type text not null check (target_type in ('entity','event','place','reading_path')),
+  target_type text not null check (target_type in ('entity','event','place','reading_path','passage')),
   target_id   uuid not null,
   label       text not null,                  -- what a result shows
   name_search text not null,                  -- normalized names, aliases, titles
@@ -837,6 +837,7 @@ M3 creates no tables. It creates the extensions, the bucket, and the auth settin
 | **M48a** | The SQL function `tw_prune_release(p_release_id uuid) returns jsonb`, and `tw_guard_operation` now also enforces "a succeeded operation names its release" (the check `operations_check2` is dropped). No tables. |
 | **M50** | `source_links.locator` (with `source_links_locator_text`), `source_versions.asset_id` (with `source_versions_asset` and the trigger `source_versions_asset_verified`). No tables. |
 | **M52** | `quran_surahs` and `hadith_collections` (both seeded), `passages`, `passage_versions`, `passage_links`. Functions: `tw_check_passage_ayah_range()`; `tw_apply_workspace_edit` extended to the new tables. |
+| **M53** | `release_items.item_type` and `release_search_documents.target_type` accept `passage`. Functions: `tw_released_passages(...)`, `tw_released_passage_links(...)`, `tw_released_surah_counts(...)`, all executable by the service role only. |
 | **P1** | `exports` |
 | **P2** | `readers`, `reader_progress`, `reader_last_seen`, `reader_bookmarks`, `reader_saved_comparisons` |
 
