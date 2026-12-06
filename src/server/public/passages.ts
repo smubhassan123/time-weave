@@ -50,7 +50,7 @@ import { summariesOf } from './views';
 /** How much of a translation an event's page shows beside the reference. */
 export const SHORT_TRANSLATION_LENGTH = 160;
 
-const referenceOf = (passage: ReleasedPassage): PassageReference => {
+export const referenceOf = (passage: ReleasedPassage): PassageReference => {
   const reference = passageReferenceOf(passage);
   if (typeof reference === 'string') {
     throw new RangeError(`Passage ${passage.passage_id} cannot be read: ${reference}`);
@@ -59,7 +59,7 @@ const referenceOf = (passage: ReleasedPassage): PassageReference => {
 };
 
 /** The English names of the collections the passages are from, to write their references with. */
-async function collectionsOf(
+export async function collectionsOf(
   deps: PublicDeps,
   passages: readonly ReleasedPassage[],
 ): Promise<readonly CollectionNames[]> {
@@ -70,7 +70,10 @@ async function collectionsOf(
   );
 }
 
-const referenceText = (reference: PassageReference, collections: readonly CollectionNames[]) =>
+export const referenceText = (
+  reference: PassageReference,
+  collections: readonly CollectionNames[],
+) =>
   formatReference(
     reference,
     collections.map((collection) => ({ key: collection.key, nameEn: collection.name_en })),

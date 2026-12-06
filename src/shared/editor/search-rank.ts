@@ -9,7 +9,7 @@ import { searchWords } from './find-matches';
  * ranks what it found, so the order does not depend on the database.
  */
 
-export const SEARCH_GROUPS = ['entity', 'event', 'place', 'reading_path'] as const;
+export const SEARCH_GROUPS = ['entity', 'event', 'place', 'reading_path', 'passage'] as const;
 export type SearchGroup = (typeof SEARCH_GROUPS)[number];
 
 export interface SearchDocument {
@@ -58,7 +58,7 @@ function levelOf(
 }
 
 /**
- * The documents that answer the query, in groups (lives, events, places, reading paths), each
+ * The documents that answer the query, in groups (lives, events, places, reading paths, passages), each
  * ordered by what matched (the label itself, then a word of a name, then a name, then only the
  * text) and then by label, and cut at `RESULTS_PER_GROUP`. A group with no answer is empty.
  */
@@ -90,5 +90,6 @@ export function rankSearchDocuments<D extends SearchDocument>(
     event: inGroup('event'),
     place: inGroup('place'),
     reading_path: inGroup('reading_path'),
+    passage: inGroup('passage'),
   };
 }

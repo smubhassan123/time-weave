@@ -22,6 +22,7 @@ export const en = {
     howDatesWork: 'How dates work',
     search: 'Search',
     searchPlaceholder: 'Search any name',
+    quran: 'Qur’an',
   },
   footer: {
     disclaimer:
@@ -345,14 +346,20 @@ export const en = {
   // Search across names, accents, and Arabic script (W11, M13).
   search: {
     title: 'Search',
-    label: 'Search people, events, places and paths',
+    label: 'Search people, events, places, paths, verses and hadith',
     placeholder: 'Search any name',
     button: 'Search',
     hint: 'Spelling, accents and Arabic script all match: “siddiq” finds al-Ṣiddīq and الصدّيق.',
     results: 'Results',
     start: 'Type a name, an event or a place.',
     none: 'Nothing matches “{text}”. Try another spelling, or part of a name.',
-    groups: { lives: 'Lives', events: 'Events', places: 'Places', paths: 'Reading paths' },
+    groups: {
+      lives: 'Lives',
+      events: 'Events',
+      places: 'Places',
+      paths: 'Reading paths',
+      passages: 'Qur’an and hadith',
+    },
     steps: {
       read: 'Read this life',
       'weave-in': '+ Weave in',
@@ -2183,6 +2190,49 @@ export const en = {
     weaveNote:
       'In the weave these sit in an “undated” chip at the end of the thread. They never get a dot on the time axis until the author adds a rule that dates them.',
     empty: 'This life has no events without a date.',
+  },
+  // The Qur’an and hadith pages (M55): each passage with the events it was revealed or said in.
+  passages: {
+    kinds: { quran: 'Qur’an', hadith: 'Hadith' },
+    relations: { revealed_during: 'Revealed during', said_during: 'Said during', about: 'About' },
+    // A passage placed only in a phase has no event of its own, so it says the phase.
+    era: { quran: 'Revealed in the {era}', hadith: 'Said in the {era}' },
+    notPlaced: 'Not yet placed in time',
+    // An event with no date is said to have none, never given one.
+    undated: 'Undated',
+    quran: {
+      title: 'The Qur’an',
+      intro:
+        'The surahs, with how many of their verses the author has tied to the events they were revealed in. Only those verses are kept here: there is no full text of the Qur’an.',
+      listHeading: 'The surahs',
+      verses: { one: '{count} verse tied to events', other: '{count} verses tied to events' },
+      none: 'No verse yet',
+      ayahs: { one: '{count} ayah', other: '{count} ayahs' },
+      places: { meccan: 'Meccan', medinan: 'Medinan' },
+    },
+    surah: {
+      breadcrumbLabel: 'Where you are',
+      eyebrow: 'Surah {number} · {place} · {ayahs}',
+      empty: 'No verse of this surah is tied to an event in this release yet.',
+    },
+    hadith: {
+      eyebrow: 'Hadith',
+    },
+    one: {
+      eyebrow: '{kind} {reference}',
+      transliteration: 'Transliteration',
+      meaning: 'Meaning',
+      sources: 'Sources',
+      note: 'Note',
+      events: 'When, from the events it is tied to',
+    },
+    // The sections of an event's page.
+    onEvent: {
+      revealed: 'Revealed in this event',
+      said: 'Said in this event',
+      about: 'Passages about this event',
+      open: 'Open',
+    },
   },
   // Everyone in one event (W2b, M2b).
   people: {

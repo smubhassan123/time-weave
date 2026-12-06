@@ -426,8 +426,6 @@ export function createPublicContentRepo(db: Db) {
           .from('release_search_documents')
           .select('target_type, target_id, label, name_search, body_search')
           .eq('release_id', release.id)
-          // Passages are indexed too, but the search does not answer with them yet (M55), and
-          // they must not fill the limit that the documents it does answer with are cut at.
           .in('target_type', [...SEARCH_GROUPS]);
       const context = at('release_search_documents', 'searchDocuments');
       const named = rows(

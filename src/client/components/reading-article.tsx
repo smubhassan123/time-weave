@@ -5,7 +5,9 @@ import { containsArabicScript, pageLookOf } from '@/shared/conventions';
 import { assertNever, fillTemplate } from '@/shared/helpers';
 import { EVERYONE, distinctSources, hrefs } from '@/shared/model';
 import type {
+  EventPassage,
   HowWeKnowClaim,
+  PassageRelation,
   ParticipantEntity,
   ParticipationDetail,
   ReadingEvent,
@@ -224,6 +226,48 @@ function Within({ reading, place }: { reading: ReadingEvent; place: EventPlace }
   );
 }
 
+/** The sections for the passages an event is tied to: revealed in it, said in it, or about it (M55). */
+const PASSAGE_SECTIONS: readonly { relation: PassageRelation; heading: string }[] = [
+  { relation: 'revealed_during', heading: strings.passages.onEvent.revealed },
+  { relation: 'said_during', heading: strings.passages.onEvent.said },
+  { relation: 'about', heading: strings.passages.onEvent.about },
+];
+
+/** Each links to the passage's own page, in the order the release gives them (the Qur’an by ayah, then hadith). */
+function Passages({ release, passages }: { release: number; passages: readonly EventPassage[] }) {
+  return PASSAGE_SECTIONS.map(({ relation, heading }, index) => {
+    const listed = passages.filter((passage) => passage.relation === relation);
+    return listed.length === 0 ? null : (
+      <section
+        key={relation}
+        className={styles.within}
+        aria-labelledby={`passages-${String(index)}`}
+      >
+        <h2 id={`passages-${String(index)}`} className={styles.label}>
+          {heading}
+        </h2>
+        <ul className={styles.withinList}>
+          {listed.map((passage) => (
+            <li key={passage.id}>
+              <Link href={hrefs.passage(release, passage.id)} className={styles.withinRow}>
+                <span className={styles.withinText}>
+                  <span className={styles.withinTitle}>
+                    <IsolatedText>{passage.reference}</IsolatedText>
+                  </span>
+                  <span className={styles.withinLine}>
+                    <IsolatedText>{passage.translation}</IsolatedText>
+                  </span>
+                </span>
+                <span className={styles.withinOpen}>{strings.passages.onEvent.open}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  });
+}
+
 function Turn({
   neighbour,
   direction,
@@ -385,6 +429,8 @@ export function ReadingArticle({ reading, place, eyebrow, turns, note }: Reading
             <RichText html={event.bodyHtml} dropCap />
           </section>
         )}
+
+        <Passages release={reading.release} passages={event.passages} />
 
         {documents.length === 0 ? null : (
           <section aria-labelledby="documents-heading" className={styles.documents}>

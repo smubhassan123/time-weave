@@ -682,7 +682,7 @@ export const searchResultSchema = z.strictObject({
 });
 export type SearchResult = z.infer<typeof searchResultSchema>;
 
-/** `GET /r/{release}/search?q=`: the answers in four groups, each best match first. */
+/** `GET /r/{release}/search?q=`: the answers in five groups, each best match first. */
 export const searchResponseSchema = z.strictObject({
   release: releaseNumberSchema,
   query: z.string(),
@@ -690,5 +690,7 @@ export const searchResponseSchema = z.strictObject({
   events: z.array(searchResultSchema),
   places: z.array(searchResultSchema),
   paths: z.array(searchResultSchema),
+  /** Quran passages and hadith, found by reference, Arabic, translation, or the name of the surah or collection. */
+  passages: z.array(searchResultSchema),
 });
 export type SearchResponse = z.infer<typeof searchResponseSchema>;

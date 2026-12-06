@@ -3,9 +3,11 @@ import 'server-only';
 import { z } from 'zod';
 
 import type {
+  CollectionNames,
   EntityRecord,
   EventDetail,
   PlaceRecord,
+  ReleasedPassage,
   ReleasedPath,
 } from '@/server/repo/public-content';
 import type { PublishedRelease } from '@/server/repo/public-release';
@@ -20,11 +22,12 @@ import {
 } from '@/shared/editor';
 import type { RankedDocument, SearchDocument } from '@/shared/editor';
 import { normalizeSearchText, startsWord } from '@/shared/helpers';
-import { entityTypeSchema, hrefs } from '@/shared/model';
+import { entityTypeSchema, hrefs, surahOf } from '@/shared/model';
 import type { SearchResponse, SearchResult } from '@/shared/model';
 import type { Json } from '@/shared/types';
 
 import type { PublicDeps } from './deps';
+import { collectionsOf, referenceOf, referenceText } from './passages';
 
 /** The lives an event's "Show in weave" puts side by side: the first ones of its cast. */
 const WEAVE_LIVES = 4;
@@ -116,7 +119,7 @@ function textMatch(
 
 /**
  * `GET /r/{release}/search?q=` (plan 6.7, 11.2, 10.10): what the release's search documents
- * answer to a text, in lives, events, places, and reading paths. The documents were built at
+ * answer to a text, in lives, events, places, reading paths, and passages. The documents were built at
  * publish from every name form and alias, and from each story with the names of the people it
  * mentions, so "siddiq" finds Abu Bakr, an event that names him only in Arabic script, and a
  * path about him. The database only narrows the rows by the words; the order is
@@ -138,7 +141,7 @@ export async function getSearch(
   const open = (href: string) => hrefs.highlighted(href, text);
   const words = searchWords(text);
 
-  const [entities, events, places, paths] = await Promise.all([
+  const [entities, events, places, paths, passages] = await Promise.all([
     content.entities(
       release,
       found.entity.map(({ document }) => document.id),
@@ -149,7 +152,9 @@ export async function getSearch(
       found.place.map(({ document }) => document.id),
     ),
     found.reading_path.length === 0 ? [] : content.releasedPaths(release),
+    content.releasedPassages(release, { ids: found.passage.map(({ document }) => document.id) }),
   ]);
+  const collections = await collectionsOf(deps, passages);
   const eventDetails = events.filter((event): event is EventDetail => event !== null);
 
   // The people the stories mention, read once for every result.
@@ -247,6 +252,19 @@ export async function getSearch(
         ? []
         : [pathResult(path, text, level, open(hrefs.path(number, path.path_id)))];
     }),
+    passages: found.passage.flatMap(({ document }): SearchResult[] => {
+      const passage = passages.find((candidate) => candidate.passage_id === document.id);
+      return passage === undefined
+        ? []
+        : [
+            passageResult(
+              passage,
+              collections,
+              text,
+              open(hrefs.passage(number, passage.passage_id)),
+            ),
+          ];
+    }),
   };
 }
 
@@ -296,5 +314,41 @@ function pathResult(
     snippet:
       ranges.length > 0 || (level === 'text' && summary !== '') ? snippetOf(summary, ranges) : [],
     steps: [{ kind: 'start', href }],
+  };
+}
+
+/**
+ * A passage is found by its reference, the name of its surah or collection, its Arabic, or its
+ * translation. The result is the reference, with the first of those texts that has the words
+ * (the translation when none does, as that is what a reader can read first), and the name of the
+ * surah when that is what matched.
+ */
+function passageResult(
+  passage: ReleasedPassage,
+  collections: readonly CollectionNames[],
+  query: string,
+  href: string,
+): SearchResult {
+  const reference = referenceOf(passage);
+  const label = referenceText(reference, collections);
+  const surah = reference.kind === 'quran' ? surahOf(reference.surah) : undefined;
+  const collection =
+    reference.kind === 'hadith'
+      ? collections.find((candidate) => candidate.key === reference.collectionKey)
+      : undefined;
+  const forms = [surah?.nameEn ?? null, surah?.nameAr ?? null, collection?.name_ar ?? null];
+  const text =
+    [passage.translation, passage.arabic, passage.transliteration ?? ''].find(
+      (candidate) => findMatches(candidate, query).length > 0,
+    ) ?? passage.translation;
+  return {
+    id: passage.passage_id,
+    label,
+    entityType: null,
+    size: null,
+    matchedName: matchedName(label, forms, searchWords(query)),
+    mentions: null,
+    snippet: snippetOf(text, findMatches(text, query)),
+    steps: [{ kind: 'open', href }],
   };
 }

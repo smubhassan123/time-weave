@@ -11,7 +11,7 @@ import styles from './search-results.module.css';
 
 const text = strings.search;
 
-const GLYPHS = { events: '•', places: '◇', paths: '≡' } as const;
+const GLYPHS = { events: '•', places: '◇', paths: '≡', passages: '“' } as const;
 
 /** The line under a result's name: what it matched, then what kind of thing it is. */
 function metaOf(result: SearchResult): string {
@@ -85,12 +85,12 @@ function Result({ result, group }: { result: SearchResult; group: keyof typeof G
 }
 
 /**
- * The answers to a search (W11, M13): lives, events, places, and reading paths, each with its
+ * The answers to a search (W11, M13): lives, events, places, reading paths, and passages, each with its
  * match shown in the original words and a next step or two. The field is a plain form, so the
  * search works before any script has run.
  */
 export function SearchResults({ results }: { results: SearchResponse }) {
-  const groups = (['lives', 'events', 'places', 'paths'] as const).filter(
+  const groups = (['lives', 'events', 'places', 'paths', 'passages'] as const).filter(
     (group) => results[group].length > 0,
   );
   const blank = results.query.trim() === '';
