@@ -5,13 +5,6 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## M13
 
 
-## M51
-
-- **FU-180** (from M50) The Sources editor can attach only a PDF that is already uploaded and verified (from an event's attachments); a PDF cannot be uploaded from the Sources page itself (`source-editor.tsx` lists `loadSourceEditor`'s `files`). Offer the same upload as the event editor's media list. → next change to the Sources editor
-- **FU-181** (from M50) A source that was archived leaves the list (`listSourcesFrom`) and has no page to open (`loadSourceEditor` answers `null`), and the app has no restore for any archived record (`archive` has no inverse operation), so the only way back is undoing the archive edit. A citation of an archived source shows its title under the cite control but cannot be fixed from the source. Add "Show archived" to the list and an unarchive operation for all record types. → the milestone that adds restoring
-- **FU-182** (from M50) A record cites a source once, at one place (`source_links` keeps one row per source and target revision), so a book cited at two pages by one event needs the second citation on a participation or in a quotation. Widen the key to `(.., source_id, coalesce(locator, ''))` if authors need two pages of one source on one record. → next change to `source_links`
-- **FU-183** (from M50) "Changed since release N" (`src/server/author/changes.ts`) still lists no sources: a new, edited, or archived source does not appear in it. Describe them from the revision log, as paths and featured comparisons are. → next change to `changes.ts`
-
 ## M45
 
 ## M47a
@@ -36,6 +29,10 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## Any
 
+- **FU-180** (from M50) The Sources editor can attach only a PDF that is already uploaded and verified (from an event's attachments); a PDF cannot be uploaded from the Sources page itself (`source-editor.tsx` lists `loadSourceEditor`'s `files`). Offer the same upload as the event editor's media list. → next change to the Sources editor
+- **FU-181** (from M50) A source that was archived leaves the list (`listSourcesFrom`) and has no page to open (`loadSourceEditor` answers `null`), and the app has no restore for any archived record (`archive` has no inverse operation), so the only way back is undoing the archive edit. A citation of an archived source shows its title under the cite control but cannot be fixed from the source. Add "Show archived" to the list and an unarchive operation for all record types. → the milestone that adds restoring
+- **FU-182** (from M50) A record cites a source once, at one place (`source_links` keeps one row per source and target revision), so a book cited at two pages by one event needs the second citation on a participation or in a quotation. Widen the key to `(.., source_id, coalesce(locator, ''))` if authors need two pages of one source on one record. → next change to `source_links`
+- **FU-183** (from M50) "Changed since release N" (`src/server/author/changes.ts`) still lists no sources: a new, edited, or archived source does not appear in it. Describe them from the revision log, as paths and featured comparisons are. → next change to `changes.ts`
 - **FU-169** (from M48b) On the reading pages the contents rail (`ReadingChrome`: a visually hidden `<h2>` and then `<h3>`s for the chapters and steps) comes before the article's only `<h1>` in the page, so a screen reader meets `h2`, `h3`, then `h1`. Put the article first in the page and keep the rail and the bar where they are with the grid areas (`reading-layout.module.css`), or give the rail no headings; check the Tab order is still the reading order.
 - **FU-170** (from M48b) The header's links (`SiteHeader`) never say which page is current, while the bottom tab bar does (`aria-current="page"`, `BottomTabs`). The header is a server component with no path; make the links a small client component that reads `usePathname`, as the tab bar does, or share one `isCurrent` between them.
 - **FU-171** (from M48b) The weave (`/r/{n}/weave`), compare and undated pages have no title, so their tab reads "Time Weave" (WCAG 2.4.2). Add `generateMetadata` to each as the life page has (the lives' names, "Compare with …", "Events without a date · name").

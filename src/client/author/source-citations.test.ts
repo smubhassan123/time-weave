@@ -56,8 +56,9 @@ describe('citing sources', () => {
 });
 
 describe('where in a source a citation points', () => {
-  it('sets a trimmed locator, and clears it when blank', () => {
-    const set = withLocator(cite('a', 'b'), 'a', '  p. 12 ');
+  it('keeps the locator as typed, so a space before the next word survives, and clears it when blank', () => {
+    expect(withLocator(cite('a'), 'a', 'p. ')).toEqual([{ sourceId: 'a', locator: 'p. ' }]);
+    const set = withLocator(cite('a', 'b'), 'a', 'p. 12');
     expect(set).toEqual([{ sourceId: 'a', locator: 'p. 12' }, { sourceId: 'b' }]);
     expect(withLocator(set, 'a', '   ')).toEqual(cite('a', 'b'));
   });

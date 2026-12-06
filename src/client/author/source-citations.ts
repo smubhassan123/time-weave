@@ -70,21 +70,21 @@ export const locatorError = (typed: string): string | undefined =>
   typed.trim() === '' || locatorSchema.safeParse(typed).success ? undefined : text.locatorTooLong;
 
 /**
- * Where in the source the citation points, as typed: trimmed, and none when blank. A locator the
- * model would refuse (too long) is kept as typed, so the author sees it and the save says why.
+ * Where in the source the citation points, kept as typed so a space between words survives the
+ * keystroke ("p. 12"); none when blank. The model trims it on save. A locator the model would
+ * refuse (too long) is kept too, so the author sees it and the save says why.
  */
 export function withLocator(
   citations: readonly Citation[],
   sourceId: string,
   typed: string,
 ): readonly Citation[] {
-  const locator = typed.trim();
   return citations.map((citation) =>
     citation.sourceId !== sourceId
       ? citation
-      : locator === ''
+      : typed.trim() === ''
         ? { sourceId }
-        : { sourceId, locator },
+        : { sourceId, locator: typed },
   );
 }
 
