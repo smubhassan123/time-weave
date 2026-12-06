@@ -50,3 +50,14 @@ export interface WorkspaceDeps {
   /** The current time as an ISO string, for `archived_at` and the edit's `created_at`. */
   readonly now: () => string;
 }
+
+/**
+ * What deleting an entity for good reads and calls: the entity, the kept releases that hold it,
+ * and the delete itself. It has no way to write a version or touch a release.
+ */
+export interface DeleteDeps {
+  readonly repos: {
+    readonly entities: Methods<'entities', 'get' | 'deletePermanently'>;
+    readonly releases: Methods<'releases', 'listHolding'>;
+  };
+}

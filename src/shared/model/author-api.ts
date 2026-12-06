@@ -122,6 +122,13 @@ export const editResponseSchema = z.strictObject({
 });
 export type EditResponse = z.infer<typeof editResponseSchema>;
 
+/**
+ * `POST /author/entities/{id}/delete`: the entity and its lifespan event are gone for good, and
+ * this is the workspace check after that.
+ */
+export const deleteEntityResponseSchema = z.strictObject({ check: checkResponseSchema });
+export type DeleteEntityResponse = z.infer<typeof deleteEntityResponseSchema>;
+
 // Publishing (plan 7.5) -------------------------------------------------------------------------
 
 /** `POST /author/releases`. */

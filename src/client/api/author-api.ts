@@ -3,6 +3,7 @@ import {
   authorSessionResponseSchema,
   boundsResponseSchema,
   checkResponseSchema,
+  deleteEntityResponseSchema,
   drawingResponseSchema,
   editResponseSchema,
   hadithCollectionSchema,
@@ -54,6 +55,17 @@ export const authorApi = {
       body: edit,
       schema: editResponseSchema,
       ...(options.keepalive === true ? { keepalive: true } : {}),
+    }),
+
+  /**
+   * Deletes an archived entity and its lifespan event for good. It cannot be undone, and it is
+   * refused (409, with the reason as a detail) while the entity is not archived, a kept release
+   * holds it, or another item's history refers to it. Answers with the check after it.
+   */
+  deleteEntity: (entityId: string) =>
+    apiFetch(`/author/entities/${entityId}/delete`, {
+      method: 'POST',
+      schema: deleteEntityResponseSchema,
     }),
 
   /**

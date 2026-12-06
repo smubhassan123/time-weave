@@ -1,8 +1,9 @@
 import Link from 'next/link';
 
 import { entityRoute, newEntityRoute } from '@/client/author/author-routes';
+import { DeleteControl } from '@/client/author/delete-control';
 import { requireAuthorPage } from '@/server/auth';
-import { listAuthorEntities } from '@/server/author';
+import { listAuthorArchivedEntities, listAuthorEntities } from '@/server/author';
 import { entityTypeConventions } from '@/shared/conventions';
 import { strings } from '@/shared/strings';
 
@@ -10,10 +11,16 @@ import styles from '../workspace-pages.module.css';
 
 const text = strings.author.entity.list;
 
-/** The entities of the workspace (W14's list): each opens its editor. */
+/**
+ * The entities of the workspace (W14's list): each opens its editor. Below them, the archived
+ * ones, which can only be deleted for good.
+ */
 export default async function EntitiesPage() {
   const { db } = await requireAuthorPage();
-  const entities = await listAuthorEntities(db);
+  const [entities, archived] = await Promise.all([
+    listAuthorEntities(db),
+    listAuthorArchivedEntities(db),
+  ]);
   return (
     <main className={styles.main}>
       <header className={styles.header}>
@@ -48,6 +55,20 @@ export default async function EntitiesPage() {
             </li>
           ))}
         </ul>
+      )}
+      {archived.length > 0 && (
+        <section aria-labelledby="archived-entities">
+          <h2 id="archived-entities">{text.archived.heading}</h2>
+          <p>{text.archived.note}</p>
+          <ul className={styles.list}>
+            {archived.map((entity) => (
+              <li key={entity.id} className={styles.row}>
+                <span className={styles.name}>{entity.displayName}</span>
+                <DeleteControl entityId={entity.id} name={entity.displayName} />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </main>
   );

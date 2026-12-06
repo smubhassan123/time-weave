@@ -1034,6 +1034,16 @@ export const en = {
       list: {
         heading: 'Entities',
         empty: 'No entities yet. Start with a person, a polity, or a group.',
+        archived: {
+          heading: 'Archived',
+          note: 'Archived entities are out of the lists and the next release. Delete one for good once you are sure you will not want it back.',
+          open: 'Delete permanently…',
+          warning:
+            'This cannot be undone. It removes “{name}” and its life event for good, with their versions, sources, and the rules and parts that were removed with it. Other people and events stay.',
+          confirm: 'Type “{name}” to confirm',
+          delete: 'Delete permanently',
+          error: 'It was not deleted. {message}',
+        },
         newPerson: 'New person',
         newPolity: 'New polity',
         newGroup: 'New group',

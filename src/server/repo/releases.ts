@@ -1,7 +1,9 @@
 import 'server-only';
 
+import { inChunks } from '@/server/helpers/in-chunks';
+
 import type { Db, TableInsert, TableRow } from './db';
-import { done, listAll, maybeRow, row } from './outcome';
+import { done, listAll, maybeRow, row, rows } from './outcome';
 
 export type ReleaseRow = TableRow<'releases'>;
 export type ReleaseItemRow = TableRow<'release_items'>;
@@ -112,6 +114,41 @@ export function createReleaseRepo(db: Db) {
             .order('item_id');
         },
         at('release_items', 'listItems'),
+      );
+    },
+
+    /**
+     * The releases (published or not) that hold any of these items, in no set order: what must be
+     * pruned before an item can be deleted for good.
+     */
+    async listHolding(
+      items: readonly { readonly type: ReleaseItemType; readonly id: string }[],
+    ): Promise<ReleaseRow[]> {
+      const releaseIds = new Set<string>();
+      for (const type of new Set(items.map((item) => item.type))) {
+        const ids = items.filter((item) => item.type === type).map((item) => item.id);
+        const held = await inChunks(ids, (chunk) =>
+          listAll(
+            () =>
+              db
+                .from('release_items')
+                .select('release_id')
+                .eq('item_type', type)
+                .in('item_id', chunk)
+                .order('release_id')
+                .order('item_id'),
+            at('release_items', 'listHolding'),
+          ),
+        );
+        for (const { release_id } of held) {
+          releaseIds.add(release_id);
+        }
+      }
+      return inChunks([...releaseIds], async (chunk) =>
+        rows(
+          await db.from('releases').select().in('id', chunk).limit(chunk.length),
+          at('releases', 'listHolding'),
+        ),
       );
     },
 

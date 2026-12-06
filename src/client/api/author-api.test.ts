@@ -57,6 +57,18 @@ describe('authorApi', () => {
     expect(result.ok).toBe(true);
   });
 
+  it('deletes an entity with POST /author/entities/{id}/delete and reads the check', async () => {
+    const fetch = stubFetch({
+      check: { status: 'consistent', problems: [], contradictions: [], pendingRuleIds: [] },
+    });
+    const result = await authorApi.deleteEntity('00000000-0000-4000-8000-000000000001');
+    expect(fetch).toHaveBeenCalledWith(
+      '/author/entities/00000000-0000-4000-8000-000000000001/delete',
+      { method: 'POST', cache: 'no-store' },
+    );
+    expect(result.ok).toBe(true);
+  });
+
   it('lets a save made as the page closes finish, with keepalive', async () => {
     const fetch = stubFetch({ edit: { editId: 'x' } });
     const edit: WorkspaceEdit = {

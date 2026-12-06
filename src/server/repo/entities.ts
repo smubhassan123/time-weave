@@ -4,7 +4,7 @@ import { inChunks } from '@/server/helpers/in-chunks';
 import { latestBy } from '@/server/helpers/latest-by';
 
 import type { Db, TableInsert, TableRow, TableUpdate } from './db';
-import { maybeRow, row, listAll, rows } from './outcome';
+import { done, maybeRow, row, listAll, rows } from './outcome';
 
 export type EntityRow = TableRow<'entities'>;
 export type EntityVersionRow = TableRow<'entity_versions'>;
@@ -69,6 +69,15 @@ export function createEntityRepo(db: Db) {
         await db.from('entities').update(patch).eq('id', id).select().maybeSingle(),
         at('entities', 'updateIdentity'),
       );
+    },
+
+    /**
+     * Deletes an archived entity for good, with its lifespan event and the archived history that
+     * belongs to them, in one transaction (`tw_delete_entity`). The database refuses it while a kept
+     * release holds it or another item's history refers to it. It cannot be undone.
+     */
+    async deletePermanently(id: string): Promise<void> {
+      done(await db.rpc('tw_delete_entity', { p_entity_id: id }), at('entities', 'delete'));
     },
 
     async getCurrent(id: string): Promise<EntityVersionRow | null> {
