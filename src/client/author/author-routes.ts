@@ -14,6 +14,7 @@ export const authorRoutes = {
   /** Featured comparisons: edited beside the reading paths, and listed with them. */
   featured: '/author/featured',
   sources: '/author/sources',
+  passages: '/author/passages',
   releases: '/author/release-history',
   /** The publish panel of the overview. */
   publish: '/author#publish',
@@ -41,6 +42,10 @@ export const newFeaturedRoute = `${authorRoutes.featured}/new`;
 
 export const featuredRoute = (id: string): string => `${authorRoutes.featured}/${id}`;
 
+export const newPassageRoute = `${authorRoutes.passages}/new`;
+
+export const passageRoute = (id: string): string => `${authorRoutes.passages}/${id}`;
+
 export const newSourceRoute = `${authorRoutes.sources}/new`;
 
 export const sourceRoute = (id: string): string => `${authorRoutes.sources}/${id}`;
@@ -58,6 +63,8 @@ export function targetRoute(target: WorkspaceTarget): string {
       return featuredRoute(target.id);
     case 'source':
       return sourceRoute(target.id);
+    case 'passage':
+      return passageRoute(target.id);
     default:
       return assertNever(target.type);
   }

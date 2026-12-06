@@ -55,6 +55,7 @@ describe('the event pages’ shapes', () => {
           ],
           events: [item],
           sources: [{ id: uuid(5), title: 'Sira' }],
+          catalog: { passages: [], collections: [] },
         },
       }).success,
     ).toBe(true);

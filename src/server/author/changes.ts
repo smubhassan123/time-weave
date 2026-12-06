@@ -7,7 +7,7 @@ import { strings } from '@/shared/strings';
 /** The most rows "Changed since release N" lists; the rest are counted. */
 export const MAX_CHANGES = 100;
 
-/** An entity, event, reading path, or featured comparison as the workspace holds it now. */
+/** An entity, event, reading path, featured comparison, or passage as the workspace holds it now. */
 export interface WorkspaceItem {
   readonly kind: WorkspaceItemKind;
   readonly type: ChangeItem['type'];

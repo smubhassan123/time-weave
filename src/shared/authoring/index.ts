@@ -17,3 +17,4 @@ export type {
 } from './date-form';
 export { chosenSlug, createEntityOperation, lifespanSlugOf, slugError, slugOf } from './new-entity';
 export { DRAWING_INKS, STROKE_WIDTH, drawingOfSvg, drawingToSvg, strokePath } from './drawing-svg';
+export { passageLabel } from './passage-label';

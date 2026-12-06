@@ -6,6 +6,7 @@ import { createRepositories } from '@/server/repo';
 import type { Repositories } from '@/server/repo';
 import { lookupEntryOfVersion } from '@/server/rich-text-lookup';
 import type { SessionClient } from '@/server/supabase/session-client';
+import { passageLabel } from '@/shared/authoring';
 import { createMentionIndex } from '@/shared/editor';
 import { entityTypeSchema, overviewSchema, readinessSchema } from '@/shared/model';
 import type { ChangeItem, Overview } from '@/shared/model';
@@ -15,22 +16,25 @@ import { changedSince, describePathChange } from './changes';
 import type { WorkspaceItem } from './changes';
 import { readEntities } from './entities';
 import { readEvents } from './events';
+import { passageVersionOfRow } from './passage-catalog';
 import { releasesFrom } from './releases';
 
 /**
- * The entities, events (not lifespans, which follow their entity), reading paths, and featured
- * comparisons as they stand.
+ * The entities, events (not lifespans, which follow their entity), reading paths, featured
+ * comparisons, and passages as they stand.
  */
 async function workspaceItems(
   repos: Repositories,
   entities: Awaited<ReturnType<typeof readEntities>>,
 ): Promise<WorkspaceItem[]> {
-  const [events, paths, comparisons] = await Promise.all([
+  const [events, paths, comparisons, passages, collections] = await Promise.all([
     readEvents(repos),
     repos.readingPaths.list(),
     repos.featuredComparisons.list(),
+    repos.passages.list(),
+    repos.passages.listCollections(),
   ]);
-  const [pathVersions, comparisonVersions] = await Promise.all([
+  const [pathVersions, comparisonVersions, passageVersions] = await Promise.all([
     inChunks(
       paths.map((row) => row.id),
       (ids) => repos.readingPaths.getCurrentMany(ids),
@@ -39,9 +43,18 @@ async function workspaceItems(
       comparisons.map((row) => row.id),
       (ids) => repos.featuredComparisons.getCurrentMany(ids),
     ),
+    inChunks(
+      passages.map((row) => row.id),
+      (ids) => repos.passages.getCurrentMany(ids),
+    ),
   ]);
   const pathRows = new Map(paths.map((row) => [row.id, row]));
   const comparisonRows = new Map(comparisons.map((row) => [row.id, row]));
+  const passageRows = new Map(passages.map((row) => [row.id, row]));
+  const names = collections.map((collection) => ({
+    key: collection.key,
+    nameEn: collection.name_en,
+  }));
   return [
     ...entities.map(({ row, version }): WorkspaceItem => ({
       kind: entityTypeSchema.parse(row.entity_type),
@@ -91,12 +104,27 @@ async function workspaceItems(
             },
           ];
     }),
+    ...passageVersions.flatMap((version): WorkspaceItem[] => {
+      const row = passageRows.get(version.passage_id);
+      return row === undefined
+        ? []
+        : [
+            {
+              kind: 'passage',
+              type: 'passage',
+              id: row.id,
+              title: passageLabel(passageVersionOfRow(version).reference, names),
+              readiness: readinessSchema.parse(row.readiness),
+              revision: version.revision,
+            },
+          ];
+    }),
   ];
 }
 
 /**
- * The revision each entity, event, reading path, and featured comparison is pinned at in the
- * live release, by `type:id`.
+ * The revision each entity, event, reading path, featured comparison, and passage is pinned at
+ * in the live release, by `type:id`.
  */
 async function pinnedRevisions(
   repos: Repositories,
@@ -108,7 +136,8 @@ async function pinnedRevisions(
       item.item_type === 'entity' ||
       item.item_type === 'event' ||
       item.item_type === 'reading_path' ||
-      item.item_type === 'featured_comparison'
+      item.item_type === 'featured_comparison' ||
+      item.item_type === 'passage'
     ) {
       pinned.set(`${item.item_type}:${item.item_id}`, item.revision);
     }

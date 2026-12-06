@@ -337,6 +337,43 @@ describe('saving a passage', () => {
   });
 });
 
+describe('the autosaved note of a passage (FU-188)', () => {
+  it('is discarded when a revision is written, and only the passage own copy', async () => {
+    const { ws, edit } = await setup();
+    await edit([createPassageOp(PASSAGE)]);
+    ws.seed('rich_text_working_copies', {
+      target_type: 'passage',
+      target_id: PASSAGE,
+      field: 'note',
+    });
+    ws.seed('rich_text_working_copies', {
+      target_type: 'passage',
+      target_id: HADITH,
+      field: 'note',
+    });
+    await edit([{ op: 'save_passage', passageId: PASSAGE, version: passageVersion() }]);
+    expect(ws.rows('rich_text_working_copies')).toMatchObject([{ target_id: HADITH }]);
+  });
+
+  it('is discarded by the edit that creates the passage and by one that changes its links', async () => {
+    const { ws, edit } = await setup();
+    ws.seed('rich_text_working_copies', {
+      target_type: 'passage',
+      target_id: PASSAGE,
+      field: 'note',
+    });
+    await edit([createPassageOp(PASSAGE)]);
+    expect(ws.rows('rich_text_working_copies')).toEqual([]);
+    ws.seed('rich_text_working_copies', {
+      target_type: 'passage',
+      target_id: PASSAGE,
+      field: 'note',
+    });
+    await edit([{ op: 'save_passage_links', passageId: PASSAGE, links: [link(BADR)] }]);
+    expect(ws.rows('rich_text_working_copies')).toEqual([]);
+  });
+});
+
 describe('saving the links of a passage', () => {
   it('writes a new revision that is the current one with other links', async () => {
     const { ws, edit, links } = await setup();

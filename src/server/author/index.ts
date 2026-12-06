@@ -19,6 +19,8 @@ export { listAuthorEntities, listAuthorEntityCandidates, loadAuthorEntityEditor 
 export { loadAuthorEntityEvents } from './entity-events';
 export { listAuthorEvents, loadAuthorEventEditor } from './events';
 export { saveAuthorEdit } from './edit';
+export { addAuthorHadithCollection, loadAuthorPassageEditor } from './passages';
+export { listAuthorPassages } from './passage-catalog';
 export { listAuthorPaths, loadAuthorComparisonEditor, loadAuthorPathEditor } from './paths';
 export { importAuthorFile } from './import';
 export { loadAuthorOverview } from './overview';

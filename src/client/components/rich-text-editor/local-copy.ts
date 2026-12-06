@@ -3,9 +3,9 @@ import type { RichTextField, RichTextValue } from '@/shared/editor';
 
 /** Which record and field a working copy is for. `baseRevision` is the version it started from. */
 export interface WorkingCopyTarget {
-  readonly targetType: 'entity' | 'event' | 'participation' | 'reading_path_item';
+  readonly targetType: 'entity' | 'event' | 'participation' | 'reading_path_item' | 'passage';
   readonly targetId: string;
-  readonly field: 'body' | 'narrative' | 'about';
+  readonly field: 'body' | 'narrative' | 'about' | 'note';
   readonly baseRevision: number | null;
 }
 

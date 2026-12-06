@@ -6,7 +6,13 @@ import type { MemoryRelease } from '@/server/release/testing/memory-release';
 import { endpointDateAt, instant } from '@/server/release/testing/rules';
 
 import { readingPathItemRows } from '../workspace/rows';
-import { beforeRule, entityVersion, eventVersion, id } from '../workspace/testing/builders';
+import {
+  beforeRule,
+  entityVersion,
+  eventVersion,
+  id,
+  passageVersion,
+} from '../workspace/testing/builders';
 
 import { loadOverviewFrom } from './overview';
 import { authorRepositories } from './testing/author-repositories';
@@ -116,5 +122,48 @@ describe('the workspace overview', () => {
     expect(
       (await overviewOf(memory)).changes.items.map((row) => [row.type, row.what]),
     ).toContainEqual(['featured_comparison', 'removed']);
+  });
+
+  it('counts passages and lists them in what changed, by reference, with their readiness (M54)', async () => {
+    const memory = world();
+    const [DRAFT, READY] = [id(60), id(61)];
+    memory.passage(DRAFT, passageVersion(), [{ eventId: BADR, relation: 'revealed_during' }], {
+      readiness: 'draft',
+    });
+    memory.passage(
+      READY,
+      passageVersion({ reference: { kind: 'hadith', collectionKey: 'bukhari', number: 3041 } }),
+      [{ eventId: BADR, relation: 'about' }],
+      { readiness: 'ready' },
+    );
+    const before = await overviewOf(memory);
+    // The person and the two events, and the one ready passage.
+    expect(before).toMatchObject({ ready: 4, drafts: 1 });
+    expect(before.changes.items.map((row) => [row.type, row.title, row.what])).toEqual(
+      expect.arrayContaining([
+        ['passage', 'Qur’an 33:9-10', 'new'],
+        ['passage', 'Bukhari 3041', 'new'],
+      ]),
+    );
+
+    expect((await publish(memory.publishDeps, { notes: 'First' })).status).toBe('published');
+    memory.clock.ms += 1000;
+    // The ready passage went out with the release; the draft one still waits.
+    expect(
+      (await overviewOf(memory)).changes.items
+        .filter((row) => row.type === 'passage')
+        .map((row) => row.title),
+    ).toEqual(['Qur’an 33:9-10']);
+    memory.revise('passage_versions', READY, { translation: 'He said it again' });
+    memory.update('passages', READY, { readiness: 'draft' });
+    const after = await overviewOf(memory);
+    expect(
+      after.changes.items
+        .filter((row) => row.type === 'passage')
+        .map((row) => [row.title, row.what]),
+    ).toEqual([
+      ['Bukhari 3041', 'removed'],
+      ['Qur’an 33:9-10', 'new'],
+    ]);
   });
 });

@@ -396,7 +396,7 @@ export function writeVersion(draft: Draft, write: VersionWrite): void {
   for (const link of write.links ?? []) {
     steps.push(insert('passage_links', link));
   }
-  if (type === 'entity' || type === 'event' || type === 'participation') {
+  if (type === 'entity' || type === 'event' || type === 'participation' || type === 'passage') {
     steps.push({ op: 'delete_working_copies', target_type: type, target_id: id });
   }
   for (const item of write.items ?? []) {

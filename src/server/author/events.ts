@@ -31,6 +31,8 @@ import type { AssetFileRepos } from './asset-files';
 import { loadBodyDraft, loadNarrativeDraft } from './body-draft';
 import { candidateOf, readEntities } from './entities';
 import type { EntityEntry, EntityPageRepos } from './entities';
+import { listPassageCatalogFrom } from './passage-catalog';
+import type { PassageCatalogRepos } from './passage-catalog';
 import { listSourceOptionsFrom } from './source-options';
 
 /** The repository methods the event pages read. A test can supply a smaller set. */
@@ -48,6 +50,9 @@ export interface EventPageRepos extends EntityPageRepos, AssetFileRepos {
     'list' | 'listVersionsReferencingEvent' | 'getCurrentMany'
   >;
 }
+
+/** What the event editor reads: the event pages' repositories and the passages it can link. */
+export interface EventEditorRepos extends EventPageRepos, PassageCatalogRepos {}
 
 type EventRow = TableRow<'events'>;
 type EventVersionRow = TableRow<'event_versions'>;
@@ -175,7 +180,7 @@ export function listAuthorEvents(db: SessionClient): Promise<EventListItem[]> {
 
 /** What the pickers offer: every role, every place, every entity, and every other event. */
 async function readOptions(
-  repos: EventPageRepos,
+  repos: EventEditorRepos,
   entities: readonly EntityEntry[],
   items: readonly EventListItem[],
   eventId: string | null,
@@ -207,6 +212,7 @@ async function readOptions(
     entities: entities.map(candidateOf),
     events: items.filter((item) => item.id !== eventId),
     sources: await listSourceOptionsFrom(repos),
+    catalog: await listPassageCatalogFrom(repos),
   });
 }
 
@@ -297,7 +303,7 @@ async function loadParticipations(
  * lifespan of an entity, which the entity's editor owns.
  */
 export async function loadEventEditor(
-  repos: EventPageRepos,
+  repos: EventEditorRepos,
   id: string | null,
 ): Promise<EventEditorPage | null> {
   const [events, entities, participations] = await Promise.all([

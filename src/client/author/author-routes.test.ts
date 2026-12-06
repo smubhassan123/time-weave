@@ -6,6 +6,7 @@ import {
   newEventRoute,
   featuredRoute,
   newEventWithRoute,
+  passageRoute,
   pathRoute,
   sourceRoute,
   targetRoute,
@@ -29,5 +30,6 @@ describe('where a workspace target leads', () => {
     expect(targetRoute({ type: 'reading_path', id: 'c' })).toBe(pathRoute('c'));
     expect(targetRoute({ type: 'featured_comparison', id: 'e' })).toBe(featuredRoute('e'));
     expect(targetRoute({ type: 'source', id: 'd' })).toBe(sourceRoute('d'));
+    expect(targetRoute({ type: 'passage', id: 'f' })).toBe(passageRoute('f'));
   });
 });

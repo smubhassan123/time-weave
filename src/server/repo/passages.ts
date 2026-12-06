@@ -224,6 +224,16 @@ export function createPassageRepo(db: Db) {
       );
     },
 
+    /** Adds a collection. Its key is never changed or reused: a taken key is a `conflict`. */
+    async addCollection(
+      collection: TableInsert<'hadith_collections'>,
+    ): Promise<HadithCollectionRow> {
+      return row(
+        await db.from('hadith_collections').insert(collection).select().single(),
+        at('hadith_collections', 'addCollection'),
+      );
+    },
+
     async getCollection(key: string): Promise<HadithCollectionRow | null> {
       return maybeRow(
         await db.from('hadith_collections').select().eq('key', key).maybeSingle(),
