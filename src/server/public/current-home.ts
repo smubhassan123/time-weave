@@ -20,6 +20,9 @@ const readHome = unstable_cache(
   ['home'],
 );
 
+/** The home page's data for the release with that number; a release that is not published is `not_found`. */
+export const getReleaseHome = (releaseNumber: number): Promise<Home> => readHome(releaseNumber);
+
 /** The home page's data for the live release, or `null` before the first release is published. */
 export const getCurrentHome = (): Promise<Home | null> =>
   orNull(async () => readHome((await getCurrentReleaseNumber()).release));

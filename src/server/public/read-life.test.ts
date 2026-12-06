@@ -2,7 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RepoError } from '@/server/repo';
 
-import { getEventCast, getEventReading, getLifeContents, getPathContents } from './read-life';
+import {
+  getEventCast,
+  getEventReading,
+  getLifeContents,
+  getPathContents,
+  readLifeOpening,
+} from './read-life';
 
 const mocks = vi.hoisted(() => ({
   pinned: vi.fn(),
@@ -105,5 +111,28 @@ describe('the reading data of a release', () => {
   it('does not hide a failure that is not a missing item', async () => {
     mocks.contents.mockRejectedValue(new Error('database is down'));
     await expect(getLifeContents(3, 'life', 'time')).rejects.toThrow('database is down');
+  });
+
+  it('keeps what a life opens to read with: its contents in time order, and its first event read as the life', async () => {
+    mocks.contents.mockResolvedValue({
+      items: [{ id: 'first' }, { id: 'second' }],
+      unplaced: [{ id: 'loose' }],
+    });
+    mocks.event.mockResolvedValue({ release: 3 });
+    await readLifeOpening(3, 'life');
+    expect(mocks.contents).toHaveBeenCalledWith('deps', 'release-3', 'life', 'time');
+    expect(mocks.event).toHaveBeenCalledWith('deps', 'release-3', 'first', {
+      perspective: 'life',
+      life: 'life',
+      endpoint: null,
+    });
+  });
+
+  it('reads no event for a life with nothing to read, or one the release lacks', async () => {
+    mocks.contents.mockResolvedValue({ items: [], unplaced: [] });
+    await readLifeOpening(3, 'empty');
+    mocks.contents.mockRejectedValue(notFound());
+    await readLifeOpening(3, 'gone');
+    expect(mocks.event).not.toHaveBeenCalled();
   });
 });
