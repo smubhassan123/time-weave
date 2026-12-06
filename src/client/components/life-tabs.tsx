@@ -25,11 +25,14 @@ export function LifeTabs({
   tabs,
   heading = strings.home.start.heading,
   showAllLink = true,
+  toolbar = null,
 }: {
   tabs: readonly LifeTab[];
   heading?: string;
   /** The link to the page of all lives, left out on that page. */
   showAllLink?: boolean;
+  /** Under the heading and the kinds, above the cards: the filter box of the page of all lives. */
+  toolbar?: ReactNode;
 }) {
   const [chosen, choose] = useState(tabs[0]?.id);
   const panelId = useId();
@@ -65,6 +68,7 @@ export function LifeTabs({
           ) : null}
         </div>
       </div>
+      {toolbar}
       {tabs.map((tab) => (
         <div
           key={tab.id}

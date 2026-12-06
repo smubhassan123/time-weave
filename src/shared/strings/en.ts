@@ -2130,6 +2130,15 @@ export const en = {
     intro: 'Every person, empire and tribe in this release. Open one to see who they were.',
     listHeading: 'Every life in this release',
     empty: 'No lives are published yet.',
+    filterLabel: 'Filter the lives by name',
+    filterPlaceholder: 'Filter by name',
+    matches: { one: '{count} life matches', other: '{count} lives match' },
+    noMatch: {
+      person: 'No people match “{query}”.',
+      polity: 'No empires match “{query}”.',
+      group: 'No tribes match “{query}”.',
+    },
+    showMore: 'Show more',
   },
   // The weaves page: the author's featured comparisons of the live release.
   weaves: {

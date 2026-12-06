@@ -11,12 +11,27 @@ beforeAll(async () => {
 });
 
 describe('every life of a release', () => {
-  it('is the home page’s cards for each kind, with the most events first', async () => {
+  it('is the home page’s lives for each kind, with the most events first', async () => {
     const lives = await getLives(scenario.deps, scenario.release);
     expect(lives.release).toBe(1);
     expect(lives.tabs.map((tab) => tab.type)).toEqual(['person']);
     expect(lives.tabs[0]?.lives.map((life) => life.id)).toEqual([CAROL, ABU_BAKR, ALI, DAVE]);
-    expect(lives.tabs).toEqual((await getHome(scenario.deps, scenario.release)).tabs);
+    const home = (await getHome(scenario.deps, scenario.release)).tabs;
+    expect(lives.tabs.map((tab) => tab.lives.map((life) => life.id))).toEqual(
+      home.map((tab) => tab.lives.map((life) => life.id)),
+    );
+  });
+
+  it('sends rows without summaries, and with the aliases the filter looks through', async () => {
+    const lives = await getLives(scenario.deps, scenario.release);
+    for (const life of lives.tabs.flatMap((tab) => tab.lives)) {
+      expect(life).not.toHaveProperty('summary');
+    }
+    const aliases = Object.fromEntries(
+      lives.tabs.flatMap((tab) => tab.lives.map((life) => [life.id, life.aliases])),
+    );
+    expect(aliases[ABU_BAKR]).toEqual(['al-Ṣiddīq']);
+    expect(aliases[ALI]).toEqual([]);
   });
 
   it('leaves none out where the home page shows only the first few', async () => {

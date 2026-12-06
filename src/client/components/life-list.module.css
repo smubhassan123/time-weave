@@ -1,0 +1,42 @@
+.filter {
+  display: block;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.status {
+  margin: 0 0 var(--space-2);
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.more {
+  align-self: center;
+  min-height: 44px;
+  margin-top: var(--space-4);
+  padding: 0 var(--space-5);
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}

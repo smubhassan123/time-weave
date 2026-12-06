@@ -17,47 +17,49 @@ export interface LifeCardProps {
   readonly name: string;
   readonly arabic: string | undefined;
   readonly honorific: Parameters<typeof Honorific>[0]['forms'] | undefined;
-  readonly summary: string | null;
+  /** Shown on a card only, clamped to two lines (three on the featured card). */
+  readonly summary?: string | null;
   readonly events: number;
   readonly lifespan: DateWords | null;
   /** The first card may be wider than the rest. */
   readonly feature?: boolean;
+  /** A list row on every width, without the Arabic line or the summary (All lives). */
+  readonly compact?: boolean;
 }
 
-/** A life to start with (W1; a list row on narrow screens, M1). */
+/** A life (W1): a card on wide screens and a list row on narrow ones (M1), or always a row when `compact`. */
 export function LifeCard({
   href,
   id,
   name,
   arabic,
   honorific,
-  summary,
+  summary = null,
   events,
   lifespan,
   feature = false,
+  compact = false,
 }: LifeCardProps) {
   const eventsLabel = plural(events, strings.home.start.events);
+  const classes = [styles.card, compact ? '' : styles.tile, feature ? styles.feature : ''];
   return (
-    <Link href={href} className={[styles.card, feature ? styles.feature : ''].join(' ')}>
+    <Link href={href} className={classes.join(' ')}>
       <LifeGlyph id={id} name={name} arabic={arabic} />
       <span className={styles.main}>
-        <span className={styles.names}>
-          <span className={styles.name}>
-            <EntityName transliteration={name} {...(arabic === undefined ? {} : { arabic })} />
-            {honorific === undefined ? null : (
-              <>
-                {' '}
-                <Honorific forms={honorific} />
-              </>
-            )}
-          </span>
-          {arabic === undefined ? null : (
-            <span className={styles.arabic}>
-              <ArabicText>{arabic}</ArabicText>
-            </span>
+        <span className={styles.name}>
+          <EntityName transliteration={name} {...(arabic === undefined ? {} : { arabic })} />
+          {honorific === undefined ? null : (
+            <>
+              {' '}
+              <Honorific forms={honorific} />
+            </>
           )}
         </span>
-        {summary === null ? null : <span className={styles.summary}>{summary}</span>}
+        {compact || arabic === undefined ? null : (
+          <span className={styles.arabic}>
+            <ArabicText>{arabic}</ArabicText>
+          </span>
+        )}
         <span className={styles.meta}>
           {lifespan === null ? null : (
             <>
@@ -67,6 +69,11 @@ export function LifeCard({
           {eventsLabel}
         </span>
       </span>
+      {compact || summary === null ? null : (
+        <span className={[styles.summary, feature ? styles.summaryFeature : ''].join(' ')}>
+          {summary}
+        </span>
+      )}
       <span className={styles.chevron} aria-hidden="true">
         ›
       </span>

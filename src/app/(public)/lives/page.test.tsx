@@ -17,7 +17,7 @@ const life = (id: string, name: string, arabic?: string) => ({
   name,
   arabic,
   honorific: undefined,
-  summary: null,
+  aliases: [],
   events: 3,
   lifespan: null,
 });
@@ -44,6 +44,7 @@ describe('the lives page', () => {
     expect(html).toContain(`href="/r/5/lives/${ALI}"`);
     expect(html).toContain(`href="/r/5/lives/${UMAYYADS}"`);
     expect(html).toContain('<bdi lang="ar" dir="rtl"');
+    expect(html).toContain('type="search"');
   });
 
   it('is titled', () => {

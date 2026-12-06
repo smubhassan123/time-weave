@@ -391,7 +391,14 @@ async function publishScenario(world: MemoryRelease, content: ContentWorld): Pro
 
 const PEOPLE = [
   { id: ALI, life: ALI_LIFE, slug: 'ali', name: 'Ali', ongoing: false },
-  { id: ABU_BAKR, life: ABU_BAKR_LIFE, slug: 'abu-bakr', name: 'Abu Bakr', ongoing: false },
+  {
+    id: ABU_BAKR,
+    life: ABU_BAKR_LIFE,
+    slug: 'abu-bakr',
+    name: 'Abu Bakr',
+    ongoing: false,
+    version: { ...entityVersion(ABU_BAKR, 'Abu Bakr'), aliases: ['al-Ṣiddīq'] },
+  },
   { id: CAROL, life: CAROL_LIFE, slug: 'carol', name: 'Carol', ongoing: false },
   { id: DAVE, life: DAVE_LIFE, slug: 'dave', name: 'Dave', ongoing: true },
 ];

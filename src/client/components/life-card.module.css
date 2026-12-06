@@ -1,34 +1,32 @@
+/* The row of a life: a list row on every width (M1) and the whole of a compact row (M62). */
 .card {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--paper);
+  min-height: 64px;
+  border-top: 1px solid var(--border);
   color: var(--ink);
   text-decoration: none;
+  --glyph-size: 32px;
 }
 
-.feature {
-  border-color: var(--rule);
-  background: var(--wash-1);
-}
-
-.names {
+.main {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
+  min-width: 0;
 }
 
 .name {
   font-family: var(--font-serif);
-  font-size: 22px;
+  font-size: 18px;
   line-height: 1.15;
 }
 
 /* Under the name, as in the design. Once the reader chooses Arabic, the name above shows it. */
 .arabic {
+  display: none;
   align-self: flex-start;
   color: var(--faded-ink);
   font-size: 16px;
@@ -39,75 +37,78 @@
   display: none;
 }
 
+.meta {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Never taller than its clamp: two lines, and three on the featured card. */
 .summary {
+  display: none;
   margin: 0;
+  overflow: hidden;
   color: var(--faded-ink);
   font-size: 13px;
   line-height: 1.45;
-}
-
-.meta {
-  color: var(--muted);
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .chevron {
-  display: none;
   color: var(--muted);
   font-size: 18px;
 }
 
-.main {
-  display: contents;
-}
-
+/* Wide screens: a card, with the glyph beside the name and the summary under both. */
 @media (min-width: 720px) {
-  .feature {
-    grid-column: span 2;
-  }
-}
-
-/* Narrow screens: a list row, as in M1. */
-@media (max-width: 719px) {
-  .card {
-    flex-direction: row;
-    align-items: center;
+  .tile {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
     gap: var(--space-3);
-    min-height: 64px;
-    padding: 0;
-    border: none;
-    border-top: 1px solid var(--border);
-    border-radius: 0;
-    background: none;
-    --glyph-size: 42px;
+    min-height: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--paper);
   }
 
-  .main {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
+  .tile .name {
+    font-size: 22px;
   }
 
-  .name {
-    font-size: 18px;
+  .tile .arabic {
+    display: block;
   }
 
-  .arabic,
-  .summary {
+  .tile .meta {
+    overflow: visible;
+    font-size: 12.5px;
+    white-space: normal;
+  }
+
+  .tile .summary {
+    display: -webkit-box;
+    grid-column: 1 / -1;
+  }
+
+  .tile .chevron {
     display: none;
   }
 
-  .meta {
-    overflow: hidden;
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .feature {
+    grid-column: span 2;
+    border-color: var(--rule);
+    background: var(--wash-1);
   }
 
-  .chevron {
-    display: block;
+  .tile .summaryFeature {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
 }
