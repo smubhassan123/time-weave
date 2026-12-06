@@ -28,7 +28,7 @@ describe('the passages the weave places', () => {
       [PASSAGE_ANFAL, '8:1-4'],
       [PASSAGE_BADR, '8:9'],
       [PASSAGE_JUMUAH, '62:9'],
-      [PASSAGE_INTENTIONS, 'Bukhari 1'],
+      [PASSAGE_INTENTIONS, 'Bukhārī 1'],
     ]);
   });
 

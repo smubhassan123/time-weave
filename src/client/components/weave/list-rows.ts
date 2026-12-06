@@ -1,6 +1,6 @@
+import type { DateWords } from '@/shared/calendar';
 import type { ComparisonResponse, EventSummary, ParticipationSummary } from '@/shared/model';
 
-import type { Words } from './date-words';
 import { noteWords } from './date-words';
 import { layoutWeave } from './layout';
 import type { Part, PlacedMark } from './layout';
@@ -15,7 +15,7 @@ export interface ListRow {
   readonly eventId: string;
   readonly title: string;
   /** The date in both calendars; `null` for an event with no calendar bound at all. */
-  readonly words: Words | null;
+  readonly words: DateWords | null;
   /** The author's wording beside the date: approximate, or still being worked out. */
   readonly notes: readonly string[];
   /** What each of the weave's lives did in it, in lane order. */
@@ -24,7 +24,11 @@ export interface ListRow {
 
 export interface ListSection {
   /** The period the rows lie in, or `null` for the undated rows and for a weave with no period. */
-  readonly period: { readonly id: string; readonly title: string; readonly words: Words } | null;
+  readonly period: {
+    readonly id: string;
+    readonly title: string;
+    readonly words: DateWords;
+  } | null;
   /** The rows have no date. They are listed apart and in no time order. */
   readonly undated: boolean;
   readonly rows: readonly ListRow[];

@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
+import { foldSearchText } from '@/shared/helpers';
+
 import { STARTER_HADITH_COLLECTIONS } from './hadith-collections';
 import {
   ayahRangeProblem,
@@ -11,6 +13,7 @@ import {
   findSameReference,
   formatReference,
   parseReference,
+  readingReference,
   referencesOverlap,
   passageReferenceSchema,
 } from './passage-reference';
@@ -178,6 +181,22 @@ describe('the surahs', () => {
     expect(surahOf(115)).toBeUndefined();
   });
 
+  it('have a reading name that is the plain name with its marks, ʿ and ʾ not apostrophes', () => {
+    /** Letters only: the article, hyphens, ʿ ʾ and diacritics do not count. */
+    const letters = (name: string) =>
+      foldSearchText(name)
+        .replace(/^(al|an|ar|as|ash|at|az|ad|adh)-/, '')
+        .replaceAll(/[^a-z]/g, '');
+    // Surah 3 is the one name the plain form spells differently ("Ali 'Imran").
+    const differing = QURAN_SURAHS.filter(
+      (surah) => letters(surah.readingName) !== letters(surah.nameEn),
+    ).map((surah) => surah.number);
+    expect(differing).toEqual([3]);
+    expect(QURAN_SURAHS.filter((surah) => surah.readingName.includes("'"))).toEqual([]);
+    expect(surahOf(3)?.readingName).toBe('Āl ʿImrān');
+    expect(surahOf(8)?.readingName).toBe('al-Anfāl');
+  });
+
   it('have names in Arabic script and in Latin letters', () => {
     for (const surah of QURAN_SURAHS) {
       expect(surah.nameAr).toMatch(/^[\p{Script=Arabic} ]+$/u);
@@ -237,6 +256,27 @@ describe('the migration that seeds the reference tables', () => {
         collection.nameAr,
       ]),
     );
+  });
+});
+
+describe('a reference as a reader sees it', () => {
+  it('names the surah after a Quran verse or run, and the collection before a hadith', () => {
+    expect(readingReference(quran(8, 9), collections)).toBe('Qurʾān 8:9 · al-Anfāl');
+    expect(readingReference(quran(8, 1, 4), collections)).toBe('Qurʾān 8:1-4 · al-Anfāl');
+    expect(readingReference(quran(3, 59), collections)).toBe('Qurʾān 3:59 · Āl ʿImrān');
+    expect(readingReference(hadith('bukhari', 3992), collections)).toBe('Bukhārī 3992');
+    expect(readingReference(hadith('abu-dawud', 5), collections)).toBe('Abū Dāwūd 5');
+  });
+
+  it('keeps the name an author gave a collection of their own, and the key of an unlisted one', () => {
+    const own = [{ key: 'riyad', nameEn: 'Riyāḍ al-Ṣāliḥīn' }];
+    expect(readingReference(hadith('riyad', 1), own)).toBe('Riyāḍ al-Ṣāliḥīn 1');
+    expect(readingReference(hadith('riyad', 1), [])).toBe('riyad 1');
+  });
+
+  it('leaves the text an author types back unchanged', () => {
+    expect(formatReference(quran(8, 9), collections)).toBe('8:9');
+    expect(formatReference(hadith('bukhari', 3992), collections)).toBe('Bukhari 3992');
   });
 });
 

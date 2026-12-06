@@ -66,7 +66,7 @@ describe('the surahs of a release', () => {
     expect(counts).toEqual({ 8: 2, 62: 1 });
     expect(response.surahs[7]).toMatchObject({
       number: 8,
-      nameEn: 'Al-Anfal',
+      nameEn: 'al-Anfāl',
       ayahCount: 75,
       revelation: 'medinan',
     });
@@ -174,13 +174,13 @@ describe('a hadith collection', () => {
     );
     expect(response.collection).toEqual({
       key: 'bukhari',
-      nameEn: 'Bukhari',
+      nameEn: 'Bukhārī',
       nameAr: 'صحيح البخاري',
     });
     expect(response.passages).toHaveLength(1);
     expect(response.passages[0]).toMatchObject({
       id: PASSAGE_INTENTIONS,
-      referenceText: 'Bukhari 1',
+      referenceText: 'Bukhārī 1',
       events: [{ relation: 'said_during', event: { id: HIJRA } }],
     });
   });
@@ -227,8 +227,8 @@ describe('the passages on an event', () => {
     const response = await call((deps, release) => getEvent(deps, release, HIJRA, undefined));
     expect(response.event.passages.map((passage) => [passage.reference, passage.relation])).toEqual(
       [
-        ['8:1-4', 'about'],
-        ['Bukhari 1', 'said_during'],
+        ['Qurʾān 8:1-4 · al-Anfāl', 'about'],
+        ['Bukhārī 1', 'said_during'],
       ],
     );
     const badr = await call((deps, release) => getEvent(deps, release, BADR, undefined));

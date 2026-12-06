@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { compareText, normalizeSearchText } from '@/shared/helpers';
 
+import { collectionReadingName } from './hadith-collections';
 import type { HadithCollection } from './hadith-collections';
 import { surahOf } from './quran-surahs';
 
@@ -91,6 +92,30 @@ export function formatReference(reference: PassageReference, collections: Collec
     collections.find((collection) => collection.key === reference.collectionKey)?.nameEn ??
     reference.collectionKey;
   return `${name} ${String(reference.number)}`;
+}
+
+/** The collections with the names a reader sees ("Bukhārī"); `formatReference` writes them. */
+export const readingCollections = (collections: CollectionNames): CollectionNames =>
+  collections.map((collection) => ({
+    key: collection.key,
+    nameEn: collectionReadingName(collection),
+  }));
+
+/**
+ * A reference as a reader sees it: "Qurʾān 8:9 · al-Anfāl" with the surah's name, and "Bukhārī
+ * 3992" with the collection's. Where the reference is written for the author to type back, use
+ * `formatReference`.
+ */
+export function readingReference(
+  reference: PassageReference,
+  collections: CollectionNames,
+): string {
+  if (reference.kind === 'hadith') {
+    return formatReference(reference, readingCollections(collections));
+  }
+  const surah = surahOf(reference.surah);
+  const verses = `Qurʾān ${formatReference(reference, collections)}`;
+  return surah === undefined ? verses : `${verses} · ${surah.readingName}`;
 }
 
 /**

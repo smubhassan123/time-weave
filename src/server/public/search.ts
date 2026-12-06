@@ -27,7 +27,7 @@ import type { SearchResponse, SearchResult } from '@/shared/model';
 import type { Json } from '@/shared/types';
 
 import type { PublicDeps } from './deps';
-import { collectionsOf, referenceOf, referenceText } from './passages';
+import { collectionsOf, readingReferenceText, referenceOf } from './passages';
 
 /** The lives an event's "Show in weave" puts side by side: the first ones of its cast. */
 const WEAVE_LIVES = 4;
@@ -330,7 +330,7 @@ function passageResult(
   href: string,
 ): SearchResult {
   const reference = referenceOf(passage);
-  const label = referenceText(reference, collections);
+  const label = readingReferenceText(reference, collections);
   const surah = reference.kind === 'quran' ? surahOf(reference.surah) : undefined;
   const collection =
     reference.kind === 'hadith'

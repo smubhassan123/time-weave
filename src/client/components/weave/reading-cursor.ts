@@ -1,8 +1,8 @@
 import { exactInstant, labelDateYears, startOfDay } from '@/shared/calendar';
+import type { DateWords } from '@/shared/calendar';
 import { crossSectionAtText } from '@/shared/model';
 import type { CrossSectionAt } from '@/shared/model';
 
-import type { Words } from './date-words';
 import type { PlacedMark } from './layout';
 import type { TimeScale } from './scale';
 
@@ -57,7 +57,7 @@ export function readingAt(view: {
 }
 
 /** The year the line is on, for the small label on it: "5 AH", "626 CE". */
-export function lineYear(scale: TimeScale, y: number): Words | null {
+export function lineYear(scale: TimeScale, y: number): DateWords | null {
   return labelDateYears(exactInstant(startOfDay(timeAt(scale, y))));
 }
 

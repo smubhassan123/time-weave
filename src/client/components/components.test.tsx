@@ -45,6 +45,20 @@ describe('Honorific', () => {
     );
     expect(html).toContain('<span class="honorific-abbreviation">(pbuh)</span>');
   });
+
+  it('is one span after the name, with a phrase such as "رضي الله عنه" in one isolated run', () => {
+    const html = renderToStaticMarkup(
+      <>
+        <EntityName transliteration="ʿUmar" arabic="عمر" />{' '}
+        <Honorific forms={honorifics.companion.forms} />
+      </>,
+    );
+    expect(html.match(/<span class="honorific">/g)).toHaveLength(1);
+    // It is the last thing in the markup: a trailing span, after the whole name.
+    expect(html.indexOf('class="honorific"')).toBeGreaterThan(html.lastIndexOf('name-arabic'));
+    expect(html.endsWith('(ra)</span></span>')).toBe(true);
+    expect(isolated(html)).toEqual(['عمر', 'رضي الله عنه']);
+  });
 });
 
 describe('the honorific text in the strings', () => {
@@ -60,6 +74,14 @@ describe('DateLabel', () => {
       '<span class="date"><span class="date-ah">3 Shawwāl 3 AH</span>' +
         '<span class="date-ce">23 March 625 CE</span></span>',
     );
+  });
+});
+
+describe('DateLabel with no Hijri words', () => {
+  it('renders the CE words once, in one span, and no bracketed second date', () => {
+    const html = renderToStaticMarkup(<DateLabel ah={null} ce="570 CE – 632 CE" />);
+    expect(html).toBe('<span class="date">570 CE – 632 CE</span>');
+    expect(html).not.toContain('date-ah');
   });
 });
 

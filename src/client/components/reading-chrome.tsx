@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { readMarks } from '@/client/reader/reader-cookie';
+import type { DateWords } from '@/shared/calendar';
 import { fillTemplate } from '@/shared/helpers';
 import { groupByChapter, readCount, readStateOf, runsByChapter } from '@/shared/model';
 import type { ContentsOrder, ReadingStep } from '@/shared/model';
@@ -15,11 +16,9 @@ import { EntityName } from './entity-name';
 import { Honorific } from './honorific';
 import styles from './reading-chrome.module.css';
 
-type Years = { readonly ah: string; readonly ce: string } | null;
-
 export interface ChromeRow extends ReadingStep {
   readonly title: string;
-  readonly years: Years;
+  readonly years: DateWords | null;
   /** Where the row opens. */
   readonly href: string;
 }
@@ -27,7 +26,7 @@ export interface ChromeRow extends ReadingStep {
 export interface ChromeChapter {
   readonly id: string;
   readonly title: string;
-  readonly years: Years;
+  readonly years: DateWords | null;
   /** The chapter's own event page; a heading with none stays plain text. */
   readonly href?: string;
 }

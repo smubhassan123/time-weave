@@ -2,7 +2,7 @@
 
 Rules for coding agents working in this repo. Read it at the start of every session.
 
-Time Weave is a reading app for historical lives with uncertain dates. One author edits a private workspace; anonymous readers only see immutable, fully checked releases. Stack: Next.js (App Router) + TypeScript on Vercel, Supabase (Postgres, Auth, Storage), Tiptap, Vitest + fast-check, strict ESLint + Prettier.
+Siyar is a reading app for historical lives with uncertain dates. One author edits a private workspace; anonymous readers only see immutable, fully checked releases. Stack: Next.js (App Router) + TypeScript on Vercel, Supabase (Postgres, Auth, Storage), Tiptap, Vitest + fast-check, strict ESLint + Prettier.
 
 ## Hard rules
 

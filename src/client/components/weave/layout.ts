@@ -1,4 +1,5 @@
 import { axisTicks, hijriTicks } from '@/shared/calendar';
+import type { DateWords } from '@/shared/calendar';
 import type {
   ComparisonResponse,
   ComparisonState,
@@ -15,7 +16,6 @@ import { groupDense } from './aggregate';
 import type { Boundary, Group } from './aggregate';
 import { bandPlacements } from './bands';
 import { wordsOf } from './date-words';
-import type { Words } from './date-words';
 import { driftKeys, pathOf, xAt } from './drift';
 import type { Key, Pull } from './drift';
 import { extentOf, markOf, occupancyOf } from './marks';
@@ -96,7 +96,7 @@ export interface Band extends Range {
 export interface ThreadLayout extends Band {
   readonly mark: Mark;
   readonly path: string;
-  readonly words: Words;
+  readonly words: DateWords;
 }
 
 export interface LaneLayout {
@@ -115,7 +115,7 @@ export interface PlacedMark extends Band {
   readonly eventId: string;
   readonly title: string;
   readonly mark: Mark;
-  readonly words: Words;
+  readonly words: DateWords;
   readonly laneIndex: number;
   /** In lane units: where the thread of the lane is at this event. */
   readonly x: number;
@@ -161,7 +161,7 @@ export interface Wash extends Band {
   readonly eventId: string;
   readonly title: string;
   readonly mark: Mark;
-  readonly words: Words;
+  readonly words: DateWords;
   /** How many earlier washes it lies inside, so the names do not overlap. */
   readonly depth: number;
 }
@@ -187,7 +187,7 @@ export interface BandMark extends Band {
   readonly reference: string;
   readonly eventTitle: string;
   readonly mark: Mark;
-  readonly words: Words;
+  readonly words: DateWords;
   /** In lane units: the centre of the band's column. */
   readonly x: number;
 }
@@ -196,7 +196,7 @@ export interface BandMark extends Band {
 export interface BandSpan extends Band {
   readonly eventId: string;
   readonly name: string;
-  readonly words: Words;
+  readonly words: DateWords;
   readonly passages: readonly { readonly id: string; readonly reference: string }[];
   readonly x: number;
 }

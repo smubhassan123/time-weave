@@ -1,4 +1,5 @@
 import { honorificKeySchema, honorifics } from '@/shared/conventions';
+import { initialOf } from '@/shared/helpers';
 import type { ParticipantEntity } from '@/shared/model';
 
 import { ArabicText } from './arabic-text';
@@ -8,9 +9,9 @@ import { Honorific } from './honorific';
 /** The first letter of the name, in the script a glyph shows: the Arabic one when there is one. */
 export function glyphOf(entity: ParticipantEntity) {
   return entity.arabic === null ? (
-    (Array.from(entity.name)[0] ?? '')
+    initialOf(entity.name)
   ) : (
-    <ArabicText>{Array.from(entity.arabic)[0] ?? ''}</ArabicText>
+    <ArabicText>{initialOf(entity.arabic)}</ArabicText>
   );
 }
 

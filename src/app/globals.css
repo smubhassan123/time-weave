@@ -180,6 +180,11 @@ html:not([data-honorific='abbreviation']) .honorific-abbreviation {
   display: none;
 }
 
+/* An honorific is one trailing span: it moves to the next line whole, never split mid-phrase. */
+.honorific {
+  white-space: nowrap;
+}
+
 /* A name with no Arabic form always shows its transliteration. */
 html[data-names='arabic'] .name-latin:not([data-solo]),
 html[data-names='transliteration'] .name-arabic {

@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { PublishedRelease } from '@/server/repo/public-release';
 import { labelDates } from '@/shared/calendar';
+import { collectionReadingName } from '@/shared/model';
 import type {
   HadithView,
   PassageEntry,
@@ -86,7 +87,11 @@ export async function getPassageView(
     collection:
       collection === undefined
         ? null
-        : { key: collection.key, nameEn: collection.name_en, nameAr: collection.name_ar },
+        : {
+            key: collection.key,
+            nameEn: collectionReadingName({ key: collection.key, nameEn: collection.name_en }),
+            nameAr: collection.name_ar,
+          },
     passage: { ...viewOfPassage(passage), source, noteHtml, noteSources },
   };
 }

@@ -109,7 +109,7 @@ export const boundsQuerySchema = z.strictObject({
 });
 export type BoundsQuery = z.infer<typeof boundsQuerySchema>;
 
-const dateWordsSchema = z.strictObject({ ah: z.string(), ce: z.string() });
+const dateWordsSchema = z.strictObject({ ah: z.string().nullable(), ce: z.string() });
 
 /**
  * What the engine says about one event as the next release would hold it, in the reading page's

@@ -138,7 +138,7 @@ describe('one passage', () => {
     const html = await render();
     expect(html).toContain('href="/r/4/quran/33"');
     expect(html).toContain('href="/r/4/quran"');
-    expect(html).toContain('Al-Ahzab');
+    expect(html).toContain('al-Aḥzāb');
   });
 
   it('leads a hadith back to its collection, and names the phase it is placed in', async () => {

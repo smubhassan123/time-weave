@@ -224,9 +224,13 @@ export function yearRangeLabel(
   return `between ${String(minYears)} and ${yearsWords(calendarId, maxYears, true)}`;
 }
 
-/** What a window reads as in both calendars: "AH" and "CE" slots for the reader's choice of order. */
+/**
+ * What a window reads as in both calendars: "AH" and "CE" slots for the reader's choice of order.
+ * `ah` is `null` where there are no Hijri words (the window touches a day before 1 AH), so a
+ * page shows the CE words alone and never the same date twice.
+ */
 export interface DateWords {
-  readonly ah: string;
+  readonly ah: string | null;
   readonly ce: string;
 }
 
@@ -249,8 +253,8 @@ function wordingPrecision(window: AxisWindow): Precision {
 /**
  * The words for when an event may have been, in both calendars: `labelWindow` in CE and
  * `labelHijriWindow` in Hijri, at the same precision. A window with no bound at all is `null` (a
- * missing date stays missing). The Hijri words fall back to the CE words where there is no Hijri
- * label (the window reaches back before 1 AH), so the AH slot is never empty or narrower.
+ * missing date stays missing). The Hijri words are `null` where there is no Hijri label (the
+ * window reaches back before 1 AH, or crosses it), so the CE words stand alone.
  */
 export function labelDates(window: AxisWindow): DateWords | null {
   if (window.lower === null && window.upper === null) {
@@ -258,15 +262,25 @@ export function labelDates(window: AxisWindow): DateWords | null {
   }
   const precision = wordingPrecision(window);
   const ce = labelWindow(window, precision);
-  return { ah: labelHijriWindow(window, precision) ?? ce, ce };
+  return { ah: labelHijriWindow(window, precision), ce };
+}
+
+/**
+ * Date words read after a verb: the lead-in of a window's wording loses its capital, so "Born"
+ * then "In 570 CE" reads "Born in 570 CE". A month name or a number keeps its form.
+ */
+export function afterVerb(words: DateWords): DateWords {
+  const lower = (text: string) =>
+    text.replace(/^(In|Sometime|After|Before|On)\b/, (lead) => lead.toLowerCase());
+  return { ah: words.ah === null ? null : lower(words.ah), ce: lower(words.ce) };
 }
 
 /**
  * The years of a window in both calendars, short enough for a list row: "610–612 CE" and the
  * Hijri years of the same days. `null` when the window has an open side (see `labelYears`). The
- * Hijri words fall back to the CE words before 1 AH.
+ * Hijri words are `null` for a window that touches a day before 1 AH.
  */
 export function labelDateYears(window: AxisWindow): DateWords | null {
   const ce = labelYears(window, 'ce');
-  return ce === null ? null : { ah: labelYears(window, 'hijri') ?? ce, ce };
+  return ce === null ? null : { ah: labelYears(window, 'hijri'), ce };
 }

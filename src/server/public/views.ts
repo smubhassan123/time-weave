@@ -9,7 +9,7 @@ import type {
 import type { PublishedRelease } from '@/server/repo/public-release';
 import type { PublicExplanation, PublicResolvedEvent } from '@/server/repo/public-timing';
 import { labelYears } from '@/shared/calendar';
-import type { AxisWindow } from '@/shared/calendar';
+import type { AxisWindow, DateWords } from '@/shared/calendar';
 import { entityNamesV1Schema, honorificKeySchema, honorifics } from '@/shared/conventions';
 import { fillTemplate } from '@/shared/helpers';
 import {
@@ -180,18 +180,12 @@ export function namesOf(entity: EntityRecord) {
   };
 }
 
-/** The years of a life in both calendars, as a card and a lane header show them. */
-export interface Lifespan {
-  readonly ah: string;
-  readonly ce: string;
-}
-
 /** The years of a life: "570 CE – 632 CE", "b. 570 CE", or nothing when no date is known. */
 export function lifespanOf(
   start: AxisWindow | undefined,
   end: AxisWindow | undefined,
   isOngoing: boolean,
-): Lifespan | null {
+): DateWords | null {
   const label = (calendar: 'ce' | 'hijri') => ({
     start: start === undefined ? null : labelYears(start, calendar),
     end: end === undefined || isOngoing ? null : labelYears(end, calendar),
@@ -212,10 +206,10 @@ export function lifespanOf(
   if (composedCe === null) {
     return null;
   }
-  // A date before 1 AH has no Hijri form. Then the Hijri slot shows the CE years, which
-  // is every date the release has, rather than a label with a side missing.
+  // A date before 1 AH has no Hijri form. Then there are no Hijri years at all, and the CE years
+  // stand alone, rather than a label with a side missing.
   const hasAllAh = (ce.start === null || ah.start !== null) && (ce.end === null || ah.end !== null);
-  return { ce: composedCe, ah: (hasAllAh ? compose(ah) : null) ?? composedCe };
+  return { ce: composedCe, ah: hasAllAh ? compose(ah) : null };
 }
 
 export function sourceOf(source: CitedSource, pdfHref: string | null): Source {

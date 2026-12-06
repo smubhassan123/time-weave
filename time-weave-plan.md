@@ -1,4 +1,4 @@
-# Time Weave: platform plan
+# Siyar: platform plan
 
 **Status:** revised implementation plan, November 2026. It replaces the earlier timeline-platform plan and is self-contained: nothing here depends on that document.
 **Product:** a public website where people learn history by comparing lives (and the arcs of empires and eras) side by side on one shared calendar.

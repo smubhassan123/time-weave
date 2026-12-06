@@ -10,6 +10,7 @@ export { exactInstantOnDay } from './instant';
 export { monthNames } from './month-names';
 export {
   aboutYearsLabel,
+  afterVerb,
   isOneDay,
   labelHijriWindow,
   labelDateYears,

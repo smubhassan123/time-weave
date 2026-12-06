@@ -63,7 +63,7 @@ describe('the home page', () => {
     expect(html).toContain('People');
     expect(html).toContain('Empires');
     expect(html).toContain(`href="/r/5/lives/${ALI}/read"`);
-    expect(html).toContain('How Time Weave works');
+    expect(html).toContain('How Siyar works');
     expect(html).toContain('Or open a weave');
     expect(html).toContain('4 lives ›');
     expect(html).toContain('The author’s tellings');
@@ -81,7 +81,7 @@ describe('the home page', () => {
     current.home.mockResolvedValue(null);
     const html = await render();
     expect(html).toContain('The early history of Islam,');
-    expect(html).toContain('How Time Weave works');
+    expect(html).toContain('How Siyar works');
     for (const hidden of ['Start with a life', 'Or open a weave', 'tellings', 'All lives']) {
       expect(html).not.toContain(hidden);
     }

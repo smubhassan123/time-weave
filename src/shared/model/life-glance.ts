@@ -1,4 +1,4 @@
-import { isOneDay, labelDateYears, labelDates } from '@/shared/calendar';
+import { afterVerb, isOneDay, labelDateYears, labelDates } from '@/shared/calendar';
 import type { DateWords } from '@/shared/calendar';
 
 import type { NumrangeBounds } from './bounds';
@@ -48,7 +48,8 @@ function bornOrDied(
   wordings: readonly string[],
   sources: readonly Source[],
 ): GlanceRow {
-  const when = labelDates(window);
+  const dates = labelDates(window);
+  const when = dates === null ? null : afterVerb(dates);
   return { kind, when, range: when !== null && !isOneDay(window), wordings, sources };
 }
 
