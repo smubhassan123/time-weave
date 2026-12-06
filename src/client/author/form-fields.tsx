@@ -98,6 +98,42 @@ export function TextField({
   );
 }
 
+/** A several-line text field; `arabic` sets it right to left, in the Arabic typeface. */
+export function TextAreaField({
+  label,
+  value,
+  onChange,
+  error,
+  note,
+  arabic = false,
+  rows = 3,
+}: FieldFrameProps & {
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  readonly arabic?: boolean;
+  readonly rows?: number;
+}) {
+  return (
+    <Field label={label} error={error} note={note}>
+      {({ id, describedBy }) => (
+        <textarea
+          id={id}
+          rows={rows}
+          value={value}
+          dir={arabic ? 'rtl' : undefined}
+          lang={arabic ? 'ar' : undefined}
+          className={arabic ? styles.textareaArabic : styles.textarea}
+          aria-invalid={error === undefined ? undefined : true}
+          aria-describedby={describedBy}
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+        />
+      )}
+    </Field>
+  );
+}
+
 export function SelectField({
   label,
   value,

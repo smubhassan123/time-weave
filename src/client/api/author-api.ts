@@ -5,6 +5,7 @@ import {
   checkResponseSchema,
   drawingResponseSchema,
   editResponseSchema,
+  hadithCollectionSchema,
   importResponseSchema,
   pathTimingResponseSchema,
   publishResponseSchema,
@@ -14,6 +15,7 @@ import {
   type BoundsQuery,
   type Drawing,
   type ImportRequest,
+  type NewHadithCollection,
   type PublishRequest,
   type UploadRequest,
   type WorkingCopyRequest,
@@ -84,6 +86,14 @@ export const authorApi = {
    */
   pathTiming: () =>
     apiFetch('/author/path-timing', { method: 'GET', schema: pathTimingResponseSchema }),
+
+  /** Adds a hadith collection a passage's reference can name (FU-189). */
+  addHadithCollection: (collection: NewHadithCollection) =>
+    apiFetch('/author/hadith-collections', {
+      method: 'POST',
+      body: collection,
+      schema: hadithCollectionSchema,
+    }),
 
   /** Starts an upload: the asset is made, and the answer says where to send the file. */
   startUpload: (request: UploadRequest) =>

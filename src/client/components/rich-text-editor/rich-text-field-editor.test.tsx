@@ -145,6 +145,63 @@ describe('the rich-text editor', () => {
     expect(saveEdit).not.toHaveBeenCalled();
   });
 
+  it('fills a quotation from a passage and remembers which, until the text is changed by hand', async () => {
+    const PASSAGE = '00000000-0000-4000-8000-0000000000a1';
+    const props = await mount('story', {
+      passages: {
+        collections: [],
+        passages: [
+          {
+            id: PASSAGE,
+            reference: { kind: 'quran', surah: 33, firstAyah: 9, lastAyah: 10 },
+            arabic: 'يَا أَيُّهَا الَّذِينَ آمَنُوا',
+            translation: 'Remember the favour of God upon you.',
+            eraKey: null,
+            readiness: 'ready',
+            links: [],
+          },
+        ],
+      },
+    });
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="Quotation"]')?.click();
+      await Promise.resolve();
+    });
+    const select = container.querySelector<HTMLSelectElement>('[data-type="quotation"] select');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set?.call(
+        select,
+        PASSAGE,
+      );
+      select?.dispatchEvent(new Event('change', { bubbles: true }));
+      await Promise.resolve();
+    });
+    const surface = container.querySelector<HTMLElement & { editor?: Editor }>('[role="textbox"]');
+    const quotation = () =>
+      surface?.editor?.getJSON().content.find((node) => node.type === 'quotation')?.attrs;
+    expect(quotation()).toMatchObject({
+      passageId: PASSAGE,
+      translation: 'Remember the favour of God upon you.',
+      original: 'يَا أَيُّهَا الَّذِينَ آمَنُوا',
+      reference: { text: 'Qur’an 33:9-10' },
+    });
+    expect(container.textContent).toContain('Copied from Qur’an 33:9-10');
+    expect(props.onChange).toHaveBeenCalled();
+
+    const translation = container.querySelector<HTMLTextAreaElement>(
+      '[data-type="quotation"] textarea',
+    );
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(
+        translation,
+        'My own words.',
+      );
+      translation?.dispatchEvent(new Event('input', { bubbles: true }));
+      await Promise.resolve();
+    });
+    expect(quotation()).toMatchObject({ passageId: null, translation: 'My own words.' });
+  });
+
   it('shows the draft through the public renderer in the preview', async () => {
     await mount('story');
     const preview = [...container.querySelectorAll('button')].find(

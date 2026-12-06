@@ -34,7 +34,7 @@ export function ArchiveItemControl({
   words,
   after,
 }: {
-  readonly type: 'reading_path' | 'featured_comparison' | 'source';
+  readonly type: 'reading_path' | 'featured_comparison' | 'source' | 'passage';
   readonly id: string;
   readonly title: string;
   readonly canArchive: boolean;

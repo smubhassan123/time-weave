@@ -6,6 +6,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 
 import { ArabicText } from '@/client/components/arabic-text';
+import { passageLabel } from '@/shared/authoring';
 import { honorificForms, honorifics } from '@/shared/conventions';
 import { formatVideoTime, parseVideoTime } from '@/shared/editor';
 import { fillTemplate } from '@/shared/helpers';
@@ -98,17 +99,41 @@ const orNull = (value: string): string | null => (value.trim() === '' ? null : v
 
 /** A quotation: the translation, the original in Arabic script, and a reference as text. */
 function QuotationView({ node, selected, updateAttributes, deleteNode }: NodeViewProps) {
-  const { sources } = useContext(EditorLookupContext);
+  const { sources, passages } = useContext(EditorLookupContext);
   const translation = useRef<HTMLTextAreaElement>(null);
   const {
     translation: said,
     original,
     reference,
+    passageId,
   } = node.attrs as {
     translation: string;
     original: string | null;
     reference: { text?: string; sourceId?: string } | null;
+    passageId: string | null | undefined;
   };
+  const from =
+    passageId === null || passageId === undefined
+      ? undefined
+      : passages.passages.find((passage) => passage.id === passageId);
+  // The text is a copy of the passage when it was chosen: changing it makes it the author's own.
+  const written = (change: Record<string, unknown>) => {
+    updateAttributes({ ...change, passageId: null });
+  };
+
+  function takeFrom(id: string) {
+    const chosen = passages.passages.find((passage) => passage.id === id);
+    if (chosen === undefined) {
+      updateAttributes({ passageId: null });
+      return;
+    }
+    updateAttributes({
+      passageId: chosen.id,
+      translation: chosen.translation,
+      original: chosen.arabic,
+      reference: { text: passageLabel(chosen.reference, passages.collections) },
+    });
+  }
   const linked = reference?.sourceId === undefined ? undefined : sources.get(reference.sourceId);
 
   // A quotation just made with `>` waits for its translation.
@@ -125,6 +150,31 @@ function QuotationView({ node, selected, updateAttributes, deleteNode }: NodeVie
       data-type="quotation"
     >
       <span className={styles.quotationHeading}>{text.quotation.heading}</span>
+      {passages.passages.length > 0 && (
+        <label className={styles.quotationField}>
+          <span>{text.quotation.fromPassage}</span>
+          <select
+            value={from?.id ?? ''}
+            onChange={(event) => {
+              takeFrom(event.target.value);
+            }}
+          >
+            <option value="">{text.quotation.fromPassageNone}</option>
+            {passages.passages.map((passage) => (
+              <option key={passage.id} value={passage.id}>
+                {passageLabel(passage.reference, passages.collections)}
+              </option>
+            ))}
+          </select>
+          <span className={styles.quotationLinked}>
+            {from === undefined
+              ? text.quotation.fromPassageNote
+              : fillTemplate(text.quotation.takenFrom, {
+                  reference: passageLabel(from.reference, passages.collections),
+                })}
+          </span>
+        </label>
+      )}
       <label className={styles.quotationField}>
         <span>{text.quotation.translation}</span>
         <textarea
@@ -133,7 +183,7 @@ function QuotationView({ node, selected, updateAttributes, deleteNode }: NodeVie
           value={said}
           placeholder={text.quotation.translationPlaceholder}
           onChange={(event) => {
-            updateAttributes({ translation: event.target.value });
+            written({ translation: event.target.value });
           }}
         />
       </label>
@@ -146,7 +196,7 @@ function QuotationView({ node, selected, updateAttributes, deleteNode }: NodeVie
           className={styles.quotationOriginal}
           value={original ?? ''}
           onChange={(event) => {
-            updateAttributes({ original: orNull(event.target.value) });
+            written({ original: orNull(event.target.value) });
           }}
         />
       </label>
@@ -165,7 +215,7 @@ function QuotationView({ node, selected, updateAttributes, deleteNode }: NodeVie
             }}
             onChange={(event) => {
               const next = orNull(event.target.value);
-              updateAttributes({ reference: next === null ? null : { text: next } });
+              written({ reference: next === null ? null : { text: next } });
             }}
           />
         ) : (

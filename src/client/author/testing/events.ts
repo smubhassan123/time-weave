@@ -147,6 +147,7 @@ export function eventOptions(patch: Partial<EventEditorOptions> = {}): EventEdit
     entities: [candidateOf(PERSON_ID, 'The Prophet'), candidateOf(PERSON2_ID, 'Salmān al-Fārisī')],
     events: otherEvents,
     sources: [{ id: SOURCE_ID, title: 'Al-Ṭabarī, Tārīkh' }],
+    catalog: { passages: [], collections: [] },
     ...patch,
   };
 }

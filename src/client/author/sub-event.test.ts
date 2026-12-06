@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { fixtures } from '@/shared/fixtures';
 import type { Fixture } from '@/shared/fixtures';
-import { normalizeProductRule, workspaceEditSchema } from '@/shared/model';
+import {
+  RICH_TEXT_SCHEMA_VERSION,
+  normalizeProductRule,
+  workspaceEditSchema,
+} from '@/shared/model';
 import type { AccountField, Operation, TimingRule } from '@/shared/model';
 import { strings } from '@/shared/strings';
 import { compileRules, solve } from '@/shared/timing';
@@ -150,7 +154,8 @@ describe('making a sub-event from a part', () => {
       roleKey: 'combatant',
       roleLabel: 'Fought in the line',
       headline: null,
-      narrative: NARRATIVE,
+      // What moves is written again in the current version of the rich-text schema.
+      narrative: { ...NARRATIVE, schemaVersion: RICH_TEXT_SCHEMA_VERSION },
       editorialOrder: 0,
       impliedRulesEnabled: true,
     });
