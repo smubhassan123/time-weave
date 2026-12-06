@@ -1,7 +1,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--space-4);
 }
 
 .top {
@@ -9,7 +9,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
+  gap: var(--space-3) var(--space-4);
 }
 
 .top h1 {
@@ -19,7 +19,7 @@
 
 .top button {
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border: 1px solid var(--rule);
   border-radius: 22px;
   background: var(--paper);

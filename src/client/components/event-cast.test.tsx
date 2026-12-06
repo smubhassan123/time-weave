@@ -175,11 +175,24 @@ describe('the cast under an article', () => {
   it('reads each person as them, and weaves them in with the life', () => {
     const html = cast();
     expect(html).toContain(`href="/r/5/lives/${LIFE}/read/${EVENT}?as=${person(1)}"`);
-    expect(html).toContain('Read as The Prophet');
+    expect(html).toContain('aria-label="Read as The Prophet"');
     expect(html).toContain(
       `href="/r/5/weave?entities=${LIFE},${person(1)}&amp;mode=lanes&amp;cursor=event:${EVENT}"`,
     );
     expect(html).toContain('aria-label="Weave in The Prophet"');
+  });
+
+  it('is one row for each person, with the short "Read as" link and "+ Weave in" together', () => {
+    const html = cast();
+    const rows = html.split('<li class="_person_').slice(1);
+    expect(rows).toHaveLength(CAST_SHOWN);
+    for (const row of rows) {
+      expect(row).toMatch(/aria-label="Read as [^"]+"[^>]*>Read as<\/a>/);
+      expect(row).toMatch(/aria-label="Weave in [^"]+"[^>]*>\+ Weave in<\/a>/);
+      expect(row.indexOf('Read as</a>')).toBeLessThan(row.indexOf('+ Weave in'));
+    }
+    // No pronoun data, so the link never says him or her.
+    expect(html).not.toMatch(/Read as (him|her)/);
   });
 
   it('offers "Compare with…" for the life in view, from this event, and not without a life', () => {

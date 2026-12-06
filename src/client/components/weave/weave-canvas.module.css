@@ -13,7 +13,7 @@
 
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--space-4);
 }
 
 @media (min-width: 720px) {
@@ -64,7 +64,7 @@
   position: absolute;
   left: calc(var(--gutter) * -1 + 4px);
   width: calc(var(--gutter) - 8px);
-  padding: 3px 0;
+  padding: var(--space-1) 0;
   border-radius: 8px;
   background: var(--rubric);
   color: #fff;
@@ -115,7 +115,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0 12px;
+  gap: 0 var(--space-3);
 }
 
 .headsMerged .headGutter {
@@ -126,8 +126,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 10px 5px;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-1);
   text-align: center;
   min-width: 0;
 }
@@ -136,7 +136,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-family: var(--font-serif);
   font-size: 13.5px;
   line-height: 1.2;
@@ -147,7 +147,7 @@
   flex: none;
   width: 10px;
   height: 10px;
-  margin-top: 4px;
+  margin-top: var(--space-1);
   border-radius: 50%;
   background: var(--pigment);
 }
@@ -174,13 +174,13 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  margin: -6px -6px 0 0;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0 0;
   border-radius: 14px;
   font-size: 15px;
 }
 
 .newEvent {
-  padding: 4px 10px;
+  padding: var(--space-1) var(--space-3);
   border: 1px dashed var(--rule);
   border-radius: 14px;
 }
@@ -194,8 +194,8 @@
 .undated {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 1px 8px;
+  gap: var(--space-1);
+  padding: 1px var(--space-2);
   border: 1px solid var(--pigment);
   border-radius: 10px;
   background: var(--paper);
@@ -414,7 +414,7 @@
   position: sticky;
   top: 96px;
   z-index: 2;
-  padding: 2px 6px;
+  padding: 2px var(--space-2);
   color: var(--ink);
   font-size: 11px;
   line-height: 1.3;
@@ -430,8 +430,8 @@
 }
 
 .bandEra ul {
-  margin: 4px 0 0;
-  padding: 6px 8px;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--rule);
   border-radius: 8px;
   background: var(--paper);
@@ -445,7 +445,7 @@
 /* The link of a mark is its hit area: larger than a bead, and the place focus is shown. */
 .hit {
   position: absolute;
-  inset: -6px -8px;
+  inset: calc(-1 * var(--space-2)) calc(-1 * var(--space-2));
   display: block;
   border-radius: 10px;
 }
@@ -593,12 +593,12 @@
   position: absolute;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   box-sizing: border-box;
   height: 24px;
   max-width: max(calc(var(--lane) - 18px), calc(100% / var(--lanes) - 18px));
-  margin-left: 14px;
-  padding: 0 6px;
+  margin-left: var(--space-3);
+  padding: 0 var(--space-2);
   border-radius: 5px;
   background: var(--paper);
   box-shadow: 0 0 0 1px var(--border);
@@ -613,16 +613,16 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 3px;
+  gap: var(--space-1);
   height: auto;
   min-height: 44px;
-  padding: 4px 6px;
+  padding: var(--space-1) var(--space-2);
 }
 
 .labelHead {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   max-width: 100%;
 }
 
@@ -643,7 +643,7 @@
 
 .badge {
   flex: none;
-  padding: 2px 6px;
+  padding: 2px var(--space-2);
   border-radius: 9px;
   background: var(--chip);
   font-style: italic;
@@ -656,7 +656,7 @@
   z-index: 2;
   box-sizing: border-box;
   width: calc(var(--lane) - 12px);
-  padding: 1px 4px;
+  padding: 1px var(--space-1);
   overflow: hidden;
   border: 1px dashed var(--pigment);
   border-radius: 8px;
@@ -688,10 +688,10 @@
   z-index: 6;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   box-sizing: border-box;
   width: 260px;
-  padding: 12px 14px;
+  padding: var(--space-3) var(--space-3);
   border: 1px solid var(--rule);
   border-radius: 12px;
   background: var(--paper);
@@ -714,13 +714,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 7px;
+  gap: 2px var(--space-2);
   font-size: 12.5px;
 }
 
 .previewHeadline {
   width: 100%;
-  padding-left: 15px;
+  padding-left: var(--space-4);
   color: var(--faded-ink);
   font-family: var(--font-serif);
   font-size: 13px;
@@ -741,7 +741,7 @@
 
 .empty {
   margin: 0;
-  padding: 28px 16px;
+  padding: var(--space-5) var(--space-4);
   color: var(--faded-ink);
 }
 
@@ -749,7 +749,7 @@
 .legend {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .legend h2 {
@@ -760,7 +760,7 @@
 .legendList {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 0 24px;
+  gap: 0 var(--space-5);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -769,8 +769,8 @@
 .legendItem {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 8px 0;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--border);
   font-size: 13px;
   line-height: 1.4;
@@ -807,14 +807,14 @@
 }
 
 .sample .bandSpan {
-  inset: 0 12px;
+  inset: 0 var(--space-3);
 }
 
 .sample .undated {
   position: absolute;
   top: 8px;
   left: 4px;
-  padding: 0 5px;
+  padding: 0 var(--space-1);
   font-size: 10px;
 }
 

@@ -10,7 +10,7 @@
     'article'
     'aside'
     'more';
-  gap: 24px 40px;
+  gap: var(--space-5) var(--space-block);
 }
 
 @media (min-width: 1000px) {

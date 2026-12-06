@@ -6,7 +6,7 @@
 .rich {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-4);
   font-family: var(--font-serif);
   font-size: 20px;
   line-height: 1.65;
@@ -18,30 +18,30 @@
 }
 
 .rich h2 {
-  margin-top: 8px;
+  margin-top: var(--space-2);
   font-size: 30px;
   line-height: 1.2;
 }
 
 .rich h3 {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   font-size: 23px;
   line-height: 1.25;
 }
 
 .rich ul,
 .rich ol {
-  padding-inline-start: 1.4em;
+  padding-inline-start: var(--space-5);
 }
 
 .rich li > p {
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-2);
 }
 
 /* The drop cap is only styling of the first letter of a story that opens with a paragraph. */
 .dropCap > p:first-child::first-letter {
   float: left;
-  padding: 8px 10px 0 0;
+  padding: var(--space-2) var(--space-3) 0 0;
   color: var(--rubric);
   font-size: 64px;
   line-height: 0.85;
@@ -64,7 +64,7 @@
 }
 
 .rich :global(.citation) a {
-  padding: 0 0.2em;
+  padding: 0 2px;
   color: var(--rubric);
   text-decoration: none;
 }
@@ -76,9 +76,9 @@
 .rich :global(.quotation) {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   margin: 0;
-  padding: 4px 0 4px 24px;
+  padding: var(--space-1) 0 var(--space-1) var(--space-5);
   border-inline-start: 2px solid var(--gilt);
 }
 
@@ -107,8 +107,8 @@
 .rich figure {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 6px 0;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
 }
 
 .rich img {
@@ -139,7 +139,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   border: 0;
   background: transparent;
   color: var(--ground);

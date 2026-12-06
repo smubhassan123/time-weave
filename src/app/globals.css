@@ -31,6 +31,25 @@
   --muted: #73685d;
   --chip: #ece4d4;
 
+  /*
+   * The spacing scale (M61). Public CSS spaces things with these and nothing else: 8 to 12
+   * inside a control or row, 16 to 24 between items in a card, 32 between blocks in a section,
+   * 48 between page sections, 64 above the footer. A unit test keeps raw px values out.
+   */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* The block, section and footer rhythm: the step below each on phones (below). */
+  --space-block: var(--space-6);
+  --space-section: var(--space-7);
+  --space-footer: var(--space-8);
+
   --font-serif: var(--font-newsreader), Georgia, serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-arabic: var(--font-amiri), 'Geeza Pro', 'Noto Naskh Arabic', serif;
@@ -87,6 +106,15 @@
     --rule: #4a4237;
     --muted: #a39889;
     --chip: #2f2a23;
+  }
+}
+
+/* Phones (the breakpoint the whole site uses) take the step below each rhythm token. */
+@media (max-width: 719px) {
+  :root {
+    --space-block: var(--space-5);
+    --space-section: var(--space-6);
+    --space-footer: var(--space-7);
   }
 }
 

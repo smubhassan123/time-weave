@@ -7,7 +7,7 @@
   grid-area: article;
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  gap: var(--space-block);
   min-width: 0;
   max-width: 760px;
 }
@@ -24,9 +24,9 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 10px;
+  gap: var(--space-3);
   min-height: 220px;
-  padding: clamp(20px, 4vw, 36px);
+  padding: clamp(var(--space-4), 4vw, var(--space-6));
   border-radius: 18px;
   background: var(--night-plate);
   color: #faf7f2;
@@ -43,12 +43,12 @@
 .documents {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .documentList {
   margin: 0;
-  padding-inline-start: 1.2em;
+  padding-inline-start: var(--space-5);
   font-family: var(--font-sans);
   font-size: 15px;
 }
@@ -85,7 +85,7 @@
 .meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .dateWording {
@@ -99,7 +99,7 @@
   display: flex;
   align-items: center;
   min-height: 32px;
-  padding: 4px 13px;
+  padding: var(--space-1) var(--space-3);
   border-radius: 16px;
   background: var(--chip);
   font-size: 13px;
@@ -109,7 +109,7 @@
   display: flex;
   align-items: center;
   min-height: 32px;
-  padding: 0 6px;
+  padding: 0 var(--space-2);
   color: var(--gilt);
   font-size: 13px;
 }
@@ -117,8 +117,8 @@
 .part {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 20px 22px;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
   border-radius: 16px;
   background: var(--wash-1);
 }
@@ -128,14 +128,14 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: var(--space-2) var(--space-4);
 }
 
 .readAs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .readAsLead {
@@ -147,7 +147,7 @@
   display: flex;
   align-items: center;
   min-height: 30px;
-  padding: 0 11px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--rule);
   border-radius: 15px;
   color: var(--ink);
@@ -179,13 +179,13 @@
 .within {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .withinList {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -195,8 +195,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
-  padding: 14px 18px;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--paper);
@@ -229,14 +229,14 @@
 .story {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--space-4);
 }
 
 .note {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-inline-start: 16px;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-4);
   border-inline-start: 3px solid var(--border);
 }
 
@@ -254,14 +254,14 @@
   grid-area: aside;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-5);
   min-width: 0;
 }
 
 .asideSection {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .asideHeading {
@@ -277,8 +277,8 @@
 .how {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 20px;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--paper);
@@ -293,7 +293,7 @@
 .claims {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -301,7 +301,7 @@
 
 .claim {
   display: flex;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .claimNumber {
@@ -335,7 +335,7 @@
   grid-area: more;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--space-4);
   min-width: 0;
   max-width: 760px;
 }
@@ -343,14 +343,14 @@
 .turns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
-  gap: 14px;
+  gap: var(--space-3);
 }
 
 .turn {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 18px 20px;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-4);
   border: 1px solid var(--border);
   border-radius: 14px;
   text-decoration: none;

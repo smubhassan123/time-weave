@@ -6,8 +6,8 @@
 .cast {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--paper);
@@ -22,9 +22,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: 52px;
-  padding: 0 18px;
+  padding: 0 var(--space-4);
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--paper);
@@ -47,7 +47,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 6px 12px;
+  gap: var(--space-2) var(--space-3);
 }
 
 .title {
@@ -70,7 +70,7 @@
   box-sizing: border-box;
   width: 100%;
   height: 44px;
-  padding: 0 14px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--rule);
   border-radius: 22px;
   background: var(--paper);
@@ -82,12 +82,12 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .chip {
   height: 32px;
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--rule);
   border-radius: 16px;
   background: transparent;
@@ -121,8 +121,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 0 6px;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 var(--space-2);
 }
 
 .groupName {
@@ -139,20 +139,42 @@
 }
 
 .people {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: 0 24px;
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* One full-width row a person: the name gets the width, the actions sit apart on the right. */
 .person {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: 60px;
   border-top: 1px solid var(--border);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+
+/* On a phone the actions drop under the name, in line with it. */
+@media (max-width: 719px) {
+  .person {
+    flex-wrap: wrap;
+    padding: var(--space-2) 0;
+  }
+
+  .actions {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    padding-inline-start: var(--space-7);
+  }
 }
 
 .pick {
@@ -200,6 +222,7 @@
 .personName {
   font-family: var(--font-serif);
   font-size: 17px;
+  text-wrap: pretty;
 }
 
 .personRole {
@@ -228,7 +251,7 @@
   flex: none;
   align-items: center;
   height: 34px;
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--rule);
   border-radius: 17px;
   font-size: 12.5px;
@@ -239,7 +262,7 @@
   display: flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--rule);
   border-radius: 22px;
   color: var(--ink);
@@ -252,8 +275,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding-top: 6px;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--border);
 }
 
@@ -265,7 +288,7 @@
 
 .more {
   height: 40px;
-  padding: 0 18px;
+  padding: 0 var(--space-4);
   border: 1px solid var(--rule);
   border-radius: 20px;
   background: transparent;
@@ -287,8 +310,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 12px 0 4px;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 var(--space-1);
   border-top: 1px solid var(--border);
   background: var(--paper);
 }
@@ -297,7 +320,7 @@
   display: flex;
   align-items: center;
   height: 44px;
-  padding: 0 20px;
+  padding: 0 var(--space-4);
   border-radius: 22px;
   background: var(--ink);
   color: var(--ground);

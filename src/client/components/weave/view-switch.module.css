@@ -1,6 +1,6 @@
 .switch {
   display: flex;
-  padding: 3px;
+  padding: var(--space-1);
   border-radius: 25px;
   background: var(--chip);
 }
@@ -10,7 +10,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 38px;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border-radius: 19px;
   color: var(--faded-ink);
   font-size: 13px;

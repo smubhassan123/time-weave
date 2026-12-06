@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 
 import { rovingIndex } from '@/client/helpers/roving-index';
@@ -20,8 +20,9 @@ import {
 import { strings } from '@/shared/strings';
 
 import { ArabicText } from './arabic-text';
+import { DialogShell } from './dialog-shell';
 import styles from './display-settings-button.module.css';
-import { ShareSection } from './share-section';
+import { ShareButton } from './share-button';
 
 /** Compile-time check that the strings label every value the cookie schema allows. */
 const optionLabels: { [K in DisplaySettingKey]: Record<DisplaySettings[K], string> } = {
@@ -49,8 +50,8 @@ function OptionLabel({ label }: { label: string }) {
 export interface DisplaySettingsButtonProps {
   readonly children: ReactNode;
   /**
-   * What whoever opens the shared link sees, one line each, read when the panel opens (the
-   * address is then the view as it is). Without it the panel shares the address alone.
+   * What whoever opens the shared link sees, one line each, read when the share dialog opens
+   * (the address is then the view as it is). Without it the dialog shares the address alone.
    */
   readonly summary?: () => readonly string[];
   /** False for a page nobody else can open (the author's preview): there is nothing to share. */
@@ -58,10 +59,10 @@ export interface DisplaySettingsButtonProps {
 }
 
 /**
- * A button that opens the display settings panel (W12 on the web, M14 on narrow screens), with
- * "Share this view" under the settings. Choosing an option saves it to the reader cookie and
+ * A button that opens the display settings dialog (W12 on the web, M14 on narrow screens), and
+ * beside it a Share button that opens its own dialog. Choosing an option saves it to the reader cookie and
  * applies it to the page at once. A page opened from a link that carries `dates` or `ages` shows
- * those for this view only: the panel shows them as chosen, and they are not saved unless the
+ * those for this view only: the dialog shows them as chosen, and they are not saved unless the
  * reader chooses them.
  */
 export function DisplaySettingsButton({
@@ -70,22 +71,11 @@ export function DisplaySettingsButton({
   shareable = true,
 }: DisplaySettingsButtonProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
   const [settings, setSettings] = useState<DisplaySettings>(defaultDisplaySettings);
-  const [address, setAddress] = useState('');
-  const [origin, setOrigin] = useState('');
-  const [lines, setLines] = useState<readonly string[]>([]);
 
   function open() {
     setSettings(currentSettings());
-    setAddress(`${window.location.pathname}${window.location.search}`);
-    setOrigin(window.location.origin);
-    setLines(summary?.() ?? []);
     dialogRef.current?.showModal();
-  }
-
-  function close() {
-    dialogRef.current?.close();
   }
 
   function choose(key: DisplaySettingKey, value: string) {
@@ -102,10 +92,10 @@ export function DisplaySettingsButton({
     );
     applyDisplaySettings(document.documentElement, next);
     // The address says what the link chose; the reader has now chosen otherwise.
+    const address = `${window.location.pathname}${window.location.search}`;
     const own = withoutParams(address, [key]);
     if (own !== address) {
       window.history.replaceState(window.history.state, '', own);
-      setAddress(own);
     }
   }
 
@@ -132,20 +122,7 @@ export function DisplaySettingsButton({
       <button type="button" onClick={open}>
         {children}
       </button>
-      <dialog ref={dialogRef} className={styles.panel} aria-labelledby={titleId}>
-        <div className={styles.header}>
-          <h2 id={titleId} className={styles.title}>
-            {strings.settings.title}
-          </h2>
-          <div className={styles.actions}>
-            <button type="button" className={styles.close} onClick={close}>
-              {strings.settings.close}
-            </button>
-            <button type="button" className={styles.done} onClick={close}>
-              {strings.settings.done}
-            </button>
-          </div>
-        </div>
+      <DialogShell dialogRef={dialogRef} title={strings.settings.title}>
         {GROUPS.map((group) => (
           <div key={group.key} className={styles.group}>
             <span className={styles.groupLabel}>{group.label}</span>
@@ -180,10 +157,8 @@ export function DisplaySettingsButton({
             <span className={styles.note}>{group.note}</span>
           </div>
         ))}
-        {shareable ? (
-          <ShareSection address={address} origin={origin} settings={settings} lines={lines} />
-        ) : null}
-      </dialog>
+      </DialogShell>
+      {shareable ? <ShareButton summary={summary} /> : null}
     </>
   );
 }

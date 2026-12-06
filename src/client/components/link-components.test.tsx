@@ -76,7 +76,6 @@ describe('ShareSection', () => {
       `value="https://time-weave.test/latest/weave?entities=${A},${B}&amp;mode=lanes&amp;dates=ce&amp;ages=solar"`,
     );
     expect(html).toContain('readOnly');
-    expect(html).toContain('Share this view');
     expect(html).toContain('>Copy link</button>');
     expect(html).toContain('>Share link</button>');
   });
@@ -103,15 +102,34 @@ describe('ShareSection', () => {
 });
 
 describe('DisplaySettingsButton sharing', () => {
-  it('shares the page under the settings', () => {
+  const dialogs = (html: string) => html.split('<dialog').slice(1);
+
+  it('shares in a dialog of its own, opened by a Share button beside the settings button', () => {
     const html = renderToStaticMarkup(<DisplaySettingsButton>Settings</DisplaySettingsButton>);
-    expect(html.indexOf('Appearance')).toBeLessThan(html.indexOf('Share this view'));
+    const [settings = '', share = ''] = dialogs(html);
+    expect(dialogs(html)).toHaveLength(2);
+    expect(settings).toContain('Display settings');
+    expect(settings).not.toContain('Share this view');
+    expect(share).toContain('>Share this view</h2>');
+    expect(share).toContain('Copy link');
+    expect(html).toMatch(/>Settings<\/button><dialog/);
+    expect(html).toContain('>Share</button>');
   });
 
-  it('leaves the share section out of a page nobody else can open', () => {
+  it('puts the title and the buttons in a header that stays, and the content in a body that scrolls', () => {
+    const html = renderToStaticMarkup(<DisplaySettingsButton>Settings</DisplaySettingsButton>);
+    for (const dialog of dialogs(html)) {
+      expect(dialog.indexOf('<h2')).toBeLessThan(dialog.indexOf('>Close</button>'));
+      expect(dialog.indexOf('>Done</button>')).toBeLessThan(dialog.indexOf('_body_'));
+    }
+  });
+
+  it('leaves the Share button and its dialog out of a page nobody else can open', () => {
     const html = renderToStaticMarkup(
       <DisplaySettingsButton shareable={false}>Settings</DisplaySettingsButton>,
     );
+    expect(dialogs(html)).toHaveLength(1);
     expect(html).not.toContain('Share this view');
+    expect(html).not.toContain('>Share</button>');
   });
 });

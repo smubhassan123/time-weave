@@ -101,7 +101,8 @@ describe('ReadingChrome', () => {
     const html = renderToStaticMarkup(<ReadingChrome {...props} />);
     expect(html).toContain('Reading settings');
     expect(html).toContain('<dialog');
-    expect(html.match(/<dialog/g)).toHaveLength(1);
+    // The settings and the share, each its own dialog.
+    expect(html.match(/<dialog/g)).toHaveLength(2);
   });
 
   it('offers a telling only when it is given the two orders', () => {
