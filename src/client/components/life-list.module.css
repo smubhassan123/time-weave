@@ -40,3 +40,8 @@
   font-size: 14px;
   cursor: pointer;
 }
+
+/* Empty until the reader types, and kept in the page so the count is announced. */
+.status:empty {
+  margin: 0;
+}

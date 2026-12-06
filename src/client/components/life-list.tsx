@@ -93,13 +93,14 @@ export function LifeList({
           label: strings.home.start.tabs[tab.type],
           panel: (
             <div className={styles.rows}>
-              {filtering ? (
-                <p role="status" className={styles.status}>
-                  {shown.length === 0
+              {/* Always in the page, so screen readers announce the count as it changes. */}
+              <p role="status" className={styles.status}>
+                {!filtering
+                  ? null
+                  : shown.length === 0
                     ? fillTemplate(text.noMatch[tab.type], { query: query.trim() })
                     : plural(total, text.matches)}
-                </p>
-              ) : null}
+              </p>
               {shown.map((life) => (
                 <LifeCard key={life.id} {...life} href={hrefs.entity(release, life.id)} compact />
               ))}
