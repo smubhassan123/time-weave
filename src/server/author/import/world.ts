@@ -280,11 +280,7 @@ export async function loadWorld(repos: ImportRepos): Promise<World> {
         id: row.id,
         archived: archived(row),
         version: passageVersionOfRow(version),
-        links: passageLinks
-          .filter(
-            (link) => link.passage_id === row.id && link.passage_revision === version.revision,
-          )
-          .map(linkOfRow),
+        links: (linksOf.get(`${row.id}:${String(version.revision)}`) ?? []).map(linkOfRow),
       };
     }),
     collections: collections.map((collection) => ({
