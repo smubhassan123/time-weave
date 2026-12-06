@@ -1,0 +1,42 @@
+.when {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.event {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+}
+
+.relation {
+  color: var(--faded-ink);
+}
+
+.date {
+  color: var(--faded-ink);
+  font-size: 12.5px;
+}
+
+.linkNote {
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.era {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 14px;
+}

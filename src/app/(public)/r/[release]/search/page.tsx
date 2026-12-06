@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = titled(strings.search.title);
 
 /**
- * Search (W11 on the web, M13 on a phone): lives, events, places, and reading paths in the
+ * Search (W11 on the web, M13 on a phone): lives, events, places, reading paths, and passages in the
  * release named by the path that answer `?q=`, whatever the spelling, accents, or script. The
  * page is the whole answer: the field is a plain form that opens the page again with the new
  * text.

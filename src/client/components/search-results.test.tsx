@@ -28,6 +28,7 @@ const none: SearchResponse = {
   events: [],
   places: [],
   paths: [],
+  passages: [],
 };
 
 function render(results: SearchResponse): HTMLElement {
@@ -133,6 +134,37 @@ describe('the search page', () => {
       'ʿAlī',
     ]);
     expect(rows[1]?.textContent).toContain('Mentions Abu Bakr · 24 steps');
+  });
+
+  it('lists passages under their own heading, marks the matched words, and opens the passage', () => {
+    const root = render({
+      ...none,
+      query: 'trench',
+      passages: [
+        result({
+          id: B,
+          label: '33:9-10',
+          entityType: null,
+          matchedName: 'Al-Ahzab',
+          snippet: [
+            { text: 'The ', match: false },
+            { text: 'Trench', match: true },
+            { text: ' and the siege.', match: false },
+          ],
+          steps: [{ kind: 'open', href: `/r/1/passages/${B}?hl=trench` }],
+        }),
+      ],
+    });
+    expect([...root.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual([
+      'Qur’an and hadith',
+    ]);
+    const row = root.querySelector('[data-search-row]');
+    expect(row?.textContent).toContain('33:9-10');
+    expect(row?.textContent).toContain('Matched “Al-Ahzab”');
+    expect([...(row?.querySelectorAll('mark') ?? [])].map((mark) => mark.textContent)).toEqual([
+      'Trench',
+    ]);
+    expect(row?.querySelector('a')?.getAttribute('href')).toBe(`/r/1/passages/${B}?hl=trench`);
   });
 
   it('isolates Arabic script in a snippet', () => {

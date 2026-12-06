@@ -151,6 +151,78 @@ describe('an event on its own', () => {
     });
   });
 
+  describe('with passages tied to it', () => {
+    const TRENCH_VERSE = '00000000-0000-4000-8000-0000000000b1';
+    const ABOUT_VERSE = '00000000-0000-4000-8000-0000000000b2';
+    const SAID = '00000000-0000-4000-8000-0000000000b3';
+    const passages = [
+      {
+        id: TRENCH_VERSE,
+        kind: 'quran' as const,
+        reference: '33:9-10',
+        relation: 'revealed_during' as const,
+        translation: 'Remember the favour when armies came',
+      },
+      {
+        id: ABOUT_VERSE,
+        kind: 'quran' as const,
+        reference: '8:1-4',
+        relation: 'about' as const,
+        translation: 'They ask you about the spoils',
+      },
+      {
+        id: SAID,
+        kind: 'hadith' as const,
+        reference: 'Bukhari 1',
+        relation: 'said_during' as const,
+        translation: 'Actions are by intentions',
+      },
+    ];
+
+    it('shows nothing about passages when there are none', async () => {
+      const html = await render();
+      expect(html).not.toContain('Revealed in this event');
+      expect(html).not.toContain('Said in this event');
+      expect(html).not.toContain('Passages about this event');
+    });
+
+    it('lists what was revealed, what was said, and what is about the event, each linked to its page', async () => {
+      mocks.reading.mockResolvedValue({ ...reading, event: { ...reading.event, passages } });
+      const html = await render();
+      const section = (heading: string) =>
+        html.slice(html.indexOf(heading)).split('</section>')[0] ?? '';
+      expect(section('Revealed in this event')).toContain(`href="/r/4/passages/${TRENCH_VERSE}"`);
+      expect(section('Revealed in this event')).toContain('33:9-10');
+      expect(section('Revealed in this event')).not.toContain('8:1-4');
+      expect(section('Said in this event')).toContain(`href="/r/4/passages/${SAID}"`);
+      expect(section('Said in this event')).toContain('Actions are by intentions');
+      expect(section('Passages about this event')).toContain(`href="/r/4/passages/${ABOUT_VERSE}"`);
+      expect(section('Passages about this event')).toContain('8:1-4');
+    });
+
+    it('lists them in every read-as view of the event, not only for everyone', async () => {
+      mocks.reading.mockResolvedValue({
+        ...reading,
+        event: { ...reading.event, passages },
+        perspective: names(ALI, 'ʿAlī'),
+      });
+      const html = await render({ as: ALI });
+      expect(html).toContain('Revealed in this event');
+      expect(html).toContain(`href="/r/4/passages/${TRENCH_VERSE}"`);
+    });
+
+    it('leaves out a section that has no passage', async () => {
+      mocks.reading.mockResolvedValue({
+        ...reading,
+        event: { ...reading.event, passages: passages.slice(0, 1) },
+      });
+      const html = await render();
+      expect(html).toContain('Revealed in this event');
+      expect(html).not.toContain('Said in this event');
+      expect(html).not.toContain('Passages about this event');
+    });
+  });
+
   it('is read as one of its participants with `as`, and as everyone for `everyone`', async () => {
     await render({ as: ALI });
     expect(mocks.reading).toHaveBeenLastCalledWith(4, BADR, ALI, null);

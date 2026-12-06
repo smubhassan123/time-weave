@@ -82,6 +82,14 @@ export const hrefs = {
       ['order', order === 'telling' ? order : undefined],
       ['as', as],
     ])}`,
+  /** The Quran: every surah, with how many of its verses are tied to events. */
+  quran: (release: number) => `${root(release)}/quran`,
+  /** One surah's passages in ayah order. */
+  surah: (release: number, surah: number) => `${root(release)}/quran/${String(surah)}`,
+  /** One hadith collection's passages by number; `key` is the collection's key, such as `abu-dawud`. */
+  hadithCollection: (release: number, key: string) => `${root(release)}/hadith/${key}`,
+  /** One Quran passage or hadith with its events. */
+  passage: (release: number, id: string) => `${root(release)}/passages/${id}`,
   /** A reading path, opening at the step `itemId` when given. */
   path: (release: number, id: string, itemId?: string) =>
     `${root(release)}/paths/${id}${itemId === undefined ? '' : `/read/${itemId}`}`,

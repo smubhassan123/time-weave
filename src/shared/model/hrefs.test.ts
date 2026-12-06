@@ -58,6 +58,13 @@ describe('hrefs', () => {
     expect(hrefs.path(7, A, B)).toBe(`/r/7/paths/${A}/read/${B}`);
   });
 
+  it('names the Qur’an, a surah, a hadith collection, and a passage by id', () => {
+    expect(hrefs.quran(7)).toBe('/r/7/quran');
+    expect(hrefs.surah(7, 33)).toBe('/r/7/quran/33');
+    expect(hrefs.hadithCollection(7, 'abu-dawud')).toBe('/r/7/hadith/abu-dawud');
+    expect(hrefs.passage(7, A)).toBe(`/r/7/passages/${A}`);
+  });
+
   it('names the weave and "Compare with…" without their query', () => {
     expect(hrefs.weavePath(7)).toBe('/r/7/weave');
     expect(hrefs.comparePath(7)).toBe('/r/7/compare');

@@ -454,6 +454,14 @@ export type {
   UnplacedResponse,
 } from './public-api';
 
+export type {
+  HadithView,
+  PassageEventView,
+  PassagePageView,
+  PassageView,
+  SurahView,
+} from './passage-view';
+
 export {
   collectionParamSchema,
   hadithResponseSchema,

@@ -5,6 +5,7 @@ import {
   eventVersion,
   id,
   mentionNode,
+  passageVersion,
   storyOf,
   textNode,
 } from '@/server/workspace/testing/builders';
@@ -20,7 +21,8 @@ const [ABU_BAKR, ABU_BAKR_LIFE, UMAR, UMAR_LIFE] = [1, 2, 3, 4].map(id) as [
   string,
   string,
 ];
-const [HIJRA, BADR] = [10, 11].map(id) as [string, string];
+const [HIJRA, BADR, TRENCH] = [10, 11, 12].map(id) as [string, string, string];
+const [AHZAB, INTENTIONS] = [70, 71].map(id) as [string, string];
 
 /** What the release writes to `release_search_documents`, as the search ranks it. */
 async function searchOf(): Promise<SearchDocument[]> {
@@ -50,6 +52,19 @@ async function searchOf(): Promise<SearchDocument[]> {
     body: storyOf(textNode('Left Mecca with '), mentionNode(ABU_BAKR), textNode('.')),
   });
   world.event(BADR, eventVersion(BADR, 'Battle of Badr'));
+  world.event(TRENCH, eventVersion(TRENCH, 'Battle of the Trench'));
+  world.passage(AHZAB, passageVersion({ translation: 'Remember the favour when armies came' }), [
+    { eventId: TRENCH, relation: 'revealed_during' },
+  ]);
+  world.passage(
+    INTENTIONS,
+    passageVersion({
+      reference: { kind: 'hadith', collectionKey: 'bukhari', number: 3041 },
+      arabic: 'إنما الأعمال بالنيات',
+      translation: 'Deeds are by intentions',
+    }),
+    [{ eventId: BADR, relation: 'said_during' }],
+  );
   const outcome = await buildRelease(world.deps, { parentReleaseId: null, notes: null });
   if (outcome.status !== 'built') {
     throw new Error('the release did not build');
@@ -60,7 +75,8 @@ async function searchOf(): Promise<SearchDocument[]> {
       document.target_type === 'entity' ||
       document.target_type === 'event' ||
       document.target_type === 'place' ||
-      document.target_type === 'reading_path'
+      document.target_type === 'reading_path' ||
+      document.target_type === 'passage'
         ? [
             {
               type: document.target_type,
@@ -81,6 +97,10 @@ const found = (documents: readonly SearchDocument[], query: string) => {
     events: groups.event.map(({ document }) => document.label),
   };
 };
+
+/** The passages that answer a query, by reference. */
+const passagesFound = (documents: readonly SearchDocument[], query: string) =>
+  rankSearchDocuments(documents, query).passage.map(({ document }) => document.label);
 
 describe('searching the documents a release writes', () => {
   it('"siddiq" finds a text that names Abu Bakr only by a mention, through his aliases', async () => {
@@ -110,5 +130,23 @@ describe('searching the documents a release writes', () => {
       events: ['Life of Abu Bakr', 'The Hijra'],
     });
     expect(found(documents, 'badr')).toEqual({ lives: [], events: ['Battle of Badr'] });
+  });
+
+  it('finds a passage by its reference, the name of its surah, its Arabic, and its translation', async () => {
+    const documents = await searchOf();
+    for (const query of ['33:9-10', '33:9', '33:10', 'Ahzab', 'الأحزاب', 'favour', 'armies came']) {
+      expect(passagesFound(documents, query), query).toEqual(['33:9-10']);
+    }
+    for (const query of [
+      'Bukhari 3041',
+      'bukhari',
+      'صحيح البخاري',
+      'الأعمال بالنيات',
+      'intentions',
+    ]) {
+      expect(passagesFound(documents, query), query).toEqual(['Bukhari 3041']);
+    }
+    expect(passagesFound(documents, '33:19')).toEqual([]);
+    expect(passagesFound(documents, 'Bukhari 304')).toEqual(['Bukhari 3041']);
   });
 });

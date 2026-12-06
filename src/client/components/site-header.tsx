@@ -45,6 +45,7 @@ export function SiteHeader() {
       <nav aria-label={strings.nav.label} className={styles.links}>
         <Link href={publicRoutes.lives}>{strings.nav.lives}</Link>
         <Link href={publicRoutes.weaves}>{strings.nav.weaves}</Link>
+        <Link href={publicRoutes.quran}>{strings.nav.quran}</Link>
         <Link href={publicRoutes.howDatesWork}>{strings.nav.howDatesWork}</Link>
         <form action={publicRoutes.search} role="search" className={styles.search}>
           <label>

@@ -8,7 +8,13 @@ import { searchResponseSchema } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
 import { getSearch } from './search';
-import { NO_NOTE, createScenario } from './testing/memory-public';
+import {
+  NO_NOTE,
+  PASSAGE_ANFAL,
+  PASSAGE_BADR,
+  PASSAGE_INTENTIONS,
+  createScenario,
+} from './testing/memory-public';
 import type { Scenario } from './testing/memory-public';
 
 const [ABU_BAKR, AISHA, NIGHT, HIJRA, BADR] = [1, 2, 3, 4, 5].map(id) as [
@@ -136,6 +142,19 @@ const documents: SearchDocument[] = [
     'The four caliphs',
     'Begins with Abu Bakr al-Ṣiddīq',
   ),
+  // As the release indexes a passage: the reference and the names of its surah or collection,
+  // then its texts. These are the passages the scenario's release has.
+  doc('passage', PASSAGE_BADR, '8:9', '8:9 Al-Anfal الأنفال', 'When you sought help'),
+  doc('passage', PASSAGE_ANFAL, '8:1-4', '8:1-4 Al-Anfal الأنفال', 'They ask you about the spoils'),
+  doc(
+    'passage',
+    PASSAGE_INTENTIONS,
+    'Bukhari 1',
+    'Bukhari 1 صحيح البخاري',
+    'Actions are by intentions, and each person has what they intended.',
+  ),
+  // A passage the release no longer has is left out, not an error.
+  doc('passage', id(99), '8:70', '8:70 Al-Anfal', 'A draft'),
 ];
 
 let scenario: Scenario;
@@ -231,7 +250,35 @@ describe('searching a release', () => {
     expect(labels(found.events)).toEqual(['The Hijra', 'The Night Journey']);
     expect(labels(found.places)).toEqual([]);
     expect(labels(found.paths)).toEqual(['The four caliphs']);
+    expect(labels(found.passages)).toEqual([]);
     expect(found).toMatchObject({ release: 1, query: 'siddiq' });
+  });
+
+  it('finds a passage by its reference, the name of its surah, or its words, and opens its page', async () => {
+    expect(labels((await search('8:9')).passages)).toEqual(['8:9']);
+    expect(labels((await search('Bukhari 1')).passages)).toEqual(['Bukhari 1']);
+    expect(labels((await search('الأنفال')).passages)).toEqual(['8:1-4', '8:9']);
+    const found = await search('anfal');
+    // In ayah order for the same match, and the surah's name says why they matched.
+    expect(found.passages.map((result) => [result.label, result.matchedName])).toEqual([
+      ['8:1-4', 'Al-Anfal'],
+      ['8:9', 'Al-Anfal'],
+    ]);
+    expect(found.passages[1]?.steps).toEqual([
+      { kind: 'open', href: `/r/1/passages/${PASSAGE_BADR}?hl=anfal` },
+    ]);
+  });
+
+  it('shows the words of the translation that matched, marked, and the start of it when none did', async () => {
+    const help = (await search('help')).passages[0];
+    expect(help).toMatchObject({ label: '8:9', matchedName: null });
+    expect(marked(help)).toEqual(['help']);
+    expect(help?.snippet.map((segment) => segment.text).join('')).toBe('When you sought help');
+    const byReference = (await search('8:9')).passages[0];
+    expect(marked(byReference)).toEqual([]);
+    expect(byReference?.snippet.map((segment) => segment.text).join('')).toBe(
+      'When you sought help',
+    );
   });
 
   it('says which other name form matched, and nothing when the label itself did', async () => {
@@ -312,6 +359,7 @@ describe('searching a release', () => {
         events: [],
         places: [],
         paths: [],
+        passages: [],
       });
     }
   });
