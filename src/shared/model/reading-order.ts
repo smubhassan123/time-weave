@@ -71,23 +71,21 @@ export interface ChapterRun<T> {
 
 /**
  * The events of a life in time order grouped as the contents shows them: one group for each
- * chapter that has events, in the chapters' time order, each with its events in reading order,
- * and then one group for the events no chapter is entailed to hold. Chapters with no events
- * have no group. A chapter heading never covers an event the engine does not entail is inside it.
+ * chapter, with its events in reading order, and one group for the events no chapter is entailed
+ * to hold. A group stands where its first event is read, so the contents start where reading
+ * does. A chapter heading never covers an event the engine does not entail is inside it.
  */
 export function groupByChapter<T extends ReadingStep>(
   steps: readonly T[],
   chapterIds: readonly string[],
 ): ChapterRun<T>[] {
   const known = new Set(chapterIds);
-  const chapterOf = (step: T) =>
-    step.chapterId !== null && known.has(step.chapterId) ? step.chapterId : null;
-  return [...chapterIds, null]
-    .map((chapterId) => ({
-      chapterId,
-      steps: steps.filter((step) => chapterOf(step) === chapterId),
-    }))
-    .filter((group) => group.steps.length > 0);
+  const groups = new Map<string | null, T[]>();
+  for (const step of steps) {
+    const chapterId = step.chapterId !== null && known.has(step.chapterId) ? step.chapterId : null;
+    groups.set(chapterId, [...(groups.get(chapterId) ?? []), step]);
+  }
+  return [...groups].map(([chapterId, grouped]) => ({ chapterId, steps: grouped }));
 }
 
 /**

@@ -73,15 +73,15 @@ const titlesUnder = (heading: Element | undefined) =>
   );
 
 describe('the contents of a life read in time order', () => {
-  it('shows each chapter once with its events, and "Not placed in a chapter" once, after them', () => {
+  it('shows each chapter once with its events, and "Not placed in a chapter" once, where reading starts', () => {
     const page = render(props);
     expect(headings(page)).toEqual([
+      'Not placed in a chapter',
       'The Meccan period',
       'The Medinan period',
-      'Not placed in a chapter',
       'Undated · order only',
     ]);
-    const [meccan, , other] = [...page.querySelectorAll('h3')];
+    const [other, meccan] = [...page.querySelectorAll('h3')];
     expect(titlesUnder(meccan)).toEqual(['Event 2', 'Event 5']);
     expect(titlesUnder(other)).toEqual(['Event 1', 'Event 3']);
   });

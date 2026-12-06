@@ -230,14 +230,18 @@ export async function getContents(
       ...(path?.items.map((item) => item.event_id) ?? []),
     ]),
   ];
-  const { rows, resolved } = await eventsOf(deps, release, entity, eventIds);
+  const [{ rows, resolved }, createdAt] = await Promise.all([
+    eventsOf(deps, release, entity, eventIds),
+    deps.repos.content.eventCreation([entity.lifespan_event_id, ...eventIds]),
+  ]);
   const chapterRows = resolved.filter((event) =>
     rows.some((row) => row.event_id === event.eventId && chapterClasses.has(row.display_class)),
   );
   const chapterIds = new Set(chapterRows.map((chapter) => chapter.eventId));
-
-  const createdAt = await deps.repos.content.eventCreation(resolved.map((event) => event.eventId));
-  const chapterRuns = boundRuns(chapterRows, createdAt);
+  // An event's open side is read as the life's: it is read within the life.
+  const life = resolved.find((event) => event.eventId === entity.lifespan_event_id)
+    ?.possibleExtent ?? { lower: null, upper: null };
+  const chapterRuns = boundRuns(chapterRows, createdAt, life);
   const listedRuns =
     path === undefined
       ? boundRuns(
@@ -245,6 +249,7 @@ export async function getContents(
             (event) => !chapterIds.has(event.eventId) && event.eventId !== entity.lifespan_event_id,
           ),
           createdAt,
+          life,
         )
       : [];
   const listedInput =

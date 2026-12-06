@@ -80,15 +80,15 @@ describe('where reading opens', () => {
 describe('the chapters of the contents', () => {
   const [a, b] = ['a', 'b'];
 
-  it('group the events of time order once under each chapter, in the chapters’ order, and the rest once at the end', () => {
+  it('group the events of time order once under each chapter, each group where its first event is read', () => {
     const groups = groupByChapter(
-      [step(1, null), step(2, b), step(3, a), step(4, null), step(5, b), step(6, a)],
+      [step(1, null), step(2, a), step(3, null), step(4, b), step(5, a), step(6, null)],
       [a, b],
     );
     expect(groups.map((group) => [group.chapterId, ids(group.steps)])).toEqual([
-      ['a', [eventId(3), eventId(6)]],
-      ['b', [eventId(2), eventId(5)]],
-      [null, [eventId(1), eventId(4)]],
+      [null, [eventId(1), eventId(3), eventId(6)]],
+      ['a', [eventId(2), eventId(5)]],
+      ['b', [eventId(4)]],
     ]);
   });
 

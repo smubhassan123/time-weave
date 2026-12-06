@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { PublicResolvedEvent } from '@/server/repo/public-timing';
 import { compareText } from '@/shared/helpers';
+import type { NumrangeBounds } from '@/shared/model';
 import { pointId } from '@/shared/timing';
 
 import { compareExtents } from './extent';
@@ -23,23 +24,25 @@ const startOf = (event: PublicResolvedEvent) => pointId(event.eventId, 'start');
 
 /**
  * The events sorted by bounds, creation, and id, as runs: consecutive events that tie on both
- * bounds share a run, which is in creation order. `createdAt` is `events.created_at`.
+ * bounds share a run, which is in creation order. `createdAt` is `events.created_at`, and
+ * `life` the lifespan's possible extent, which stands in for a side an event's window leaves open.
  */
 export function boundRuns(
   events: readonly PublicResolvedEvent[],
   createdAt: ReadonlyMap<string, string>,
+  life: Pick<NumrangeBounds, 'lower' | 'upper'>,
 ): PublicResolvedEvent[][] {
   const created = (event: PublicResolvedEvent) => createdAt.get(event.eventId) ?? '';
   const sorted = [...events].sort(
     (a, b) =>
-      compareExtents(a, b) ||
+      compareExtents(a, b, life) ||
       compareText(created(a), created(b)) ||
       compareText(a.eventId, b.eventId),
   );
   const runs: PublicResolvedEvent[][] = [];
   for (const event of sorted) {
     const run = runs[runs.length - 1];
-    if (run?.[0] !== undefined && compareExtents(run[0], event) === 0) {
+    if (run?.[0] !== undefined && compareExtents(run[0], event, life) === 0) {
       run.push(event);
     } else {
       runs.push([event]);

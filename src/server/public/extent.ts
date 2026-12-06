@@ -60,14 +60,21 @@ export const timeKeyOf = (event: PublicResolvedEvent) => ({
 });
 
 /**
- * The windows of two events in time: earliest bound, then latest bound (an event with no upper
- * bound is open-ended, so it comes last). Zero is a tie the rules and the creation order settle.
+ * The windows of two events of one life in time: earliest bound, then latest bound. A side the
+ * event's window leaves open is read as the life's own (`life`, the lifespan's possible extent),
+ * since an event of the life is read within it; an event still open where the life is too comes
+ * first or last. Used for the order of reading only, never shown as a date. Zero is a tie the
+ * rules and the creation order settle.
  */
-export function compareExtents(a: PublicResolvedEvent, b: PublicResolvedEvent): number {
-  return (
-    compareOptional(earliestBound(a), earliestBound(b), -1) ||
-    compareOptional(a.possibleExtent.upper, b.possibleExtent.upper, 1)
-  );
+export function compareExtents(
+  a: PublicResolvedEvent,
+  b: PublicResolvedEvent,
+  life: Pick<NumrangeBounds, 'lower' | 'upper'>,
+): number {
+  const lower = (event: PublicResolvedEvent) =>
+    event.possibleExtent.lower ?? life.lower ?? event.possibleExtent.upper;
+  const upper = (event: PublicResolvedEvent) => event.possibleExtent.upper ?? life.upper;
+  return compareOptional(lower(a), lower(b), -1) || compareOptional(upper(a), upper(b), 1);
 }
 
 /** Every point of `inner` lies inside `outer`: a necessary condition for entailed containment. */
