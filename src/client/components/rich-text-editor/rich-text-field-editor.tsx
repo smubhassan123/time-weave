@@ -17,7 +17,8 @@ import { strings } from '@/shared/strings';
 
 import { DrawingTool } from './drawing-tool';
 import { editorExtensions } from './editor-extensions';
-import { EditorLookupContext } from './editor-lookup';
+import { EditorLookupContext, NO_PASSAGES } from './editor-lookup';
+import type { PassagesOffered } from './editor-lookup';
 import { EditorNotices } from './editor-notices';
 import { createLatest } from './latest';
 import { browserStore, clearLocalCopy, readLocalCopy } from './local-copy';
@@ -59,6 +60,8 @@ export interface RichTextFieldEditorProps<F extends RichTextField> {
   readonly people: readonly SimilarEntityCandidate[];
   readonly events: readonly EventListItem[];
   readonly sources: readonly SourceOption[];
+  /** The passages a quotation can be taken from; left out where the field offers none. */
+  readonly passages?: PassagesOffered;
   /** Adds a new person and answers with their id, or `null`; absent where it is not offered. */
   readonly addPerson: ((name: string) => Promise<string | null>) | null;
   /** Where the working copy is kept; `null` where the record does not exist yet. */
@@ -80,6 +83,7 @@ export interface RichTextFieldEditorProps<F extends RichTextField> {
  */
 export function RichTextFieldEditor<F extends RichTextField>(props: RichTextFieldEditorProps<F>) {
   const { field, label, value, saved, people, events, sources, workingCopy, restored } = props;
+  const passages = props.passages ?? NO_PASSAGES;
   const [problem, setProblem] = useState<string | null>(null);
   const [mode, setMode] = useState<'edit' | 'preview'>('edit');
   const [fullScreen, setFullScreen] = useState(false);
@@ -92,8 +96,9 @@ export function RichTextFieldEditor<F extends RichTextField>(props: RichTextFiel
     () => ({
       people: new Map(people.map((entity) => [entity.id, entity])),
       sources: new Map(sources.map((source) => [source.id, source])),
+      passages,
     }),
-    [people, sources],
+    [people, sources, passages],
   );
   const world = useMemo(() => ({ people, events, sources }), [people, events, sources]);
 

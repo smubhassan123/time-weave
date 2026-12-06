@@ -2,6 +2,8 @@
 import type { Editor, JSONContent } from '@tiptap/core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
+import { RICH_TEXT_SCHEMA_VERSION } from '@/shared/model';
+
 import { createTestEditor, jsonOf, TEST_HONORIFICS } from './testing/editor-harness';
 import { validateRichTextField } from './validate';
 
@@ -73,7 +75,9 @@ describe('pasting from outside into a narrative', () => {
   });
 
   it('is a document the account schema accepts', () => {
-    expect(validateRichTextField('account', { schemaVersion: 1, doc: pasted }).ok).toBe(true);
+    expect(
+      validateRichTextField('account', { schemaVersion: RICH_TEXT_SCHEMA_VERSION, doc: pasted }).ok,
+    ).toBe(true);
   });
 });
 
@@ -92,7 +96,9 @@ describe('pasting from outside into a story', () => {
       'paragraph',
       'text',
     ]);
-    expect(validateRichTextField('story', { schemaVersion: 1, doc: pasted }).ok).toBe(true);
+    expect(
+      validateRichTextField('story', { schemaVersion: RICH_TEXT_SCHEMA_VERSION, doc: pasted }).ok,
+    ).toBe(true);
   });
 });
 
@@ -122,7 +128,12 @@ describe('copying and pasting inside the editor', () => {
         },
         {
           type: 'quotation',
-          attrs: { translation: 'Victory', original: 'نصر', reference: { text: "Qur'an 3:123" } },
+          attrs: {
+            translation: 'Victory',
+            original: 'نصر',
+            reference: { text: "Qur'an 3:123" },
+            passageId: null,
+          },
         },
       ],
     };

@@ -268,7 +268,9 @@ export {
   formatReference,
   collectionKeySchema,
   comparePassageReferences,
+  findSameReference,
   parseReference,
+  referencesOverlap,
   passageKindSchema,
   passageReferenceSchema,
 } from './passage-reference';
@@ -278,6 +280,25 @@ export type {
   PassageKind,
   PassageReference,
 } from './passage-reference';
+
+export {
+  hadithCollectionSchema,
+  newHadithCollectionSchema,
+  passageCatalogSchema,
+  passageOptionSchema,
+} from './author-passages';
+export type { NewHadithCollection, PassageCatalog, PassageOption } from './author-passages';
+
+export {
+  passageEditorDataSchema,
+  passageEditorOptionsSchema,
+  passageEditorPageSchema,
+} from './author-passage-editor';
+export type {
+  PassageEditorData,
+  PassageEditorOptions,
+  PassageEditorPage,
+} from './author-passage-editor';
 
 export {
   isPlacedOnce,
@@ -465,6 +486,7 @@ export {
   RICH_TEXT_FIELDS,
   RICH_TEXT_SCHEMA_VERSION,
   storyDocSchema,
+  storyDocV1Schema,
   storyFieldSchema,
 } from './rich-text';
 export type {

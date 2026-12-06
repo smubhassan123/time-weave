@@ -11,7 +11,13 @@ import type { MediaInsert } from '@/client/components/rich-text-editor/media';
 import type { TextRange } from '@/shared/editor';
 import { fillTemplate } from '@/shared/helpers';
 import { eventKindSchema } from '@/shared/model';
-import type { AssetSummary, EventEditorData, EventEditorOptions } from '@/shared/model';
+import type {
+  AssetSummary,
+  EventEditorData,
+  EventEditorOptions,
+  HadithCollection,
+  PassageOption,
+} from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import asideStyles from './aside.module.css';
@@ -33,6 +39,7 @@ import type { EventForm, EventFormErrors } from './event-form';
 import { attachFile, describeFile, inStoryIds } from './event-media';
 import { EventMediaSection } from './event-media-section';
 import { EventParticipantsSection } from './event-participants-section';
+import { EventPassagesSection } from './event-passages-section';
 import { EventRulesSection } from './event-rules-section';
 import controls from './form-controls.module.css';
 import { SegmentedField, SelectField, TextField, choose, optionsOf } from './form-fields';
@@ -117,6 +124,12 @@ export function EventEditor({
   const [bodyProblem, setBodyProblem] = useState<string | null>(null);
   const { created, error: addPersonError, addPerson } = useNewPeople();
   const { catalog, withNew, saved: sourcesSaved } = useSourceCatalog(options.sources);
+  // The passages the event links and the quotations offer; a change made here is kept here.
+  const [passages, setPassages] = useState<readonly PassageOption[]>(options.catalog.passages);
+  const [collections, setCollections] = useState<readonly HadithCollection[]>(
+    options.catalog.collections,
+  );
+  const offered = useMemo(() => ({ passages, collections }), [passages, collections]);
   const people = useMemo(() => [...options.entities, ...created], [options.entities, created]);
   // What the editor knows of every file it shows: those the event has, and those just made.
   const [files, setFiles] = useState<ReadonlyMap<string, AssetSummary>>(
@@ -440,6 +453,7 @@ export function EventEditor({
           people={people}
           events={options.events}
           sources={catalog.sources}
+          passages={offered}
           addPerson={addPerson}
           error={addPersonError}
           workingCopy={
@@ -505,6 +519,25 @@ export function EventEditor({
             }}
           />
         </section>
+
+        <EventPassagesSection
+          eventId={eventId}
+          eventTitle={form.title.trim()}
+          eventSaved={baseline !== null}
+          passages={passages}
+          collections={collections}
+          onPassage={(passage) => {
+            setPassages((current) =>
+              current.some((other) => other.id === passage.id)
+                ? current.map((other) => (other.id === passage.id ? passage : other))
+                : [...current, passage],
+            );
+          }}
+          onCollectionAdded={(collection) => {
+            setCollections((current) => [...current, collection]);
+          }}
+          onChecked={report}
+        />
 
         {errors !== null && hasErrors(errors) && (
           <div role="alert" className={styles.problems}>

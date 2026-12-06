@@ -8,8 +8,10 @@ import { STARTER_HADITH_COLLECTIONS } from './hadith-collections';
 import {
   ayahRangeProblem,
   comparePassageReferences,
+  findSameReference,
   formatReference,
   parseReference,
+  referencesOverlap,
   passageReferenceSchema,
 } from './passage-reference';
 import type { PassageReference } from './passage-reference';
@@ -282,5 +284,46 @@ describe('the order passages are found in', () => {
         ).toBe(0);
       }),
     );
+  });
+});
+
+describe('a reference that is already here (M54)', () => {
+  it('flags the same hadith, and not another number or another book', () => {
+    expect(referencesOverlap(hadith('bukhari', 3041), hadith('bukhari', 3041))).toBe(true);
+    expect(referencesOverlap(hadith('bukhari', 3041), hadith('bukhari', 3042))).toBe(false);
+    expect(referencesOverlap(hadith('bukhari', 3041), hadith('muslim', 3041))).toBe(false);
+  });
+
+  it('flags ayahs that share an ayah of the same surah: equal, inside, and crossing', () => {
+    expect(referencesOverlap(quran(33, 9, 10), quran(33, 9, 10))).toBe(true);
+    expect(referencesOverlap(quran(33, 9), quran(33, 9, 10))).toBe(true);
+    expect(referencesOverlap(quran(33, 9, 10), quran(33, 10, 12))).toBe(true);
+    expect(referencesOverlap(quran(33, 9, 10), quran(33, 11, 12))).toBe(false);
+    expect(referencesOverlap(quran(33, 9, 10), quran(34, 9, 10))).toBe(false);
+  });
+
+  it('never mixes the Quran with hadith', () => {
+    expect(referencesOverlap(quran(1, 1), hadith('bukhari', 1))).toBe(false);
+    expect(referencesOverlap(hadith('bukhari', 1), quran(1, 1))).toBe(false);
+  });
+
+  it('is symmetric', () => {
+    fc.assert(
+      fc.property(validQuran, validQuran, (a, b) => {
+        expect(referencesOverlap(a, b)).toBe(referencesOverlap(b, a));
+      }),
+    );
+  });
+
+  it('lists the other passages with that reference, never the one being edited', () => {
+    const here = [
+      { id: 'a', reference: quran(33, 9, 10) },
+      { id: 'b', reference: quran(33, 10) },
+      { id: 'c', reference: quran(33, 20) },
+      { id: 'd', reference: hadith('bukhari', 3041) },
+    ];
+    expect(findSameReference(quran(33, 9, 10), here, null).map((p) => p.id)).toEqual(['a', 'b']);
+    expect(findSameReference(quran(33, 9, 10), here, 'a').map((p) => p.id)).toEqual(['b']);
+    expect(findSameReference(hadith('muslim', 1), here, null)).toEqual([]);
   });
 });

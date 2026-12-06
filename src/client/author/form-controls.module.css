@@ -84,8 +84,16 @@
   resize: vertical;
 }
 
+.textareaArabic {
+  composes: textarea;
+  font-family: var(--font-arabic);
+  font-size: 21px;
+  line-height: 1.9;
+}
+
 .input[aria-invalid='true'],
-.select[aria-invalid='true'] {
+.select[aria-invalid='true'],
+.textarea[aria-invalid='true'] {
   border-color: var(--rubric);
 }
 

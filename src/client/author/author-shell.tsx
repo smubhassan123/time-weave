@@ -26,6 +26,7 @@ const NAV: readonly NavItem[] = [
   { href: authorRoutes.events, label: text.nav.events },
   { href: authorRoutes.paths, label: text.nav.paths, also: authorRoutes.featured },
   { href: authorRoutes.sources, label: text.nav.sources },
+  { href: authorRoutes.passages, label: text.nav.passages },
   { href: authorRoutes.releases, label: text.nav.releases },
 ];
 

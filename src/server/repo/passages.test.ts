@@ -123,4 +123,13 @@ describe('hadith collections', () => {
       expectedQuery('hadith_collections', ['select'], ['eq', 'key', 'bukhari'], ['maybeSingle']),
     ]);
   });
+
+  it('addCollection inserts one and answers with the row', async () => {
+    const collection = { key: 'darimi', name_en: 'Darimi' };
+    const { db, queries } = createMockClient(respond(collection));
+    expect(await createPassageRepo(db).addCollection(collection)).toEqual(collection);
+    expect(queries).toEqual([
+      expectedQuery('hadith_collections', ['insert', collection], ['select'], ['single']),
+    ]);
+  });
 });

@@ -135,6 +135,8 @@ const NODE_EXTENSIONS: Record<NodeName, AnyExtension> = {
     translation: required,
     original: optional,
     reference: optional,
+    // The passage the text was taken from (schema version 2); the text itself is a snapshot.
+    passageId: optional,
   }),
   image: atom('image', 'block', {
     assetId: required,

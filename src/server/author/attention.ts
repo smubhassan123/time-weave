@@ -95,8 +95,9 @@ export function attentionList(input: AttentionInput): AttentionItem[] {
         return { type: 'source', id: ref.id };
       case 'featured_comparison':
         return { type: 'featured_comparison', id: ref.id };
-      case 'place':
       case 'passage':
+        return { type: 'passage', id: ref.id };
+      case 'place':
       case 'asset':
         return null;
       default:

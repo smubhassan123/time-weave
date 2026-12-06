@@ -7,6 +7,7 @@ import { DEFAULT_PUBLISH_LIMITS } from '@/server/release';
 import { createMemoryRelease } from '@/server/release/testing/memory-release';
 import type { MemoryRelease } from '@/server/release/testing/memory-release';
 import { instant, occurrenceDateAt } from '@/server/release/testing/rules';
+import { RepoError } from '@/server/repo';
 import type * as Repo from '@/server/repo';
 import type * as Workspace from '@/server/workspace';
 import { WorkspaceEditError } from '@/server/workspace';
@@ -21,6 +22,7 @@ import {
   publishResponseSchema,
   authorSessionResponseSchema,
   releaseVerificationSchema,
+  hadithCollectionSchema,
   releasesResponseSchema,
   workingCopySavedSchema,
 } from '@/shared/model';
@@ -28,6 +30,7 @@ import type { WorkspaceEdit } from '@/shared/model';
 
 import { GET as getCheck } from './check/route';
 import { POST as postEdit } from './edits/route';
+import { POST as postHadithCollection } from './hadith-collections/route';
 import { POST as postImport } from './imports/route';
 import { GET as getOperation } from './operations/[id]/route';
 import { GET as getPathTiming } from './path-timing/route';
@@ -109,6 +112,7 @@ const WORKING_COPY = {
     },
   },
 };
+const COLLECTION = { key: 'darimi', nameEn: 'Darimi' };
 const EDIT_ID = id(90);
 const SAVED = {
   editId: EDIT_ID,
@@ -157,6 +161,10 @@ describe('every author route', () => {
     ['POST /author/edits', () => postEdit(request('POST', EDIT), none)],
     ['POST /author/imports', () => postImport(request('POST', IMPORT), none)],
     ['PUT /author/working-copies', () => putWorkingCopy(request('PUT', WORKING_COPY), none)],
+    [
+      'POST /author/hadith-collections',
+      () => postHadithCollection(request('POST', COLLECTION), none),
+    ],
     ['GET /author/check', () => getCheck(request('GET'), none)],
     ['GET /author/path-timing', () => getPathTiming(request('GET'), none)],
     ['GET /author/session', () => getSession(request('GET'), none)],
@@ -375,6 +383,25 @@ describe('PUT /author/working-copies', () => {
     expect(saveEdit).not.toHaveBeenCalled();
   });
 
+  it('keeps the note of a passage, which takes the tools of an account (FU-188)', async () => {
+    const note = { ...WORKING_COPY, targetType: 'passage', targetId: id(40), field: 'note' };
+    const response = await putWorkingCopy(request('PUT', note), none);
+    expect(response.status).toBe(200);
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ target_type: 'passage', target_id: id(40), field: 'note' }),
+    );
+    const heading = {
+      type: 'heading',
+      attrs: { level: 2 },
+      content: [{ type: 'text', text: 'x' }],
+    };
+    const withHeading = {
+      ...note,
+      value: { schemaVersion: 2, doc: { type: 'doc', content: [heading] } },
+    };
+    expect((await putWorkingCopy(request('PUT', withHeading), none)).status).toBe(400);
+  });
+
   it('answers 400 and keeps nothing for a document the field does not allow', async () => {
     const heading = {
       type: 'heading',
@@ -396,6 +423,53 @@ describe('PUT /author/working-copies', () => {
       expect(response.status).toBe(400);
     }
     expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /author/hadith-collections', () => {
+  const addCollection = vi.fn((row: { key: string; name_en: string }) =>
+    Promise.resolve({ ...row, name_ar: null, created_at: '2026-01-01T00:00:00Z' }),
+  );
+
+  beforeEach(() => {
+    addCollection.mockClear();
+    signIn('author');
+    state.repositories = { passages: { addCollection } };
+  });
+
+  it('adds the collection and answers with it', async () => {
+    const response = await postHadithCollection(request('POST', COLLECTION), none);
+    expect(response.status).toBe(200);
+    expect(hadithCollectionSchema.parse(await json(response))).toEqual({
+      key: 'darimi',
+      nameEn: 'Darimi',
+      nameAr: null,
+    });
+    expect(addCollection).toHaveBeenCalledWith({ key: 'darimi', name_en: 'Darimi' });
+  });
+
+  it('answers 400 and adds nothing for a key or a name the model refuses', async () => {
+    for (const body of [
+      { key: 'Sunan 2', nameEn: 'Sunan' },
+      { key: 'sunan', nameEn: '  ' },
+      { key: 'sunan' },
+      { ...COLLECTION, nameAr: 'x' },
+    ]) {
+      expect((await postHadithCollection(request('POST', body), none)).status).toBe(400);
+    }
+    expect(addCollection).not.toHaveBeenCalled();
+  });
+
+  it('answers 409 for a key that is taken', async () => {
+    addCollection.mockRejectedValueOnce(
+      new RepoError(
+        'conflict',
+        { table: 'hadith_collections', operation: 'addCollection' },
+        'taken',
+      ),
+    );
+    const response = await postHadithCollection(request('POST', COLLECTION), none);
+    expect(response.status).toBe(409);
   });
 });
 

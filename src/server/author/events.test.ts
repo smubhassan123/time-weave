@@ -6,7 +6,7 @@ import { normalizeProductRule } from '@/shared/model';
 import type { TimingRule } from '@/shared/model';
 
 import { eventVersionOfRow, listEventsFrom, loadEventEditor } from './events';
-import type { EventPageRepos } from './events';
+import type { EventEditorRepos } from './events';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const AT = '2026-01-01T00:00:00Z';
@@ -165,6 +165,9 @@ interface World {
   workingCopies: TableRow<'rich_text_working_copies'>[];
   eventAssets: TableRow<'event_assets'>[];
   assets: TableRow<'assets'>[];
+  passages: TableRow<'passages'>[];
+  passageVersions: TableRow<'passage_versions'>[];
+  passageLinks: TableRow<'passage_links'>[];
 }
 
 const latest = <T extends { revision: number }>(rows: T[], same: (row: T) => boolean): T[] => {
@@ -172,7 +175,7 @@ const latest = <T extends { revision: number }>(rows: T[], same: (row: T) => boo
   return best === undefined ? [] : [best];
 };
 
-function repos(world: Partial<World>): EventPageRepos {
+function repos(world: Partial<World>): EventEditorRepos {
   const {
     events = [],
     eventVersions = [],
@@ -191,6 +194,9 @@ function repos(world: Partial<World>): EventPageRepos {
     workingCopies = [],
     eventAssets = [],
     assets = [],
+    passages = [],
+    passageVersions = [],
+    passageLinks = [],
   } = world;
   const active = <T extends { archived_at: string | null }>(rows: T[], includeArchived?: boolean) =>
     Promise.resolve(
@@ -238,6 +244,17 @@ function repos(world: Partial<World>): EventPageRepos {
             latest(participationVersions, (row) => row.participation_id === participationId),
           ),
         ),
+    },
+    passages: {
+      list: () => active(passages),
+      getCurrentMany: (ids) =>
+        Promise.resolve(
+          ids.flatMap((passageId) =>
+            latest(passageVersions, (row) => row.passage_id === passageId),
+          ),
+        ),
+      listAllLinks: () => Promise.resolve(passageLinks),
+      listCollections: () => Promise.resolve([]),
     },
     roles: { list: (options) => active(roles, options?.includeArchived) },
     places: {
@@ -461,6 +478,76 @@ describe('loadEventEditor for a new event', () => {
     ]);
     expect(page?.options.events.find((item) => item.id === id(103))).toMatchObject({
       lifespanOf: { entityType: 'person', name: 'ʿAlī' },
+    });
+  });
+});
+
+describe('the passages an event can link (M54)', () => {
+  const passageRow = (
+    n: number,
+    patch: Partial<TableRow<'passages'>> = {},
+  ): TableRow<'passages'> => ({
+    id: id(n),
+    slug: `passage-${String(n)}`,
+    kind: 'quran',
+    readiness: 'draft',
+    created_at: AT,
+    archived_at: null,
+    ...patch,
+  });
+  const passageVersionRow = (
+    n: number,
+    patch: Partial<TableRow<'passage_versions'>> = {},
+  ): TableRow<'passage_versions'> => ({
+    passage_id: id(n),
+    revision: 1,
+    kind: 'quran',
+    surah: 33,
+    first_ayah: 9,
+    last_ayah: 10,
+    collection_key: null,
+    hadith_number: null,
+    arabic: 'يا أيها الذين آمنوا',
+    transliteration: null,
+    translation: 'O you who believe',
+    source_id: null,
+    note: null,
+    note_schema_version: null,
+    note_text: null,
+    note_search: null,
+    note_refs: null,
+    era_key: null,
+    created_at: AT,
+    ...patch,
+  });
+  const link = (n: number, revision: number, eventId: string): TableRow<'passage_links'> => ({
+    passage_id: id(n),
+    passage_revision: revision,
+    event_id: eventId,
+    relation: 'revealed_during',
+    note: null,
+    created_at: AT,
+  });
+
+  it('offers every passage that is not archived, in reference order, with the links it has now', async () => {
+    const page = await loadEventEditor(
+      repos({
+        passages: [passageRow(1), passageRow(2), passageRow(3, { archived_at: AT })],
+        passageVersions: [
+          passageVersionRow(1, { revision: 1, surah: 8, first_ayah: 1, last_ayah: 4 }),
+          passageVersionRow(1, { revision: 2, surah: 8, first_ayah: 1, last_ayah: 4 }),
+          passageVersionRow(2),
+          passageVersionRow(3),
+        ],
+        passageLinks: [link(1, 1, id(TRENCH)), link(1, 2, id(UHUD)), link(2, 1, id(UHUD))],
+      }),
+      null,
+    );
+    expect(page?.options.catalog.passages.map((passage) => passage.id)).toEqual([id(1), id(2)]);
+    expect(page?.options.catalog.passages[0]).toMatchObject({
+      reference: { kind: 'quran', surah: 8, firstAyah: 1, lastAyah: 4 },
+      readiness: 'draft',
+      links: [{ eventId: id(UHUD), relation: 'revealed_during' }],
     });
   });
 });

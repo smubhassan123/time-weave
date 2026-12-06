@@ -19,8 +19,8 @@ async function loadDraft<T extends { baseRevision: number | null }>(
   repos: BodyDraftRepos,
   schema: { safeParse: (value: unknown) => { success: true; data: T } | { success: false } },
   target: {
-    type: 'entity' | 'event' | 'participation' | 'reading_path_item';
-    field: 'body' | 'narrative' | 'about';
+    type: 'entity' | 'event' | 'participation' | 'reading_path_item' | 'passage';
+    field: 'body' | 'narrative' | 'about' | 'note';
   },
   id: string,
   revision: number,
@@ -83,4 +83,13 @@ export function loadPathNoteDraft(
     itemId,
     revision,
   );
+}
+
+/** The note a passage was last left with (FU-188). */
+export function loadPassageNoteDraft(
+  repos: BodyDraftRepos,
+  id: string,
+  revision: number,
+): Promise<AccountDraft | null> {
+  return loadDraft(repos, accountDraftSchema, { type: 'passage', field: 'note' }, id, revision);
 }

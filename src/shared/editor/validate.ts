@@ -8,7 +8,8 @@ import { isRegisteredVersion, RICH_TEXT_DOC_SCHEMAS } from './schema-versions';
 /** A stored rich-text field: a document and the schema version it was written under. */
 export interface RichTextValue<F extends RichTextField> {
   schemaVersion: number;
-  doc: z.infer<(typeof RICH_TEXT_DOC_SCHEMAS)[1][F]>;
+  /** Parsed as the current version's schema, which holds every document of an older version. */
+  doc: z.infer<(typeof RICH_TEXT_DOC_SCHEMAS)[typeof RICH_TEXT_SCHEMA_VERSION][F]>;
 }
 
 export interface RichTextIssue {

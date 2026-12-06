@@ -147,8 +147,17 @@ export function newSourceOperation(source: NewSource): Operation {
   };
 }
 
-const citationsOf = (operation: Operation): readonly Citation[] =>
-  'citations' in operation ? operation.citations : [];
+/** A passage cites its one source through its version; every other record has a list. */
+const citationsOf = (operation: Operation): readonly Citation[] => {
+  if ('citations' in operation) {
+    return operation.citations;
+  }
+  if (operation.op === 'create_passage' || operation.op === 'save_passage') {
+    const { sourceId } = operation.version;
+    return sourceId === null ? [] : [{ sourceId }];
+  }
+  return [];
+};
 
 /**
  * The edit with the new sources it cites written first, in the same edit: one undo takes the

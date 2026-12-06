@@ -55,8 +55,8 @@ function context(overrides: Partial<RenderContext> = {}): RenderContext {
 }
 
 /** The renderer takes a parsed document, as the save path hands it over. */
-function parsed(value: unknown) {
-  const result = parseRichTextField('story', { schemaVersion: 1, doc: value });
+function parsed(value: unknown, schemaVersion = 1) {
+  const result = parseRichTextField('story', { schemaVersion, doc: value });
   if (!result.ok) {
     throw new Error(JSON.stringify(result.issues));
   }
@@ -309,6 +309,29 @@ describe('renderRichText', () => {
       '<blockquote class="quotation"><p class="quotation-translation" dir="auto">Indeed</p>' +
         `<cite dir="auto"><a href="#source-${SOURCE}">Sīrat Ibn Hishām</a></cite></blockquote>`,
     );
+  });
+
+  it('renders the text of a quotation that points at a passage, as it was copied', () => {
+    const quotation = (attrs: Record<string, unknown>) =>
+      doc({
+        type: 'quotation',
+        attrs: {
+          translation: 'God had already given you victory at Badr.',
+          original: 'وَلَقَدْ نَصَرَكُمُ اللَّهُ بِبَدْرٍ',
+          reference: { text: 'Qur’an 3:123' },
+          ...attrs,
+        },
+      });
+    const pointing = renderRichText(
+      parsed(quotation({ passageId: '00000000-0000-4000-8000-0000000000a1' }), 2),
+      context(),
+    );
+    const free = renderRichText(parsed(quotation({})), context());
+    expect(pointing).toContain('God had already given you victory at Badr.');
+    expect(pointing).toContain(ARABIC('وَلَقَدْ نَصَرَكُمُ اللَّهُ بِبَدْرٍ'));
+    expect(pointing).toContain('Qur’an 3:123');
+    // The passage is where the text came from; the page shows the same text either way.
+    expect(pointing).toBe(free);
   });
 
   it('renders an image with no caption, and a video with no end', () => {

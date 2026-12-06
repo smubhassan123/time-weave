@@ -17,6 +17,7 @@ import {
   honorificNode,
   id,
   mentionNode,
+  passageVersion,
   storyOf,
   textNode,
 } from '../workspace/testing/builders';
@@ -127,6 +128,21 @@ describe('the attention list', () => {
         kind: 'problem',
         title: 'Compared lives',
         target: { type: 'featured_comparison', id: id(32) },
+      }),
+    ]);
+  });
+
+  it('links a problem in a passage to its editor, by its reference (FU-193)', async () => {
+    const memory = world();
+    memory.passage(id(40), passageVersion(), [{ eventId: id(98), relation: 'revealed_during' }], {
+      readiness: 'ready',
+    });
+    const rows = await listOf(memory);
+    expect(rows).toEqual([
+      expect.objectContaining({
+        kind: 'problem',
+        title: '33:9-10',
+        target: { type: 'passage', id: id(40) },
       }),
     ]);
   });

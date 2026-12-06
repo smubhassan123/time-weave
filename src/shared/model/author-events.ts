@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { assetSummarySchema, eventAssetsSchema } from './assets';
 import { authoredRuleSchema, similarEntityCandidateSchema } from './author-entities';
+import { passageCatalogSchema } from './author-passages';
 import { accountDraftSchema, sourceOptionSchema, storyDraftSchema } from './author-rich-text';
 import {
   citationSchema,
@@ -59,6 +60,8 @@ export const eventEditorOptionsSchema = z.strictObject({
   events: z.array(eventListItemSchema),
   /** Every source a citation can point at. */
   sources: z.array(sourceOptionSchema),
+  /** Every passage that is not archived and the hadith collections: what the event can link. */
+  catalog: passageCatalogSchema,
 });
 export type EventEditorOptions = z.infer<typeof eventEditorOptionsSchema>;
 

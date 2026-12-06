@@ -437,9 +437,9 @@ create table workspace_edits (
 
 create table rich_text_working_copies (
   target_type    text    not null check (target_type in
-                   ('entity','event','participation','reading_path_item')),
+                   ('entity','event','participation','reading_path_item','passage')),
   target_id      uuid    not null,
-  field          text    not null check (field in ('body','narrative','about')),
+  field          text    not null check (field in ('body','narrative','about','note')),
   doc            jsonb   not null check (jsonb_typeof(doc) = 'object'),
   schema_version smallint not null,
   base_revision  integer check (base_revision >= 1),   -- null for a brand-new record

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { normalizeSearchText } from '@/shared/helpers';
-import { workspaceEditSchema } from '@/shared/model';
+import { RICH_TEXT_SCHEMA_VERSION, workspaceEditSchema } from '@/shared/model';
 import type { Operation } from '@/shared/model';
 
 import { WorkspaceEditError } from './errors';
@@ -238,7 +238,7 @@ describe('saving an edit', () => {
     expect(ws.rows('entity_versions')).toMatchObject([
       {
         name_search: normalizeSearchText('Abu Bakr Atiq Abū Bakr'),
-        about_schema_version: 1,
+        about_schema_version: RICH_TEXT_SCHEMA_VERSION,
         about_text: 'Here is Abū Bakr may God be pleased with him of Mecca.',
         about_search: expect.stringContaining('here is abu bakr may god be pleased') as string,
         about_refs: { entities: [PERSON], events: [], sources: [], assets: [] },
@@ -285,7 +285,7 @@ describe('saving an edit', () => {
       { narrative_text: 'With Abu Bakr', narrative_refs: { entities: [PERSON] } },
     ]);
     expect(ws.rows('reading_path_items')).toMatchObject([
-      { narrative_text: 'Abu Bakr', narrative_schema_version: 1 },
+      { narrative_text: 'Abu Bakr', narrative_schema_version: RICH_TEXT_SCHEMA_VERSION },
     ]);
   });
 

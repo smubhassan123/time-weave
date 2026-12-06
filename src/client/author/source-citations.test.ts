@@ -98,6 +98,21 @@ describe('a source made from a cite control', () => {
     expect(withNewSources(edit as never, [{ ...fresh, id: 'other' }])).toEqual(edit);
   });
 
+  it('is saved first when the passage that has it for its source is saved', () => {
+    const passageEdit = {
+      summary: 'Saved',
+      operations: [{ op: 'save_passage' as const, passageId: 'p1', version: { sourceId: 'new' } }],
+    };
+    expect(
+      withNewSources(passageEdit as never, [fresh]).operations.map((operation) => operation.op),
+    ).toEqual(['save_source', 'save_passage']);
+    const without = {
+      ...passageEdit,
+      operations: [{ op: 'save_passage', version: { sourceId: null } }],
+    };
+    expect(withNewSources(without as never, [fresh])).toEqual(without);
+  });
+
   it('needs a title, and takes a blank author as none', () => {
     expect(planNewSource(emptyNewSourceForm(), 'x').ok).toBe(false);
     expect(planNewSource({ kind: 'web', title: ' Site ', author: ' ' }, 'x')).toEqual({

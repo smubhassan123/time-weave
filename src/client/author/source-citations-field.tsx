@@ -94,6 +94,7 @@ export function SourceCitations({
   catalog,
   value,
   note,
+  single = false,
   onChange,
 }: {
   /** What is cited for: "Sources for their part", "Cited for the date". */
@@ -101,6 +102,11 @@ export function SourceCitations({
   readonly catalog: SourceCatalog;
   readonly value: readonly Citation[];
   readonly note?: string | undefined;
+  /**
+   * The record has one source and no place in it (a passage): choosing another replaces the one
+   * cited, and the locator is not asked for.
+   */
+  readonly single?: boolean;
   readonly onChange: (citations: readonly Citation[]) => void;
 }) {
   const id = useId();
@@ -113,7 +119,7 @@ export function SourceCitations({
     if (choice === '') {
       return;
     }
-    onChange(withCitation(value, choice));
+    onChange(single ? [{ sourceId: choice }] : withCitation(value, choice));
     setChoice('');
   }
 
@@ -123,7 +129,7 @@ export function SourceCitations({
       return plan.message;
     }
     catalog.add(plan.source);
-    onChange(withCitation(value, plan.source.id));
+    onChange(single ? [{ sourceId: plan.source.id }] : withCitation(value, plan.source.id));
     setMaking(false);
     return null;
   }
@@ -152,23 +158,25 @@ export function SourceCitations({
                     ×
                   </button>
                 </span>
-                <input
-                  type="text"
-                  className={styles.locator}
-                  aria-label={fillTemplate(text.locatorLabel, { title: source.title })}
-                  aria-invalid={problem === undefined ? undefined : true}
-                  placeholder={text.locatorPlaceholder}
-                  value={source.locator ?? ''}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      // Enter finishes the locator; it must not save the whole form.
-                      event.preventDefault();
-                    }
-                  }}
-                  onChange={(event) => {
-                    onChange(withLocator(value, source.id, event.target.value));
-                  }}
-                />
+                {!single && (
+                  <input
+                    type="text"
+                    className={styles.locator}
+                    aria-label={fillTemplate(text.locatorLabel, { title: source.title })}
+                    aria-invalid={problem === undefined ? undefined : true}
+                    placeholder={text.locatorPlaceholder}
+                    value={source.locator ?? ''}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        // Enter finishes the locator; it must not save the whole form.
+                        event.preventDefault();
+                      }
+                    }}
+                    onChange={(event) => {
+                      onChange(withLocator(value, source.id, event.target.value));
+                    }}
+                  />
+                )}
                 {problem !== undefined && (
                   <span role="alert" className={styles.error}>
                     {problem}

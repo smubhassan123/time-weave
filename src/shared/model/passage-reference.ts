@@ -107,6 +107,35 @@ export function comparePassageReferences(a: PassageReference, b: PassageReferenc
   return a.kind === 'quran' ? -1 : 1;
 }
 
+/**
+ * Whether two references are the same text: the same hadith (collection and number), or Quran
+ * ayahs of one surah that share at least one ayah ("33:9" is inside "33:9-10"). A Quran
+ * reference is never a hadith.
+ */
+export function referencesOverlap(a: PassageReference, b: PassageReference): boolean {
+  if (a.kind === 'quran' && b.kind === 'quran') {
+    return a.surah === b.surah && a.firstAyah <= b.lastAyah && b.firstAyah <= a.lastAyah;
+  }
+  return (
+    a.kind === 'hadith' &&
+    b.kind === 'hadith' &&
+    a.collectionKey === b.collectionKey &&
+    a.number === b.number
+  );
+}
+
+/**
+ * The passages that already hold this reference ("Is this already here?", M54): the ones that
+ * overlap it, other than the passage being edited. The author is warned, never stopped.
+ */
+export function findSameReference<
+  T extends { readonly id: string; readonly reference: PassageReference },
+>(reference: PassageReference, passages: readonly T[], exceptId: string | null): T[] {
+  return passages.filter(
+    (passage) => passage.id !== exceptId && referencesOverlap(passage.reference, reference),
+  );
+}
+
 const QURAN_TEXT = /^(\d{1,3})\s*:\s*(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?$/;
 const HADITH_TEXT = /^(.+?)\s+(\d{1,10})$/;
 

@@ -9,9 +9,9 @@ import { idSchema, readinessSchema } from './primitives';
  * plan a publish uses, and the page draws it. Every object is strict.
  */
 
-/** A page of the author's screens: the editor of an entity, event, reading path, or featured comparison, or a list that has no editor yet. */
+/** A page of the author's screens: the editor of an entity, event, reading path, featured comparison, source, or passage. */
 export const workspaceTargetSchema = z.strictObject({
-  type: z.enum(['entity', 'event', 'reading_path', 'featured_comparison', 'source']),
+  type: z.enum(['entity', 'event', 'reading_path', 'featured_comparison', 'source', 'passage']),
   id: idSchema,
 });
 export type WorkspaceTarget = z.infer<typeof workspaceTargetSchema>;
@@ -62,13 +62,14 @@ export const workspaceItemKindSchema = z.enum([
   'event',
   'reading_path',
   'featured_comparison',
+  'passage',
 ]);
 export type WorkspaceItemKind = z.infer<typeof workspaceItemKindSchema>;
 
 export const changeItemSchema = z.strictObject({
   kind: workspaceItemKindSchema,
   /** The record type the readiness edit names. */
-  type: z.enum(['entity', 'event', 'reading_path', 'featured_comparison']),
+  type: z.enum(['entity', 'event', 'reading_path', 'featured_comparison', 'passage']),
   id: idSchema,
   title: z.string(),
   /** `new`: not in the live release; `changed`: a newer revision than the live release holds; `removed`: in the live release, but a draft now. */
@@ -81,7 +82,7 @@ export type ChangeItem = z.infer<typeof changeItemSchema>;
 
 export const overviewSchema = z.strictObject({
   check: checkResponseSchema,
-  /** Entities, events (not lifespans), reading paths, and featured comparisons that are ready or drafts. */
+  /** Entities, events (not lifespans), reading paths, featured comparisons, and passages that are ready or drafts. */
   ready: z.int().min(0),
   drafts: z.int().min(0),
   attention: z.array(attentionItemSchema),

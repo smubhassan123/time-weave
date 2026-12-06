@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { RICH_TEXT_FIELDS, RICH_TEXT_SCHEMA_VERSION } from '@/shared/model';
+import { RICH_TEXT_FIELDS, RICH_TEXT_SCHEMA_VERSION, storyFieldSchema } from '@/shared/model';
 
 import { RICH_TEXT_DOC_SCHEMAS } from './schema-versions';
 import {
@@ -20,6 +20,7 @@ const field = (value: unknown, schemaVersion: number = RICH_TEXT_SCHEMA_VERSION)
   schemaVersion,
   doc: value,
 });
+const PASSAGE = '00000000-0000-4000-8000-0000000000aa';
 const link = { type: 'link', attrs: { href: 'https://example.com/abu-bakr' } };
 const image = {
   type: 'image',
@@ -120,7 +121,7 @@ describe('validateRichTextField', () => {
 
   describe('schema version', () => {
     it('rejects an unknown version, with the issue on schemaVersion', () => {
-      for (const version of [0, 2, 99, -1]) {
+      for (const version of [0, 3, 99, -1]) {
         const result = validateRichTextField('story', field(STORY_DOC, version));
         expect(result).toEqual({
           ok: false,
@@ -151,8 +152,38 @@ describe('validateRichTextField', () => {
     it('registers the current version, and parseRichTextField reads registered versions only', () => {
       expect(Object.keys(RICH_TEXT_DOC_SCHEMAS).map(Number)).toContain(RICH_TEXT_SCHEMA_VERSION);
       expect(parseRichTextField('story', field(STORY_DOC, 1)).ok).toBe(true);
-      expect(parseRichTextField('story', field(STORY_DOC, 2)).ok).toBe(false);
+      expect(parseRichTextField('story', field(STORY_DOC, 2)).ok).toBe(true);
+      expect(parseRichTextField('story', field(STORY_DOC, 3)).ok).toBe(false);
       expect(parseRichTextField('account', field(doc(image), 1)).ok).toBe(false);
+    });
+
+    it('reads a version 1 document for display, but new saves must be the current version', () => {
+      expect(parseRichTextField('story', field(STORY_DOC, 1)).ok).toBe(true);
+      expect(validateRichTextField('story', field(STORY_DOC, 1))).toEqual({
+        ok: false,
+        issues: [
+          {
+            path: ['schemaVersion'],
+            message: `New saves use rich-text schema version ${String(RICH_TEXT_SCHEMA_VERSION)}`,
+          },
+        ],
+      });
+    });
+
+    it('lets a quotation point at a passage in version 2 only', () => {
+      const pointing = doc({
+        type: 'quotation',
+        attrs: { translation: 'Indeed', passageId: PASSAGE },
+      });
+      expect(validateRichTextField('story', field(pointing, 2)).ok).toBe(true);
+      expect(parseRichTextField('story', field(pointing, 1)).ok).toBe(false);
+    });
+
+    it('is read by the model and the registry for the same versions', () => {
+      for (const version of Object.keys(RICH_TEXT_DOC_SCHEMAS).map(Number)) {
+        expect(storyFieldSchema.safeParse(field(STORY_DOC, version)).success).toBe(true);
+      }
+      expect(Object.keys(RICH_TEXT_DOC_SCHEMAS).map(Number)).toEqual([1, 2]);
     });
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { RICH_TEXT_SCHEMA_VERSION } from '@/shared/model';
 import type { AccountField } from '@/shared/model';
 
 import { splitAccount } from './split-account';
@@ -16,7 +17,7 @@ import {
 } from './testing/rich-text-docs';
 
 const field = (...content: Record<string, unknown>[]): AccountField =>
-  ({ schemaVersion: 1, doc: doc(...content) }) as AccountField;
+  ({ schemaVersion: RICH_TEXT_SCHEMA_VERSION, doc: doc(...content) }) as AccountField;
 
 const contentOf = (value: AccountField | null) => value?.doc.content;
 
