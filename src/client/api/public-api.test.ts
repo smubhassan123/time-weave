@@ -72,6 +72,7 @@ const event = {
     timing: { start: bounds, end: bounds, status: 'exact', basis: 'source', explanationId: null },
     explanations: [],
     sources: [],
+    passages: [],
   },
   participants: { items: [], entities: [], total: 0, nextCursor: null },
   composition: { people: 0, groups: 0, roles: [] },

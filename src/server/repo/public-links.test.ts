@@ -64,6 +64,26 @@ describe('the trail of an old link', () => {
     expect(queries[0]?.calls).toContainEqual({ method: 'eq', args: ['slug', 'abu-bakr'] });
   });
 
+  it('reads a passage from the passages table, which has no redirect to follow', async () => {
+    const { db, queries } = createMockClient(
+      respond({ id: A, archived_at: '2026-12-01T00:00:00Z' }),
+      respond([]),
+    );
+    expect(await createPublicLinksRepo(db).trail(release, 'passage', { slug: 'trench' })).toEqual({
+      id: A,
+      archived: true,
+      pinned: null,
+    });
+    expect(queries[0]).toEqual(
+      expectedQuery(
+        'passages',
+        ['select', 'id, archived_at'],
+        ['eq', 'slug', 'trench'],
+        ['maybeSingle'],
+      ),
+    );
+  });
+
   it('reads an event from the events table', async () => {
     const { db, queries } = createMockClient(
       respond({ id: A, archived_at: null, redirect_to_event_id: null }),
@@ -216,6 +236,49 @@ describe('the last title of an item', () => {
         ['maybeSingle'],
       ),
     );
+  });
+
+  it('titles a passage by its reference at the revision the release pinned', async () => {
+    const { db, queries } = createMockClient(
+      respond([{ release_id: 'r-3', revision: 2 }]),
+      respond([{ id: 'r-3', number: 3 }]),
+      respond({
+        kind: 'quran',
+        surah: 33,
+        first_ayah: 9,
+        last_ayah: 10,
+        collection_key: null,
+        hadith_number: null,
+      }),
+    );
+    expect(await createPublicLinksRepo(db).lastTitle('passage', A)).toBe('33:9-10');
+    expect(queries[2]).toEqual(
+      expectedQuery(
+        'passage_versions',
+        ['select', 'kind, surah, first_ayah, last_ayah, collection_key, hadith_number'],
+        ['eq', 'passage_id', A],
+        ['eq', 'revision', 2],
+        ['maybeSingle'],
+      ),
+    );
+  });
+
+  it('titles a hadith with the name of its collection', async () => {
+    const { db, queries } = createMockClient(
+      respond([{ release_id: 'r-3', revision: 1 }]),
+      respond([{ id: 'r-3', number: 3 }]),
+      respond({
+        kind: 'hadith',
+        surah: null,
+        first_ayah: null,
+        last_ayah: null,
+        collection_key: 'abu-dawud',
+        hadith_number: 7,
+      }),
+      respond({ key: 'abu-dawud', name_en: 'Abu Dawud' }),
+    );
+    expect(await createPublicLinksRepo(db).lastTitle('passage', A)).toBe('Abu Dawud 7');
+    expect(queries[3]?.table).toBe('hadith_collections');
   });
 
   it('is nothing for an item no published release had', async () => {

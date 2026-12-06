@@ -79,8 +79,11 @@ export interface Known {
   readonly name: string;
 }
 
-/** The kinds of record that nothing points at, but that a message can name by their title. */
-export type TitledType = 'reading_path' | 'featured_comparison';
+/**
+ * The kinds of record that nothing points at, but that a message can name by their title (a
+ * passage by its reference).
+ */
+export type TitledType = 'reading_path' | 'featured_comparison' | 'passage';
 
 export interface References {
   readonly status: (type: RefType, id: string) => RefStatus;
@@ -97,7 +100,7 @@ export interface References {
 /**
  * `known` holds every record in any state, and `included` the ones the manifest holds, so a
  * record that is ready but left out can never read as present. `titles` names the paths and
- * comparisons, which nothing refers to but which problems are about.
+ * comparisons and passages, which nothing refers to but which problems are about.
  */
 export function createReferences(
   known: Readonly<Record<RefType, ReadonlyMap<string, Known>>>,
@@ -108,7 +111,7 @@ export function createReferences(
     const noun = type.replace('_', ' ');
     const name = isRefType(type)
       ? known[type].get(id)?.name
-      : type === 'reading_path' || type === 'featured_comparison'
+      : type === 'reading_path' || type === 'featured_comparison' || type === 'passage'
         ? titles[type].get(id)
         : undefined;
     return name === undefined ? `${noun} ${id}` : `${noun} “${name}”`;

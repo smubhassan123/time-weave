@@ -13,6 +13,7 @@ import {
   BADR,
   HIJRA,
   LIFE_OF_ALI_PATH,
+  PASSAGE_BADR,
   createScenario,
 } from './testing/memory-public';
 import type { Scenario } from './testing/memory-public';
@@ -29,6 +30,8 @@ const UNRELEASED = id(902);
 const MERGED_TWICE = id(903);
 const RETIRED_PATH = id(904);
 const MOVED_PATH = id(905);
+const RETIRED_PASSAGE = id(906);
+const DRAFT_PASSAGE = id(907);
 
 /** What the repositories know of old links: slugs, a merge, a retired item, and old titles. */
 const TRAILS: Record<string, Trail | null> = {
@@ -51,6 +54,10 @@ const TRAILS: Record<string, Trail | null> = {
   'reading_path:ali-path': { id: LIFE_OF_ALI_PATH, archived: false, pinned: LIFE_OF_ALI_PATH },
   [`reading_path:${RETIRED_PATH}`]: { id: RETIRED_PATH, archived: true, pinned: null },
   [`reading_path:${MOVED_PATH}`]: { id: MOVED_PATH, archived: true, pinned: LIFE_OF_ALI_PATH },
+  [`passage:${PASSAGE_BADR}`]: { id: PASSAGE_BADR, archived: false, pinned: PASSAGE_BADR },
+  'passage:trench-verses': { id: PASSAGE_BADR, archived: false, pinned: PASSAGE_BADR },
+  [`passage:${RETIRED_PASSAGE}`]: { id: RETIRED_PASSAGE, archived: true, pinned: null },
+  [`passage:${DRAFT_PASSAGE}`]: { id: DRAFT_PASSAGE, archived: false, pinned: null },
 };
 const TITLES: Record<string, string> = {
   [`entity:${MERGED}`]: 'Siege of Medina',
@@ -58,6 +65,7 @@ const TITLES: Record<string, string> = {
   [`entity:${RETIRED}`]: 'The Lost Tribe',
   [`reading_path:${RETIRED_PATH}`]: 'The road to Tabuk',
   [`reading_path:${MOVED_PATH}`]: 'The road to Badr',
+  [`passage:${RETIRED_PASSAGE}`]: '33:9-10',
 };
 
 const links: PublicLinksRepo = {
@@ -90,6 +98,7 @@ function withReleases(retired: number[] = [], noCurrent = false): PublicDeps {
 
 const life = (ref: string): LinkRef => ({ type: 'entity', ref });
 const path = (ref: string): LinkRef => ({ type: 'reading_path', ref });
+const passage = (ref: string): LinkRef => ({ type: 'passage', ref });
 const event = (ref: string, lenient = false): LinkRef => ({
   type: 'event',
   ref,
@@ -250,6 +259,35 @@ describe('where an address leads', () => {
     it('fall back to the latest edition, like every other item', async () => {
       expect(
         await resolveLink(withReleases([4]), { release: 4, refs: [path(LIFE_OF_ALI_PATH)] }),
+      ).toEqual({ kind: 'retired', current: 1 });
+    });
+  });
+
+  describe('passages', () => {
+    it('are open by their ids, and a slug becomes the id', async () => {
+      expect(
+        await resolveLink(withReleases(), { release: 1, refs: [passage(PASSAGE_BADR)] }),
+      ).toMatchObject({ kind: 'open', ids: [PASSAGE_BADR] });
+      expect(
+        await resolveLink(withReleases(), { release: 1, refs: [passage('trench-verses')] }),
+      ).toEqual({ kind: 'redirect', release: 1, ids: [PASSAGE_BADR], moved: null });
+    });
+
+    it('say so, with their reference as the title, when the author retired them', async () => {
+      expect(
+        await resolveLink(withReleases(), { release: 1, refs: [passage(RETIRED_PASSAGE)] }),
+      ).toEqual({ kind: 'archived', type: 'passage', title: '33:9-10' });
+    });
+
+    it('are a 404 when the release never had them and they were not retired', async () => {
+      expect(
+        await resolveLink(withReleases(), { release: 1, refs: [passage(DRAFT_PASSAGE)] }),
+      ).toEqual({ kind: 'unknown' });
+    });
+
+    it('fall back to the latest edition, like every other item', async () => {
+      expect(
+        await resolveLink(withReleases([4]), { release: 4, refs: [passage(PASSAGE_BADR)] }),
       ).toEqual({ kind: 'retired', current: 1 });
     });
   });

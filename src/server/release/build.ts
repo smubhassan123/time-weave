@@ -66,6 +66,11 @@ function releaseItems(manifest: Manifest): NewReleaseItem[] {
       item_id: row.id,
       revision: version.revision,
     })),
+    ...manifest.passages.map(({ row, version }) => ({
+      item_type: 'passage' as const,
+      item_id: row.id,
+      revision: version.revision,
+    })),
   ];
   return items.sort(
     (a, b) => compareText(a.item_type, b.item_type) || compareText(a.item_id, b.item_id),

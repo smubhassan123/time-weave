@@ -28,6 +28,7 @@ import type {
 
 import { decodeCursor, encodeCursor } from './cursor';
 import type { PublicDeps } from './deps';
+import { passagesOfEvent } from './passages';
 import { renderStored } from './rich-text';
 import { listedSources } from './sources';
 import { participantEntityOf, summariesOfParticipations, timingOf } from './views';
@@ -181,7 +182,7 @@ export async function getEvent(
       : await content.participations(release, [perspectiveId], eventId);
   const exclude = own.length === 0 ? undefined : perspectiveId;
 
-  const [explanations, narratives, place, sources, participants, composition, attached] =
+  const [explanations, narratives, place, sources, participants, composition, attached, passages] =
     await Promise.all([
       timing.explanations(release, [resolved]),
       content.narratives(
@@ -205,6 +206,7 @@ export async function getEvent(
       ),
       compositionOf(deps, release, eventId, exclude),
       content.eventAttachments(eventId, detail.revision),
+      passagesOfEvent(deps, release, eventId),
     ]);
 
   const [bodyHtml, ...narrativeHtml] = await renderStored(
@@ -291,6 +293,7 @@ export async function getEvent(
         derivation: explanation.chain === null ? null : derivationSchema.parse(explanation.chain),
       })),
       sources: eventSources,
+      passages,
     },
     participants,
     composition,

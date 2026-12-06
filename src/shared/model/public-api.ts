@@ -21,6 +21,8 @@ import {
   membershipAnswerSchema,
   orderAnswerSchema,
 } from './engine-answers';
+import { passageKindSchema } from './passage-reference';
+import { passageRelationSchema } from './passages';
 import {
   comparisonModeSchema,
   displayCalendarSchema,
@@ -402,6 +404,20 @@ export const attachmentSchema = z.strictObject({
 export type Attachment = z.infer<typeof attachmentSchema>;
 
 /**
+ * A passage an event is tied to, as the event's page lists it: where it is from (`reference`,
+ * "33:9-10" or "Bukhari 3041"), how it is tied to the event, and the start of its translation
+ * (`translation`, cut at a word at about 160 characters), with `id` to open the whole passage.
+ */
+export const eventPassageSchema = z.strictObject({
+  id: idSchema,
+  kind: passageKindSchema,
+  reference: nonBlankSchema,
+  relation: passageRelationSchema,
+  translation: nonBlankSchema,
+});
+export type EventPassage = z.infer<typeof eventPassageSchema>;
+
+/**
  * `GET /r/{release}/events/{id}?perspective=`: the perspective entity's participations with
  * their narratives first, then the event's shared content, then the first page of the others.
  * `perspective` is `null` for the neutral view (no perspective, or an entity that does not
@@ -432,6 +448,8 @@ export const eventResponseSchema = z.strictObject({
     timing: eventTimingSchema,
     explanations: z.array(explanationSchema),
     sources: z.array(sourceSchema),
+    /** The Quran verses and hadith tied to the event: the Quran first, in ayah order, then hadith. */
+    passages: z.array(eventPassageSchema),
   }),
   participants: participantsPageSchema,
   composition: compositionSchema,

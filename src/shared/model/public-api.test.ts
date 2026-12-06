@@ -237,6 +237,15 @@ describe('event response', () => {
       timing,
       explanations: [],
       sources: [],
+      passages: [
+        {
+          id: ALI,
+          kind: 'hadith',
+          reference: 'Bukhari 1',
+          relation: 'said_during',
+          translation: 'Actions are by intentions',
+        },
+      ],
     },
     participants: {
       items: [participant],

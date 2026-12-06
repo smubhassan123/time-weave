@@ -64,6 +64,7 @@ export function attentionList(input: AttentionInput): AttentionItem[] {
   const comparisonTitles = new Map(
     manifest.comparisons.map(({ row, version }) => [row.id, version.title]),
   );
+  const passageLabels = new Map(manifest.passages.map(({ row, label }) => [row.id, label]));
 
   const eventTarget = (id: string): WorkspaceTarget => {
     const owner = lifespanOwners.get(id);
@@ -95,6 +96,7 @@ export function attentionList(input: AttentionInput): AttentionItem[] {
       case 'featured_comparison':
         return { type: 'featured_comparison', id: ref.id };
       case 'place':
+      case 'passage':
       case 'asset':
         return null;
       default:
@@ -126,6 +128,8 @@ export function attentionList(input: AttentionInput): AttentionItem[] {
         return references.name('place', ref.id) ?? ref.id;
       case 'featured_comparison':
         return comparisonTitles.get(ref.id) ?? ref.id;
+      case 'passage':
+        return passageLabels.get(ref.id) ?? ref.id;
       default:
         return assertNever(ref.type);
     }

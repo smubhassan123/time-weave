@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { normalizeSearchText } from '@/shared/helpers';
+import { compareText, normalizeSearchText } from '@/shared/helpers';
 
 import type { HadithCollection } from './hadith-collections';
 import { surahOf } from './quran-surahs';
@@ -60,10 +60,13 @@ const quranReferenceSchema = z
 /** The largest hadith number the database's `integer` holds. */
 const MAX_HADITH_NUMBER = 2_147_483_647;
 
+/** The key of a row of `hadith_collections`: lowercase words joined by hyphens. */
+export const collectionKeySchema = z.string().regex(/^[a-z]+(-[a-z]+)*$/);
+
 const hadithReferenceSchema = z.strictObject({
   kind: z.literal('hadith'),
   /** A row of `hadith_collections`; the edit service checks it exists. */
-  collectionKey: z.string().regex(/^[a-z]+(-[a-z]+)*$/),
+  collectionKey: collectionKeySchema,
   number: z.int().min(1).max(MAX_HADITH_NUMBER),
 });
 
@@ -88,6 +91,20 @@ export function formatReference(reference: PassageReference, collections: Collec
     collections.find((collection) => collection.key === reference.collectionKey)?.nameEn ??
     reference.collectionKey;
   return `${name} ${String(reference.number)}`;
+}
+
+/**
+ * The order a reader finds passages in: the Quran before hadith; the Quran by surah, then first
+ * ayah, then last ayah; hadith by collection, then number.
+ */
+export function comparePassageReferences(a: PassageReference, b: PassageReference): number {
+  if (a.kind === 'quran' && b.kind === 'quran') {
+    return a.surah - b.surah || a.firstAyah - b.firstAyah || a.lastAyah - b.lastAyah;
+  }
+  if (a.kind === 'hadith' && b.kind === 'hadith') {
+    return compareText(a.collectionKey, b.collectionKey) || a.number - b.number;
+  }
+  return a.kind === 'quran' ? -1 : 1;
 }
 
 const QURAN_TEXT = /^(\d{1,3})\s*:\s*(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?$/;

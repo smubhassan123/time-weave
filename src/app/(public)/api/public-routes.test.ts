@@ -8,6 +8,8 @@ import {
   CAROL,
   HIJRA,
   LIFE_OF_ALI_PATH,
+  PASSAGE_BADR,
+  PASSAGE_DRAFT,
   createScenario,
 } from '@/server/public/testing/memory-public';
 import type { PublicRepos } from '@/server/repo/public-reads';
@@ -18,8 +20,12 @@ import { GET as contents } from './r/[release]/entities/[id]/contents/route';
 import { GET as entity } from './r/[release]/entities/[id]/route';
 import { GET as participants } from './r/[release]/events/[id]/participants/route';
 import { GET as event } from './r/[release]/events/[id]/route';
+import { GET as hadith } from './r/[release]/hadith/[collection]/route';
 import { GET as order } from './r/[release]/order/route';
+import { GET as passage } from './r/[release]/passages/[id]/route';
 import { GET as path } from './r/[release]/paths/[id]/route';
+import { GET as surah } from './r/[release]/quran/[surah]/route';
+import { GET as quran } from './r/[release]/quran/route';
 import { GET as search } from './r/[release]/search/route';
 import { GET as unplaced } from './r/[release]/unplaced/route';
 import { GET as current } from './releases/current/route';
@@ -81,6 +87,10 @@ describe('the public read routes', () => {
       ['unplaced', call(unplaced, { release: '1' }, { entities: CAROL })],
       ['search', call(search, { release: '1' }, { q: 'ali' })],
       ['path', call(path, { release: '1', id: LIFE_OF_ALI_PATH })],
+      ['quran', call(quran, { release: '1' })],
+      ['surah', call(surah, { release: '1', surah: '8' })],
+      ['hadith', call(hadith, { release: '1', collection: 'bukhari' })],
+      ['passage', call(passage, { release: '1', id: PASSAGE_BADR })],
     ];
     for (const [name, pending] of cases) {
       const response = await pending;
@@ -129,6 +139,37 @@ describe('the public read routes', () => {
     const missing = await call(path, { release: '1', id: HIJRA });
     expect(missing.status).toBe(404);
     expect(missing.headers.get('cache-control')).toBe(CACHE_CONTROL.noStore);
+  });
+
+  it('answer a published passage by its pinned address, and on the response of its event', async () => {
+    const found = await call(passage, { release: '1', id: PASSAGE_BADR });
+    expect(await found.json()).toMatchObject({
+      release: 1,
+      passage: { id: PASSAGE_BADR, referenceText: '8:9', events: [{ event: { id: BADR } }] },
+    });
+    const onEvent = await call(event, { release: '1', id: BADR });
+    const onEventBody = (await onEvent.json()) as { event: { passages: { id: string }[] } };
+    expect(onEventBody.event.passages.map((passage) => passage.id)).toContain(PASSAGE_BADR);
+    const surahPage = await call(surah, { release: '1', surah: '8' });
+    expect(await surahPage.json()).toMatchObject({ surah: { number: 8, passageCount: 2 } });
+  });
+
+  it('answer a surah, a collection, or a passage the release lacks with 404, not stored, and a bad key with 400', async () => {
+    const missing = [
+      call(surah, { release: '1', surah: '0' }),
+      call(surah, { release: '1', surah: '115' }),
+      call(hadith, { release: '1', collection: 'muslim' }),
+      call(passage, { release: '1', id: PASSAGE_DRAFT }),
+      call(passage, { release: '1', id: HIJRA }),
+    ];
+    for (const response of await Promise.all(missing)) {
+      expect(response.status).toBe(404);
+      expect(response.headers.get('cache-control')).toBe(CACHE_CONTROL.noStore);
+    }
+    expect((await call(surah, { release: '1', surah: 'eight' })).status).toBe(400);
+    expect((await call(hadith, { release: '1', collection: 'Bukhari 1' })).status).toBe(400);
+    expect((await call(passage, { release: '1', id: 'not-an-id' })).status).toBe(400);
+    expect((await call(quran, { release: '0' })).status).toBe(400);
   });
 
   it('answer a search with the groups of the release, and a blank search with none', async () => {

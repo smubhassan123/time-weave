@@ -3,6 +3,7 @@ import 'server-only';
 import type { NewReleaseSearchDocument } from '@/server/repo/releases';
 import { lookupEntryOfVersion, searchTextOf } from '@/server/rich-text-lookup';
 import { normalizeSearchText } from '@/shared/helpers';
+import { surahOf } from '@/shared/model';
 
 import type { Manifest } from './manifest';
 
@@ -60,5 +61,26 @@ export function searchDocuments(manifest: Manifest): SearchDocument[] {
       name_search: searchTextOf([version.title]),
       body_search: body('reading_path', row.id, version.summary),
     })),
+    // A passage is found by its reference (and the name of its surah or collection), and by its
+    // Arabic, its translation, and its note.
+    ...manifest.passages.map(({ row, version, reference, label }) => {
+      const surah = reference.kind === 'quran' ? surahOf(reference.surah) : undefined;
+      const collection =
+        reference.kind === 'hadith'
+          ? manifest.collections.find((candidate) => candidate.key === reference.collectionKey)
+          : undefined;
+      const names = [label, surah?.nameEn, surah?.nameAr, collection?.name_ar];
+      return {
+        target_type: 'passage' as const,
+        target_id: row.id,
+        label,
+        name_search: searchTextOf(names.flatMap((name) => (name ? [name] : []))),
+        body_search: body(
+          'passage',
+          row.id,
+          [version.arabic, version.transliteration ?? '', version.translation].join('\n'),
+        ),
+      };
+    }),
   ];
 }

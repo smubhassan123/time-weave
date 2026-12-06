@@ -1,14 +1,17 @@
 import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
+import { formatReference } from '@/shared/model';
+import type { MovedType } from '@/shared/model';
 
 import type { Db } from './db';
-import { listAll, maybeRow, rows } from './outcome';
+import { listAll, maybeRow, decode, rows } from './outcome';
+import { passageReferenceOf } from './passages';
 import { pinsOf } from './public-pins';
 import type { PublishedRelease } from './public-release';
 
-/** The kinds of item a link names: a life (an entity), an event, or a reading path. */
-export type LinkedType = 'entity' | 'event' | 'reading_path';
+/** The kinds of item a link names: a life (an entity), an event, a reading path, or a passage. */
+export type LinkedType = MovedType | 'passage';
 
 /** An item named by its id or, in an old link, by its slug. */
 export type ItemRef = { readonly id: string } | { readonly slug: string };
@@ -32,6 +35,49 @@ interface Identity {
 const MAX_REDIRECTS = 10;
 
 const at = (table: string, operation: string) => ({ table, operation });
+
+/** A passage is titled by its reference ("33:9-10", "Bukhari 3041") at the revision a release pinned. */
+async function passageTitle(db: Db, id: string, revision: number): Promise<string | null> {
+  const context = at('passage_versions', 'lastTitle');
+  const version = maybeRow(
+    await db
+      .from('passage_versions')
+      .select('kind, surah, first_ayah, last_ayah, collection_key, hadith_number')
+      .eq('passage_id', id)
+      .eq('revision', revision)
+      .maybeSingle(),
+    context,
+  );
+  if (version === null) {
+    return null;
+  }
+  const reference = decode(
+    () => {
+      const read = passageReferenceOf(version);
+      if (typeof read === 'string') {
+        throw new TypeError(read);
+      }
+      return read;
+    },
+    context,
+    `the reference of passage ${id} revision ${String(revision)}`,
+  );
+  const collection =
+    reference.kind === 'hadith'
+      ? maybeRow(
+          await db
+            .from('hadith_collections')
+            .select('key, name_en')
+            .eq('key', reference.collectionKey)
+            .maybeSingle(),
+          at('hadith_collections', 'lastTitle'),
+        )
+      : null;
+  return formatReference(
+    reference,
+    collection === null ? [] : [{ key: collection.key, nameEn: collection.name_en }],
+  );
+}
 
 /**
  * What the public pages read to keep old links alive (invariant 13, plan 7.7): where a slug or
@@ -75,6 +121,16 @@ export function createPublicLinksRepo(db: Db) {
             archived: found.archived_at !== null,
             redirectTo: found.redirect_to_event_id,
           };
+    }
+    if (type === 'passage') {
+      // A passage is retired alone: nothing takes its place.
+      const found = maybeRow(
+        await db.from('passages').select('id, archived_at').eq(column, value).maybeSingle(),
+        at('passages', 'identityOf'),
+      );
+      return found === null
+        ? null
+        : { id: found.id, archived: found.archived_at !== null, redirectTo: null };
     }
     // A reading path is retired alone: nothing takes its place.
     const found = maybeRow(
@@ -188,6 +244,9 @@ export function createPublicLinksRepo(db: Db) {
             at('event_versions', 'lastTitle'),
           )?.title ?? null
         );
+      }
+      if (type === 'passage') {
+        return passageTitle(db, id, revision);
       }
       return (
         maybeRow(

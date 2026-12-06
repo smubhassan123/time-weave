@@ -6,6 +6,7 @@ import { isImageMediaType } from '@/shared/model';
 import { REASON } from './catalog';
 import type { RefType } from './catalog';
 import type { Manifest } from './manifest';
+import { passageRuleProblems } from './passages';
 import type { ItemRef, ValidationProblem } from './types';
 
 /**
@@ -139,6 +140,17 @@ export function checkManifest(manifest: Manifest): ValidationProblem[] {
       refer({ type: 'featured_comparison', id: row.id }, 'compares', 'entity', entityId);
     }
   }
+
+  for (const { row, version, links } of manifest.passages) {
+    const passage: ItemRef = { type: 'passage', id: row.id };
+    if (version.source_id !== null) {
+      refer(passage, 'cites', 'source', version.source_id);
+    }
+    for (const link of links) {
+      refer(passage, 'is linked to', 'event', link.event_id);
+    }
+  }
+  problems.push(...passageRuleProblems(manifest));
 
   for (const link of manifest.sourceLinks) {
     refer(link.target, 'cites', 'source', link.sourceId);

@@ -111,6 +111,7 @@ const reading: ReadingEvent = {
     },
     explanations: [],
     sources: [SOURCE],
+    passages: [],
   },
   perspective: ALI,
   parts: [

@@ -266,6 +266,8 @@ export type { QuranSurah } from './quran-surahs';
 export {
   ayahRangeProblem,
   formatReference,
+  collectionKeySchema,
+  comparePassageReferences,
   parseReference,
   passageKindSchema,
   passageReferenceSchema,
@@ -362,6 +364,7 @@ export {
   entityListSchema,
   entityResponseSchema,
   EVERYONE,
+  eventPassageSchema,
   eventResponseSchema,
   eventSummarySchema,
   eventTimingSchema,
@@ -410,6 +413,7 @@ export type {
   DateNote,
   DateWording,
   EntityResponse,
+  EventPassage,
   EventResponse,
   EventSummary,
   EventTiming,
@@ -428,6 +432,29 @@ export type {
   Source,
   UnplacedResponse,
 } from './public-api';
+
+export {
+  collectionParamSchema,
+  hadithResponseSchema,
+  passageEntrySchema,
+  passageEraSchema,
+  passageEventSchema,
+  passageResponseSchema,
+  quranResponseSchema,
+  surahParamSchema,
+  surahResponseSchema,
+  surahSummarySchema,
+} from './public-passages';
+export type {
+  HadithResponse,
+  PassageEntry,
+  PassageEra,
+  PassageEvent,
+  PassageResponse,
+  QuranResponse,
+  SurahResponse,
+  SurahSummary,
+} from './public-passages';
 
 export {
   accountDocSchema,
@@ -494,12 +521,13 @@ export {
   latestAddress,
   LATEST_PATH,
   latestPathSchema,
+  MOVED_TYPES,
   noticeParams,
   noticeQuerySchema,
   shareLink,
   withoutParams,
 } from './share-link';
-export type { LinkNotice, NoticeQuery } from './share-link';
+export type { LinkNotice, MovedType, NoticeQuery } from './share-link';
 
 export {
   defaultDisplaySettings,
