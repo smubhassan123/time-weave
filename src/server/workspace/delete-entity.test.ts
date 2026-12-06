@@ -9,11 +9,9 @@ import {
   beforeRule,
   createEntityOp,
   createEventOp,
-  createPassageOp,
   entityVersion,
   id,
   participationOp,
-  saveComparisonOp,
   saveRuleOp,
 } from './testing/builders';
 import { createMemoryWorkspace } from './testing/memory-workspace';
@@ -29,8 +27,6 @@ const OWN_RULE = id(10);
 const TIED_RULE = id(11);
 const PARTICIPATION = id(12);
 const PATH = id(13);
-const COMPARISON = id(14);
-const PASSAGE = id(15);
 const RELEASE = id(40);
 const RESULT = id(41);
 
@@ -47,6 +43,7 @@ async function setup() {
     expect(failure).toBeInstanceOf(WorkspaceEditError);
     return failure as WorkspaceEditError;
   };
+  const archive = () => edit([{ op: 'archive', type: 'entity', id: PERSON }]);
   const created = await edit([
     createEntityOp(PERSON, LIFESPAN),
     createEntityOp(OTHER_PERSON, OTHER_LIFESPAN, 'umar', 'Umar'),
@@ -55,7 +52,7 @@ async function setup() {
   ]);
   const ids = (table: Parameters<typeof ws.rows>[0], key: string) =>
     ws.rows(table).map((row) => row[key]);
-  return { ws, edit, remove, refusal, created, ids };
+  return { ws, edit, archive, remove, refusal, created, ids };
 }
 
 const pathOn = (eventId: string, perspective: string | null = null): Operation => ({
@@ -75,19 +72,21 @@ const pathOn = (eventId: string, perspective: string | null = null): Operation =
   ],
 });
 
-describe('deleting an entity for good', () => {
-  it('removes the entity, its lifespan, its own rules, and its archived history, and nothing else', async () => {
-    const { ws, edit, remove, ids } = await setup();
+describe('deleting an archived entity for good', () => {
+  it('removes the entity, its lifespan, and its archived history, and nothing else', async () => {
+    const { ws, edit, archive, remove, ids } = await setup();
     await edit([
       saveRuleOp(OWN_RULE, beforeRule(LIFESPAN, LIFESPAN, false)),
       saveRuleOp(TIED_RULE, beforeRule(LIFESPAN, BADR)),
       participationOp(PARTICIPATION, PERSON, HIJRA),
     ]);
-    // The tied rule and the participation are removed first: both are archived, so they are history.
+    // Archiving asks for the rules and the participation to be removed (archived) first.
     await edit([
+      { op: 'remove_rule', ruleId: OWN_RULE },
       { op: 'remove_rule', ruleId: TIED_RULE },
       { op: 'remove_participation', participationId: PARTICIPATION },
     ]);
+    await archive();
     ws.seed('source_links', {
       source_id: id(60),
       target_type: 'entity',
@@ -121,16 +120,17 @@ describe('deleting an entity for good', () => {
     expect(ws.rows('rich_text_working_copies')).toEqual([]);
   });
 
-  it('keeps the edit log, whose records it no longer finds', async () => {
-    const { ws, remove } = await setup();
+  it('keeps the edit log', async () => {
+    const { ws, archive, remove } = await setup();
+    await archive();
     const before = ws.rows('workspace_edits').length;
     await remove();
     expect(ws.rows('workspace_edits')).toHaveLength(before);
-    expect(ws.applied).toHaveLength(1);
   });
 
   it('removes the cached results that hold the lifespan', async () => {
-    const { ws, remove } = await setup();
+    const { ws, archive, remove } = await setup();
+    await archive();
     ws.seed('component_results', { id: RESULT });
     ws.seed('component_results', { id: id(42) });
     ws.seed('resolved_events', { component_result_id: RESULT, event_id: LIFESPAN });
@@ -139,7 +139,9 @@ describe('deleting an entity for good', () => {
     expect(ws.rows('component_results')).toEqual([{ id: id(42) }]);
     expect(ws.rows('resolved_events')).toEqual([{ component_result_id: id(42), event_id: HIJRA }]);
   });
+});
 
+describe('what stops a delete', () => {
   it('is refused for an entity that does not exist', async () => {
     const { ws } = await setup();
     await expect(deleteEntity(ws.deleteDeps, id(99))).rejects.toMatchObject({
@@ -148,143 +150,47 @@ describe('deleting an entity for good', () => {
     });
   });
 
-  it('works on an entity that is archived as well as one that is not', async () => {
-    const { ws, edit, remove } = await setup();
-    await edit([{ op: 'archive', type: 'entity', id: PERSON }]);
-    await remove();
-    expect(ws.rows('entities').map((row) => row.id)).toEqual([OTHER_PERSON]);
-  });
-});
-
-describe('what stops a delete', () => {
-  it('lists everything that still depends on the entity, and deletes nothing', async () => {
-    const { ws, edit, refusal } = await setup();
-    await edit([
-      saveRuleOp(TIED_RULE, beforeRule(LIFESPAN, BADR)),
-      participationOp(PARTICIPATION, PERSON, HIJRA),
-      pathOn(HIJRA, PERSON),
-      saveComparisonOp(COMPARISON, [PERSON, OTHER_PERSON]),
-      createPassageOp(PASSAGE, [{ eventId: LIFESPAN, relation: 'about', note: 'why' }]),
-    ]);
-
+  it('is refused until the entity is archived: archiving checks what depends on it', async () => {
+    const { ws, refusal } = await setup();
     const failure = await refusal();
-
-    expect(failure.kind).toBe('refused');
-    expect(failure.problems.map((problem) => `${problem.type}:${problem.id}`).sort()).toEqual(
-      [
-        `participation:${PARTICIPATION}`,
-        `reading_path:${PATH}`,
-        `featured_comparison:${COMPARISON}`,
-        `passage:${PASSAGE}`,
-        `timing_rule:${TIED_RULE}`,
-      ].sort(),
-    );
-    expect(failure.problems.every((problem) => problem.reason.includes(PERSON))).toBe(true);
+    expect(failure.problems).toEqual([
+      { type: 'entity', id: PERSON, reason: 'It is not archived. Archive it first.' },
+    ]);
     expect(ws.rows('entities')).toHaveLength(2);
   });
 
-  it('is refused while an older revision of another item still points at the entity', async () => {
-    const { edit, refusal } = await setup();
+  it('is refused while a kept release holds the entity or its lifespan, and says what to do', async () => {
+    const { ws, archive, refusal } = await setup();
+    await archive();
+    ws.seed('releases', { id: RELEASE, number: 3 });
+    ws.seed('release_items', { release_id: RELEASE, item_type: 'event', item_id: LIFESPAN });
+
+    const failure = await refusal();
+
+    expect(failure.problems).toEqual([expect.objectContaining({ type: 'release', id: RELEASE })]);
+    expect(failure.problems[0]?.reason).toContain('once the older releases are pruned');
+    expect(ws.rows('entities')).toHaveLength(2);
+  });
+
+  it('is refused while the history of another item still refers to it', async () => {
+    const { ws, edit, archive, refusal } = await setup();
     await edit([pathOn(HIJRA, PERSON)]);
     await edit([pathOn(HIJRA, null)]);
-    await edit([saveComparisonOp(COMPARISON, [PERSON, OTHER_PERSON])]);
-    await edit([saveComparisonOp(COMPARISON, [OTHER_PERSON])]);
-
+    await archive();
     const failure = await refusal();
-
-    expect(failure.problems).toEqual([
-      expect.objectContaining({ type: 'reading_path', id: PATH }),
-      expect.objectContaining({ type: 'featured_comparison', id: COMPARISON }),
-    ]);
-    expect(failure.problems[0]?.reason).toContain('no longer its current one');
-  });
-
-  it('is refused while an archived path still points at the entity: its history is not rewritten', async () => {
-    const { edit, refusal } = await setup();
-    await edit([pathOn(HIJRA, PERSON)]);
-    await edit([{ op: 'archive', type: 'reading_path', id: PATH }]);
-    expect((await refusal()).problems).toEqual([
-      expect.objectContaining({ type: 'reading_path', id: PATH }),
-    ]);
-  });
-
-  it('is refused while an active rule ties the lifespan to another event, and once it is removed the rule goes with it', async () => {
-    const { ws, edit, refusal, remove } = await setup();
-    await edit([saveRuleOp(TIED_RULE, beforeRule(BADR, LIFESPAN))]);
-    const failure = await refusal();
-    expect(failure.problems).toEqual([
-      expect.objectContaining({ type: 'timing_rule', id: TIED_RULE }),
-    ]);
-    expect(failure.problems[0]?.reason).toContain('event B');
-
-    await edit([{ op: 'remove_rule', ruleId: TIED_RULE }]);
-    await remove();
-    expect(ws.rows('timing_rules')).toEqual([]);
-  });
-
-  it('is refused when an older revision of a rule that no longer names the lifespan did', async () => {
-    const { edit, refusal } = await setup();
-    await edit([saveRuleOp(TIED_RULE, beforeRule(BADR, LIFESPAN))]);
-    await edit([saveRuleOp(TIED_RULE, beforeRule(BADR, HIJRA))]);
-    expect((await refusal()).problems).toEqual([
-      expect.objectContaining({ type: 'timing_rule', id: TIED_RULE }),
-    ]);
-  });
-
-  it('is refused while another entity was archived as its duplicate', async () => {
-    const { edit, refusal, remove, ws } = await setup();
-    await edit([{ op: 'archive', type: 'entity', id: OTHER_PERSON, redirectTo: PERSON }]);
-    const failure = await refusal();
-    expect(failure.problems).toEqual([
-      expect.objectContaining({ type: 'entity', id: OTHER_PERSON }),
-    ]);
-    expect(failure.problems[0]?.reason).toContain('redirects here');
-
-    await deleteEntity(ws.deleteDeps, OTHER_PERSON);
-    await remove();
-    expect(ws.rows('entities')).toEqual([]);
-  });
-
-  it('is refused while a kept release holds the entity, and says what to do', async () => {
-    const { ws, refusal } = await setup();
-    ws.seed('releases', { id: RELEASE, number: 3 });
-    ws.seed('release_items', { release_id: RELEASE, item_type: 'entity', item_id: PERSON });
-
-    const failure = await refusal();
-
-    expect(failure.problems).toHaveLength(1);
-    expect(failure.problems[0]).toMatchObject({ type: 'release', id: RELEASE });
-    expect(failure.problems[0]?.reason).toContain('is release 3');
-    expect(failure.problems[0]?.reason).toContain(
-      'archive the entity and publish, then delete it once the older releases are pruned',
-    );
+    expect(failure.problems).toEqual([expect.objectContaining({ type: 'entity', id: PERSON })]);
+    expect(failure.problems[0]?.reason).toContain('The history of another item');
     expect(ws.rows('entities')).toHaveLength(2);
-  });
-
-  it('is refused while a kept release holds the lifespan event, or a participation that would go', async () => {
-    const { ws, edit, refusal } = await setup();
-    await edit([participationOp(PARTICIPATION, PERSON, HIJRA)]);
-    await edit([{ op: 'remove_participation', participationId: PARTICIPATION }]);
-    ws.seed('releases', { id: RELEASE, number: 1 });
-    ws.seed('release_items', { release_id: RELEASE, item_type: 'event', item_id: LIFESPAN });
-    expect((await refusal()).problems).toEqual([expect.objectContaining({ type: 'release' })]);
-
-    ws.seed('release_items', {
-      release_id: id(41),
-      item_type: 'participation',
-      item_id: PARTICIPATION,
-    });
-    ws.seed('releases', { id: id(41), number: 2 });
-    expect((await refusal()).problems.map((problem) => problem.id)).toEqual([RELEASE, id(41)]);
   });
 });
 
 describe('undo after a delete', () => {
   it('refuses cleanly, with not_found, an edit that touched a deleted record', async () => {
-    const { ws, edit, remove, created } = await setup();
+    const { ws, edit, archive, remove, created } = await setup();
     const renamed = await edit([
       { op: 'save_entity', version: entityVersion(PERSON, 'Abu Bakr as-Siddiq'), citations: [] },
     ]);
+    await archive();
     await remove();
 
     for (const target of [renamed.editId, created.editId]) {

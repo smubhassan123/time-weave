@@ -113,13 +113,6 @@ describe('the entity editor for a saved person', () => {
     );
   });
 
-  it('offers to delete a saved entity for good, and not a new one', () => {
-    expect(html).toContain(text.aside.delete.open);
-    expect(render({ entityType: 'person', data: null, others: [] })).not.toContain(
-      text.aside.delete.open,
-    );
-  });
-
   it('has a place in the aside for the lifespan as the rules place it', () => {
     expect(html).toContain(strings.author.bounds.lifespan);
   });

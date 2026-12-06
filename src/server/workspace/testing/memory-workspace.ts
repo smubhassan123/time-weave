@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { parseNonEmptyNumrange } from '@/server/codec/numrange';
+import { RepoError } from '@/server/repo';
 import type { TableName, TableRow, WorkspaceEditPlan } from '@/server/repo';
 import type { FeaturedComparisonVersion } from '@/server/repo/featured-comparisons';
 import { STARTER_HADITH_COLLECTIONS } from '@/shared/model';
@@ -261,40 +262,55 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
     },
   };
 
-  /** Removes the rows `tw_delete_entity` removes, as it does; the checks are the service's. */
+  /**
+   * Removes the rows `tw_delete_entity` removes, as it does: the entity, its lifespan, their
+   * versions, and the archived participations and rules that name them. Like the database, it
+   * refuses (as `immutable`) an entity that is not archived, and (as `reference`) one that another
+   * item's history still refers to.
+   */
   function removeEntity(entityId: string): void {
     const entity = rowsOf('entities').find((row) => row.id === entityId);
-    const eventId = entity?.lifespan_event_id;
+    if (entity === undefined || entity.archived_at === null) {
+      throw new RepoError('immutable', { table: 'entities', operation: 'delete' }, 'not archived');
+    }
+    const eventId = entity.lifespan_event_id;
     const participations = rowsOf('participations')
       .filter((row) => row.entity_id === entityId || row.event_id === eventId)
       .map((row) => row.id);
     const rules = rowsOf('timing_rule_versions')
       .filter((row) => row.event_a_id === eventId || row.event_b_id === eventId)
       .map((row) => row.rule_id)
-      .filter((ruleId) => {
-        const identity = rowsOf('timing_rules').find((row) => row.id === ruleId);
-        const current = rowsOf('timing_rule_versions')
-          .filter((row) => row.rule_id === ruleId)
-          .sort((a, b) => Number(b.revision) - Number(a.revision))[0];
-        const own =
-          current !== undefined &&
-          current.event_a_id === eventId &&
-          (current.event_b_id === null || current.event_b_id === eventId);
-        return (identity?.archived_at ?? null) !== null || own;
-      });
+      .filter((ruleId) =>
+        rowsOf('timing_rules').some((row) => row.id === ruleId && row.archived_at !== null),
+      );
+    const referred =
+      rowsOf('entities').some((row) => row.redirect_to_entity_id === entityId) ||
+      rowsOf('reading_path_versions').some((row) => row.perspective_entity_id === entityId) ||
+      rowsOf('reading_path_items').some(
+        (row) => row.perspective_entity_id === entityId || row.event_id === eventId,
+      ) ||
+      rowsOf('passage_links').some((row) => row.event_id === eventId) ||
+      rowsOf('timing_rule_versions').some(
+        (row) =>
+          (row.event_a_id === eventId || row.event_b_id === eventId) &&
+          !rules.includes(row.rule_id),
+      );
+    if (referred) {
+      throw new RepoError('reference', { table: 'entities', operation: 'delete' }, 'referred to');
+    }
+    const targeted = (row: Row, of: [string, readonly unknown[]][]) =>
+      of.some(([type, ids]) => row.target_type === type && ids.includes(row.target_id));
+    const targets: [string, readonly unknown[]][] = [
+      ['entity', [entityId]],
+      ['event', [eventId]],
+      ['participation', participations],
+    ];
     const results = rowsOf('resolved_events')
       .filter((row) => row.event_id === eventId)
       .map((row) => row.component_result_id);
     const keep = (table: string, test: (row: Row) => boolean) => {
       tables[table] = rowsOf(table).filter((row) => !test(row));
     };
-    const targets: [string, readonly unknown[]][] = [
-      ['entity', [entityId]],
-      ['event', [eventId]],
-      ['participation', participations],
-    ];
-    const targeted = (row: Row, of: [string, readonly unknown[]][]) =>
-      of.some(([type, ids]) => row.target_type === type && ids.includes(row.target_id));
     keep('source_links', (row) => targeted(row, [...targets, ['timing_rule', rules]]));
     keep('rich_text_working_copies', (row) => targeted(row, targets));
     keep('component_results', (row) => results.includes(row.id));
@@ -311,20 +327,13 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
   }
 
   const deleteDeps: DeleteDeps = {
-    now: deps.now,
     repos: {
-      ...repos,
       entities: {
-        ...repos.entities,
-        listRedirectingTo: (id) => list('entities', (row) => row.redirect_to_entity_id === id),
+        get: repos.entities.get,
         deletePermanently: (id) => {
           removeEntity(id);
           return Promise.resolve();
         },
-      },
-      events: {
-        ...repos.events,
-        listRedirectingTo: (id) => list('events', (row) => row.redirect_to_event_id === id),
       },
       releases: {
         listHolding: (items) => {

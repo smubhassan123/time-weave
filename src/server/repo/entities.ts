@@ -63,18 +63,10 @@ export function createEntityRepo(db: Db) {
       );
     },
 
-    /** The entities archived as duplicates of this one, so that their links lead to it. */
-    async listRedirectingTo(id: string): Promise<EntityRow[]> {
-      return listAll(
-        () => db.from('entities').select().eq('redirect_to_entity_id', id).order('id'),
-        at('entities', 'listRedirectingTo'),
-      );
-    },
-
     /**
-     * Deletes the entity for good, with its lifespan event and everything that belongs to them,
-     * in one transaction (`tw_delete_entity`). The database refuses it while a kept release, a
-     * redirect, or something live still points at the entity. It cannot be undone.
+     * Deletes an archived entity for good, with its lifespan event and the archived history that
+     * belongs to them, in one transaction (`tw_delete_entity`). The database refuses it while a kept
+     * release holds it or another item's history refers to it. It cannot be undone.
      */
     async deletePermanently(id: string): Promise<void> {
       done(await db.rpc('tw_delete_entity', { p_entity_id: id }), at('entities', 'delete'));

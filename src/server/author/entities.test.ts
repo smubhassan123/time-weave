@@ -5,7 +5,12 @@ import { RepoError } from '@/server/repo';
 import { normalizeProductRule } from '@/shared/model';
 import type { TimingRule } from '@/shared/model';
 
-import { entityVersionOfRow, listEntitiesFrom, loadEntityEditor } from './entities';
+import {
+  entityVersionOfRow,
+  listArchivedEntitiesFrom,
+  listEntitiesFrom,
+  loadEntityEditor,
+} from './entities';
 import type { EntityPageRepos } from './entities';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -118,7 +123,10 @@ function repos(world: Partial<World>): EntityPageRepos {
         ),
     },
     entities: {
-      list: () => Promise.resolve(entities.filter((row) => row.archived_at === null)),
+      list: (options) =>
+        Promise.resolve(
+          entities.filter((row) => options?.includeArchived === true || row.archived_at === null),
+        ),
       getCurrentMany: (ids) =>
         Promise.resolve(
           ids.flatMap((entityId) => {
@@ -180,6 +188,23 @@ describe('listEntitiesFrom', () => {
     await expect(
       listEntitiesFrom(repos({ entities: [entityRow(1)], versions: [] })),
     ).rejects.toBeInstanceOf(RepoError);
+  });
+});
+
+describe('listArchivedEntitiesFrom', () => {
+  it('lists only the archived entities, by name', async () => {
+    const archivedAt = '2026-02-01T00:00:00Z';
+    const list = await listArchivedEntitiesFrom(
+      repos({
+        entities: [
+          entityRow(1),
+          entityRow(2, { archived_at: archivedAt }),
+          entityRow(3, { archived_at: archivedAt }),
+        ],
+        versions: [versionRow(1, 'Umar'), versionRow(2, 'Zayd'), versionRow(3, 'Bilal')],
+      }),
+    );
+    expect(list.map((item) => item.displayName)).toEqual(['Bilal', 'Zayd']);
   });
 });
 

@@ -90,16 +90,6 @@ describe('entity identity', () => {
 });
 
 describe('entity delete', () => {
-  it('lists the duplicates archived into an entity', async () => {
-    const { db, queries } = createMockClient(respond([{ id: 'e2' }]));
-    expect(await createEntityRepo(db).listRedirectingTo('e1')).toEqual([{ id: 'e2' }]);
-    expect(queries[0]?.calls.slice(0, 3)).toEqual([
-      { method: 'select', args: [] },
-      { method: 'eq', args: ['redirect_to_entity_id', 'e1'] },
-      { method: 'order', args: ['id'] },
-    ]);
-  });
-
   it('deletes through the transaction function, one call for everything that goes', async () => {
     const { db, queries, rpcs } = createMockClient(respond(null));
     await createEntityRepo(db).deletePermanently('e1');

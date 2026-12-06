@@ -15,7 +15,12 @@ export {
 } from './assets';
 export { readAuthorBounds, readAuthorPathTiming } from './bounds';
 export { checkAuthorWorkspace } from './check';
-export { listAuthorEntities, listAuthorEntityCandidates, loadAuthorEntityEditor } from './entities';
+export {
+  listAuthorArchivedEntities,
+  listAuthorEntities,
+  listAuthorEntityCandidates,
+  loadAuthorEntityEditor,
+} from './entities';
 export { loadAuthorEntityEvents } from './entity-events';
 export { listAuthorEvents, loadAuthorEventEditor } from './events';
 export { deleteAuthorEntity } from './delete-entity';

@@ -57,25 +57,15 @@ describe('the migration that deletes an entity', () => {
     expect(SQL.match(/set_config\('tw\.deleting_entity'/g)).toHaveLength(2);
   });
 
-  it('refuses what the service refuses: kept releases, redirects, and what still points at it', () => {
-    for (const refused of [
-      'public.release_items',
-      'public.release_components',
-      'redirect_to_entity_id = p_entity_id',
-      'redirect_to_event_id = v_event_id',
-      'public.reading_path_versions',
-      'public.reading_path_items',
-      'public.featured_comparison_versions',
-      'public.passage_links',
-      'p.archived_at is null',
-    ]) {
-      expect(SQL).toContain(refused);
-    }
+  it('refuses an entity that is not archived, or that a kept release holds', () => {
+    expect(SQL).toContain('if v_archived_at is null then');
+    expect(SQL).toContain('select 1 from public.release_items i');
   });
 
-  it('deletes from, or refuses for, every table that refers to an entity, event, participation, or rule', () => {
+  it("deletes from every table that refers to an entity, event, participation, or rule, except other items' history", () => {
     const deletes = [...SQL.matchAll(/delete from public\.(\w+)/g)].map((match) => match[1]);
-    const refusedInstead = ['reading_path_versions', 'reading_path_items', 'passage_links'];
+    // Other items' history: their foreign keys refuse the delete.
+    const keptByForeignKey = ['reading_path_versions', 'reading_path_items', 'passage_links'];
     const cascaded = ['bound_explanations'];
     const referencing = tablesReferencing([
       'entities',
@@ -89,12 +79,9 @@ describe('the migration that deletes an entity', () => {
     );
     for (const table of referencing) {
       expect(
-        [...deletes, ...refusedInstead, 'resolved_events'],
-        `no delete or refusal for ${table}`,
+        [...deletes, ...keptByForeignKey, 'resolved_events'],
+        `no delete for ${table}`,
       ).toContain(table);
-    }
-    for (const table of refusedInstead) {
-      expect(SQL).toContain(`public.${table}`);
     }
   });
 

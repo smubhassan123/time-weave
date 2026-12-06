@@ -16,7 +16,7 @@ export async function deleteEntityFrom(
   repos: Repositories,
   entityId: string,
 ): Promise<DeleteEntityResponse> {
-  await deleteEntity({ repos, now: () => new Date().toISOString() }, entityId);
+  await deleteEntity({ repos }, entityId);
   return { check: await checkWorkspace(repos) };
 }
 

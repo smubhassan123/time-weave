@@ -8,11 +8,10 @@ import { authorApi } from '@/client/api/author-api';
 import { strings } from '@/shared/strings';
 
 import { AuthorCheckProvider } from './author-check';
-import { authorRoutes } from './author-routes';
 import { DeleteControl } from './delete-control';
 import { CONSISTENT } from './testing/overview';
 
-const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
+const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
@@ -24,17 +23,17 @@ vi.mock('@/client/api/author-api', () => ({
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const text = strings.author.entity.editor.aside.delete;
+const text = strings.author.entity.list.archived;
 const ENTITY = '00000000-0000-4000-8000-0000000000a1';
 
 let container: HTMLElement;
 let root: Root;
 
-async function mount(canDelete = true) {
+async function mount() {
   await act(async () => {
     root.render(
       <AuthorCheckProvider>
-        <DeleteControl entityId={ENTITY} name="Abu Bakr" canDelete={canDelete} />
+        <DeleteControl entityId={ENTITY} name="Abu Bakr" />
       </AuthorCheckProvider>,
     );
     await Promise.resolve();
@@ -86,13 +85,6 @@ afterEach(() => {
 });
 
 describe('Delete permanently', () => {
-  it('is closed at first, and cannot be opened while something is unsaved', async () => {
-    await mount(false);
-    expect(button(text.open).disabled).toBe(true);
-    expect(container.textContent).toContain(text.saveFirst);
-    expect(container.querySelector('input')).toBeNull();
-  });
-
   it('says it cannot be undone, and keeps the red button off until the name is typed', async () => {
     await mount();
     expect(container.querySelector('input')).toBeNull();
@@ -107,7 +99,7 @@ describe('Delete permanently', () => {
     expect(button(text.delete).disabled).toBe(false);
   });
 
-  it('deletes, reports the check, and goes to the list of entities', async () => {
+  it('deletes, reports the check, and refreshes the list', async () => {
     vi.mocked(authorApi.deleteEntity).mockResolvedValue({ ok: true, data: { check: CONSISTENT } });
     await mount();
     await click(button(text.open));
@@ -115,7 +107,7 @@ describe('Delete permanently', () => {
     await click(button(text.delete));
 
     expect(authorApi.deleteEntity).toHaveBeenCalledWith(ENTITY);
-    expect(router.push).toHaveBeenCalledWith(authorRoutes.entities);
+    expect(router.refresh).toHaveBeenCalled();
   });
 
   it('says what stands in the way when the delete is refused, and stays on the page', async () => {
@@ -124,7 +116,7 @@ describe('Delete permanently', () => {
       error: {
         code: 'conflict',
         message: 'The edit was not saved.',
-        details: [{ path: 'release:r1', message: 'is release 2 that holds this entity' }],
+        details: [{ path: 'release:r1', message: 'A kept release still holds it.' }],
       },
     });
     await mount();
@@ -135,7 +127,7 @@ describe('Delete permanently', () => {
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(
       'It was not deleted. The edit was not saved.',
     );
-    expect(container.textContent).toContain('1 kept release(s) still hold it.');
-    expect(router.push).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('A kept release still holds it.');
+    expect(router.refresh).not.toHaveBeenCalled();
   });
 });

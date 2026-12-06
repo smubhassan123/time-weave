@@ -8,7 +8,7 @@ import 'server-only';
  */
 export { WorkspaceEditError } from './errors';
 export type { Problem, WorkspaceEditErrorKind } from './errors';
-export type { DeleteDeps, DeleteRepos, WorkspaceDeps, WorkspaceRepos } from './deps';
+export type { DeleteDeps, WorkspaceDeps, WorkspaceRepos } from './deps';
 export { deleteEntity } from './delete-entity';
 export type { EditResult } from './draft';
 export { saveEdit } from './save';

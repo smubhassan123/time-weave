@@ -50,20 +50,12 @@ export interface WorkspaceDeps {
 }
 
 /**
- * What deleting an entity for good reads and calls besides the edit service's repositories: the
- * kept releases, the duplicates that redirect to it, and the delete itself. It still has no way
- * to write a version or touch a release.
+ * What deleting an entity for good reads and calls: the entity, the kept releases that hold it,
+ * and the delete itself. It has no way to write a version or touch a release.
  */
-export interface DeleteRepos extends WorkspaceRepos {
-  readonly entities: Methods<
-    'entities',
-    Versioned | 'getBySlug' | 'listRedirectingTo' | 'deletePermanently'
-  >;
-  readonly events: Methods<'events', Versioned | 'getBySlug' | 'listAssets' | 'listRedirectingTo'>;
-  readonly releases: Methods<'releases', 'listHolding'>;
-}
-
 export interface DeleteDeps {
-  readonly repos: DeleteRepos;
-  readonly now: () => string;
+  readonly repos: {
+    readonly entities: Methods<'entities', 'get' | 'deletePermanently'>;
+    readonly releases: Methods<'releases', 'listHolding'>;
+  };
 }

@@ -61,9 +61,20 @@ export interface EntityEntry {
 }
 type Entry = EntityEntry;
 
-/** Every entity that is not archived, with its current version, by display name. */
-export async function readEntities(repos: EntityPageRepos): Promise<Entry[]> {
-  const rows = await repos.entities.list();
+/**
+ * Every entity that is not archived (or, with `archived`, every one that is), with its current
+ * version, by display name.
+ */
+export async function readEntities(
+  repos: EntityPageRepos,
+  options: { readonly archived?: boolean } = {},
+): Promise<Entry[]> {
+  const rows =
+    options.archived === true
+      ? (await repos.entities.list({ includeArchived: true })).filter(
+          (row) => row.archived_at !== null,
+        )
+      : await repos.entities.list();
   const versions = new Map(
     (
       await inChunks(
@@ -119,6 +130,15 @@ export async function listEntitiesFrom(repos: EntityPageRepos): Promise<EntityLi
 
 export function listAuthorEntities(db: SessionClient): Promise<EntityListItem[]> {
   return listEntitiesFrom(createRepositories(db));
+}
+
+/** The archived entities, for the list page's "Archived" section, where they can be deleted. */
+export async function listArchivedEntitiesFrom(repos: EntityPageRepos): Promise<EntityListItem[]> {
+  return (await readEntities(repos, { archived: true })).map(listItem);
+}
+
+export function listAuthorArchivedEntities(db: SessionClient): Promise<EntityListItem[]> {
+  return listArchivedEntitiesFrom(createRepositories(db));
 }
 
 /** Every entity's names, for the duplicate warning of a new entity. */
