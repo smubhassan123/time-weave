@@ -14,7 +14,8 @@ import type { AccountField, StoryField } from '@/shared/model';
  *
  * A story field keeps what its tools offer: `##` and `###` headings, bullet and numbered lists
  * (a nested list becomes part of its parent list), `>` quotations, bold, italic, and `[[Name]]`
- * mentions. Everything else keeps its words as plain paragraphs, as pasting does: a link keeps
+ * mentions. A quotation keeps its Arabic original and its reference when the blockquote has them
+ * (`quotationOf`). Everything else keeps its words as plain paragraphs, as pasting does: a link keeps
  * its text, a code span or block, a heading of another level, and a table row become plain text,
  * and a horizontal rule, raw HTML, or an image's markup is dropped. An account (a participation's
  * narrative) offers only bold, italic, and mentions, so a heading, list item, or quotation there is
@@ -28,6 +29,12 @@ export type NameLookup = (
   | { readonly kind: 'one'; readonly entityId: string }
   | { readonly kind: 'ambiguous' }
   | { readonly kind: 'unknown' };
+
+/**
+ * The id of the one passage a quotation's reference text ("Qur'an 33:10", as written after the
+ * dash) names, or `undefined` when it names none or more than one.
+ */
+export type PassageLookup = (reference: string) => string | undefined;
 
 export interface Unresolved {
   readonly name: string;
@@ -65,7 +72,14 @@ type Block =
   | Paragraph
   | { readonly type: 'heading'; readonly attrs: { readonly level: 2 | 3 }; content: Inline[] }
   | { readonly type: 'bulletList' | 'orderedList'; readonly content: ListItem[] }
-  | { readonly type: 'quotation'; readonly attrs: { readonly translation: string } };
+  | { readonly type: 'quotation'; readonly attrs: QuotationAttrs };
+
+interface QuotationAttrs {
+  readonly translation: string;
+  readonly original?: string;
+  readonly reference?: { readonly text: string };
+  readonly passageId?: string;
+}
 
 interface Run {
   readonly text: string;
@@ -131,6 +145,7 @@ const plainText = (tokens: readonly Token[]): string =>
 
 interface Context {
   readonly lookup: NameLookup;
+  readonly passages: PassageLookup;
   readonly unresolved: Unresolved[];
 }
 
@@ -195,7 +210,7 @@ function itemsOf(list: Token, context: Context): ListItem[] {
   });
 }
 
-/** The words of a quotation, as one text: a quotation holds its translation as plain text. */
+/** The words of a quotation's block, as one text: a quotation holds its translation as plain text. */
 function quotedText(tokens: readonly Token[]): string {
   return tokens
     .flatMap((token): string[] => {
@@ -214,6 +229,58 @@ function quotedText(tokens: readonly Token[]): string {
     .join(' ')
     .replace(MENTION, '$1')
     .trim();
+}
+
+/** A line is the Arabic original when it has Arabic letters and no Latin ones. */
+const isArabicLine = (line: string): boolean =>
+  /\p{Script=Arabic}/u.test(line) && !/\p{Script=Latin}/u.test(line);
+
+/** The last line of a quotation is its reference when it starts with `—`, `–`, or `--`. */
+const REFERENCE_LINE = /^(?:—|–|--)\s*(\S.*)$/u;
+
+/** The lines of a blockquote: those of its paragraphs, and the words of anything else as one line. */
+function quotedLines(tokens: readonly Token[]): string[] {
+  return tokens.flatMap((token) =>
+    token.type === 'paragraph' || token.type === 'text'
+      ? (token.text ?? '')
+          .split('\n')
+          .map((line) => line.trim())
+          .filter((line) => line !== '')
+      : [quotedText([token])].filter((line) => line !== ''),
+  );
+}
+
+/**
+ * A `>` quotation. Its lines in Arabic script are the original, a last line starting with a
+ * dash is the reference (kept as written, without the dash), and the rest is the translation. A
+ * reference that names one passage points the quotation at it. A quotation with no Arabic or
+ * reference is a translation only.
+ */
+function quotationOf(tokens: readonly Token[], context: Context): Block[] {
+  const lines = quotedLines(tokens);
+  const reference = REFERENCE_LINE.exec(lines.at(-1) ?? '')?.[1]?.trim();
+  const body = reference === undefined ? lines : lines.slice(0, -1);
+  const original = body.filter(isArabicLine).join(' ');
+  const translation = plainText(
+    Lexer.lexInline(body.filter((line) => !isArabicLine(line)).join(' ')) as readonly Token[],
+  )
+    .replace(MENTION, '$1')
+    .trim();
+  if (translation === '') {
+    return [];
+  }
+  const passageId = reference === undefined ? undefined : context.passages(reference);
+  return [
+    {
+      type: 'quotation',
+      attrs: {
+        translation,
+        ...(original === '' ? {} : { original }),
+        ...(reference === undefined ? {} : { reference: { text: reference } }),
+        ...(passageId === undefined ? {} : { passageId }),
+      },
+    },
+  ];
 }
 
 function blocksOf(tokens: readonly Token[], context: Context): Block[] {
@@ -237,10 +304,8 @@ function blocksOf(tokens: readonly Token[], context: Context): Block[] {
           ? []
           : [{ type: token.ordered === true ? 'orderedList' : 'bulletList', content }];
       }
-      case 'blockquote': {
-        const translation = quotedText(token.tokens ?? []);
-        return translation === '' ? [] : [{ type: 'quotation', attrs: { translation } }];
-      }
+      case 'blockquote':
+        return quotationOf(token.tokens ?? [], context);
       case 'code':
         return token.text === undefined || token.text.trim() === ''
           ? []
@@ -280,15 +345,19 @@ function paragraphsOf(block: Block): Paragraph[] {
   }
 }
 
-function lex(markdown: string, lookup: NameLookup) {
-  const context: Context = { lookup, unresolved: [] };
+function lex(markdown: string, lookup: NameLookup, passages: PassageLookup) {
+  const context: Context = { lookup, passages, unresolved: [] };
   const blocks = blocksOf(new Lexer().lex(markdown) as readonly Token[], context);
   return { blocks, unresolved: context.unresolved };
 }
 
 /** A story (an entity's or event's body) from Markdown. */
-export function markdownToStory(markdown: string, lookup: NameLookup): Converted<StoryField> {
-  const { blocks, unresolved } = lex(markdown, lookup);
+export function markdownToStory(
+  markdown: string,
+  lookup: NameLookup,
+  passages: PassageLookup,
+): Converted<StoryField> {
+  const { blocks, unresolved } = lex(markdown, lookup, passages);
   const [first, ...rest] = blocks;
   return {
     value:
@@ -303,8 +372,12 @@ export function markdownToStory(markdown: string, lookup: NameLookup): Converted
 }
 
 /** An account (a participation's narrative) from Markdown. */
-export function markdownToAccount(markdown: string, lookup: NameLookup): Converted<AccountField> {
-  const { blocks, unresolved } = lex(markdown, lookup);
+export function markdownToAccount(
+  markdown: string,
+  lookup: NameLookup,
+  passages: PassageLookup,
+): Converted<AccountField> {
+  const { blocks, unresolved } = lex(markdown, lookup, passages);
   const [first, ...rest] = blocks.flatMap(paragraphsOf);
   return {
     value:

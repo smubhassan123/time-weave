@@ -324,6 +324,44 @@
       "sourceIds": ["f7f06900-e09a-5d56-af58-b25e8b1fdf1a"]
     }
   ],
+  "passages": [
+    {
+      "reference": "96:1-5",
+      "arabic": "اقْرَأْ بِاسْمِ رَبِّكَ الَّذِي خَلَقَ ۝ خَلَقَ الْإِنسَانَ مِنْ عَلَقٍ ۝ اقْرَأْ وَرَبُّكَ الْأَكْرَمُ ۝ الَّذِي عَلَّمَ بِالْقَلَمِ ۝ عَلَّمَ الْإِنسَانَ مَا لَمْ يَعْلَمْ",
+      "transliteration": "iqraʾ bi-smi rabbika alladhī khalaq. khalaqa l-insāna min ʿalaq. iqraʾ wa-rabbuka l-akram. alladhī ʿallama bi-l-qalam. ʿallama l-insāna mā lam yaʿlam.",
+      "translation": "Read, in the name of your Lord who created: created the human being from a clinging clot. Read, for your Lord is the most generous, who taught by the pen, taught the human being what he did not know.",
+      "links": [
+        {
+          "event": "beginning-of-revelation",
+          "relation": "revealed_during"
+        }
+      ]
+    },
+    {
+      "reference": "33:9-10",
+      "arabic": "يَا أَيُّهَا الَّذِينَ آمَنُوا اذْكُرُوا نِعْمَةَ اللَّهِ عَلَيْكُمْ إِذْ جَاءَتْكُمْ جُنُودٌ فَأَرْسَلْنَا عَلَيْهِمْ رِيحًا وَجُنُودًا لَمْ تَرَوْهَا وَكَانَ اللَّهُ بِمَا تَعْمَلُونَ بَصِيرًا ۝ إِذْ جَاءُوكُمْ مِنْ فَوْقِكُمْ وَمِنْ أَسْفَلَ مِنْكُمْ وَإِذْ زَاغَتِ الْأَبْصَارُ وَبَلَغَتِ الْقُلُوبُ الْحَنَاجِرَ وَتَظُنُّونَ بِاللَّهِ الظُّنُونَا",
+      "transliteration": "yā ayyuhā alladhīna āmanū udhkurū niʿmata llāhi ʿalaykum idh jāʾatkum junūd, fa-arsalnā ʿalayhim rīḥan wa-junūdan lam tarawhā, wa-kāna llāhu bi-mā taʿmalūna baṣīrā. idh jāʾūkum min fawqikum wa-min asfala minkum wa-idh zāghati l-abṣāru wa-balaghati l-qulūbu l-ḥanājira wa-taẓunnūna bi-llāhi ẓ-ẓunūnā.",
+      "translation": "Remember what God did for you when armies came against you: He sent a wind and forces you could not see against them. They came at you from above and from below, when eyes grew wild and hearts rose to throats, and you thought many things of God.",
+      "links": [
+        {
+          "event": "trench",
+          "relation": "revealed_during"
+        }
+      ]
+    },
+    {
+      "reference": "3:123",
+      "arabic": "وَلَقَدْ نَصَرَكُمُ اللَّهُ بِبَدْرٍ وَأَنتُمْ أَذِلَّةٌ ۖ فَاتَّقُوا اللَّهَ لَعَلَّكُمْ تَشْكُرُونَ",
+      "transliteration": "wa-laqad naṣarakumu llāhu bi-badrin wa-antum adhillah, fa-ttaqū llāha laʿallakum tashkurūn.",
+      "translation": "God did help you at Badr, when you were few and weak. So be mindful of God, that you may give thanks.",
+      "links": [
+        {
+          "event": "badr",
+          "relation": "about"
+        }
+      ]
+    }
+  ],
   "participations": [
     {
       "entity": "muhammad",

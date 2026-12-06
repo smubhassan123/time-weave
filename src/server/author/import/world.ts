@@ -7,12 +7,15 @@ import { citationsOf } from '@/server/repo';
 import type { SourceLinkRow } from '@/server/repo';
 import { entityTypeSchema } from '@/shared/model';
 import type {
+  CollectionNames,
   Citation,
   EntityType,
   EntityVersion,
   EventVersion,
   FeaturedComparisonVersion,
   ParticipationVersion,
+  PassageLink,
+  PassageVersion,
   ReadingPathItem,
   ReadingPathVersion,
   SourceVersion,
@@ -21,6 +24,7 @@ import type {
 
 import { entityVersionOfRow } from '../entities';
 import { eventVersionOfRow, participationVersionOfRow } from '../events';
+import { linkOfRow, passageVersionOfRow } from '../passage-catalog';
 import {
   featuredComparisonVersionOfRow,
   readingPathItemOfRow,
@@ -34,6 +38,7 @@ export type ImportRepos = Pick<
   | 'entities'
   | 'events'
   | 'participations'
+  | 'passages'
   | 'timingRules'
   | 'sources'
   | 'roles'
@@ -82,6 +87,13 @@ export interface World {
     readonly slug: string;
     readonly version: FeaturedComparisonVersion;
   })[];
+  /** Each passage with the links of its current revision. */
+  readonly passages: readonly (Held & {
+    readonly version: PassageVersion;
+    readonly links: readonly PassageLink[];
+  })[];
+  /** The hadith collections a reference can name. */
+  readonly collections: CollectionNames;
   /** The keys of the roles a participation can be given. */
   readonly roles: ReadonlySet<string>;
 }
@@ -91,17 +103,36 @@ const archived = (row: { readonly archived_at: string | null }) => row.archived_
 /** Reads the whole workspace in any state, so a match can say a record is archived rather than missing. */
 export async function loadWorld(repos: ImportRepos): Promise<World> {
   const all = { includeArchived: true };
-  const [entityRows, eventRows, participationRows, ruleRows, sourceRows, pathRows, comparisonRows] =
-    await Promise.all([
-      repos.entities.list(all),
-      repos.events.list(all),
-      repos.participations.list(all),
-      repos.timingRules.list(all),
-      repos.sources.list(all),
-      repos.readingPaths.list(all),
-      repos.featuredComparisons.list(all),
-    ]);
+  const [
+    entityRows,
+    eventRows,
+    participationRows,
+    ruleRows,
+    sourceRows,
+    pathRows,
+    comparisonRows,
+    passageRows,
+  ] = await Promise.all([
+    repos.entities.list(all),
+    repos.events.list(all),
+    repos.participations.list(all),
+    repos.timingRules.list(all),
+    repos.sources.list(all),
+    repos.readingPaths.list(all),
+    repos.featuredComparisons.list(all),
+    repos.passages.list(all),
+  ]);
   const roles = await repos.roles.list();
+  const [collections, passageLinks] = await Promise.all([
+    repos.passages.listCollections(),
+    repos.passages.listAllLinks(),
+  ]);
+  // The links of each revision, found by passage and revision (a list is not searched for each passage).
+  const linksOf = new Map<string, typeof passageLinks>();
+  for (const link of passageLinks) {
+    const key = `${link.passage_id}:${String(link.passage_revision)}`;
+    linksOf.set(key, [...(linksOf.get(key) ?? []), link]);
+  }
   const current = async <V>(
     rows: readonly { readonly id: string }[],
     read: (ids: string[]) => Promise<V[]>,
@@ -115,7 +146,7 @@ export async function loadWorld(repos: ImportRepos): Promise<World> {
         )
       ).map((version) => [ownerOf(version), version]),
     );
-  const [entities, events, participations, rules, sources, pathVersions, comparisons] =
+  const [entities, events, participations, rules, sources, pathVersions, comparisons, passages] =
     await Promise.all([
       current(
         entityRows,
@@ -151,6 +182,11 @@ export async function loadWorld(repos: ImportRepos): Promise<World> {
         comparisonRows,
         (ids) => repos.featuredComparisons.getCurrentMany(ids),
         (v) => v.featured_comparison_id,
+      ),
+      current(
+        passageRows,
+        (ids) => repos.passages.getCurrentMany(ids),
+        (v) => v.passage_id,
       ),
     ]);
   const pathItems = new Map(
@@ -237,6 +273,23 @@ export async function loadWorld(repos: ImportRepos): Promise<World> {
       archived: archived(row),
       slug: row.slug,
       version: featuredComparisonVersionOfRow(versionOf(comparisons, row.id)),
+    })),
+    passages: passageRows.map((row) => {
+      const version = versionOf(passages, row.id);
+      return {
+        id: row.id,
+        archived: archived(row),
+        version: passageVersionOfRow(version),
+        links: passageLinks
+          .filter(
+            (link) => link.passage_id === row.id && link.passage_revision === version.revision,
+          )
+          .map(linkOfRow),
+      };
+    }),
+    collections: collections.map((collection) => ({
+      key: collection.key,
+      nameEn: collection.name_en,
     })),
     roles: new Set(roles.map((role) => role.key)),
   };

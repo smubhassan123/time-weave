@@ -1,4 +1,4 @@
-# Import format (M30)
+# Import format (M30, M57)
 
 Import a spreadsheet or JSON file from **Workspace → Import from a spreadsheet or JSON** (`POST /author/imports`, plan §7.8). This page is the reference for what a file may hold.
 
@@ -22,13 +22,21 @@ The browser reads the file as text and sends `{ "fileName", "format": "json" | "
 
 ## JSON files
 
-One object with up to seven lists. Every list is optional, and the lists are imported in this order: `sources`, `entities`, `events`, `participations`, `rules`, `paths`, `comparisons`. A record may point at records in the same file or already in the workspace.
+One object with up to eight lists. Every list is optional, and the lists are imported in this order: `sources`, `entities`, `events`, `passages`, `participations`, `rules`, `paths`, `comparisons`. A record may point at records in the same file or already in the workspace.
 
 ```json
 {
   "sources": [{ "sourceId": "…uuid…", "kind": "book", "title": "Sīrat Rasūl Allāh", "author": "Ibn Isḥāq" }],
   "entities": [{ "slug": "ali", "entityType": "person", "names": { "english": "ʿAlī ibn Abī Ṭālib", "ism": "ʿAlī" } }],
   "events": [{ "slug": "badr", "title": "Battle of Badr", "kind": "duration", "body": "Led by [[ʿAlī]]." }],
+  "passages": [
+    {
+      "reference": "33:9-10",
+      "arabic": "يَا أَيُّهَا الَّذِينَ آمَنُوا اذْكُرُوا نِعْمَةَ اللَّهِ عَلَيْكُمْ",
+      "translation": "Remember what God did for you when armies came against you.",
+      "links": [{ "event": "badr", "relation": "about" }]
+    }
+  ],
   "participations": [{ "entity": "ali", "event": "badr", "roleKey": "combatant" }],
   "rules": [
     {
@@ -56,19 +64,20 @@ One kind of record per file, one record per row, the header in row 1. The column
 
 | Header has | The file holds |
 |---|---|
+| `passageId` or `reference` | passages |
 | `ruleId` | rules |
-| `sourceId` | sources |
+| `sourceId` | sources (unless the file has a `passageId` or `reference` column: a passage may have a `sourceId` of its own) |
 | `roleKey` | participations |
 | `entityType` | entities |
 | `title` | events |
 
 Cells:
 
-- **Lists** (`aliases`, `sourceIds`) are separated by `;`.
+- **Lists** (`aliases`, `sourceIds`) are separated by `;`. A passage's **`links`** is one column of `event:relation` items separated by `;` (`trench:revealed_during; badr:about`, each event an id or a slug, with no note on a link; add notes in JSON).
 - **Booleans** (`isOngoing`, `impliedRulesEnabled`) are `true` or `false`; **numbers** (`editorialOrder`) are whole numbers.
 - **`rule`** holds the rule as JSON (quote the cell and double its quotes).
 - **Name parts** are columns `names.english`, `names.arabic`, `names.transliteration`, `names.ism`, `names.nasab`, `names.kunya`, `names.laqab`, `names.nisba`.
-- An empty cell clears a text field (`summary`, `about`, `body`, `titleAr`, `author`, `locator`, `url`, `note`, `headline`, `narrative`, `roleLabel`, `honorificKey`) and clears a list; for every other column it is the same as leaving the column out.
+- An empty cell clears a text field (`summary`, `about`, `body`, `titleAr`, `author`, `locator`, `url`, `note`, `headline`, `narrative`, `roleLabel`, `honorificKey`, `transliteration`, `era`, and a passage's `sourceId`) and clears a list (an empty `links` clears a passage's links); for every other column it is the same as leaving the column out.
 - Row numbers in the report are spreadsheet rows (the header is row 1).
 
 ## Records
@@ -114,6 +123,23 @@ A new entity is created with its **lifespan event**, whose slug is the entity's 
 | `sourceIds` | Sources the event cites. |
 
 Places are not imported: an event's place is kept as it is.
+
+### `passages` (Quran verses and hadith)
+
+| Field | Notes |
+|---|---|
+| `passageId`, `reference` | At least one. See "Matching". `reference` is **required for a new passage**: a verse as `33:9` or `33:9-10` (the surah must have those ayahs), a hadith as its collection and number, `Bukhari 3041`, with a collection the workspace has (by its English name or its key, in any case). The kind (Quran or hadith) cannot change for an existing passage. |
+| `arabic` | The Arabic text. **Required for a new passage**, because a passage is its original; a new passage without it is an error on that row. |
+| `translation` | **Required for a new passage.** Your own words: nothing is bundled. |
+| `transliteration` | Text, for a Quran passage only. |
+| `note` | Markdown, with the account field's tools (see below). |
+| `sourceId` | The one source the passage cites: a uuid of a source in the file or the workspace, or `null` for none. |
+| `links` | The events the passage is tied to: `{ "event": "trench", "relation": "revealed_during", "note": "The ditch." }`, each event an id or a slug of a record in the file or the workspace, and the `note` optional (500 characters at most). **When given, they replace all the links of an existing passage**; `[]` clears them. |
+| `era` | `meccan-phase` or `medinan-phase`: the placement of a passage that no event ties it to; `null` clears it. |
+
+A relation is `revealed_during` (a Quran verse), `said_during` (a hadith), or `about` (either); the wrong one for the kind is an error on its link. An event is linked once for each relation. A passage is placed by **its links or by an era, not both**: both is an error, and to move an existing passage from its links to an era give `"links": []` with the `era` (a passage that has neither is unplaced and still imports). A passage left as a draft is not in a release, as with every record.
+
+All of a passage's links are read after the events of the file, so one file can add an event and the verse revealed in it. A passage with no `links` keeps the links it has.
 
 ### `participations`
 
@@ -187,6 +213,7 @@ In an `endpoint_date` rule, and in a comparison's `window`, **`date` is written 
 |---|---|
 | Entity | `entityId`, else `slug`. If both are given they must name the same record. |
 | Event | `eventId`, else `slug`. |
+| Passage | `passageId`, else the passage that is not archived and has exactly that `reference`. If both are given they must name the same passage, unless the reference is being corrected: an id that names a passage may give a new `reference` that no other passage has. |
 | Participation | the entity, the event, and the `roleKey` (each entity or event as an id or a slug). |
 | Source | `sourceId`. |
 | Rule | `ruleId`. |
@@ -198,6 +225,7 @@ In an `endpoint_date` rule, and in a comparison's `window`, **`date` is written 
 - An id is tried before a slug, since an id is also a valid slug.
 - A record that matches an **archived** record is an error. An existing path or comparison keeps its readiness (new ones are drafts), and its `slug` never changes. A slug or id that names a record of another type, or an entity's lifespan event, is an error.
 - Ids and slugs already used are never reused for another record.
+- A passage is matched on its reference **exactly**: `33:9` and `33:9-10` are two passages (the editor's "already here" warning is about overlap, an import's match is not). Two passages of the workspace with the same reference, or two rows of one file with it, are an error that names them; give the `passageId` of the one meant. A passage has no slug in the file: a new one gets one made from its kind and reference, and keeps it.
 
 ## Markdown in rich-text columns
 
@@ -209,7 +237,17 @@ In an `endpoint_date` rule, and in a comparison's `window`, **`date` is written 
 | `[[Name]]` | a mention when it resolves | a mention when it resolves |
 | `##` and `###` headings | yes | a paragraph of its words |
 | `-` and `1.` lists (a nested list joins its parent) | yes | one paragraph per item |
-| `>` quotation | a quotation, its words as plain text | a paragraph of its words |
+| `>` quotation | a quotation (see below) | a paragraph of its words |
+
+**Quotations with their Arabic and reference.** Inside one `>` blockquote, a line in **Arabic script** (it has Arabic letters and no Latin ones) is the Arabic original, a **last line starting with `—`, `–`, or `--`** is the reference (kept as written, without the dash), and the rest is the translation:
+
+```
+> Remember what God did for you when armies came against you.
+> يَا أَيُّهَا الَّذِينَ آمَنُوا اذْكُرُوا نِعْمَةَ اللَّهِ عَلَيْكُمْ
+> — Qur'an 33:9
+```
+
+The Arabic and the dash line must be inside the blockquote (each line starts with `>`); text after it is a paragraph of its own. A quotation with neither is the translation alone, as before, and one with no translation is dropped. When the reference, read with a leading `Qur'an`, `Quran`, or `Qurʾān` taken off (`33:9`, `Bukhari 3041`), is **exactly** the reference of one passage of the workspace or the file that is not archived, the quotation points at that passage; a reference that matches none or more than one is kept as text only. The Arabic and the translation are stored as written, a snapshot, as when the editor picks a passage. In an account (`narrative`, a step's `note`) or a passage's `note` a quotation is a paragraph of its translation.
 
 Markdown the field has no tool for **keeps its words as plain text, as pasting does**, and is not an error: a link keeps its text (never its address), a code span or block, a heading of another level, and a table row become plain text, and raw HTML tags and horizontal rules are dropped. Images are not imported.
 
@@ -217,4 +255,4 @@ Markdown the field has no tool for **keeps its words as plain text, as pasting d
 
 ## The starter dataset
 
-`data/starter-dataset.json` is the plan's starter list (§11.8): eleven people, seven polities and groups, and the events from the Year of the Elephant to Yarmouk and al-Qādisiyyah, with the four caliphates' tenures. Dates are the widest windows the sources agree on, to the year or the month, and a date the sources do not give is left out (Ḥamzah's birth, the start of the Byzantine Empire, every date of Quraysh, Aws, and Khazraj). It is a **sample the author edits**: the final list is the author's. Import it from the workspace screen like any other file.
+`data/starter-dataset.json` is the plan's starter list (§11.8): eleven people, seven polities and groups, and the events from the Year of the Elephant to Yarmouk and al-Qādisiyyah, with the four caliphates' tenures, and three passages (96:1-5 at the beginning of the revelation, 33:9-10 at the Trench, 3:123 about Badr) with the Arabic and a short translation. Dates are the widest windows the sources agree on, to the year or the month, and a date the sources do not give is left out (Ḥamzah's birth, the start of the Byzantine Empire, every date of Quraysh, Aws, and Khazraj). It is a **sample the author edits**: the final list is the author's. Import it from the workspace screen like any other file.

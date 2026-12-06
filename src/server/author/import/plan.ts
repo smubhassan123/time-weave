@@ -1,7 +1,14 @@
 import 'server-only';
 
 import { canonicalJson } from '@/server/helpers/canonical-hash';
-import { createEntityOperation, dateWindow, lifespanSlugOf, slugOf } from '@/shared/authoring';
+import {
+  createEntityOperation,
+  dateWindow,
+  lifespanSlugOf,
+  passageLabel,
+  passageSlugOf,
+  slugOf,
+} from '@/shared/authoring';
 import {
   entityConventionIssues,
   entityNamesV1Schema,
@@ -12,11 +19,17 @@ import { createMentionIndex } from '@/shared/editor';
 import type { MentionIndex, MentionTarget } from '@/shared/editor';
 import { fillTemplate, normalizeSearchText } from '@/shared/helpers';
 import {
+  PLACEMENT_MESSAGE,
   entityVersionSchema,
   eventVersionSchema,
   featuredComparisonVersionSchema,
+  isPlacedOnce,
+  parseReference,
   participationVersionSchema,
+  passageLinksSchema,
+  passageVersionSchema,
   readingPathVersionSchema,
+  relationProblem,
   sourceVersionSchema,
 } from '@/shared/model';
 import type {
@@ -27,13 +40,16 @@ import type {
   ImportRowError,
   ImportSection,
   Operation,
+  PassageLink,
+  PassageReference,
   ReadingPathItem,
   WorkspaceTarget,
 } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { markdownToAccount, markdownToStory } from './markdown';
-import type { Converted, NameLookup, Unresolved } from './markdown';
+import type { Converted, NameLookup, PassageLookup, Unresolved } from './markdown';
+import { referenceOfQuotation, sameReference, sortedLinks } from './passage-record';
 import type { ImportRecords, Row } from './read-file';
 import { dateFormOf, ruleOfRecord } from './rule-record';
 import type { World } from './world';
@@ -41,7 +57,7 @@ import type { World } from './world';
 const text = strings.author.workspace.import.errors;
 
 export interface Plan {
-  /** In the order they must be saved: sources, entities, events, participations, rules. */
+  /** In the order they must be saved: sources, entities, events, passages, participations, rules. */
   readonly operations: readonly Operation[];
   readonly added: ImportCounts;
   readonly updated: ImportCounts;
@@ -64,6 +80,7 @@ const emptyCounts = (): ImportCounts => ({
   polity: 0,
   group: 0,
   event: 0,
+  passage: 0,
   participation: 0,
   rule: 0,
   source: 0,
@@ -78,6 +95,11 @@ interface EntityState {
   readonly title: string;
   /** Every text that names it, for `[[Name]]`. */
   forms: readonly string[];
+}
+interface PassageState {
+  readonly id: string;
+  readonly archived: boolean;
+  readonly reference: PassageReference;
 }
 interface EventState {
   readonly id: string;
@@ -116,6 +138,8 @@ interface State {
   readonly sourceIds: Set<string>;
   readonly entities: Directory<EntityState>;
   readonly events: Directory<EventState>;
+  /** The passages of the workspace and the file, by id, with the reference each has once the file is imported. */
+  readonly passages: Map<string, PassageState>;
   /** The file's records seen so far, by key, with the row they were first on. */
   readonly seen: Map<string, number>;
 }
@@ -223,6 +247,9 @@ function writtenBy(operation: Operation): string[] {
   if (operation.op === 'create_event' || operation.op === 'save_event') {
     return [`event:${operation.version.eventId}`];
   }
+  if (operation.op === 'create_passage' || operation.op === 'save_passage') {
+    return [`passage:${operation.passageId}`];
+  }
   if (operation.op === 'save_participation') {
     return [`participation:${operation.participationId}`];
   }
@@ -293,6 +320,18 @@ function matchRecord<T extends { readonly id: string }>(
   return { known };
 }
 
+/** The one passage a quotation's reference text names, in the workspace or the file. */
+function passageNamed(state: State, text: string): string | undefined {
+  const reference = referenceOfQuotation(text, state.world.collections);
+  if (reference === null) {
+    return undefined;
+  }
+  const named = [...state.passages.values()].filter(
+    (passage) => !passage.archived && sameReference(passage.reference, reference),
+  );
+  return named.length === 1 ? named[0]?.id : undefined;
+}
+
 /** A story or an account of a record: the file's Markdown when it has any, else what the record has. */
 function richText<F>(
   state: State,
@@ -300,10 +339,13 @@ function richText<F>(
   column: string,
   markdown: string | null | undefined,
   current: F | null,
-  convert: (markdown: string, lookup: NameLookup) => Converted<F>,
+  convert: (markdown: string, lookup: NameLookup, passages: PassageLookup) => Converted<F>,
   nameLookup: NameLookup,
 ): F | null {
-  const read = markdown === undefined ? null : convert(markdown ?? '', nameLookup);
+  const read =
+    markdown === undefined
+      ? null
+      : convert(markdown ?? '', nameLookup, (reference) => passageNamed(state, reference));
   flag(state, at, column, read?.unresolved ?? []);
   return read === null ? current : read.value;
 }
@@ -699,6 +741,230 @@ function planEvents(state: State, rows: ImportRecords['events'], nameLookup: Nam
       },
     );
   }
+}
+
+// Passages -----------------------------------------------------------------------------------
+
+type WorldPassage = World['passages'][number];
+
+/** A passage of the file, matched or new, once its reference is known and before its links are read. */
+interface PassageDraft {
+  readonly row: number;
+  readonly record: ImportRecords['passages'][number]['record'];
+  readonly id: string;
+  readonly existing: WorldPassage | undefined;
+  readonly reference: PassageReference;
+}
+
+/**
+ * Matches a passage of the file to the workspace by `passageId`, else by its reference (the one
+ * passage that is not archived and has exactly that reference); or makes it new. A reference two
+ * passages share, or an id and a reference that name two passages, is an error. A passage is
+ * known by its reference to the quotations of the file once it is opened.
+ */
+function openPassage(
+  state: State,
+  { row, record }: ImportRecords['passages'][number],
+): PassageDraft | null {
+  const { passages, collections } = state.world;
+  const written =
+    record.reference === undefined ? undefined : parseReference(record.reference, collections);
+  if (written === null) {
+    fail(state, 'passages', row, 'reference', text.badReference);
+    return null;
+  }
+  const byId = passages.find((passage) => passage.id === record.passageId);
+  const named =
+    written === undefined
+      ? []
+      : passages.filter(
+          (passage) => !passage.archived && sameReference(passage.version.reference, written),
+        );
+  const existing = record.passageId === undefined ? named[0] : byId;
+  const taken = named.filter((passage) => passage.id !== existing?.id);
+  if (record.passageId === undefined && named.length > 1) {
+    fail(
+      state,
+      'passages',
+      row,
+      'reference',
+      fillTemplate(text.referenceAmbiguous, {
+        ids: named.map((passage) => passage.id).join(', '),
+        reference: record.reference ?? '',
+      }),
+    );
+    return null;
+  }
+  if (
+    record.passageId !== undefined &&
+    taken.length > 0 &&
+    (existing === undefined ||
+      (written !== undefined && !sameReference(existing.version.reference, written)))
+  ) {
+    fail(state, 'passages', row, 'passageId', text.idAndReferenceDiffer);
+    return null;
+  }
+  if (existing?.archived === true) {
+    fail(state, 'passages', row, null, text.archived);
+    return null;
+  }
+  const reference = written ?? existing?.version.reference;
+  if (reference === undefined) {
+    fail(state, 'passages', row, 'reference', text.passageReferenceRequired);
+    return null;
+  }
+  if (existing !== undefined && existing.version.reference.kind !== reference.kind) {
+    fail(
+      state,
+      'passages',
+      row,
+      'reference',
+      fillTemplate(text.kindChanged, { was: existing.version.reference.kind }),
+    );
+    return null;
+  }
+  const id = existing?.id ?? record.passageId ?? state.newId();
+  if (
+    repeated(state, 'passages', row, id) ||
+    repeated(state, 'passages', row, `reference ${canonicalJson(reference)}`)
+  ) {
+    return null;
+  }
+  state.passages.set(id, { id, archived: false, reference });
+  return { row, record, id, existing, reference };
+}
+
+/**
+ * The links a passage ends with: the file's, each to an event of the workspace or the file that
+ * is not archived and fits the passage's kind, or the current ones when the file says nothing.
+ * `null` after reporting what is wrong.
+ */
+function linksOfPassage(
+  state: State,
+  draft: PassageDraft,
+  current: readonly PassageLink[],
+): PassageLink[] | null {
+  const { row, record, reference } = draft;
+  if (record.links === undefined) {
+    return [...current];
+  }
+  const before = state.errors.length;
+  const links = record.links.flatMap((link, index): PassageLink[] => {
+    const column = `links.${String(index)}`;
+    const event = lookup(state.events, link.event);
+    if (event === undefined || event.archived) {
+      fail(
+        state,
+        'passages',
+        row,
+        `${column}.event`,
+        event === undefined
+          ? fillTemplate(text.unknownRecord, { ref: link.event, kind: text.kindOf.event })
+          : text.archived,
+      );
+      return [];
+    }
+    const problem = relationProblem(reference.kind, link.relation);
+    if (problem !== null) {
+      fail(state, 'passages', row, `${column}.relation`, problem);
+      return [];
+    }
+    return [
+      {
+        eventId: event.id,
+        relation: link.relation,
+        ...(link.note === undefined ? {} : { note: link.note }),
+      },
+    ];
+  });
+  if (state.errors.length > before) {
+    return null;
+  }
+  const checked = passageLinksSchema.safeParse(links);
+  if (!checked.success) {
+    for (const issue of checked.error.issues) {
+      fail(state, 'passages', row, ['links', ...issue.path.map(String)].join('.'), issue.message);
+    }
+    return null;
+  }
+  return checked.data;
+}
+
+function finishPassage(state: State, draft: PassageDraft, nameLookup: NameLookup): void {
+  const { row, record, id, existing, reference } = draft;
+  const current = existing?.version;
+  const arabic = given(record.arabic, current?.arabic);
+  const translation = given(record.translation, current?.translation);
+  if (arabic === undefined || translation === undefined) {
+    fail(
+      state,
+      'passages',
+      row,
+      arabic === undefined ? 'arabic' : 'translation',
+      arabic === undefined ? text.passageArabicRequired : text.passageTranslationRequired,
+    );
+    return;
+  }
+  const title = passageLabel(reference, state.world.collections);
+  const note = richText(
+    state,
+    { section: 'passages', row, title, target: { type: 'passage', id } },
+    'note',
+    record.note,
+    current?.note ?? null,
+    markdownToAccount,
+    nameLookup,
+  );
+  const sourceId = given(record.sourceId, current?.sourceId ?? null);
+  if (typeof record.sourceId === 'string' && !state.sourceIds.has(record.sourceId)) {
+    fail(
+      state,
+      'passages',
+      row,
+      'sourceId',
+      fillTemplate(text.unknownSource, { id: record.sourceId }),
+    );
+  }
+  const links = linksOfPassage(state, draft, existing?.links ?? []);
+  const eraKey = given(record.era, current?.eraKey ?? null);
+  if (links !== null && !isPlacedOnce(eraKey, links.length)) {
+    fail(state, 'passages', row, 'era', PLACEMENT_MESSAGE);
+    return;
+  }
+  const version = passageVersionSchema.safeParse({
+    reference,
+    arabic,
+    transliteration: given(record.transliteration, current?.transliteration ?? null),
+    translation,
+    sourceId,
+    note,
+    eraKey,
+  });
+  if (!version.success) {
+    failIssues(state, 'passages', row, version.error.issues);
+    return;
+  }
+  if (links === null) {
+    return;
+  }
+  const ordered = sortedLinks(links);
+  settle(
+    state,
+    { section: 'passages', row },
+    'passage',
+    existing && { version: { version: existing.version, links: sortedLinks(existing.links) } },
+    { version: { version: version.data, links: ordered } },
+    {
+      add: {
+        op: 'create_passage',
+        passageId: id,
+        slug: passageSlugOf(reference, id, state.world.collections),
+        version: version.data,
+        links: ordered,
+      },
+      update: { op: 'save_passage', passageId: id, version: version.data, links: ordered },
+    },
+  );
 }
 
 // Participations -----------------------------------------------------------------------------
@@ -1167,6 +1433,13 @@ function registerWorld(state: State): void {
     state.events.byId.set(event.id, held);
     state.events.bySlug.set(event.slug, held);
   }
+  for (const passage of state.world.passages) {
+    state.passages.set(passage.id, {
+      id: passage.id,
+      archived: passage.archived,
+      reference: passage.version.reference,
+    });
+  }
   for (const source of state.world.sources) {
     if (!source.archived) {
       state.sourceIds.add(source.id);
@@ -1194,6 +1467,7 @@ export function planImport(records: ImportRecords, world: World, newId: () => st
       sources: [],
       entities: [],
       events: [],
+      passages: [],
       participations: [],
       rules: [],
       paths: [],
@@ -1203,6 +1477,7 @@ export function planImport(records: ImportRecords, world: World, newId: () => st
     sourceIds: new Set(),
     entities: directory(),
     events: directory(),
+    passages: new Map(),
     seen: new Map(),
   };
   registerWorld(state);
@@ -1211,7 +1486,16 @@ export function planImport(records: ImportRecords, world: World, newId: () => st
   }
   planSources(state, records.sources);
   const nameLookup = planEntities(state, records.entities);
+  // A passage is opened before the events, so a quotation in an event's body can point at it, and
+  // finished after them, so its links can name an event of the file.
+  const passages = records.passages.flatMap((entry) => {
+    const draft = openPassage(state, entry);
+    return draft === null ? [] : [draft];
+  });
   planEvents(state, records.events, nameLookup);
+  for (const draft of passages) {
+    finishPassage(state, draft, nameLookup);
+  }
   planParticipations(state, records.participations, nameLookup);
   planRules(state, records.rules);
   planPaths(state, records.paths, nameLookup);
@@ -1222,6 +1506,7 @@ export function planImport(records: ImportRecords, world: World, newId: () => st
       ...operations.sources,
       ...operations.entities,
       ...operations.events,
+      ...operations.passages,
       ...operations.participations,
       ...operations.rules,
       ...operations.paths,

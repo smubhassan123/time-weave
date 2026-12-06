@@ -633,6 +633,7 @@ export const en = {
           sources: 'Sources',
           entities: 'Entities',
           events: 'Events',
+          passages: 'Passages',
           participations: 'Participations',
           rules: 'Rules',
           paths: 'Reading paths',
@@ -643,6 +644,7 @@ export const en = {
           polity: { one: 'polity', other: 'polities' },
           group: { one: 'group', other: 'groups' },
           event: { one: 'event', other: 'events' },
+          passage: { one: 'passage', other: 'passages' },
           participation: { one: 'participation', other: 'participations' },
           rule: { one: 'rule', other: 'rules' },
           source: { one: 'source', other: 'sources' },
@@ -652,11 +654,11 @@ export const en = {
         errors: {
           notJson: 'The file is not valid JSON ({message}).',
           notAnObject:
-            'A JSON file is one object with lists named sources, entities, events, participations, rules, paths, and comparisons.',
+            'A JSON file is one object with lists named sources, entities, events, passages, participations, rules, paths, and comparisons.',
           emptyFile: 'The file has no records.',
           tooManyRecords: 'The file has {count} records; at most {max} can be imported at once.',
           unknownKind:
-            'The header row does not say what the records are. Use the columns of one kind: sourceId, entityType, title, roleKey, or ruleId.',
+            'The header row does not say what the records are. Use the columns of one kind: passageId or reference, ruleId, sourceId, roleKey, entityType, or title.',
           jsonOnly:
             'A reading path has a list of steps and a featured comparison a list of lives, which a spreadsheet row cannot hold. Import them from a JSON file.',
           badCsv: 'The file is not valid CSV ({message}).',
@@ -684,6 +686,16 @@ export const en = {
           sourceRequired: 'A new source needs a kind and a title.',
           unknownRecord: '“{ref}” is not {kind} in the file or the workspace.',
           unknownSource: 'The source {id} is not in the file or the workspace.',
+          passageReferenceRequired: 'A new passage needs a reference.',
+          badReference:
+            'This is not a reference the Quran or a hadith collection of the workspace has. Write a verse as 33:9-10 and a hadith as Bukhari 3041.',
+          referenceAmbiguous:
+            'Passages {ids} all have the reference {reference}. Give the passageId of the one meant.',
+          idAndReferenceDiffer: 'The passageId and the reference name different passages.',
+          kindChanged: 'It is a {was} passage in the workspace, and a passage keeps its kind.',
+          passageArabicRequired: 'A new passage needs its Arabic text in arabic.',
+          passageTranslationRequired: 'A new passage needs its translation.',
+          badLink: '“{item}” is not an event and a relation written as event-slug:relation.',
           unknownRole: 'The role “{role}” does not exist, or is archived.',
           lifespanDisplay: 'Only an entity’s own lifespan event has the display class “lifespan”.',
           ruleDate: 'The date: {message}',

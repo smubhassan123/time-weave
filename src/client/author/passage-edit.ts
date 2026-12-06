@@ -1,6 +1,5 @@
-import { passageLabel, slugOf } from '@/shared/authoring';
+import { passageLabel, passageSlugOf } from '@/shared/authoring';
 import { fillTemplate } from '@/shared/helpers';
-import { formatReference } from '@/shared/model';
 import type { CollectionNames, Operation, WorkspaceEdit } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -31,11 +30,7 @@ export function createPassageOperation(
   return {
     op: 'create_passage',
     passageId,
-    slug: slugOf(
-      `${version.reference.kind} ${formatReference(version.reference, collections)}`,
-      passageId,
-      'passage',
-    ),
+    slug: passageSlugOf(version.reference, passageId, collections),
     version,
     links,
   };
