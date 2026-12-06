@@ -256,7 +256,8 @@ create table source_versions (
   kind       text    not null check (kind in ('book','article','video','web','other')),
   title      text    not null check (btrim(title) <> ''),
   author     text,
-  locator    text,                      -- page, chapter, or timestamp
+  locator    text,                      -- where in the work the source as a whole is, e.g. a volume
+  asset_id   uuid    references assets (id),  -- M50: an attached PDF, verified before it is linked
   url        text    check (url ~ '^https?://'),
   note       text,
   created_at timestamptz not null default now(),
@@ -268,6 +269,7 @@ create table source_links (
   target_type     text    not null check (target_type in ('entity','event','participation','timing_rule')),
   target_id       uuid    not null,
   target_revision integer not null check (target_revision >= 1),
+  locator         text    constraint source_links_locator_text check (locator = btrim(locator) and locator <> '' and char_length(locator) <= 200),  -- M50: where in the source this record cites it
   created_at      timestamptz not null default now(),
   primary key (target_type, target_id, target_revision, source_id)
 );
@@ -275,6 +277,12 @@ create index source_links_source on source_links (source_id);
 ```
 
 `source_links` has no foreign key to its target, because the target is one of four tables. M20 writes a link only to a version it has just written, and the release validator (M21) checks that every link points to a version in the release. Sources are never engine inputs (plan §2.5). Latitude and longitude are `double precision` because they are not times.
+
+**Citations carry a locator (M50).** `source_links.locator` is where in the source one record cites it ("vol. 2, p. 12", a hadith number), or null. It is trimmed, never blank, and at most 200 characters (`source_links_locator_text`). The primary key is unchanged, so a record cites a source once per revision, at one place; citing one book at two pages means two citations in one text or two records. A locator is copied forward with its link when the record gets a new revision. `source_versions.locator` stays, and means where the source as a whole is (for example a volume); a page shows "Title, author, source locator" and, beside it, the citation's own locator. `target_type` is `'entity'` for a person's own sources, and `'timing_rule'` for the sources of a birth, death, or other date rule. The edit operations carry citations as `{ sourceId, locator? }`.
+
+**A source can point at a PDF (M50).** `source_versions.asset_id` names an asset. A trigger (`source_versions_asset_verified`, function `tw_check_source_asset_verified`, security definer, revoked from every role) refuses a version whose asset is not verified; the edit operation also checks it is a PDF. A source never publishes a file by itself: the reader's page links the PDF only when the release holds the file (`tw_released_asset`, because an event attached it or a text shows it), so the link never leads to a 404.
+
+**Archiving a cited source (M50).** Archiving a source never removes its links, and a record that still cites an archived source is a release problem (`archived`, plan 1.5 invariant 7), reported by the workspace check and blocking publish; a new edit that cites an archived source is refused. The author takes the citation out, or undoes the archive.
 
 ### Reading paths
 
@@ -754,6 +762,7 @@ M3 creates no tables. It creates the extensions, the bucket, and the auth settin
 | **M6** | `timing_rules`, `timing_rule_versions`, `assets`, `event_assets`, `releases`, `release_items`, `site_state` (with its one row), `component_results`, `resolved_events`, `release_components`, `bound_explanations`, `operations`, `release_search_documents`. Functions: `tw_bound_kind()` and the release and result immutability triggers. |
 | **M22** | The SQL function `advance_site_state(p_release_id uuid, p_operation_id uuid, p_report jsonb) returns jsonb`. No tables. |
 | **M48a** | The SQL function `tw_prune_release(p_release_id uuid) returns jsonb`, and `tw_guard_operation` now also enforces "a succeeded operation names its release" (the check `operations_check2` is dropped). No tables. |
+| **M50** | `source_links.locator` (with `source_links_locator_text`), `source_versions.asset_id` (with `source_versions_asset` and the trigger `source_versions_asset_verified`). No tables. |
 | **P1** | `exports` |
 | **P2** | `readers`, `reader_progress`, `reader_last_seen`, `reader_bookmarks`, `reader_saved_comparisons` |
 
