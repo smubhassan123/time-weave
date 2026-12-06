@@ -205,7 +205,7 @@ const saveFeaturedComparisonSchema = z.strictObject({
 });
 
 /** The records that are ready or draft (plan 7.4). */
-const readinessTypeSchema = z.enum([
+export const readinessTypeSchema = z.enum([
   'entity',
   'event',
   'reading_path',
@@ -261,6 +261,13 @@ export const workspaceEditSchema = z.strictObject({
   operations: z.array(operationSchema).min(1),
 });
 export type WorkspaceEdit = z.infer<typeof workspaceEditSchema>;
+
+/**
+ * `POST /author/edits/ready`: marks every draft ready in one edit, or only the drafts of one
+ * record type.
+ */
+export const markAllReadyRequestSchema = z.strictObject({ type: readinessTypeSchema.optional() });
+export type MarkAllReadyRequest = z.infer<typeof markAllReadyRequestSchema>;
 
 /** Undoing an edit. The summary defaults to "Undo: " and the summary of the edit. */
 export const undoRequestSchema = z.strictObject({

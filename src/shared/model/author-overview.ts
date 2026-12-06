@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { checkResponseSchema, releaseSummarySchema } from './author-api';
+import { readinessTypeSchema } from './edits';
 import { idSchema, readinessSchema } from './primitives';
 
 /**
@@ -92,6 +93,8 @@ export const overviewSchema = z.strictObject({
     items: z.array(changeItemSchema),
     /** How many more changed than the list holds. */
     more: z.int().min(0),
+    /** How many items of each type are drafts, over all items, not just the ones listed. */
+    draftCounts: z.record(readinessTypeSchema, z.int().min(0)),
   }),
   releases: z.array(releaseSummarySchema),
 });

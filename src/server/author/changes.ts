@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { compareText, normalizeSearchText, plural } from '@/shared/helpers';
-import type { ChangeItem, WorkspaceItemKind } from '@/shared/model';
+import type { ChangeItem, Overview, WorkspaceItemKind } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 /** The most rows "Changed since release N" lists; the rest are counted. */
@@ -16,6 +16,29 @@ export interface WorkspaceItem {
   readonly readiness: ChangeItem['readiness'];
   /** The current revision. */
   readonly revision: number;
+}
+
+/** The items that are drafts, only those of `type` when one is given. */
+export function draftItems(
+  items: readonly WorkspaceItem[],
+  type?: WorkspaceItem['type'],
+): WorkspaceItem[] {
+  return items.filter(
+    (item) => item.readiness === 'draft' && (type === undefined || item.type === type),
+  );
+}
+
+/** How many items of each type are drafts, over all of them. */
+export function draftCounts(items: readonly WorkspaceItem[]): Overview['changes']['draftCounts'] {
+  const drafts = draftItems(items);
+  const count = (type: WorkspaceItem['type']) => drafts.filter((item) => item.type === type).length;
+  return {
+    entity: count('entity'),
+    event: count('event'),
+    passage: count('passage'),
+    reading_path: count('reading_path'),
+    featured_comparison: count('featured_comparison'),
+  };
 }
 
 const ORDER: readonly ChangeItem['what'][] = ['changed', 'removed', 'new'];
