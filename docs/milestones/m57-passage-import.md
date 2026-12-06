@@ -1,6 +1,6 @@
 # M57 — Importing passages
 
-[← M56](m56-passages-on-the-weave.md) · [All milestones](README.md)
+[← M56](m56-passages-on-the-weave.md) · [All milestones](README.md) · [M58 →](m58-markdown-event-import.md)
 
 | Module | Plan phase | Depends on |
 |---|---|---|

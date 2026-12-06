@@ -225,6 +225,7 @@ Quran verses and hadith become their own records, **passages**, linked to events
 | M55 | [Quran and hadith pages for readers](m55-passage-reader-pages.md) | public UI | M53 | Browse by surah or collection, see when each passage was revealed or said; search. |
 | M56 | [Passages on the weave](m56-passages-on-the-weave.md) | public UI | M55, M39, M41 | Passage markers on events and a "Revelation" band on the timeline. |
 | M57 | [Importing passages](m57-passage-import.md) | author | M54, M30 | Passages in the JSON/CSV import, and markdown quotations that keep Arabic and reference. |
+| M58 | [Drag a markdown file onto the new event page](m58-markdown-event-import.md) | author | M57, M30, M25 | Drop a `.md` file to fill one event, or add several events as drafts; a documented template for files made from PDFs. |
 
 ### Testing
 
