@@ -218,7 +218,7 @@ Quran verses and hadith become their own records, **passages**, linked to events
 | # | Milestone | Module | Depends on | What it does |
 |---|---|---|---|---|
 | M50 | [Sources editor and citing anywhere](m50-sources-editor.md) | author | M24, M25, M27 | Create sources in the app and cite them on people, births, deaths and dates. |
-| M51 | [A person's "About", and adding their events](m51-person-about-and-events.md) | author, public UI | M24, M42 | Rename Story to About, show it on the person page, and add an "Add events" button. |
+| M51 | [A person's "About", adding their events, and the central figure role](m51-person-about-and-events.md) | author, public UI | M24, M42 | Rename Story to About, show it on the person page, an "Add events" button, and a "Central figure" role. |
 | M52 | [Passages: model and schema](m52-passage-model.md) | model, database | M50 | Passage tables, links to events, seeded surahs and hadith collections, edit operations. |
 | M53 | [Passages in releases and the public read API](m53-passage-releases-api.md) | server, public API | M52 | Publish passages and serve surahs, collections, passages, and passages per event. |
 | M54 | [Passage editor and linking from events](m54-passage-editor.md) | author | M52, M50, M27 | Passage editor, a Passages section in the event editor, quotations that point at a passage. |
