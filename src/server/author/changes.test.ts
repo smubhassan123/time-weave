@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { changedSince, describePathChange } from './changes';
+import { changedSince, describePathChange, draftCounts, draftItems } from './changes';
 import type { WorkspaceItem } from './changes';
 
 const item = (n: number, patch: Partial<WorkspaceItem> = {}): WorkspaceItem => ({
@@ -11,6 +11,37 @@ const item = (n: number, patch: Partial<WorkspaceItem> = {}): WorkspaceItem => (
   readiness: 'ready',
   revision: 1,
   ...patch,
+});
+
+describe('the drafts', () => {
+  const items = [
+    item(1, { readiness: 'draft' }),
+    item(2, { readiness: 'draft' }),
+    item(3),
+    item(4, { type: 'entity', kind: 'person', readiness: 'draft' }),
+  ];
+
+  it('picks the drafts, of one type when it is given', () => {
+    expect(draftItems(items).map((row) => row.id)).toEqual(['id-1', 'id-2', 'id-4']);
+    expect(draftItems(items, 'event').map((row) => row.id)).toEqual(['id-1', 'id-2']);
+    expect(draftItems(items, 'passage')).toEqual([]);
+  });
+
+  it('counts the drafts of each type over all items', () => {
+    expect(draftCounts(items)).toEqual({
+      entity: 1,
+      event: 2,
+      passage: 0,
+      reading_path: 0,
+      featured_comparison: 0,
+    });
+  });
+
+  it('counts past the rows the list shows', () => {
+    const many = Array.from({ length: 150 }, (_, n) => item(n, { readiness: 'draft' }));
+    expect(changedSince(many, new Map()).items).toHaveLength(100);
+    expect(draftCounts(many).event).toBe(150);
+  });
 });
 
 describe('what changed since the live release', () => {

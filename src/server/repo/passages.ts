@@ -1,11 +1,12 @@
 import 'server-only';
 
+import { inChunks } from '@/server/helpers/in-chunks';
 import { latestBy } from '@/server/helpers/latest-by';
 import { passageReferenceSchema } from '@/shared/model';
 import type { PassageReference } from '@/shared/model';
 
 import type { Db, TableInsert, TableRow } from './db';
-import { done, listAll, maybeRow, row } from './outcome';
+import { done, listAll, maybeRow, row, rows } from './outcome';
 
 export type PassageRow = TableRow<'passages'>;
 export type PassageVersionRow = TableRow<'passage_versions'>;
@@ -63,6 +64,13 @@ export function createPassageRepo(db: Db) {
       return maybeRow(
         await db.from('passages').select().eq('id', id).maybeSingle(),
         at('passages', 'get'),
+      );
+    },
+
+    /** The identity rows with these ids that exist, in no particular order. */
+    async getMany(ids: readonly string[]): Promise<PassageRow[]> {
+      return inChunks(ids, async (chunk) =>
+        rows(await db.from('passages').select().in('id', chunk), at('passages', 'getMany')),
       );
     },
 

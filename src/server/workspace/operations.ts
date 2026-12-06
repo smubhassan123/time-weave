@@ -722,7 +722,6 @@ export async function saveFeaturedComparison(
  */
 export async function setReadiness(draft: Draft, op: Op<'set_readiness'>): Promise<void> {
   const { type, id, readiness } = op;
-  const { events } = draft.deps.repos;
   const found = await readinessRow(draft, type, id);
   if (found === null) {
     reject(
@@ -751,7 +750,7 @@ export async function setReadiness(draft: Draft, op: Op<'set_readiness'>): Promi
   }
   readinessStep(draft, type, id, found.readiness, readiness);
   if ('lifespan_event_id' in found && typeof found.lifespan_event_id === 'string') {
-    const lifespan = await events.get(found.lifespan_event_id);
+    const lifespan = await readinessRow(draft, 'event', found.lifespan_event_id);
     if (lifespan !== null && lifespan.readiness !== readiness) {
       readinessStep(draft, 'event', lifespan.id, lifespan.readiness, readiness);
     }

@@ -20,6 +20,7 @@ import {
   createDraft,
   IDENTITY_TABLE,
   keyOf,
+  preloadReadiness,
   readinessRow,
   readinessStep,
   refer,
@@ -346,6 +347,7 @@ export async function undoEdit(deps: WorkspaceDeps, input: unknown): Promise<Edi
   for (const change of changes) {
     await checkUnchanged(draft, change);
   }
+  await preloadReadiness(draft, flags);
   for (const flag of flags) {
     const found = await readinessRow(draft, flag.type, flag.id);
     if (found?.readiness !== flag.to) {

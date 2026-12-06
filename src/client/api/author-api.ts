@@ -15,6 +15,7 @@ import {
   type BoundsQuery,
   type Drawing,
   type ImportRequest,
+  type MarkAllReadyRequest,
   type NewHadithCollection,
   type PublishRequest,
   type UploadRequest,
@@ -53,6 +54,17 @@ export const authorApi = {
       body: edit,
       schema: editResponseSchema,
       ...(options.keepalive === true ? { keepalive: true } : {}),
+    }),
+
+  /**
+   * Marks every draft ready, or every draft of one type, as one edit that Undo reverses whole;
+   * answers like `saveEdit`.
+   */
+  markAllReady: (request: MarkAllReadyRequest) =>
+    apiFetch('/author/edits/ready', {
+      method: 'POST',
+      body: request,
+      schema: editResponseSchema,
     }),
 
   /**

@@ -18,6 +18,7 @@ import {
   CONSISTENT,
   CONTRADICTION,
   EVENT_ID,
+  NO_DRAFTS,
   PATH_ID,
   PERSON_ID,
   RELEASES,
@@ -187,13 +188,20 @@ describe('what changed since the live release', () => {
 
   it('reads sensibly before the first release', () => {
     const html = render(
-      <ChangesList changes={{ since: null, items: overview().changes.items, more: 3 }} />,
+      <ChangesList
+        changes={{
+          since: null,
+          items: overview().changes.items,
+          more: 3,
+          draftCounts: overview().changes.draftCounts,
+        }}
+      />,
     );
     expect(html).toContain(text.changes.headingNone);
     expect(html).toContain('and 3 more');
-    expect(render(<ChangesList changes={{ since: null, items: [], more: 0 }} />)).toContain(
-      text.changes.emptyNone,
-    );
+    expect(
+      render(<ChangesList changes={{ since: null, items: [], more: 0, draftCounts: NO_DRAFTS }} />),
+    ).toContain(text.changes.emptyNone);
   });
 
   it('saves a toggle as the set_readiness operation the editors use', () => {
