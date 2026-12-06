@@ -1,6 +1,6 @@
 # M49 — Browser user-flow test catalogue
 
-[← M48](m48-launch-readiness.md) · [All milestones](README.md)
+[← M48](m48-launch-readiness.md) · [All milestones](README.md) · [M50 →](m50-sources-editor.md)
 
 | Module | Plan phase | Depends on |
 |---|---|---|
