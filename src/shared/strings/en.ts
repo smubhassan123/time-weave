@@ -1144,6 +1144,19 @@ export const en = {
               'It is archived as a duplicate, and old links lead to the one you chose. Move anything you want to keep first: nothing is merged for you.',
             summaries: { archived: 'Archived “{name}”', merged: 'Merged “{name}” into “{into}”' },
             error: 'It was not archived. {message}',
+            blockers: {
+              participation:
+                'It still takes part in {count} event(s). Remove it from them first (see Their events).',
+              timing_rule:
+                '{count} rule(s) tie its lifespan to other events. Remove or change those rules first.',
+              reading_path:
+                '{count} reading path(s) follow it. Change or archive those paths first.',
+              featured_comparison:
+                '{count} featured comparison(s) include it. Change or archive those first.',
+              passage: '{count} passage(s) link to its lifespan. Remove those links first.',
+              entity: 'Another change in this edit points at it.',
+              event: 'Another change in this edit points at its lifespan.',
+            },
           },
           duplicates: {
             heading: 'Possible duplicate',

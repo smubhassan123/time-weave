@@ -136,3 +136,26 @@ export function draftOfRule(stored: AuthoredRule, lifespanEventId: string): Life
   }
   return { kind: 'kept', id, citations, rule };
 }
+
+/**
+ * The rules that belong to the entity alone: those that name only its lifespan event (its birth,
+ * death, or age). Archiving the entity removes them with it; a rule that also names another
+ * event is a constraint on that event too, so it is left for the author to remove.
+ */
+export function ownRuleIds(
+  drafts: readonly LifespanRuleDraft[],
+  lifespanEventId: string,
+): readonly string[] {
+  return drafts
+    .filter((draft) => {
+      if (draft.kind !== 'kept') {
+        return true;
+      }
+      const { rule } = draft;
+      return (
+        rule.eventA.eventId === lifespanEventId &&
+        (!('eventB' in rule) || rule.eventB.eventId === lifespanEventId)
+      );
+    })
+    .map((draft) => draft.id);
+}

@@ -1,5 +1,5 @@
 import { fillTemplate } from '@/shared/helpers';
-import type { WorkspaceEdit } from '@/shared/model';
+import type { ApiErrorDetail, WorkspaceEdit } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 const text = strings.author.entity.editor.aside.archive;
@@ -7,11 +7,15 @@ const text = strings.author.entity.editor.aside.archive;
 /**
  * The edit that archives an entity, or merges it into another: `redirectTo` archives it as a
  * duplicate of that entity, so old links lead there (plan 7.1; merging is always the author's
- * call, and nothing is merged on its own).
+ * call, and nothing is merged on its own). The entity's own lifespan rules (`ownRules`: its
+ * birth, death, or age, see `ownRuleIds`) are removed in the same edit, because an active rule on
+ * the lifespan stops it being archived and they mean nothing without the entity. Undoing the
+ * edit brings them back.
  */
 export function archiveEntityEdit(
   entity: { readonly id: string; readonly name: string },
   into: { readonly id: string; readonly name: string } | null,
+  ownRules: readonly string[] = [],
 ): WorkspaceEdit {
   return {
     summary:
@@ -19,6 +23,7 @@ export function archiveEntityEdit(
         ? fillTemplate(text.summaries.archived, { name: entity.name })
         : fillTemplate(text.summaries.merged, { name: entity.name, into: into.name }),
     operations: [
+      ...ownRules.map((ruleId) => ({ op: 'remove_rule' as const, ruleId })),
       {
         op: 'archive',
         type: 'entity',
@@ -27,4 +32,25 @@ export function archiveEntityEdit(
       },
     ],
   };
+}
+
+/**
+ * Why an archive was refused, in words the author can act on: what still depends on the entity,
+ * one line per kind of record, from the details the server sent (`type:id` paths).
+ */
+export function archiveBlockers(details: readonly ApiErrorDetail[]): readonly string[] {
+  const byType = new Map<string, Set<string>>();
+  const other: string[] = [];
+  for (const detail of details) {
+    const [type, id] = detail.path.split(':');
+    if (type !== undefined && id !== undefined && Object.hasOwn(text.blockers, type)) {
+      byType.set(type, (byType.get(type) ?? new Set()).add(id));
+    } else {
+      other.push(detail.message);
+    }
+  }
+  const lines = [...byType].map(([type, ids]) =>
+    fillTemplate(text.blockers[type as keyof typeof text.blockers], { count: ids.size }),
+  );
+  return [...lines, ...other];
 }

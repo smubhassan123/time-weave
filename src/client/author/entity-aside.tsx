@@ -15,6 +15,7 @@ import { BoundsDates } from './bounds-words';
 import { CheckCard } from './check-card';
 import { findPossibleDuplicates } from './duplicates';
 import type { EntityForm } from './entity-form';
+import { ownRuleIds } from './lifespan-rules';
 import { namesPayload } from './name-parts';
 import { useBounds } from './use-bounds';
 
@@ -107,6 +108,7 @@ export function EntityAside({
           entityId={entityId}
           name={displayName}
           others={others}
+          ownRules={ownRuleIds(form.rules, lifespanEventId)}
           canArchive={canArchive}
         />
       )}
