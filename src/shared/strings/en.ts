@@ -1158,6 +1158,33 @@ export const en = {
               event: 'Another change in this edit points at its lifespan.',
             },
           },
+          delete: {
+            open: 'Delete permanently…',
+            saveFirst: 'Save your changes first.',
+            warning:
+              'This cannot be undone, and it is not kept in the history of edits. It removes “{name}” and its life event for good: their versions, the rules about their own dates, the parts they took that were already removed, the sources they cite, and their saved drafts. Other people and events stay. If you only want it out of the way, archive it instead.',
+            confirm: 'Type “{name}” to confirm',
+            delete: 'Delete permanently',
+            error: 'It was not deleted. {message}',
+            blockers: {
+              release:
+                '{count} kept release(s) still hold it. Archive it and publish: it can be deleted once the older releases are pruned.',
+              participation:
+                'It still takes part in {count} event(s). Remove it from them first (see Their events).',
+              timing_rule:
+                '{count} rule(s) tie its lifespan to other events, or did in an earlier revision. Remove or change those rules first. Earlier revisions are never rewritten: if that is all that is left, archive it instead.',
+              reading_path:
+                '{count} reading path(s) follow it, or did in an earlier revision. Change those paths first. Earlier revisions are never rewritten: if that is all that is left, archive it instead.',
+              featured_comparison:
+                '{count} featured comparison(s) include it, or did in an earlier revision. Change those first. Earlier revisions are never rewritten: if that is all that is left, archive it instead.',
+              passage:
+                '{count} passage(s) link its lifespan, or did in an earlier revision. Remove those links first. Earlier revisions are never rewritten: if that is all that is left, archive it instead.',
+              entity:
+                '{count} archived duplicate(s) lead to it. Delete those first, or undo archiving them.',
+              event:
+                'An archived duplicate event leads to its lifespan. Delete or restore it first.',
+            },
+          },
           duplicates: {
             heading: 'Possible duplicate',
             body: '“{name}” ({state}) has a similar name. Merging is always your call.',

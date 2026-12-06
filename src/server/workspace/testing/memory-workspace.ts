@@ -5,7 +5,7 @@ import type { TableName, TableRow, WorkspaceEditPlan } from '@/server/repo';
 import type { FeaturedComparisonVersion } from '@/server/repo/featured-comparisons';
 import { STARTER_HADITH_COLLECTIONS } from '@/shared/model';
 
-import type { WorkspaceDeps, WorkspaceRepos } from '../deps';
+import type { DeleteDeps, WorkspaceDeps, WorkspaceRepos } from '../deps';
 
 /**
  * In-memory stand-ins for the repositories the workspace service reads through, with a
@@ -261,8 +261,90 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
     },
   };
 
+  /** Removes the rows `tw_delete_entity` removes, as it does; the checks are the service's. */
+  function removeEntity(entityId: string): void {
+    const entity = rowsOf('entities').find((row) => row.id === entityId);
+    const eventId = entity?.lifespan_event_id;
+    const participations = rowsOf('participations')
+      .filter((row) => row.entity_id === entityId || row.event_id === eventId)
+      .map((row) => row.id);
+    const rules = rowsOf('timing_rule_versions')
+      .filter((row) => row.event_a_id === eventId || row.event_b_id === eventId)
+      .map((row) => row.rule_id)
+      .filter((ruleId) => {
+        const identity = rowsOf('timing_rules').find((row) => row.id === ruleId);
+        const current = rowsOf('timing_rule_versions')
+          .filter((row) => row.rule_id === ruleId)
+          .sort((a, b) => Number(b.revision) - Number(a.revision))[0];
+        const own =
+          current !== undefined &&
+          current.event_a_id === eventId &&
+          (current.event_b_id === null || current.event_b_id === eventId);
+        return (identity?.archived_at ?? null) !== null || own;
+      });
+    const results = rowsOf('resolved_events')
+      .filter((row) => row.event_id === eventId)
+      .map((row) => row.component_result_id);
+    const keep = (table: string, test: (row: Row) => boolean) => {
+      tables[table] = rowsOf(table).filter((row) => !test(row));
+    };
+    const targets: [string, readonly unknown[]][] = [
+      ['entity', [entityId]],
+      ['event', [eventId]],
+      ['participation', participations],
+    ];
+    const targeted = (row: Row, of: [string, readonly unknown[]][]) =>
+      of.some(([type, ids]) => row.target_type === type && ids.includes(row.target_id));
+    keep('source_links', (row) => targeted(row, [...targets, ['timing_rule', rules]]));
+    keep('rich_text_working_copies', (row) => targeted(row, targets));
+    keep('component_results', (row) => results.includes(row.id));
+    keep('resolved_events', (row) => results.includes(row.component_result_id));
+    keep('participation_versions', (row) => participations.includes(row.participation_id));
+    keep('participations', (row) => participations.includes(row.id));
+    keep('timing_rule_versions', (row) => rules.includes(row.rule_id));
+    keep('timing_rules', (row) => rules.includes(row.id));
+    keep('event_assets', (row) => row.event_id === eventId);
+    keep('event_versions', (row) => row.event_id === eventId);
+    keep('entity_versions', (row) => row.entity_id === entityId);
+    keep('entities', (row) => row.id === entityId);
+    keep('events', (row) => row.id === eventId);
+  }
+
+  const deleteDeps: DeleteDeps = {
+    now: deps.now,
+    repos: {
+      ...repos,
+      entities: {
+        ...repos.entities,
+        listRedirectingTo: (id) => list('entities', (row) => row.redirect_to_entity_id === id),
+        deletePermanently: (id) => {
+          removeEntity(id);
+          return Promise.resolve();
+        },
+      },
+      events: {
+        ...repos.events,
+        listRedirectingTo: (id) => list('events', (row) => row.redirect_to_event_id === id),
+      },
+      releases: {
+        listHolding: (items) => {
+          const releaseIds = new Set(
+            rowsOf('release_items')
+              .filter((row) =>
+                items.some((item) => item.type === row.item_type && item.id === row.item_id),
+              )
+              .map((row) => row.release_id),
+          );
+          return list('releases', (row) => releaseIds.has(row.id));
+        },
+      },
+    },
+  };
+
   return {
     deps,
+    /** What deleting an entity for good reads and calls, over the same rows. */
+    deleteDeps,
     /** Every plan the service applied, oldest first. */
     applied,
     /** The rows of a table, as stored. */

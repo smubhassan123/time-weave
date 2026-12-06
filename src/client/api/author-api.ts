@@ -3,6 +3,7 @@ import {
   authorSessionResponseSchema,
   boundsResponseSchema,
   checkResponseSchema,
+  deleteEntityResponseSchema,
   drawingResponseSchema,
   editResponseSchema,
   hadithCollectionSchema,
@@ -53,6 +54,17 @@ export const authorApi = {
       body: edit,
       schema: editResponseSchema,
       ...(options.keepalive === true ? { keepalive: true } : {}),
+    }),
+
+  /**
+   * Deletes an entity and its lifespan event for good. It cannot be undone, and it is refused
+   * (409, with each reason as a detail) while anything still depends on it. Answers with the
+   * check after it.
+   */
+  deleteEntity: (entityId: string) =>
+    apiFetch(`/author/entities/${entityId}/delete`, {
+      method: 'POST',
+      schema: deleteEntityResponseSchema,
     }),
 
   /**

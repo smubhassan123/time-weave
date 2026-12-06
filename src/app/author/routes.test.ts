@@ -15,6 +15,7 @@ import { beforeRule, entityVersion, eventVersion, id } from '@/server/workspace/
 import {
   apiErrorBodySchema,
   checkResponseSchema,
+  deleteEntityResponseSchema,
   editResponseSchema,
   importResponseSchema,
   pathTimingResponseSchema,
@@ -30,6 +31,7 @@ import type { WorkspaceEdit } from '@/shared/model';
 
 import { GET as getCheck } from './check/route';
 import { POST as postEdit } from './edits/route';
+import { POST as postDeleteEntity } from './entities/[id]/delete/route';
 import { POST as postHadithCollection } from './hadith-collections/route';
 import { POST as postImport } from './imports/route';
 import { GET as getOperation } from './operations/[id]/route';
@@ -58,6 +60,7 @@ const state = vi.hoisted(() => {
   return empty;
 });
 const saveEdit = vi.hoisted(() => vi.fn());
+const deleteEntity = vi.hoisted(() => vi.fn());
 const revalidateTag = vi.hoisted(() => vi.fn());
 
 vi.mock('@/server/supabase/session-client', () => ({
@@ -75,6 +78,7 @@ vi.mock('@/server/repo/public-release', () => ({
 vi.mock('@/server/workspace', async (importOriginal) => ({
   ...(await importOriginal<typeof Workspace>()),
   saveEdit: (...args: unknown[]) => saveEdit(...args) as unknown,
+  deleteEntity: (...args: unknown[]) => deleteEntity(...args) as unknown,
 }));
 vi.mock('@/server/env', () => ({
   serverEnv: () => ({ supabaseUrl: 'http://x', supabaseAnonKey: 'a', supabaseServiceRoleKey: 's' }),
@@ -153,12 +157,17 @@ async function json(response: Response): Promise<unknown> {
 
 beforeEach(() => {
   saveEdit.mockReset();
+  deleteEntity.mockReset();
   revalidateTag.mockReset();
 });
 
 describe('every author route', () => {
   const routes = [
     ['POST /author/edits', () => postEdit(request('POST', EDIT), none)],
+    [
+      'POST /author/entities/{id}/delete',
+      () => postDeleteEntity(request('POST'), withId(ABU_BAKR)),
+    ],
     ['POST /author/imports', () => postImport(request('POST', IMPORT), none)],
     ['PUT /author/working-copies', () => putWorkingCopy(request('PUT', WORKING_COPY), none)],
     [
@@ -283,6 +292,47 @@ describe('POST /author/edits', () => {
     const response = await postEdit(request('POST', { summary: '', operations: [] }), none);
     expect(response.status).toBe(400);
     expect(saveEdit).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /author/entities/{id}/delete', () => {
+  it('deletes the entity and answers with the check', async () => {
+    signIn('author');
+    const response = await postDeleteEntity(request('POST'), withId(ABU_BAKR));
+
+    expect(response.status).toBe(200);
+    expect(deleteEntityResponseSchema.parse(await json(response))).toEqual({
+      check: { status: 'consistent', problems: [], contradictions: [], pendingRuleIds: [] },
+    });
+    expect(deleteEntity).toHaveBeenCalledOnce();
+    expect(deleteEntity.mock.calls[0]?.[1]).toBe(ABU_BAKR);
+  });
+
+  it('answers 409 with each reason when the entity cannot be deleted', async () => {
+    signIn('author');
+    deleteEntity.mockRejectedValue(
+      new WorkspaceEditError('refused', [
+        { type: 'release', id: id(50), reason: 'is release 2 that holds this entity' },
+      ]),
+    );
+    const response = await postDeleteEntity(request('POST'), withId(ABU_BAKR));
+    expect(response.status).toBe(409);
+    expect(apiErrorBodySchema.parse(await json(response)).error.details).toEqual([
+      { path: `release:${id(50)}`, message: 'is release 2 that holds this entity' },
+    ]);
+  });
+
+  it('answers 404 for an entity that does not exist, and 400 for an address that is no id', async () => {
+    signIn('author');
+    deleteEntity.mockRejectedValue(
+      new WorkspaceEditError('not_found', [
+        { type: 'entity', id: id(99), reason: 'does not exist' },
+      ]),
+    );
+    expect((await postDeleteEntity(request('POST'), withId(id(99)))).status).toBe(404);
+    deleteEntity.mockReset();
+    expect((await postDeleteEntity(request('POST'), withId('abu-bakr'))).status).toBe(400);
+    expect(deleteEntity).not.toHaveBeenCalled();
   });
 });
 

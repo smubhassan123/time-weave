@@ -62,6 +62,14 @@ export function createEventRepo(db: Db) {
       );
     },
 
+    /** The events archived as duplicates of this one, so that their links lead to it. */
+    async listRedirectingTo(id: string): Promise<EventRow[]> {
+      return listAll(
+        () => db.from('events').select().eq('redirect_to_event_id', id).order('id'),
+        at('events', 'listRedirectingTo'),
+      );
+    },
+
     async getCurrent(id: string): Promise<EventVersionRow | null> {
       return maybeRow(
         await db

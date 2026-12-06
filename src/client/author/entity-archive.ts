@@ -35,22 +35,31 @@ export function archiveEntityEdit(
 }
 
 /**
- * Why an archive was refused, in words the author can act on: what still depends on the entity,
- * one line per kind of record, from the details the server sent (`type:id` paths).
+ * Why an archive or a delete was refused, in words the author can act on: what still depends on
+ * the entity, one line per kind of record (`templates`, with a `{count}`), from the details the
+ * server sent (`type:id` paths). A detail of any other kind is shown as the server worded it.
  */
-export function archiveBlockers(details: readonly ApiErrorDetail[]): readonly string[] {
+export function blockerLines(
+  details: readonly ApiErrorDetail[],
+  templates: Readonly<Record<string, string>>,
+): readonly string[] {
   const byType = new Map<string, Set<string>>();
   const other: string[] = [];
   for (const detail of details) {
     const [type, id] = detail.path.split(':');
-    if (type !== undefined && id !== undefined && Object.hasOwn(text.blockers, type)) {
+    if (type !== undefined && id !== undefined && Object.hasOwn(templates, type)) {
       byType.set(type, (byType.get(type) ?? new Set()).add(id));
     } else {
       other.push(detail.message);
     }
   }
   const lines = [...byType].map(([type, ids]) =>
-    fillTemplate(text.blockers[type as keyof typeof text.blockers], { count: ids.size }),
+    fillTemplate(templates[type] ?? '', { count: ids.size }),
   );
   return [...lines, ...other];
+}
+
+/** Why an archive was refused (`blockerLines`). */
+export function archiveBlockers(details: readonly ApiErrorDetail[]): readonly string[] {
+  return blockerLines(details, text.blockers);
 }

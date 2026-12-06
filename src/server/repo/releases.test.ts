@@ -189,6 +189,42 @@ describe('release repository', () => {
     expect(none.queries).toEqual([]);
   });
 
+  it('listHolding finds the releases that hold any of the items, once each', async () => {
+    const { db, queries } = createMockClient(
+      respond([{ release_id: 'r1' }, { release_id: 'r2' }]),
+      respond([{ release_id: 'r1' }]),
+      respond([{ id: 'r1' }, { id: 'r2' }]),
+    );
+    const found = await createReleaseRepo(db).listHolding([
+      { type: 'entity', id: 'e1' },
+      { type: 'event', id: 'v1' },
+    ]);
+    expect(found).toEqual([{ id: 'r1' }, { id: 'r2' }]);
+    expect(queries.map((query) => query.table)).toEqual([
+      'release_items',
+      'release_items',
+      'releases',
+    ]);
+    expect(queries[0]?.calls).toEqual(
+      expect.arrayContaining([
+        { method: 'eq', args: ['item_type', 'entity'] },
+        { method: 'in', args: ['item_id', ['e1']] },
+      ]),
+    );
+    expect(queries[2]?.calls).toEqual(
+      expect.arrayContaining([{ method: 'in', args: ['id', ['r1', 'r2']] }]),
+    );
+  });
+
+  it('listHolding asks nothing of the releases when no item is held', async () => {
+    const { db, queries } = createMockClient(respond([]));
+    expect(await createReleaseRepo(db).listHolding([{ type: 'entity', id: 'e1' }])).toEqual([]);
+    expect(queries.map((query) => query.table)).toEqual(['release_items']);
+    const none = createMockClient();
+    expect(await createReleaseRepo(none.db).listHolding([])).toEqual([]);
+    expect(none.queries).toEqual([]);
+  });
+
   it('has no way to publish, change, or delete a release', () => {
     const repo = createReleaseRepo(createMockClient().db);
     expect(

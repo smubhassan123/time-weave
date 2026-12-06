@@ -13,6 +13,7 @@ import styles from './aside.module.css';
 import { entityRoute } from './author-routes';
 import { BoundsDates } from './bounds-words';
 import { CheckCard } from './check-card';
+import { DeleteControl } from './delete-control';
 import { findPossibleDuplicates } from './duplicates';
 import type { EntityForm } from './entity-form';
 import { ownRuleIds } from './lifespan-rules';
@@ -104,13 +105,16 @@ export function EntityAside({
         </section>
       )}
       {lifespanEventId !== null && (
-        <ArchiveControl
-          entityId={entityId}
-          name={displayName}
-          others={others}
-          ownRules={ownRuleIds(form.rules, lifespanEventId)}
-          canArchive={canArchive}
-        />
+        <>
+          <ArchiveControl
+            entityId={entityId}
+            name={displayName}
+            others={others}
+            ownRules={ownRuleIds(form.rules, lifespanEventId)}
+            canArchive={canArchive}
+          />
+          <DeleteControl entityId={entityId} name={displayName} canDelete={canArchive} />
+        </>
       )}
     </aside>
   );

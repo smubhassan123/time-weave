@@ -117,3 +117,11 @@ describe('event attachments', () => {
     ]);
   });
 });
+
+describe('event duplicates', () => {
+  it('lists the events archived into an event', async () => {
+    const { db, queries } = createMockClient(respond([{ id: 'v2' }]));
+    expect(await createEventRepo(db).listRedirectingTo('v1')).toEqual([{ id: 'v2' }]);
+    expect(queries[0]?.calls[1]).toEqual({ method: 'eq', args: ['redirect_to_event_id', 'v1'] });
+  });
+});

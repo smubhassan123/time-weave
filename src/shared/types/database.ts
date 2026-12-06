@@ -822,6 +822,9 @@ isOneToOne: true
 "tw_bound_kind":
 { Args: { "r": unknown }; Returns: string
                            },
+"tw_delete_entity":
+{ Args: { "p_entity_id": string }; Returns: undefined
+                           },
 "tw_numrange_finite":
 { Args: { "r": unknown }; Returns: boolean
                            },

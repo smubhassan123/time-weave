@@ -3,7 +3,7 @@ import 'server-only';
 import { latestBy } from '@/server/helpers/latest-by';
 
 import type { Db, TableInsert, TableRow, TableUpdate } from './db';
-import { maybeRow, row, listAll } from './outcome';
+import { done, maybeRow, row, listAll } from './outcome';
 
 export type EntityRow = TableRow<'entities'>;
 export type EntityVersionRow = TableRow<'entity_versions'>;
@@ -61,6 +61,23 @@ export function createEntityRepo(db: Db) {
         await db.from('entities').update(patch).eq('id', id).select().maybeSingle(),
         at('entities', 'updateIdentity'),
       );
+    },
+
+    /** The entities archived as duplicates of this one, so that their links lead to it. */
+    async listRedirectingTo(id: string): Promise<EntityRow[]> {
+      return listAll(
+        () => db.from('entities').select().eq('redirect_to_entity_id', id).order('id'),
+        at('entities', 'listRedirectingTo'),
+      );
+    },
+
+    /**
+     * Deletes the entity for good, with its lifespan event and everything that belongs to them,
+     * in one transaction (`tw_delete_entity`). The database refuses it while a kept release, a
+     * redirect, or something live still points at the entity. It cannot be undone.
+     */
+    async deletePermanently(id: string): Promise<void> {
+      done(await db.rpc('tw_delete_entity', { p_entity_id: id }), at('entities', 'delete'));
     },
 
     async getCurrent(id: string): Promise<EntityVersionRow | null> {
