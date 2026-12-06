@@ -341,8 +341,10 @@ export type {
 export {
   changedRecordSchema,
   changeKindSchema,
+  markAllReadyRequestSchema,
   operationSchema,
   readinessChangeSchema,
+  readinessTypeSchema,
   recordTypeSchema,
   undoRequestSchema,
   workspaceEditSchema,
@@ -350,6 +352,7 @@ export {
 export type {
   ChangedRecord,
   ChangeKind,
+  MarkAllReadyRequest,
   Operation,
   ReadinessChange,
   RecordType,

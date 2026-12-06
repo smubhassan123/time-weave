@@ -41,6 +41,13 @@ describe('the workspace overview', () => {
     // The person and the two events; the person's lifespan follows the person.
     expect(overview).toMatchObject({ ready: 3, drafts: 1, attention: [], releases: [] });
     expect(overview.changes.since).toBeNull();
+    expect(overview.changes.draftCounts).toEqual({
+      entity: 0,
+      event: 1,
+      passage: 0,
+      reading_path: 0,
+      featured_comparison: 0,
+    });
     expect(overview.changes.items.map((row) => [row.title, row.what])).toEqual([
       ['Ali', 'new'],
       ['The Battle of Badr', 'new'],

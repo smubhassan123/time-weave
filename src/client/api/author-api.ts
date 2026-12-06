@@ -16,6 +16,7 @@ import {
   type BoundsQuery,
   type Drawing,
   type ImportRequest,
+  type MarkAllReadyRequest,
   type NewHadithCollection,
   type PublishRequest,
   type UploadRequest,
@@ -57,14 +58,25 @@ export const authorApi = {
     }),
 
   /**
-   * Deletes an entity and its lifespan event for good. It cannot be undone, and it is refused
-   * (409, with each reason as a detail) while anything still depends on it. Answers with the
-   * check after it.
+   * Deletes an archived entity and its lifespan event for good. It cannot be undone, and it is
+   * refused (409, with the reason as a detail) while the entity is not archived, a kept release
+   * holds it, or another item's history refers to it. Answers with the check after it.
    */
   deleteEntity: (entityId: string) =>
     apiFetch(`/author/entities/${entityId}/delete`, {
       method: 'POST',
       schema: deleteEntityResponseSchema,
+    }),
+
+  /**
+   * Marks every draft ready, or every draft of one type, as one edit that Undo reverses whole;
+   * answers like `saveEdit`.
+   */
+  markAllReady: (request: MarkAllReadyRequest) =>
+    apiFetch('/author/edits/ready', {
+      method: 'POST',
+      body: request,
+      schema: editResponseSchema,
     }),
 
   /**

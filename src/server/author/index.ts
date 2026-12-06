@@ -29,6 +29,7 @@ export { addAuthorHadithCollection, loadAuthorPassageEditor } from './passages';
 export { listAuthorPassages } from './passage-catalog';
 export { listAuthorPaths, loadAuthorComparisonEditor, loadAuthorPathEditor } from './paths';
 export { importAuthorFile } from './import';
+export { markAllAuthorReady } from './mark-all-ready';
 export { loadAuthorOverview } from './overview';
 export { listAuthorSourceOptions } from './source-options';
 export { listAuthorSources, loadAuthorSourceEditor } from './sources';

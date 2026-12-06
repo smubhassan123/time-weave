@@ -9,6 +9,8 @@ type Methods<Name extends keyof Repositories, Method extends keyof Repositories[
 >;
 
 type Versioned = 'get' | 'getCurrent' | 'getVersion';
+/** The records that are ready or draft also read many identity rows at once (`preloadIdentities`). */
+type Readable = Versioned | 'getMany';
 
 /**
  * Deliberately has no releases, results, site state, or operations repository: an edit cannot
@@ -16,19 +18,19 @@ type Versioned = 'get' | 'getCurrent' | 'getVersion';
  */
 export interface WorkspaceRepos {
   readonly assets: Methods<'assets', 'get'>;
-  readonly entities: Methods<'entities', Versioned | 'getBySlug'>;
-  readonly events: Methods<'events', Versioned | 'getBySlug' | 'listAssets'>;
+  readonly entities: Methods<'entities', Readable | 'getBySlug'>;
+  readonly events: Methods<'events', Readable | 'getBySlug' | 'listAssets'>;
   readonly participations: Methods<'participations', Versioned | 'listByEntity' | 'listByEvent'>;
   readonly timingRules: Methods<'timingRules', Versioned | 'listVersionsReferencingEvent'>;
   readonly sources: Methods<'sources', Versioned | 'listLinksForTarget'>;
   readonly places: Methods<'places', Versioned>;
   readonly passages: Methods<
     'passages',
-    Versioned | 'getBySlug' | 'listLinks' | 'listLinksReferencingEvent' | 'getCollection'
+    Readable | 'getBySlug' | 'listLinks' | 'listLinksReferencingEvent' | 'getCollection'
   >;
   readonly readingPaths: Methods<
     'readingPaths',
-    | Versioned
+    | Readable
     | 'getBySlug'
     | 'listItems'
     | 'listItemsReferencingEvent'
@@ -37,7 +39,7 @@ export interface WorkspaceRepos {
   >;
   readonly featuredComparisons: Methods<
     'featuredComparisons',
-    Versioned | 'getBySlug' | 'listVersionsWithEntity'
+    Readable | 'getBySlug' | 'listVersionsWithEntity'
   >;
   readonly roles: Methods<'roles', 'get'>;
   readonly workspaceEdits: Methods<'workspaceEdits', 'get' | 'findUndoOf' | 'apply'>;

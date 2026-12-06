@@ -30,6 +30,7 @@ import {
 import type { WorkspaceEdit } from '@/shared/model';
 
 import { GET as getCheck } from './check/route';
+import { POST as postReady, maxDuration as readyMaxDuration } from './edits/ready/route';
 import { POST as postEdit } from './edits/route';
 import { POST as postDeleteEntity } from './entities/[id]/delete/route';
 import { POST as postHadithCollection } from './hadith-collections/route';
@@ -168,6 +169,7 @@ describe('every author route', () => {
       'POST /author/entities/{id}/delete',
       () => postDeleteEntity(request('POST'), withId(ABU_BAKR)),
     ],
+    ['POST /author/edits/ready', () => postReady(request('POST', {}), none)],
     ['POST /author/imports', () => postImport(request('POST', IMPORT), none)],
     ['PUT /author/working-copies', () => putWorkingCopy(request('PUT', WORKING_COPY), none)],
     [
@@ -333,6 +335,49 @@ describe('POST /author/entities/{id}/delete', () => {
     deleteEntity.mockReset();
     expect((await postDeleteEntity(request('POST'), withId('abu-bakr'))).status).toBe(400);
     expect(deleteEntity).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /author/edits/ready', () => {
+  function withDrafts(): MemoryRelease {
+    const world = smallWorld();
+    world.event(DRAFT, eventVersion(DRAFT, 'The Truce'), { readiness: 'draft' });
+    return signIn('author', world);
+  }
+
+  it('saves one edit that marks every draft ready, and answers like an edit', async () => {
+    withDrafts();
+    saveEdit.mockResolvedValue(SAVED);
+    const response = await postReady(request('POST', {}), none);
+
+    expect(response.status).toBe(200);
+    expect(editResponseSchema.parse(await json(response)).edit).toEqual(SAVED);
+    expect(saveEdit).toHaveBeenCalledOnce();
+    const [, saved] = saveEdit.mock.calls[0] as [unknown, WorkspaceEdit];
+    expect(saved).toEqual({
+      summary: 'Marked 1 item ready',
+      operations: [{ op: 'set_readiness', type: 'event', id: DRAFT, readiness: 'ready' }],
+    });
+  });
+
+  it('marks the drafts of one type, and answers 422 when that type has none', async () => {
+    withDrafts();
+    saveEdit.mockResolvedValue(SAVED);
+    expect((await postReady(request('POST', { type: 'event' }), none)).status).toBe(200);
+    saveEdit.mockClear();
+
+    const response = await postReady(request('POST', { type: 'passage' }), none);
+    expect(response.status).toBe(422);
+    expect(apiErrorBodySchema.parse(await json(response)).error.code).toBe('unprocessable');
+    expect(saveEdit).not.toHaveBeenCalled();
+  });
+
+  it('answers 400 for a type that is not marked ready, and may run for a minute', async () => {
+    withDrafts();
+    const response = await postReady(request('POST', { type: 'source' }), none);
+    expect(response.status).toBe(400);
+    expect(saveEdit).not.toHaveBeenCalled();
+    expect(readyMaxDuration).toBe(60);
   });
 });
 

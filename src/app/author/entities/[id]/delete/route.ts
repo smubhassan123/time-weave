@@ -5,8 +5,9 @@ import { authorRoute } from '@/server/http';
 import { idSchema } from '@/shared/model';
 
 /**
- * Deletes an entity and its lifespan event for good, and answers with the workspace check. It
- * cannot be undone, and is refused with each reason while anything still depends on the entity.
+ * Deletes an archived entity and its lifespan event for good, and answers with the workspace
+ * check. It cannot be undone; it is refused while the entity is not archived, a kept release
+ * holds it, or another item's history refers to it.
  * A POST, because a `DELETE` of `/author/entities/{id}` would be the page's own address.
  */
 export const POST = authorRoute(

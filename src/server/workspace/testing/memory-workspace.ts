@@ -95,6 +95,13 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
             where(identity, (row) => row.id === id),
           ),
         ),
+      getMany: (ids: readonly string[]) =>
+        Promise.resolve(
+          typed(
+            identity,
+            where(identity, (row) => ids.includes(String(row.id))),
+          ),
+        ),
       getCurrent: (id: string) => Promise.resolve(one(versions, history(id).slice(0, 1))),
       getVersion: (id: string, revision: number) =>
         Promise.resolve(
@@ -207,6 +214,7 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
     },
     featuredComparisons: {
       get: comparisons.get,
+      getMany: comparisons.getMany,
       getCurrent: (id) => comparisons.getCurrent(id).then(withWindow),
       getVersion: (id, revision) => comparisons.getVersion(id, revision).then(withWindow),
       getBySlug: bySlug('featured_comparisons'),

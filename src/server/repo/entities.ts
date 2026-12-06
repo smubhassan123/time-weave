@@ -1,9 +1,10 @@
 import 'server-only';
 
+import { inChunks } from '@/server/helpers/in-chunks';
 import { latestBy } from '@/server/helpers/latest-by';
 
 import type { Db, TableInsert, TableRow, TableUpdate } from './db';
-import { done, maybeRow, row, listAll } from './outcome';
+import { done, maybeRow, row, listAll, rows } from './outcome';
 
 export type EntityRow = TableRow<'entities'>;
 export type EntityVersionRow = TableRow<'entity_versions'>;
@@ -32,6 +33,13 @@ export function createEntityRepo(db: Db) {
       return maybeRow(
         await db.from('entities').select().eq('id', id).maybeSingle(),
         at('entities', 'get'),
+      );
+    },
+
+    /** The identity rows with these ids that exist, in no particular order. */
+    async getMany(ids: readonly string[]): Promise<EntityRow[]> {
+      return inChunks(ids, async (chunk) =>
+        rows(await db.from('entities').select().in('id', chunk), at('entities', 'getMany')),
       );
     },
 

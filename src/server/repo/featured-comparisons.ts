@@ -1,12 +1,13 @@
 import 'server-only';
 
 import { formatNumrange, isEmptyNumrange, parseNonEmptyNumrange } from '@/server/codec/numrange';
+import { inChunks } from '@/server/helpers/in-chunks';
 import { latestBy } from '@/server/helpers/latest-by';
 import type { NumrangeBounds } from '@/shared/model';
 
 import type { Db, TableInsert, TableRow, TableUpdate } from './db';
 import type { RepoErrorContext } from './errors';
-import { decode, maybeRow, row, listAll } from './outcome';
+import { decode, maybeRow, row, listAll, rows } from './outcome';
 
 export type FeaturedComparisonRow = TableRow<'featured_comparisons'>;
 export type FeaturedComparisonPatch = Pick<
@@ -104,6 +105,16 @@ export function createFeaturedComparisonRepo(db: Db) {
       return maybeRow(
         await db.from('featured_comparisons').select().eq('id', id).maybeSingle(),
         at('featured_comparisons', 'get'),
+      );
+    },
+
+    /** The identity rows with these ids that exist, in no particular order. */
+    async getMany(ids: readonly string[]): Promise<FeaturedComparisonRow[]> {
+      return inChunks(ids, async (chunk) =>
+        rows(
+          await db.from('featured_comparisons').select().in('id', chunk),
+          at('featured_comparisons', 'getMany'),
+        ),
       );
     },
 

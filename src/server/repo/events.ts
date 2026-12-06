@@ -1,9 +1,10 @@
 import 'server-only';
 
+import { inChunks } from '@/server/helpers/in-chunks';
 import { latestBy } from '@/server/helpers/latest-by';
 
 import type { Db, TableInsert, TableRow, TableUpdate } from './db';
-import { done, listAll, maybeRow, row } from './outcome';
+import { done, listAll, maybeRow, row, rows } from './outcome';
 
 export type EventRow = TableRow<'events'>;
 export type EventVersionRow = TableRow<'event_versions'>;
@@ -31,6 +32,13 @@ export function createEventRepo(db: Db) {
       return maybeRow(
         await db.from('events').select().eq('id', id).maybeSingle(),
         at('events', 'get'),
+      );
+    },
+
+    /** The identity rows with these ids that exist, in no particular order. */
+    async getMany(ids: readonly string[]): Promise<EventRow[]> {
+      return inChunks(ids, async (chunk) =>
+        rows(await db.from('events').select().in('id', chunk), at('events', 'getMany')),
       );
     },
 

@@ -12,7 +12,7 @@ import { entityTypeSchema, overviewSchema, readinessSchema } from '@/shared/mode
 import type { ChangeItem, Overview } from '@/shared/model';
 
 import { attentionList } from './attention';
-import { changedSince, describePathChange } from './changes';
+import { changedSince, describePathChange, draftCounts, draftItems } from './changes';
 import type { WorkspaceItem } from './changes';
 import { readEntities } from './entities';
 import { readEvents } from './events';
@@ -23,7 +23,7 @@ import { releasesFrom } from './releases';
  * The entities, events (not lifespans, which follow their entity), reading paths, featured
  * comparisons, and passages as they stand.
  */
-async function workspaceItems(
+export async function workspaceItems(
   repos: Repositories,
   entities: Awaited<ReturnType<typeof readEntities>>,
 ): Promise<WorkspaceItem[]> {
@@ -205,7 +205,7 @@ export async function loadOverviewFrom(repos: Repositories): Promise<Overview> {
   return overviewSchema.parse({
     check,
     ready: items.filter((item) => item.readiness === 'ready').length,
-    drafts: items.filter((item) => item.readiness === 'draft').length,
+    drafts: draftItems(items).length,
     attention: attentionList({
       check,
       manifest: plan.manifest,
@@ -217,7 +217,7 @@ export async function loadOverviewFrom(repos: Repositories): Promise<Overview> {
         })),
       ),
     }),
-    changes: { since: live?.number ?? null, ...changes },
+    changes: { since: live?.number ?? null, ...changes, draftCounts: draftCounts(items) },
     releases: releases.releases,
   });
 }

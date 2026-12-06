@@ -122,6 +122,14 @@ export const RELEASES: Overview['releases'] = [
   },
 ];
 
+export const NO_DRAFTS: Overview['changes']['draftCounts'] = {
+  entity: 0,
+  event: 0,
+  passage: 0,
+  reading_path: 0,
+  featured_comparison: 0,
+};
+
 export function overview(patch: Partial<Overview> = {}): Overview {
   return {
     check: CONSISTENT,
@@ -151,6 +159,7 @@ export function overview(patch: Partial<Overview> = {}): Overview {
         },
       ],
       more: 0,
+      draftCounts: { ...NO_DRAFTS, entity: 1 },
     },
     releases: RELEASES,
     ...patch,

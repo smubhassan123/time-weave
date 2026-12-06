@@ -561,6 +561,24 @@ export const en = {
         draft: 'Draft',
         ready: 'Ready',
         error: 'The change was not saved. {message}',
+        markAll: {
+          button: 'Mark all ready ({count})',
+          typeButton: 'Mark all {things} ready',
+          summary: 'Marked {things} ready',
+          note: 'One edit: it can be undone from the workspace history.',
+          none: 'There are no drafts to mark ready.',
+          things: {
+            all: { one: '1 item', other: '{count} items' },
+            entity: { one: '1 entity', other: '{count} entities' },
+            event: { one: '1 event', other: '{count} events' },
+            passage: { one: '1 passage', other: '{count} passages' },
+            reading_path: { one: '1 reading path', other: '{count} reading paths' },
+            featured_comparison: {
+              one: '1 featured comparison',
+              other: '{count} featured comparisons',
+            },
+          },
+        },
       },
       publish: {
         heading: 'Publish release {number}',
