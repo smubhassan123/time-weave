@@ -105,10 +105,11 @@ describe('life at a glance', () => {
             when: when('Sometime between 572 CE and 574 CE'),
             range: true,
             wordings: [],
+            sources: [],
           },
           { kind: 'chapter', id: A, title: 'The Meccan years', when: when('610–622 CE') },
           { kind: 'office', id: B, title: 'Caliph', when: when('11–13 AH') },
-          { kind: 'died', when: when('1 January 634 CE'), range: false, wordings: [] },
+          { kind: 'died', when: when('1 January 634 CE'), range: false, wordings: [], sources: [] },
         ]}
         lived={null}
       />,
@@ -130,8 +131,8 @@ describe('life at a glance', () => {
       <PersonGlance
         type="person"
         rows={[
-          { kind: 'born', when: null, range: false, wordings: [] },
-          { kind: 'died', when: null, range: false, wordings: [] },
+          { kind: 'born', when: null, range: false, wordings: [], sources: [] },
+          { kind: 'died', when: null, range: false, wordings: [], sources: [] },
         ]}
         lived={null}
       />,
@@ -146,7 +147,7 @@ describe('life at a glance', () => {
       <PersonGlance
         type="person"
         rows={[
-          { kind: 'born', when: when('570 CE'), range: false, wordings: [] },
+          { kind: 'born', when: when('570 CE'), range: false, wordings: [], sources: [] },
           { kind: 'continues' },
         ]}
         lived={null}
@@ -181,8 +182,8 @@ describe('life at a glance for each kind of entity', () => {
       <PersonGlance
         type="polity"
         rows={[
-          { kind: 'born', when: when('661 CE'), range: false, wordings: [] },
-          { kind: 'died', when: when('750 CE'), range: false, wordings: [] },
+          { kind: 'born', when: when('661 CE'), range: false, wordings: [], sources: [] },
+          { kind: 'died', when: when('750 CE'), range: false, wordings: [], sources: [] },
         ]}
         lived={null}
       />,
@@ -197,7 +198,7 @@ describe('life at a glance for each kind of entity', () => {
       <PersonGlance
         type="group"
         rows={[
-          { kind: 'born', when: when('610 CE'), range: false, wordings: [] },
+          { kind: 'born', when: when('610 CE'), range: false, wordings: [], sources: [] },
           { kind: 'continues' },
         ]}
         lived={null}
@@ -212,8 +213,8 @@ describe('life at a glance for each kind of entity', () => {
       <PersonGlance
         type="person"
         rows={[
-          { kind: 'born', when: when('570 CE'), range: false, wordings: [] },
-          { kind: 'died', when: when('632 CE'), range: false, wordings: [] },
+          { kind: 'born', when: when('570 CE'), range: false, wordings: [], sources: [] },
+          { kind: 'died', when: when('632 CE'), range: false, wordings: [], sources: [] },
         ]}
         lived={null}
       />,

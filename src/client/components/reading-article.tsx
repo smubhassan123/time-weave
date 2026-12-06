@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { containsArabicScript, pageLookOf } from '@/shared/conventions';
 import { assertNever, fillTemplate } from '@/shared/helpers';
-import { EVERYONE, hrefs } from '@/shared/model';
+import { EVERYONE, distinctSources, hrefs } from '@/shared/model';
 import type {
   HowWeKnowClaim,
   ParticipantEntity,
@@ -26,7 +26,7 @@ import type { EventPlace } from './read-as';
 import styles from './reading-article.module.css';
 import { RichText } from './rich-text';
 import { SearchHighlight } from './search-highlight';
-import { SourceList } from './source-list';
+import { DateSources, SourceList } from './source-list';
 
 interface Neighbour {
   readonly title: string;
@@ -42,13 +42,6 @@ export interface ReadingArticleProps {
   readonly turns: { readonly previous: Neighbour | null; readonly next: Neighbour | null } | null;
   /** The author's note on a step of a reading path, as published HTML. */
   readonly note?: string | null | undefined;
-}
-
-/** Sources, each once. */
-function distinctSources(sources: readonly Source[]): Source[] {
-  return sources.filter(
-    (source, index) => sources.findIndex((other) => other.id === source.id) === index,
-  );
 }
 
 function SourcesSection({
@@ -289,7 +282,7 @@ interface PartProps {
  * rest under the article.
  */
 export function ReadingArticle({ reading, place, eyebrow, turns, note }: ReadingArticleProps) {
-  const { event, parts, dates, dateWordings, age } = reading;
+  const { event, parts, dates, dateWordings, dateSources, age } = reading;
   const text = strings.reading;
   const switcher = <ReadAs reading={reading} place={place} />;
   // The look from an image draws the event's first image behind its title (plan 11.9).
@@ -363,6 +356,7 @@ export function ReadingArticle({ reading, place, eyebrow, turns, note }: Reading
           </a>
         </div>
         <DateWordings wordings={dateWordings} />
+        <DateSources sources={dateSources} />
 
         {note === undefined || note === null ? null : (
           <section className={styles.note} aria-labelledby="note-heading">
@@ -417,7 +411,7 @@ export function ReadingArticle({ reading, place, eyebrow, turns, note }: Reading
         <SourcesSection heading={text.sources.part} sources={partSources} />
         <SourcesSection
           heading={text.sources.event}
-          sources={distinctSources(event.sources)}
+          sources={distinctSources([...event.sources, ...dateSources])}
           notAnchored={listedFirst}
         />
       </aside>

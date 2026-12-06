@@ -45,6 +45,7 @@ const step = (id: string, title: string, extra: Partial<PathStepRow>): PathStepR
   endpoint: null,
   perspective: ALI,
   noteHtml: null,
+  noteSources: [],
   ...extra,
 });
 
@@ -90,6 +91,7 @@ const reading = (id: string, title: string): ReadingEvent => ({
   parts: [],
   dates: { ah: '1 AH', ce: '622 CE' },
   dateWordings: [],
+  dateSources: [],
   age: null,
   claims: [{ kind: 'date', dates: { ah: '1 AH', ce: '622 CE' }, basis: 'The sources date it.' }],
   readAs: [],
