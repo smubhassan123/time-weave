@@ -23,6 +23,9 @@ export const LEGEND_KEYS = [
   'undated',
   'approximate',
   'pending',
+  'passage',
+  'band-mark',
+  'band-era',
 ] as const;
 export type LegendKey = (typeof LEGEND_KEYS)[number];
 
@@ -30,6 +33,8 @@ export type LegendKey = (typeof LEGEND_KEYS)[number];
 export function legendKeysOf(
   layout: WeaveLayout,
   lives: readonly { readonly undated: number }[],
+  /** Some mark that is drawn is of an event with a passage tied to it. */
+  tagged = false,
 ): readonly LegendKey[] {
   const marks = [
     ...layout.marks.map(({ mark }) => mark),
@@ -51,6 +56,15 @@ export function legendKeysOf(
   }
   if (marks.some(({ pending }) => pending.length > 0)) {
     present.add('pending');
+  }
+  if (tagged) {
+    present.add('passage');
+  }
+  if (layout.bands.some((band) => band.marks.length > 0 || band.groups.length > 0)) {
+    present.add('band-mark');
+  }
+  if (layout.bands.some((band) => band.spans.length > 0)) {
+    present.add('band-era');
   }
   return LEGEND_KEYS.filter((key) => present.has(key));
 }
@@ -96,6 +110,18 @@ function Sample({ keyName }: { keyName: LegendKey }) {
       return <span className={styles.badge}>{text.badge.approximate}</span>;
     case 'pending':
       return <span className={styles.pendingBadge}>{text.badge.pending}</span>;
+    case 'passage':
+      return (
+        <span className={mark(styles.knownDay)}>
+          <svg className={styles.passageMark} viewBox="0 0 10 8">
+            <path d="M1 1.5C3 .8 4.3 1 5 1.8 5.7 1 7 .8 9 1.5V7C7 6.3 5.7 6.5 5 7.2 4.3 6.5 3 6.3 1 7Z" />
+          </svg>
+        </span>
+      );
+    case 'band-mark':
+      return <span className={mark(styles.knownDay, styles.bandMark)} />;
+    case 'band-era':
+      return <span className={styles.bandSpan} />;
   }
 }
 
@@ -106,11 +132,13 @@ function Sample({ keyName }: { keyName: LegendKey }) {
 export function WeaveLegend({
   layout,
   lives,
+  tagged,
 }: {
   layout: WeaveLayout;
   lives: readonly { readonly undated: number }[];
+  tagged: boolean;
 }) {
-  const keys = legendKeysOf(layout, lives);
+  const keys = legendKeysOf(layout, lives, tagged);
   if (keys.length === 0) {
     return null;
   }

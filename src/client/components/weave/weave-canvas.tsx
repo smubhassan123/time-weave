@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Fragment } from 'react';
 import type { CSSProperties, MouseEvent, Ref, UIEvent } from 'react';
 
 import { fillTemplate, plural } from '@/shared/helpers';
@@ -8,14 +9,24 @@ import { hrefs } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { DateLabel } from '../date-label';
+import { IsolatedText } from '../isolated-text';
 
 import type { Group } from './aggregate';
 import { noteWords } from './date-words';
 import type { Words } from './date-words';
 import { xAt } from './drift';
 import { focusOrder } from './focus-order';
-import { PIGMENTS } from './layout';
-import type { LaneLayout, PlacedMark, WeaveLayout } from './layout';
+import { LANE_UNITS, PIGMENTS } from './layout';
+import type {
+  Band,
+  BandLayout,
+  BandMark,
+  BandSpan,
+  LaneLayout,
+  PlacedMark,
+  WeaveLayout,
+} from './layout';
+import type { MarkShape } from './marks';
 import type { Crossing } from './reading-line';
 import { visibleSlice } from './virtual';
 import type { View } from './virtual';
@@ -61,6 +72,7 @@ function MarkWords({
   merged,
   current,
   crossing,
+  tagged,
 }: {
   placed: PlacedMark;
   lives: readonly WeaveLifeView[];
@@ -68,6 +80,7 @@ function MarkWords({
   merged: boolean;
   current: boolean;
   crossing: Crossing | null;
+  tagged: boolean;
 }) {
   const others = othersOf(placed, lives, merged);
   const sentences = [
@@ -82,6 +95,7 @@ function MarkWords({
       ? []
       : [crossing === 'definitely' ? text.words.onLine : text.words.possiblyOnLine]),
     ...(current ? [text.current] : []),
+    ...(tagged ? [text.bands.marker] : []),
   ];
   return (
     <span className="visually-hidden">
@@ -106,6 +120,29 @@ function Badges({ placed, pigmentOf }: { placed: PlacedMark; pigmentOf: (n: numb
   );
 }
 
+/** The parts of a mark that are drawn inside it: the hatched ends and the solid core of a span. */
+function MarkParts({ band, shape }: { band: Band; shape: MarkShape }) {
+  return (
+    <>
+      {band.hatches.map((hatch) => (
+        <span
+          key={hatch.y0}
+          className={styles.hatch}
+          aria-hidden="true"
+          style={{ top: px(hatch.y0 - band.y0), height: px(hatch.y1 - hatch.y0) }}
+        />
+      ))}
+      {shape === 'uncertain-span' && band.core !== null ? (
+        <span
+          className={styles.core}
+          aria-hidden="true"
+          style={{ top: px(band.core.y0 - band.y0), height: px(band.core.y1 - band.core.y0) }}
+        />
+      ) : null}
+    </>
+  );
+}
+
 function Mark({
   placed,
   lives,
@@ -117,6 +154,7 @@ function Mark({
   href,
   current,
   crossing,
+  tagged,
   position,
   total,
   onFocus,
@@ -132,6 +170,8 @@ function Mark({
   href: string;
   current: boolean;
   crossing: Crossing | null;
+  /** The event has a passage tied to it, so the mark carries the passage marker. */
+  tagged: boolean;
   /** Where the mark is among all the marks of the weave, for a reader of the few that are drawn. */
   position: number;
   total: number;
@@ -192,26 +232,11 @@ function Mark({
           merged={merged}
           current={current}
           crossing={crossing}
+          tagged={tagged}
         />
       </a>
-      {placed.hatches.map((hatch) => (
-        <span
-          key={hatch.y0}
-          className={styles.hatch}
-          aria-hidden="true"
-          style={{ top: px(hatch.y0 - placed.y0), height: px(hatch.y1 - hatch.y0) }}
-        />
-      ))}
-      {shape === 'uncertain-span' && placed.core !== null ? (
-        <span
-          className={styles.core}
-          aria-hidden="true"
-          style={{
-            top: px(placed.core.y0 - placed.y0),
-            height: px(placed.core.y1 - placed.core.y0),
-          }}
-        />
-      ) : null}
+      <MarkParts band={placed} shape={shape} />
+      {tagged ? <PassageMarker /> : null}
       {placed.mark.pending.length > 0 ? (
         <span className={styles.pendingBadge} aria-hidden="true">
           {text.badge.pending}
@@ -219,6 +244,15 @@ function Mark({
       ) : null}
       {merged ? <Badges placed={placed} pigmentOf={pigmentOf} /> : null}
     </li>
+  );
+}
+
+/** A small open book above a mark whose event has passages tied to it (the words say so too). */
+function PassageMarker() {
+  return (
+    <svg className={styles.passageMark} viewBox="0 0 10 8" aria-hidden="true">
+      <path d="M1 1.5C3 .8 4.3 1 5 1.8 5.7 1 7 .8 9 1.5V7C7 6.3 5.7 6.5 5 7.2 4.3 6.5 3 6.3 1 7Z" />
+    </svg>
   );
 }
 
@@ -325,6 +359,121 @@ function Preview({
   );
 }
 
+/** What a mark of a band says in words, in both calendars, for a reader who cannot see it. */
+function BandMarkWords({ mark, band }: { mark: BandMark; band: BandLayout['band'] }) {
+  const sentences = [
+    fillTemplate(text.bands.placed[band], { event: mark.eventTitle }),
+    ...noteWords(mark.mark),
+    ...(mark.openTop ? [text.open.earlier] : []),
+    ...(mark.openBottom ? [text.open.later] : []),
+  ];
+  return (
+    <span className="visually-hidden">
+      <IsolatedText>{mark.reference}</IsolatedText>. <Dates {...mark.words} />.{' '}
+      {sentences.join(' ')}
+    </span>
+  );
+}
+
+/**
+ * A passage at an event it was revealed or said during (M56): the event's own mark in the
+ * column of the band, and a link to the passage's page. Colour is never the only cue: the words
+ * say where it is placed and how sure that is.
+ */
+function BandMarkItem({
+  mark,
+  band,
+  release,
+  width,
+}: {
+  mark: BandMark;
+  band: BandLayout['band'];
+  release: number;
+  width: number;
+}) {
+  const { shape } = mark.mark;
+  return (
+    <li
+      className={[
+        styles.mark,
+        styles.bandMark,
+        shape in SHAPE_CLASS
+          ? SHAPE_CLASS[shape as keyof typeof SHAPE_CLASS]
+          : styles.uncertainSpan,
+        mark.openTop ? styles.openTop : '',
+        mark.openBottom ? styles.openBottom : '',
+      ].join(' ')}
+      style={{
+        top: px(mark.y0),
+        height: px(mark.y1 - mark.y0),
+        left: `${String(Math.round((mark.x / width) * 100000) / 1000)}%`,
+      }}
+    >
+      <Link href={hrefs.passage(release, mark.passageId)} className={styles.hit}>
+        <BandMarkWords mark={mark} band={band} />
+      </Link>
+      <MarkParts band={mark} shape={shape} />
+    </li>
+  );
+}
+
+/**
+ * The passages placed in an era and no event (M56): a faint span across the era's window, with
+ * the passages listed under its button. It is the era's own window, hatched where the era's ends
+ * are not certain, and it is never a point.
+ */
+function BandSpanItem({
+  span,
+  release,
+  width,
+}: {
+  span: BandSpan;
+  release: number;
+  width: number;
+}) {
+  const across = (x: number) => `${String(Math.round((x / width) * 100000) / 1000)}%`;
+  return (
+    <div
+      className={styles.bandSpan}
+      style={{
+        top: px(span.y0),
+        height: px(span.y1 - span.y0),
+        left: `calc(${across(span.x - LANE_UNITS / 2)} + 8px)`,
+        width: `calc(${across(LANE_UNITS)} - 16px)`,
+      }}
+    >
+      {span.hatches.map((hatch) => (
+        <span
+          key={hatch.y0}
+          className={styles.hatch}
+          aria-hidden="true"
+          style={{ top: px(hatch.y0 - span.y0), height: px(hatch.y1 - hatch.y0) }}
+        />
+      ))}
+      <details className={styles.bandEra}>
+        <summary aria-label={fillTemplate(text.bands.era.label, { era: span.name })}>
+          {fillTemplate(plural(span.passages.length, text.bands.era.text), {
+            era: span.name,
+          })}
+          <span className="visually-hidden">
+            {' '}
+            <Dates {...span.words} />
+          </span>
+        </summary>
+        <ul>
+          {span.passages.map((passage) => (
+            <li key={passage.id}>
+              <Link href={hrefs.passage(release, passage.id)}>
+                <IsolatedText>{passage.reference}</IsolatedText>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </div>
+  );
+}
+
 export interface WeaveCanvasProps {
   /** The release the weave is of: a lane's "N undated" chip opens that life's undated events. */
   readonly release: number;
@@ -336,6 +485,8 @@ export interface WeaveCanvasProps {
   readonly focus: MarkKey | null;
   /** The event the weave was opened at, which is marked as where the reader was. */
   readonly currentEventId: string | null;
+  /** The events with a passage tied to them, by any relation: their marks carry the passage marker. */
+  readonly passageEvents: ReadonlySet<string>;
   /** The events on the reading line, which light up, and how they cross it. */
   readonly crossing: ReadonlyMap<string, Crossing>;
   /** The year the reading line is on, for its label. */
@@ -374,6 +525,7 @@ export function WeaveCanvas({
   hrefOf,
   focus,
   currentEventId,
+  passageEvents,
   crossing,
   lineYear,
   planeRef,
@@ -417,7 +569,7 @@ export function WeaveCanvas({
           role="region"
           aria-label={text.scroller}
         >
-          <div className={styles.canvas} style={vars({ '--lanes': merged ? 1 : lives.length })}>
+          <div className={styles.canvas} style={vars({ '--lanes': width / LANE_UNITS })}>
             <ul
               className={[styles.heads, merged ? styles.headsMerged : ''].join(' ')}
               aria-label={text.livesLabel}
@@ -475,6 +627,11 @@ export function WeaveCanvas({
                       {text.lane.newEvent}
                     </a>
                   )}
+                </li>
+              ))}
+              {layout.bands.map(({ band }) => (
+                <li key={band} className={[styles.head, styles.headBand].join(' ')}>
+                  <span className={styles.headName}>{text.bands.column[band]}</span>
                 </li>
               ))}
             </ul>
@@ -595,6 +752,7 @@ export function WeaveCanvas({
                           href={hrefOf({ eventId: placed.eventId, laneIndex: placed.laneIndex })}
                           current={placed.eventId === currentEventId}
                           crossing={crossing.get(placed.eventId) ?? null}
+                          tagged={passageEvents.has(placed.eventId)}
                           position={
                             positionOf.get(`${placed.eventId}-${String(placed.laneIndex)}`) ?? 0
                           }
@@ -665,6 +823,68 @@ export function WeaveCanvas({
                       )}
                     </div>
                   ))}
+                  {slice.bands.map((band) => (
+                    <Fragment key={band.band}>
+                      <div
+                        className={styles.bandColumn}
+                        aria-hidden="true"
+                        style={{
+                          left: percent(band.x - LANE_UNITS / 2),
+                          width: percent(LANE_UNITS),
+                        }}
+                      />
+                      {band.spans.map((span) => (
+                        <BandSpanItem
+                          key={span.eventId}
+                          span={span}
+                          release={release}
+                          width={width}
+                        />
+                      ))}
+                      <ul className={styles.marks} aria-label={text.bands.column[band.band]}>
+                        {band.marks.map((mark) => (
+                          <BandMarkItem
+                            key={mark.key}
+                            mark={mark}
+                            band={band.band}
+                            release={release}
+                            width={width}
+                          />
+                        ))}
+                      </ul>
+                      {band.groups.map((group) => (
+                        <button
+                          key={group.y0}
+                          type="button"
+                          className={[styles.group, styles.bandGroup].join(' ')}
+                          style={{
+                            top: px(group.y0),
+                            height: px(group.y1 - group.y0),
+                            left: percent(band.x),
+                          }}
+                          aria-label={fillTemplate(plural(group.count, text.bands.group.label), {
+                            from: group.from,
+                            to: group.to,
+                          })}
+                          onClick={() => {
+                            onGroup(group);
+                          }}
+                        >
+                          {plural(group.count, text.bands.group.text)}
+                        </button>
+                      ))}
+                      {band.labels.map((label) => (
+                        <div
+                          key={label.eventId}
+                          className={[styles.label, styles.bandLabel].join(' ')}
+                          style={{ top: px(label.y), left: percent(label.x) }}
+                          aria-hidden="true"
+                        >
+                          <span className={styles.labelTitle}>{label.title}</span>
+                        </div>
+                      ))}
+                    </Fragment>
+                  ))}
                   {anchor === undefined ? null : (
                     <Preview layout={layout} lives={lives} anchor={anchor} />
                   )}
@@ -695,7 +915,11 @@ export function WeaveCanvas({
           {text.omitted.zoom} <Link href={listHref}>{text.omitted.list}</Link>
         </p>
       )}
-      <WeaveLegend layout={layout} lives={lives} />
+      <WeaveLegend
+        layout={layout}
+        lives={lives}
+        tagged={layout.marks.some((mark) => passageEvents.has(mark.eventId))}
+      />
     </div>
   );
 }

@@ -119,6 +119,7 @@ const initial = (extra: Partial<WeaveViewProps['initial']> = {}): WeaveViewProps
   mode: 'lanes',
   zoom: null,
   sharedOnly: false,
+  bands: [],
   eventId: null,
   date: null,
   open: null,
@@ -136,6 +137,7 @@ async function mount(extra: Partial<WeaveViewProps['initial']> = {}) {
         comparison={weave.comparison}
         lives={weave.lives}
         ongoing={[]}
+        passages={weave.passages}
         initial={initial(extra)}
       />,
     );
@@ -272,10 +274,27 @@ describe('opening an event from the weave', () => {
   it('links to the full story as the life it is read as, else as the event', async () => {
     await mount();
     await click(dot(ALI, BADR));
-    const read = () => pane()?.querySelector('a')?.getAttribute('href');
+    const read = () =>
+      [...(pane()?.querySelectorAll('a') ?? [])]
+        .find((link) => link.textContent === 'Read the full story')
+        ?.getAttribute('href');
     expect(read()).toBe(hrefs.lifeReading(1, ALI, BADR));
     await click(button('Everyone'));
     expect(read()).toBe(hrefs.event(1, BADR));
+  });
+
+  it('lists the passages tied to the event, each opening its own page', async () => {
+    await mount();
+    await click(dot(ALI, BADR));
+    const text = pane()?.textContent ?? '';
+    expect(text).toContain('Revealed in this event');
+    expect(text).toContain('Passages about this event');
+    const links = [...(pane()?.querySelectorAll('a') ?? [])].map((link) => [
+      link.textContent,
+      link.getAttribute('href'),
+    ]);
+    expect(links).toContainEqual([expect.stringContaining('8:9'), hrefs.passage(1, id(70))]);
+    expect(links).toContainEqual([expect.stringContaining('8:1-4'), hrefs.passage(1, id(71))]);
   });
 });
 
@@ -692,5 +711,88 @@ describe('the lives that are not in the open event (FU-84)', () => {
     await click(dot(ALI, BADR));
     await settled();
     expect(pane()?.textContent).not.toContain('Not in this event');
+  });
+});
+
+describe('passages on the weave (M56)', () => {
+  const passageLinks = (scope: ParentNode | null) =>
+    [...(scope?.querySelectorAll('a') ?? [])].map((link) => link.getAttribute('href'));
+  const bandMarks = (name: string) =>
+    container.querySelector(`ul[aria-label="${name}"]`)?.querySelectorAll('li') ?? [];
+  const markerOf = (eventId: string) =>
+    [...container.querySelectorAll('li[data-lane]')].find(
+      (mark) =>
+        mark.querySelector(`a[href$="/read/${eventId}"]`) !== null &&
+        mark.querySelector(`svg.${canvasStyles.passageMark ?? ''}`) !== null,
+    );
+
+  it('marks the events that have passages tied to them, by any relation, and no others', async () => {
+    await mount();
+    // Badr has one passage revealed in it and one about it; the other events have none.
+    expect(markerOf(BADR)).toBeDefined();
+    expect(markerOf(id(20))).toBeUndefined();
+  });
+
+  it('has no band until one is turned on from the filters, then draws it at the events', async () => {
+    await mount();
+    expect(container.querySelector('ul[aria-label="Revelation"]')).toBeNull();
+    expect(button('Revelation').getAttribute('aria-pressed')).toBe('false');
+    expect(button('Hadith').getAttribute('aria-pressed')).toBe('false');
+
+    await click(button('Revelation'));
+    expect(button('Revelation').getAttribute('aria-pressed')).toBe('true');
+    // 8:9 is revealed during Badr, and opens its page from the band.
+    expect(passageLinks(container.querySelector('ul[aria-label="Revelation"]'))).toEqual([
+      hrefs.passage(1, id(70)),
+    ]);
+    expect(bandMarks('Revelation')).toHaveLength(1);
+    expect(address().search).toContain('bands=revelation');
+    expect(state().bands).toEqual(['revelation']);
+
+    await click(button('Hadith'));
+    expect(passageLinks(container.querySelector('ul[aria-label="Hadith"]'))).toEqual([
+      hrefs.passage(1, id(73)),
+    ]);
+    expect(state().bands).toEqual(['revelation', 'hadith']);
+
+    await click(button('Revelation'));
+    expect(container.querySelector('ul[aria-label="Revelation"]')).toBeNull();
+    expect(address().search).toContain('bands=hadith');
+    expect(address().search).not.toContain('revelation');
+    await click(button('Hadith'));
+    expect(address().search).not.toContain('bands=');
+  });
+
+  it('opens with the bands the link names, and keeps them in the address of the lives it removes', async () => {
+    await mount({ bands: ['hadith'] });
+    expect(button('Hadith').getAttribute('aria-pressed')).toBe('true');
+    expect(button('Revelation').getAttribute('aria-pressed')).toBe('false');
+    expect(container.querySelector('ul[aria-label="Hadith"]')).not.toBeNull();
+    const remove = container.querySelector<HTMLAnchorElement>('a[aria-label^="Remove"]');
+    expect(remove?.getAttribute('href')).toContain('bands=hadith');
+    const list = container.querySelector<HTMLAnchorElement>('a[href*="view=list"]');
+    expect(list?.getAttribute('href')).toContain('bands=hadith');
+  });
+
+  it('lists the passages of the event in the pane, from its own page', async () => {
+    await mount();
+    await click(dot(ALI, BADR));
+    expect(passageLinks(pane())).toContain(hrefs.passage(1, id(70)));
+  });
+
+  it('lists in the reading line’s panel the passages whose event could fall in its window', async () => {
+    layOut();
+    await mount();
+    await jump('badr');
+    const text = panel()?.textContent ?? '';
+    expect(text).toContain('Passages revealed or said');
+    // Revealed during Badr, and placed in the Medinan phase, which Badr is in. The hadith said at
+    // the Hijra is not: the Hijra is before Badr, so it cannot fall in Badr's window.
+    expect(passageLinks(panel())).toEqual([hrefs.passage(1, id(70)), hrefs.passage(1, id(72))]);
+    expect(text).toContain('8:9 · The Battle of Badr');
+    expect(text).toContain('62:9 · Medinan phase');
+    // A verse revealed during an event the release cannot place is not listed, nor is an "about" link.
+    expect(text).not.toContain('8:1-4');
+    expect(text).not.toContain('Bukhari 1');
   });
 });

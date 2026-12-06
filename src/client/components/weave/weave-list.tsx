@@ -3,7 +3,7 @@ import { Fragment } from 'react';
 
 import { fillTemplate, plural } from '@/shared/helpers';
 import { hrefs } from '@/shared/model';
-import type { ComparisonResponse, ComparisonState } from '@/shared/model';
+import type { ComparisonResponse, ComparisonState, WeaveBand } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { PIGMENTS } from './layout';
@@ -27,6 +27,8 @@ export interface WeaveListProps {
   readonly undated: UndatedEvents;
   readonly mode: ComparisonState['mode'];
   readonly sharedOnly: boolean;
+  /** The bands of passages that are on, which the list does not draw but its links keep. */
+  readonly bands: readonly WeaveBand[];
   /** The event the reader was at, which the table marks. */
   readonly currentEventId: string | null;
 }
@@ -95,12 +97,14 @@ export function WeaveList({
   undated,
   mode,
   sharedOnly,
+  bands,
   currentEventId,
 }: WeaveListProps) {
   const { sections, dated, undated: undatedCount } = listOfWeave(comparison, undated, sharedOnly);
   const state = {
     entities: lives.map((life) => life.id),
     mode,
+    bands,
     ...(currentEventId === null ? {} : { eventId: currentEventId }),
   };
   const events = plural(dated + undatedCount, text.events);

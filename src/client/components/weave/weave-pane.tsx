@@ -12,6 +12,7 @@ import { strings } from '@/shared/strings';
 import { ArabicText } from '../arabic-text';
 import { IsolatedText } from '../isolated-text';
 import { PersonName } from '../person-name';
+import { Passages } from '../reading-article';
 import { RichText } from '../rich-text';
 
 import { PIGMENTS } from './layout';
@@ -297,6 +298,7 @@ export function WeavePane(props: WeavePaneProps) {
             </a>
           ) : null}
           <Story data={loaded.data} read={read} />
+          <Passages release={release} passages={loaded.data.event.passages} />
           {sheet ? null : <Others data={loaded.data} lives={lives} />}
           <Absent absent={absent} lives={lives} />
         </>

@@ -6,7 +6,16 @@ import { strings } from '@/shared/strings';
 import { layoutWeave } from './layout';
 import type { WeaveLayout } from './layout';
 import { MARK_SHAPES } from './marks';
-import { between, comparison, event, exact, id, note } from './testing/builders';
+import {
+  between,
+  comparison,
+  event,
+  exact,
+  id,
+  note,
+  passage,
+  weavePassages,
+} from './testing/builders';
 import { WeaveCanvas } from './weave-canvas';
 import type { WeaveCanvasProps } from './weave-canvas';
 import { LEGEND_KEYS, legendKeysOf } from './weave-legend';
@@ -123,6 +132,7 @@ const canvasOf = (
       hrefOf={({ eventId }) => `/r/1/lives/x/read/${eventId}`}
       focus={null}
       currentEventId={null}
+      passageEvents={new Set()}
       crossing={new Map()}
       lineYear={null}
       planeRef={null}
@@ -397,5 +407,93 @@ describe('a dense weave', () => {
     expect(near).toContain('aria-setsize="40"');
     expect(drawn).toContain(1); // the first event is kept, though far above
     expect(near).toContain('Crowd 0.');
+  });
+});
+
+describe('the bands of passages', () => {
+  const trench = event({ n: 60, title: 'The Battle of the Trench', start: between(1440, 1470) });
+  const medinan = event({
+    n: 61,
+    title: 'The Medinan period',
+    kind: 'duration',
+    displayClass: 'period',
+    start: between(354, 360),
+    end: between(3000, 3010),
+  });
+  const passages = weavePassages({
+    passages: [
+      passage(300, '33:9-10', { eventNs: [60] }),
+      passage(301, '62:9', { eraN: 61 }),
+      passage(302, 'Bukhari 3041', { kind: 'hadith', eventNs: [60] }),
+    ],
+    events: [trench, medinan],
+    tagged: [60],
+  });
+  const stage = comparison({
+    lives: [{ n: A, born: between(-50, -49), died: between(3000, 3001) }],
+    events: [trench],
+    parts: [[A, 60]],
+    periods: [medinan],
+  });
+  const shown = (bands: ('revelation' | 'hadith')[]) =>
+    layoutWeave(stage, new Set(), { zoom: 30, bands: { shown: bands, passages } });
+  const wholeBand = canvasOf(shown(['revelation']), [quiet], {
+    passageEvents: new Set([id(60)]),
+  });
+  const withBand = wholeBand.slice(0, wholeBand.indexOf(strings.weave.legend.heading));
+
+  it('shows no band, and no column for one, until it is turned on', () => {
+    const off = canvasOf(layoutWeave(stage, new Set(), { zoom: 30 }), [quiet]);
+    expect(off).not.toContain('33:9-10');
+    expect(count('bandColumn', off)).toBe(0);
+    expect(count('head', off)).toBe(1);
+  });
+
+  it('lets a reader see Surat al-Ahzab 33:9–10 at the Battle of the Trench, and open it from there', () => {
+    expect(count('bandColumn', withBand)).toBe(1);
+    expect(count('head', withBand)).toBe(2); // the life, and the Revelation column
+    expect(withBand).toContain('Revelation');
+    const mark = new RegExp(
+      `<li class="[^"]*\\b_bandMark_[0-9a-f]+[^"]*"[^>]*><a [^>]*href="/r/3/passages/${id(300)}"[^>]*>(.*?)</a>`,
+    ).exec(withBand);
+    expect(mark).not.toBeNull();
+    expect(mark?.[1]).toContain('33:9-10');
+    expect(mark?.[1]).toContain('Revealed during The Battle of the Trench.');
+    // Its label says which verse it is, beside the mark.
+    expect(withBand).toMatch(/_bandLabel_[0-9a-f]+[^>]*><span[^>]*>33:9-10<\/span>/);
+    // The hadith are not in the Revelation band.
+    expect(withBand).not.toContain('Bukhari 3041');
+  });
+
+  it('draws the Hadith band by itself, with its own column', () => {
+    const hadith = canvasOf(shown(['hadith']), [quiet]);
+    expect(hadith).toContain('Bukhari 3041');
+    expect(hadith).toContain('Said during The Battle of the Trench.');
+    expect(hadith).not.toContain('33:9-10');
+    expect(hadith).toContain(`href="/r/3/passages/${id(302)}"`);
+  });
+
+  it('draws an era’s passages as one faint span that opens a list of them', () => {
+    expect(count('bandSpan', withBand)).toBe(1);
+    expect(withBand).toMatch(/<details[^>]*><summary[^>]*>1 passage in the Medinan phase/);
+    expect(withBand).toContain(`href="/r/3/passages/${id(301)}"`);
+  });
+
+  it('puts a marker on the mark of an event with passages tied to it, and says so in words', () => {
+    expect(count('passageMark', withBand)).toBe(1);
+    expect(withBand).toContain('Passages are tied to this event.');
+    const plain = canvasOf(shown(['revelation']), [quiet]);
+    expect(count('passageMark', plain.slice(0, plain.indexOf(strings.weave.legend.heading)))).toBe(
+      0,
+    );
+    expect(plain).not.toContain('Passages are tied to this event.');
+  });
+
+  it('adds the passage entries to the legend only for what is drawn', () => {
+    const keys = legendKeysOf(shown(['revelation']), [quiet], true);
+    expect(keys).toEqual(expect.arrayContaining(['passage', 'band-mark', 'band-era']));
+    const off = legendKeysOf(layoutWeave(stage, new Set(), { zoom: 30 }), [quiet]);
+    expect(off).not.toEqual(expect.arrayContaining(['passage']));
+    expect(off).not.toEqual(expect.arrayContaining(['band-mark']));
   });
 });

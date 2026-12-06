@@ -12,17 +12,19 @@ import { currentSettings } from '@/client/reader/current-settings';
 import { fillTemplate, plural } from '@/shared/helpers';
 import {
   EVERYONE,
+  WEAVE_BANDS,
   ZOOM_MAX,
   crossSectionAtSchema,
   crossSectionAtText,
   displayOverridesOf,
   hrefs,
 } from '@/shared/model';
-import type { ComparisonResponse, ComparisonState } from '@/shared/model';
+import type { ComparisonResponse, ComparisonState, WeaveBand, WeavePassages } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { DateLabel } from '../date-label';
 
+import { momentWindow, passagesInWindow } from './bands';
 import { findCrowd } from './crowd';
 import { focusOrder, eventMarks, neighbourMark } from './focus-order';
 import { parseJump } from './jump';
@@ -63,11 +65,15 @@ export interface WeaveViewProps {
   readonly lives: readonly WeaveLifeData[];
   /** The lives whose lifespan has no end. */
   readonly ongoing: readonly string[];
+  /** The passages of the release and where they are placed, for the marker, the bands and the panel. */
+  readonly passages: WeavePassages;
   /** The view the link asked for (plan 9.6). */
   readonly initial: {
     readonly mode: ComparisonState['mode'];
     readonly zoom: number | null;
     readonly sharedOnly: boolean;
+    /** The bands of passages that are on. */
+    readonly bands: readonly WeaveBand[];
     readonly eventId: string | null;
     /** The date or span the link put the reading line on, when it is not an event. */
     readonly date: Moment | null;
@@ -102,10 +108,18 @@ const sameMark = (a: MarkKey | null, b: MarkKey | null) =>
  * (lives, mode, zoom, the event in focus, the filter, the open event and who it is read as) is
  * kept in the address, so a link to it opens the same view.
  */
-export function WeaveView({ release, comparison, lives, ongoing, initial }: WeaveViewProps) {
+export function WeaveView({
+  release,
+  comparison,
+  lives,
+  ongoing,
+  passages,
+  initial,
+}: WeaveViewProps) {
   const [zoom, setZoom] = useState(() => initialZoom(initial, comparison));
   const [mode, setMode] = useState(initial.mode);
   const [sharedOnly, setSharedOnly] = useState(initial.sharedOnly);
+  const [bands, setBands] = useState(initial.bands);
   const [cursor, setCursor] = useState(initial.open ?? initial.eventId);
   const [openId, setOpenId] = useState(initial.open);
   const [readAs, setReadAs] = useState(initial.as);
@@ -146,9 +160,11 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
         mode,
         sharedOnly,
         keep: new Set([openId, cursor].filter((eventId) => eventId !== null)),
+        bands: { shown: bands, passages },
       }),
-    [comparison, ongoingIds, zoom, mode, sharedOnly, openId, cursor],
+    [comparison, ongoingIds, zoom, mode, sharedOnly, openId, cursor, bands, passages],
   );
+  const passageEvents = useMemo(() => new Set(passages.taggedEventIds), [passages]);
   const order = useMemo(() => focusOrder(layout.marks), [layout.marks]);
   const ids = useMemo(() => lives.map((life) => life.id), [lives]);
 
@@ -245,6 +261,7 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
             zoom,
             ...where,
             sharedOnly,
+            bands,
           }),
   }));
   const hrefOf = ({ eventId, laneIndex }: MarkKey) =>
@@ -267,13 +284,14 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
         // The address says where the line is now, so a link opens there.
         ...addressCursor(settledAt, cursor),
         sharedOnly,
+        bands,
         ...(openEventId === null ? {} : { open: openEventId }),
         ...(perspectiveId === null ? {} : { as: perspectiveId }),
         // The display choices the link carries stay in the address while they are in force.
         ...displayOverridesOf(window.location.search),
       }),
     );
-  }, [release, ids, mode, zoom, cursor, settledAt, sharedOnly, openEventId, perspectiveId]);
+  }, [release, ids, mode, zoom, cursor, settledAt, sharedOnly, bands, openEventId, perspectiveId]);
 
   /**
    * Puts a place on the canvas (pixels from its top) on the reading line, smoothly or at once. A
@@ -348,18 +366,29 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
     });
   };
 
-  const changeZoom = (level: number, aroundPx?: number) => {
-    const next = Math.min(Math.max(Math.round(level), 0), ZOOM_MAX);
+  /** The moment at `aroundPx` (else the reading line) stays where it is when the scale changes. */
+  const holdMoment = (aroundPx?: number) => {
     const el = scroller.current;
-    if (next === zoom) {
-      return;
-    }
     if (el !== null) {
       anchor.current = layout.scale.atPx(
         aroundPx ?? view.line ?? el.scrollTop + el.clientHeight / 2,
       );
     }
+  };
+
+  const changeZoom = (level: number, aroundPx?: number) => {
+    const next = Math.min(Math.max(Math.round(level), 0), ZOOM_MAX);
+    if (next === zoom) {
+      return;
+    }
+    holdMoment(aroundPx);
     setZoom(next);
+  };
+
+  /** A band joins the weave or leaves it; it can move the top of the canvas, so the line holds its moment. */
+  const toggleBand = (band: WeaveBand) => {
+    holdMoment();
+    setBands(WEAVE_BANDS.filter((each) => (each === band) !== bands.includes(each)));
   };
 
   /** Opens an event in the pane, read as the life whose dot it is (in one stream, as everyone). */
@@ -461,6 +490,14 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
 
   const span = viewSpan(zoom, view.bottom - view.top);
   const zoomName = plural(span.count, text.controls.zoom[span.unit]);
+  // What the line's panel lists of passages: those whose event, or whose era, could fall in its window.
+  const momentPassages = useMemo(() => {
+    const window =
+      settledAt === null
+        ? null
+        : momentWindow(settledAt, [...comparison.events, ...passages.events]);
+    return window === null ? [] : passagesInWindow(passages, window);
+  }, [settledAt, comparison.events, passages]);
   const addHref = hrefs.compare(release, {
     entities: ids,
     ...(where.eventId === undefined ? {} : { eventId: where.eventId }),
@@ -471,6 +508,7 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
     entities: ids,
     mode,
     sharedOnly,
+    bands,
     view: 'list',
     ...(where.eventId === undefined ? {} : { eventId: where.eventId }),
   });
@@ -500,7 +538,7 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
       <div className={styles.controls} role="group" aria-label={text.controls.label}>
         <ViewSwitch
           current="weave"
-          weaveHref={hrefs.comparison(release, { entities: ids, mode, sharedOnly })}
+          weaveHref={hrefs.comparison(release, { entities: ids, mode, sharedOnly, bands })}
           listHref={listHref}
         />
         <Link href={addHref} className={styles.add} aria-label={text.controls.addLifeLabel}>
@@ -557,6 +595,22 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
           <span className={styles.track} aria-hidden="true" />
           {text.controls.sharedOnly}
         </button>
+        <div className={styles.bands} role="group" aria-label={text.controls.bands}>
+          {WEAVE_BANDS.map((band) => (
+            <button
+              key={band}
+              type="button"
+              className={styles.toggle}
+              aria-pressed={bands.includes(band)}
+              onClick={() => {
+                toggleBand(band);
+              }}
+            >
+              <span className={styles.track} aria-hidden="true" />
+              {text.controls[band]}
+            </button>
+          ))}
+        </div>
         <div className={styles.zoom} role="group" aria-label={text.controls.zoom.label}>
           <button
             type="button"
@@ -604,6 +658,7 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
             hrefOf={hrefOf}
             focus={focus}
             currentEventId={cursor}
+            passageEvents={passageEvents}
             crossing={crossing}
             lineYear={live === null ? null : lineYear(layout.scale, live)}
             planeRef={plane}
@@ -631,6 +686,8 @@ export function WeaveView({ release, comparison, lives, ongoing, initial }: Weav
         </div>
         {openMark === undefined ? (
           <ReadingPanel
+            release={release}
+            passages={momentPassages}
             lives={lifeViews}
             comparison={comparison}
             at={settledAt}

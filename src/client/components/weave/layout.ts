@@ -6,11 +6,14 @@ import type {
   DateWording,
   EventSummary,
   NumrangeBounds,
+  WeaveBand,
+  WeavePassages,
 } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { groupDense } from './aggregate';
-import type { Group } from './aggregate';
+import type { Boundary, Group } from './aggregate';
+import { bandPlacements } from './bands';
 import { wordsOf } from './date-words';
 import type { Words } from './date-words';
 import { driftKeys, pathOf, xAt } from './drift';
@@ -171,6 +174,45 @@ export interface PlacedTick {
   readonly calendar: 'ce' | 'ah';
 }
 
+/**
+ * A passage at one event it was revealed or said during, in the column of its band (M56). It is
+ * placed as the event's own mark is: the event's window and the same marks of uncertainty.
+ */
+export interface BandMark extends Band {
+  /** `{passage}:{event}`: a passage at two events has two marks. */
+  readonly key: string;
+  readonly passageId: string;
+  readonly eventId: string;
+  /** "33:9-10": what the mark says, and the link to the passage's page opens from it. */
+  readonly reference: string;
+  readonly eventTitle: string;
+  readonly mark: Mark;
+  readonly words: Words;
+  /** In lane units: the centre of the band's column. */
+  readonly x: number;
+}
+
+/** The passages placed in one era, a faint span across the era's window (not a point). */
+export interface BandSpan extends Band {
+  readonly eventId: string;
+  readonly name: string;
+  readonly words: Words;
+  readonly passages: readonly { readonly id: string; readonly reference: string }[];
+  readonly x: number;
+}
+
+/** One band of passages: a column beside the lives, with its marks, era spans, and crowded periods. */
+export interface BandLayout {
+  readonly band: WeaveBand;
+  readonly x: number;
+  /** Every mark of the band that is not gathered into a group. */
+  readonly marks: readonly BandMark[];
+  readonly spans: readonly BandSpan[];
+  /** The crowded calendar buckets drawn as one mark each; the same rules as the lives' (M47). */
+  readonly groups: readonly Group[];
+  readonly labels: readonly PlacedLabel[];
+}
+
 export interface WeaveLayout {
   /** Merged mode draws one stream, each event once; lanes mode one thread for each life. */
   readonly merged: boolean;
@@ -190,6 +232,8 @@ export interface WeaveLayout {
   /** How many events are left out of the drawing because they are in a group. */
   readonly groupedEvents: number;
   readonly washes: readonly Wash[];
+  /** The bands of passages that are on, in the order of `WEAVE_BANDS`, after the lives. */
+  readonly bands: readonly BandLayout[];
   readonly ticks: readonly PlacedTick[];
   readonly scale: TimeScale;
 }
@@ -265,6 +309,24 @@ function bandOf(
     : windowBand(scale, extentOf(event.timing), minHeight);
 }
 
+/**
+ * An event's mark and the band it is drawn as, or `null` when it has no calendar bound at all.
+ * The one reading of an event's timing, for a lane and for a band of passages alike.
+ */
+function placeEvent(
+  scale: TimeScale,
+  event: EventSummary,
+  note: DateNote,
+): { readonly mark: Mark; readonly band: Band } | null {
+  const mark = markOf(event, note);
+  return mark.shape === 'undated'
+    ? null
+    : {
+        mark,
+        band: bandOf(scale, event, mark, false, event.kind === 'duration' ? MIN_BAND : MIN_BEAD),
+      };
+}
+
 const labelHeight = (label: Pick<PlacedLabel, 'roles'>): number =>
   label.roles.length > 0 ? ROLE_LABEL_HEIGHT : LABEL_HEIGHT;
 
@@ -303,7 +365,7 @@ export const labelBox = (label: PlacedLabel): Box => {
 };
 
 /** What a mark's link covers: a label never sits on it, for it is where a finger or a click lands. */
-export const hitBox = (mark: PlacedMark): Box => ({
+export const hitBox = (mark: Pick<PlacedMark, 'x' | 'y0' | 'y1'>): Box => ({
   x0: mark.x - unitsOf(HIT_HALF_WIDTH_PX),
   x1: mark.x + unitsOf(HIT_HALF_WIDTH_PX),
   y0: mark.y0 - HIT_MARGIN_PX,
@@ -322,7 +384,7 @@ const overlap = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 &&
  */
 function placeLabels(
   wanted: readonly (PlacedLabel & { readonly priority: boolean })[],
-  marks: readonly PlacedMark[],
+  marks: readonly Pick<PlacedMark, 'eventId' | 'x' | 'y0' | 'y1'>[],
 ): PlacedLabel[] {
   const taken: { readonly eventId: string | null; readonly box: Box }[] = marks.map((mark) => ({
     eventId: mark.eventId,
@@ -411,10 +473,108 @@ export interface LayoutOptions {
   readonly sharedOnly?: boolean;
   /** Events that are never left out of the drawing for being in a crowded bucket (the reader's). */
   readonly keep?: ReadonlySet<string>;
+  /** The bands of passages that are on, and the passages of the release to place in them. */
+  readonly bands?: {
+    readonly shown: readonly WeaveBand[];
+    readonly passages: WeavePassages;
+  };
 }
 
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const byId = (a: { readonly id: string }, b: { readonly id: string }) => compareText(a.id, b.id);
+
+type WantedLabel = PlacedLabel & { readonly priority: boolean };
+
+/**
+ * One band of passages (M56) in the column at `x`: a mark for each passage at each event it was
+ * revealed or said during, placed as that event is (no midpoint, no bound the release lacks), and
+ * one faint span across the era of the passages placed in an era. Crowded buckets are gathered
+ * with the rules of the lives (`groupDense`), and the labels of the marks left are wanted.
+ */
+function layoutBand(
+  scale: TimeScale,
+  buckets: readonly Boundary[],
+  passages: WeavePassages,
+  band: WeaveBand,
+  x: number,
+): { readonly layout: Omit<BandLayout, 'labels'>; readonly wanted: readonly WantedLabel[] } {
+  const events = new Map(passages.events.map((event) => [event.id, event]));
+  const noteOf = (eventId: string) => passages.dateNotes[eventId] ?? NO_NOTE;
+  const { points, eras } = bandPlacements(passages, band);
+
+  const everyMark = points.flatMap(({ key, passage, eventId }) => {
+    const event = events.get(eventId);
+    const placed = event === undefined ? null : placeEvent(scale, event, noteOf(eventId));
+    return event === undefined || placed === null
+      ? []
+      : [
+          {
+            extent: extentOf(event.timing),
+            mark: {
+              ...placed.band,
+              key,
+              passageId: passage.id,
+              eventId,
+              reference: passage.referenceText,
+              eventTitle: event.title,
+              mark: placed.mark,
+              words: wordsOf(event, placed.mark, noteOf(eventId), false),
+              x,
+            } satisfies BandMark,
+          },
+        ];
+  });
+  const spans = eras.flatMap(({ eventId, name, passages: held }): BandSpan[] => {
+    const event = events.get(eventId);
+    const mark = event === undefined ? null : markOf(event, noteOf(eventId));
+    return event === undefined || mark === null || mark.shape === 'undated'
+      ? []
+      : [
+          {
+            ...durationBand(scale, event, mark, false, 0),
+            eventId,
+            name,
+            words: wordsOf(event, mark, noteOf(eventId), false),
+            passages: held.map(({ id, referenceText }) => ({ id, reference: referenceText })),
+            x,
+          },
+        ];
+  });
+
+  const { groups, grouped } = groupDense(
+    everyMark.flatMap(({ extent: { lower, upper }, mark }) =>
+      lower === null || upper === null
+        ? []
+        : [
+            {
+              eventId: mark.key,
+              lane: 0,
+              y0: scale.toPx(lower),
+              y1: scale.toPx(upper),
+              kept: false,
+            },
+          ],
+    ),
+    buckets,
+    scale.zoom,
+    LABEL_HEIGHT,
+  );
+  const marks = everyMark.map(({ mark }) => mark).filter(({ key }) => !grouped.has(key));
+  return {
+    layout: { band, x, marks, spans, groups },
+    wanted: marks.map(({ key, reference, mark, y0, y1 }) => ({
+      eventId: key,
+      laneIndex: 0,
+      x,
+      y: mark.shape === 'known-day' ? (y0 + y1) / 2 - LABEL_HEIGHT / 2 : y0,
+      roles: [],
+      title: reference,
+      approximate: mark.approximate,
+      width: labelWidth(reference, mark.approximate, []),
+      priority: false,
+    })),
+  };
+}
 
 /**
  * Lays out the whole weave: one thread per life, every event as its mark, the stitches of the
@@ -428,7 +588,21 @@ export function layoutWeave(
   options: LayoutOptions = {},
 ): WeaveLayout {
   const merged = options.mode === 'merged';
-  const values = finiteValues(comparison.events);
+  // The bands that are on put their events on the one scale too, though no selected life has them.
+  const shownBands = options.bands?.shown ?? [];
+  const bandEvents = (() => {
+    const passages = options.bands?.passages;
+    const wanted = new Set(
+      passages === undefined
+        ? []
+        : shownBands.flatMap((band) => {
+            const { points, eras } = bandPlacements(passages, band);
+            return [...points.map((point) => point.eventId), ...eras.map((era) => era.eventId)];
+          }),
+    );
+    return (passages?.events ?? []).filter((event) => wanted.has(event.id));
+  })();
+  const values = finiteValues([...comparison.events, ...bandEvents]);
   const scale = createScale(options.zoom ?? defaultZoom(comparison), values);
   // The layout is of what the response says, not of the order it says it in.
   const sortedEvents = [...comparison.events].sort(byId);
@@ -442,7 +616,7 @@ export function layoutWeave(
   );
   const events = new Map(sortedEvents.map((event) => [event.id, event]));
   const noteOf = (eventId: string) => comparison.dateNotes[eventId] ?? NO_NOTE;
-  const width = (merged ? 1 : comparison.lanes.length) * LANE_UNITS;
+  const columns = merged ? 1 : comparison.lanes.length;
   const lifespans = new Set(comparison.lanes.map((lane) => lane.lifespanEventId));
   const periodIds = new Set(comparison.periods.map((period) => period.eventId));
   const homes = comparison.lanes.map((_, index) => (merged ? 0.5 : index + 0.5) * LANE_UNITS);
@@ -478,12 +652,8 @@ export function layoutWeave(
     if (options.sharedOnly === true && lanes.length < 2) {
       return [];
     }
-    const mark = markOf(event, noteOf(event.id));
-    if (mark.shape === 'undated') {
-      return [];
-    }
-    const minHeight = event.kind === 'duration' ? MIN_BAND : MIN_BEAD;
-    return [{ event, mark, lanes, band: bandOf(scale, event, mark, false, minHeight) }];
+    const placed = placeEvent(scale, event, noteOf(event.id));
+    return placed === null ? [] : [{ event, lanes, ...placed }];
   });
 
   // Crowded calendar buckets become one mark each. Only an event of one life (or any, in one
@@ -587,25 +757,45 @@ export function layoutWeave(
 
   // One label for each event, beside the last bead of it. Zoomed in, it says what each life did.
   const showRoles = scale.secondsPerPixel <= ROLES_AT_SECONDS_PER_PIXEL;
-  const labels = placeLabels(
-    drawn.map(({ event, mark, band, lanes: sharedWith }) => {
-      const beads = marks.filter((placed) => placed.eventId === event.id);
-      const isBead = mark.shape === 'known-day';
-      const roles = showRoles ? (beads[0]?.parts ?? []).filter((part) => part.role !== '') : [];
-      return {
-        eventId: event.id,
-        laneIndex: merged ? 0 : Math.max(...sharedWith),
-        x: Math.max(...beads.map((placed) => placed.x)),
-        y: isBead ? (band.y0 + band.y1) / 2 - LABEL_HEIGHT / 2 : band.y0,
-        roles,
-        title: event.title,
-        approximate: mark.approximate,
-        width: labelWidth(event.title, mark.approximate, roles),
-        priority: sharedWith.length > 1 || mark.approximate.length > 0 || mark.pending.length > 0,
-      };
-    }),
-    marks,
+  const wantedLabels = drawn.map(({ event, mark, band, lanes: sharedWith }): WantedLabel => {
+    const beads = marks.filter((placed) => placed.eventId === event.id);
+    const isBead = mark.shape === 'known-day';
+    const roles = showRoles ? (beads[0]?.parts ?? []).filter((part) => part.role !== '') : [];
+    return {
+      eventId: event.id,
+      laneIndex: merged ? 0 : Math.max(...sharedWith),
+      x: Math.max(...beads.map((placed) => placed.x)),
+      y: isBead ? (band.y0 + band.y1) / 2 - LABEL_HEIGHT / 2 : band.y0,
+      roles,
+      title: event.title,
+      approximate: mark.approximate,
+      width: labelWidth(event.title, mark.approximate, roles),
+      priority: sharedWith.length > 1 || mark.approximate.length > 0 || mark.pending.length > 0,
+    };
+  });
+
+  // The bands of passages stand in columns after the lives, and their labels are packed with the
+  // lives' so that no label sits on a mark of either.
+  const bandColumns = (options.bands === undefined ? [] : shownBands).map((band, index) =>
+    layoutBand(
+      scale,
+      buckets,
+      options.bands?.passages ?? { taggedEventIds: [], passages: [], events: [], dateNotes: {} },
+      band,
+      (columns + index + 0.5) * LANE_UNITS,
+    ),
   );
+  const bandMarks = bandColumns.flatMap(({ layout }) => layout.marks);
+  const placedLabels = placeLabels(
+    [...wantedLabels, ...bandColumns.flatMap(({ wanted }) => wanted)],
+    [...marks, ...bandMarks.map(({ key, x, y0, y1 }) => ({ eventId: key, x, y0, y1 }))],
+  );
+  const bandKeys = new Set(bandMarks.map(({ key }) => key));
+  const labels = placedLabels.filter((label) => !bandKeys.has(label.eventId));
+  const bands = bandColumns.map(({ layout }): BandLayout => ({
+    ...layout,
+    labels: placedLabels.filter((label) => layout.marks.some(({ key }) => key === label.eventId)),
+  }));
 
   const washes = comparison.periods.flatMap(({ eventId }): Wash[] => {
     const event = events.get(eventId);
@@ -634,18 +824,19 @@ export function layoutWeave(
     merged,
     zoom: scale.zoom,
     height: scale.height,
-    width,
+    width: (columns + bands.length) * LANE_UNITS,
     lanes,
     marks,
     stitches,
     labels,
-    hiddenLabels: drawn.length - labels.length,
+    hiddenLabels: wantedLabels.length + bandMarks.length - placedLabels.length,
     groups,
     groupedEvents: grouped.size,
     washes: ordered.map((wash, index) => ({
       ...wash,
       depth: ordered.slice(0, index).filter((earlier) => earlier.y1 > wash.y0).length,
     })),
+    bands,
     ticks,
     scale,
   };

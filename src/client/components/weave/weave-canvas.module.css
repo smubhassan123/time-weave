@@ -346,6 +346,102 @@
   transform: translateX(-50%);
 }
 
+/* A small open book above a mark whose event has passages tied to it. */
+.passageMark {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 10px;
+  height: 8px;
+  fill: none;
+  stroke: var(--gilt);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/*
+ * The Revelation and Hadith bands: a column after the lives for each, in the gilt of the
+ * manuscripts so that a passage never reads as a life. A passage is the mark of its event.
+ */
+.headBand {
+  --pigment: var(--gilt);
+
+  justify-content: center;
+}
+
+.headBand .headName {
+  color: var(--gilt);
+  font-weight: 600;
+}
+
+.bandColumn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--border);
+  background: color-mix(in srgb, var(--gilt) 5%, transparent);
+  pointer-events: none;
+}
+
+.bandMark {
+  --pigment: var(--gilt);
+}
+
+.bandGroup {
+  --pigment: var(--gilt);
+}
+
+.bandLabel {
+  color: var(--faded-ink);
+  font-size: 12px;
+}
+
+/* The passages of an era: faint across the era's whole window, with its button kept in sight. */
+.bandSpan {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--gilt) 14%, transparent);
+}
+
+.bandSpan .hatch {
+  opacity: 0.6;
+}
+
+.bandEra {
+  position: sticky;
+  top: 96px;
+  z-index: 2;
+  padding: 2px 6px;
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.bandEra summary {
+  cursor: pointer;
+}
+
+.bandEra summary:focus-visible {
+  outline: 2px solid var(--rubric);
+  outline-offset: 2px;
+}
+
+.bandEra ul {
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--paper);
+  list-style: none;
+}
+
+.bandEra a {
+  color: var(--ink);
+}
+
 /* The link of a mark is its hit area: larger than a bead, and the place focus is shown. */
 .hit {
   position: absolute;
@@ -708,6 +804,10 @@
 
 .sample .washSample {
   inset: 0;
+}
+
+.sample .bandSpan {
+  inset: 0 12px;
 }
 
 .sample .undated {

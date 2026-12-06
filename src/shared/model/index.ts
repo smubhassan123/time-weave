@@ -418,6 +418,8 @@ export {
   timingBasisSchema,
   unplacedResponseSchema,
   compareQuerySchema,
+  WEAVE_BANDS,
+  weaveBandSchema,
   weaveQuerySchema,
   ZOOM_MAX,
 } from './public-api';
@@ -452,6 +454,7 @@ export type {
   SearchResult,
   Source,
   UnplacedResponse,
+  WeaveBand,
 } from './public-api';
 
 export type {
@@ -460,6 +463,8 @@ export type {
   PassagePageView,
   PassageView,
   SurahView,
+  WeavePassage,
+  WeavePassages,
 } from './passage-view';
 
 export {

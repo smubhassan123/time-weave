@@ -234,7 +234,13 @@ const PASSAGE_SECTIONS: readonly { relation: PassageRelation; heading: string }[
 ];
 
 /** Each links to the passage's own page, in the order the release gives them (the Qur’an by ayah, then hadith). */
-function Passages({ release, passages }: { release: number; passages: readonly EventPassage[] }) {
+export function Passages({
+  release,
+  passages,
+}: {
+  release: number;
+  passages: readonly EventPassage[];
+}) {
   return PASSAGE_SECTIONS.map(({ relation, heading }, index) => {
     const listed = passages.filter((passage) => passage.relation === relation);
     return listed.length === 0 ? null : (
