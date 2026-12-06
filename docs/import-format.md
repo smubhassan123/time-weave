@@ -1,6 +1,6 @@
-# Import format (M30, M57)
+# Import format (M30, M57, M58)
 
-Import a spreadsheet or JSON file from **Workspace → Import from a spreadsheet or JSON** (`POST /author/imports`, plan §7.8). This page is the reference for what a file may hold.
+Import a spreadsheet, JSON, or markdown file from **Workspace → Import from a spreadsheet or JSON** (`POST /author/imports`, plan §7.8). This page is the reference for what a file may hold. A markdown file of events, which can also be dropped on the new event page, has its own page: [`markdown-event-format.md`](markdown-event-format.md).
 
 **What an import does**
 
@@ -16,9 +16,11 @@ Import a spreadsheet or JSON file from **Workspace → Import from a spreadsheet
 |---|---|
 | File text | 2,000,000 characters (about 2 MB) |
 | Records in one file | 5,000 (a CSV row or a JSON item each) |
-| Formats | `.json` and `.csv` (comma, semicolon, or tab separated; UTF-8, with or without a byte order mark) |
+| Formats | `.json`, `.csv` (comma, semicolon, or tab separated; UTF-8, with or without a byte order mark), and `.md` (a markdown file of events, M58) |
 
-The browser reads the file as text and sends `{ "fileName", "format": "json" | "csv", "text" }` to `POST /author/imports`. The limits are `IMPORT_LIMITS` in `src/shared/model/author-import.ts`.
+The browser reads the file as text and sends `{ "fileName", "format": "json" | "csv" | "markdown", "text" }` to `POST /author/imports`. The limits are `IMPORT_LIMITS` in `src/shared/model/author-import.ts`.
+
+**Preview.** A request with `"preview": true` reads the file and works out what it would change, and writes nothing: the answer has `status: "previewed"` (or `unchanged`, or `rejected` with the errors) and the usual counts. The answer also lists the file's events (`events`: row or line, title, slug, id, and whether each is `added`, `updated`, or `unchanged`). The new event page uses it. A preview of a markdown file with **one new event** also carries that event as a `draft`, with the operations that would save it, to fill the new event form; in that one case a person, a role, or a place the workspace cannot match is left out of the draft and listed in it, instead of being an error.
 
 ## JSON files
 
@@ -120,9 +122,9 @@ A new entity is created with its **lifespan event**, whose slug is the entity's 
 | `kind` | `momentary` (the default) or `duration`. |
 | `displayClass` | `event`, `period`, `phase`, `tenure`, or `residence`. Defaults to `event` for a momentary event and `period` for a duration. An entity's own lifespan event cannot be imported here. |
 | `look` | A page look key; `default` if left out. |
+| `place` | A place of the workspace, by its name (exact; accents and case do not matter) or its id. More than one place with the name, or none, is an error: **an import never makes a place**. `null` clears it; left out, an event keeps its place. |
 | `sourceIds` | Sources the event cites. |
-
-Places are not imported: an event's place is kept as it is.
+| `sources` | Sources the event cites **by title**, each `{ "title", "locator" }` (the locator, where in the source, is optional). A title is matched to the one source of the workspace or the file that has it (accents and case do not matter); two is an error, and none makes a new source of kind `book` with that title (once, however many events name it). With `sourceIds`, they are the event's sources, each once; a source the event already cites keeps its locator unless the file gives one. |
 
 ### `passages` (Quran verses and hadith)
 
@@ -134,7 +136,7 @@ Places are not imported: an event's place is kept as it is.
 | `transliteration` | Text, for a Quran passage only. |
 | `note` | Markdown, with the account field's tools (see below). |
 | `sourceId` | The one source the passage cites: a uuid of a source in the file or the workspace, or `null` for none. |
-| `links` | The events the passage is tied to: `{ "event": "trench", "relation": "revealed_during", "note": "The ditch." }`, each event an id or a slug of a record in the file or the workspace, and the `note` optional (500 characters at most). **When given, they replace all the links of an existing passage**; `[]` clears them. |
+| `links`, `addLinks` | The events the passage is tied to: `{ "event": "trench", "relation": "revealed_during", "note": "The ditch." }`, each event an id or a slug of a record in the file or the workspace, and the `note` optional (500 characters at most). **`links`, when given, replaces all the links of an existing passage**; `[]` clears them. **`addLinks` adds links to the ones the passage has** (one to an event and relation it already has replaces that link, so its note can change) and takes nothing away; give `links` or `addLinks`, not both. |
 | `era` | `meccan-phase` or `medinan-phase`: the placement of a passage that no event ties it to; `null` clears it. |
 
 A relation is `revealed_during` (a Quran verse), `said_during` (a hadith), or `about` (either); the wrong one for the kind is an error on its link. An event is linked once for each relation. A passage is placed by **its links or by an era, not both**: both is an error, and to move an existing passage from its links to an era give `"links": []` with the `era` (a passage that has neither is unplaced and still imports). A passage left as a draft is not in a release, as with every record.
@@ -145,8 +147,8 @@ All of a passage's links are read after the events of the file, so one file can 
 
 | Field | Notes |
 |---|---|
-| `entity`, `event` | **Required.** An id or a slug of a record in the file or the workspace. |
-| `roleKey` | **Required.** A role that exists and is not archived. |
+| `entity`, `event` | **Required.** An id or a slug of a record in the file or the workspace. An `entity` may also be a **name**, matched as `[[Name]]` is (one entity must have it; accents, `ʿ`, and case do not matter), when no id or slug is that text. |
+| `roleKey` | **Required.** A role that exists and is not archived, by its key or by its label (`stayed-behind` or `Stayed behind`). |
 | `roleLabel`, `headline` | Text; a headline is at most 200 characters. |
 | `narrative` | Markdown, with the account field's tools (below). |
 | `editorialOrder` | Whole number. A new participation goes after the event's others. |
@@ -214,7 +216,7 @@ In an `endpoint_date` rule, and in a comparison's `window`, **`date` is written 
 | Entity | `entityId`, else `slug`. If both are given they must name the same record. |
 | Event | `eventId`, else `slug`. |
 | Passage | `passageId`, else the passage that is not archived and has exactly that `reference`. If both are given they must name the same passage, unless the reference is being corrected: an id that names a passage may give a new `reference` that no other passage has. |
-| Participation | the entity, the event, and the `roleKey` (each entity or event as an id or a slug). |
+| Participation | the entity, the event, and the role (each entity or event as an id or a slug; the entity may be a name, the role a label). |
 | Source | `sourceId`. |
 | Rule | `ruleId`. |
 | Reading path | `pathId`, else `slug`. If both are given they must name the same record. |

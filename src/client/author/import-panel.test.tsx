@@ -39,6 +39,8 @@ const response = (patch: Partial<ImportResponse>): ImportResponse =>
     errors: [],
     warnings: [],
     flagged: [],
+    events: [],
+    draft: null,
     editId: PERSON_ID,
     check: CONSISTENT,
     ...patch,
@@ -154,6 +156,7 @@ describe('the import report helpers', () => {
   it('reads a file as JSON or CSV from its name only', () => {
     expect(importFormatOf('People.JSON')).toBe('json');
     expect(importFormatOf('badr.csv')).toBe('csv');
+    expect(importFormatOf('events.md')).toBe('markdown');
     expect(importFormatOf('people.xlsx')).toBeNull();
   });
 
@@ -165,7 +168,19 @@ describe('the import report helpers', () => {
 
   it('words a row error with its section, row, and column', () => {
     expect(
-      describeRowError({ section: 'rules', row: 2, column: null, message: 'It is archived.' }),
+      describeRowError(
+        { section: 'rules', row: 2, column: null, message: 'It is archived.' },
+        'csv',
+      ),
     ).toBe('Rules, row 2: It is archived.');
+  });
+
+  it('words a row error of a markdown file with its line', () => {
+    expect(
+      describeRowError(
+        { section: 'participations', row: 14, column: 'entity', message: 'No such person.' },
+        'markdown',
+      ),
+    ).toBe('Participations, line 14, entity: No such person.');
   });
 });

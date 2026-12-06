@@ -10,6 +10,7 @@ import {
   eventKindSchema,
   idSchema,
   identifierSchema,
+  locatorSchema,
   nonBlankSchema,
   passageEraKeySchema,
   passageRelationSchema,
@@ -17,7 +18,6 @@ import {
   slugSchema,
   sourceCalendarSchema,
   sourceKindSchema,
-  roleKeySchema,
 } from '@/shared/model';
 import type { ImportSection } from '@/shared/model';
 
@@ -69,6 +69,13 @@ export const entityRecordSchema = z
     path: ['slug'],
   });
 
+/** A source of an event named by its title, and where in it (M58): matched to a source of the workspace, or made. */
+export const sourceCiteRecordSchema = z.strictObject({
+  title: nonBlankSchema,
+  locator: locatorSchema.optional(),
+});
+export type SourceCiteRecord = z.infer<typeof sourceCiteRecordSchema>;
+
 export const eventRecordSchema = z
   .strictObject({
     eventId: idSchema.optional(),
@@ -80,7 +87,11 @@ export const eventRecordSchema = z
     kind: eventKindSchema.optional(),
     displayClass: displayClassSchema.optional(),
     look: identifierSchema.optional(),
+    /** A place of the workspace, by id or by name; `null` clears it. */
+    place: nonBlankSchema.nullish(),
     sourceIds: sourceIds.optional(),
+    /** Sources by title; with `sourceIds` they are the event's sources. */
+    sources: z.array(sourceCiteRecordSchema).optional(),
   })
   .refine((record) => record.eventId !== undefined || record.slug !== undefined, {
     error: 'An event needs an eventId or a slug, to be matched on',
@@ -110,6 +121,8 @@ export const passageRecordSchema = z
     sourceId: idSchema.nullish(),
     note: z.string().nullish(),
     links: z.array(passageLinkRecordSchema).optional(),
+    /** Links to add to the ones the passage has; one to an event and relation it has again replaces that link. Not with `links`. */
+    addLinks: z.array(passageLinkRecordSchema).optional(),
     era: passageEraKeySchema.nullish(),
   })
   .refine((record) => record.passageId !== undefined || record.reference !== undefined, {
@@ -117,11 +130,14 @@ export const passageRecordSchema = z
     path: ['reference'],
   });
 
-/** `entity` and `event` are an id or a slug, of a record in the file or in the workspace. */
+/**
+ * `entity` is an id or a slug, or else a name (as `[[Name]]` is matched), of an entity in the
+ * file or in the workspace; `event` is an id or a slug. `roleKey` is a role's key or its label.
+ */
 export const participationRecordSchema = z.strictObject({
   entity: nonBlankSchema,
   event: nonBlankSchema,
-  roleKey: roleKeySchema,
+  roleKey: nonBlankSchema,
   roleLabel: z.string().nullish(),
   headline: z.string().nullish(),
   narrative: z.string().nullish(),

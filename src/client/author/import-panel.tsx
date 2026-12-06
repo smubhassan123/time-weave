@@ -8,11 +8,11 @@ import type { ChangeEvent } from 'react';
 import { authorApi } from '@/client/api/author-api';
 import { useApiAction } from '@/client/api/use-api-action';
 import { fillTemplate, plural } from '@/shared/helpers';
-import { IMPORT_LIMITS } from '@/shared/model';
 import type { ImportResponse } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { targetRoute } from './author-routes';
+import { readImportText } from './import-file';
 import { MAX_LISTED_ERRORS, describeRowError, importFormatOf, summaryParts } from './import-report';
 import styles from './overview.module.css';
 
@@ -21,6 +21,7 @@ const text = strings.author.workspace.import;
 /** What the import just did: one line, then the rows to fix or the names left as plain text. */
 export function ImportReport({ response }: { readonly response: ImportResponse }) {
   const { fileName, status, errors, warnings, flagged } = response;
+  const format = importFormatOf(fileName);
   const listed = errors.slice(0, MAX_LISTED_ERRORS);
   const more = errors.length - listed.length;
   const flaggedLabel = fillTemplate(plural(flagged.length, text.flagged), {
@@ -49,7 +50,7 @@ export function ImportReport({ response }: { readonly response: ImportResponse }
           <span className={styles.note}>{text.errorsHeading}</span>
           <ul className={styles.importList}>
             {listed.map((error, index) => (
-              <li key={index}>{describeRowError(error)}</li>
+              <li key={index}>{describeRowError(error, format)}</li>
             ))}
           </ul>
           {more > 0 && (
@@ -64,7 +65,7 @@ export function ImportReport({ response }: { readonly response: ImportResponse }
           <span className={styles.note}>{text.warningsHeading}</span>
           <ul className={styles.importList}>
             {warnings.map((warning, index) => (
-              <li key={index}>{describeRowError(warning)}</li>
+              <li key={index}>{describeRowError(warning, format)}</li>
             ))}
           </ul>
         </>
@@ -114,22 +115,13 @@ export function ImportPanel() {
       setNote(text.wrongType);
       return;
     }
-    // A character is at most four bytes, so a bigger file cannot fit and is not read at all.
-    if (file.size > IMPORT_LIMITS.maxTextLength * 4) {
-      setNote(text.tooLarge);
-      return;
-    }
-    const contents = await file.text().catch(() => null);
-    if (contents === null) {
-      setNote(text.unreadable);
-      return;
-    }
-    if (contents.length > IMPORT_LIMITS.maxTextLength) {
-      setNote(text.tooLarge);
+    const read = await readImportText(file);
+    if (!read.ok) {
+      setNote(read.message);
       return;
     }
     setNote(null);
-    const result = await importFile({ fileName: file.name, format, text: contents });
+    const result = await importFile({ fileName: file.name, format, text: read.text });
     if (result.ok && result.data.status === 'imported') {
       router.refresh();
     }
@@ -155,7 +147,7 @@ export function ImportPanel() {
       <input
         ref={input}
         type="file"
-        accept=".json,.csv,application/json,text/csv"
+        accept=".json,.csv,.md,application/json,text/csv,text/markdown"
         hidden
         data-testid="import-file"
         onChange={(event) => {

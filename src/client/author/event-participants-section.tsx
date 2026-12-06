@@ -10,6 +10,7 @@ import type { RoleOption, SimilarEntityCandidate } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { AccountEditor } from './account-editor';
+import type { ParticipantFlag } from './event-import';
 import { moveParticipant, newParticipantDraft, roleChoices } from './event-participants';
 import type { ParticipantDraft } from './event-participants';
 import styles from './form-controls.module.css';
@@ -21,6 +22,7 @@ import { SourceCitations } from './source-citations-field';
 import { SubEventForm } from './sub-event-form';
 
 const text = strings.author.event.editor.who;
+const fileText = strings.author.event.editor.importFile;
 
 /** What the account editors offer to mention, link, and cite, and where a new person is added. */
 export type AccountEditorWorld = Pick<
@@ -68,6 +70,7 @@ function ParticipantRow({
   world,
   event,
   error,
+  flag,
   onChange,
   onMove,
   onRemove,
@@ -88,6 +91,8 @@ function ParticipantRow({
   readonly world: AccountEditorWorld;
   readonly event: PartsOfEvent;
   readonly error: string | undefined;
+  /** What a dropped file named that the row could not take: the person or the role still to choose. */
+  readonly flag: ParticipantFlag | undefined;
   readonly onChange: (draft: ParticipantDraft) => void;
   readonly onMove: (direction: 'up' | 'down') => void;
   readonly onRemove: () => void;
@@ -165,6 +170,35 @@ function ParticipantRow({
       </label>
       {role !== undefined && (
         <span className={styles.note}>{text.impliedRules[role.timingProperty]}</span>
+      )}
+      {flag !== undefined && flag.person !== null && draft.entityId === '' && (
+        <span className={styles.note}>
+          {fillTemplate(fileText.unmatchedPerson[flag.person.reason], {
+            name: flag.person.name,
+            role: flag.person.role,
+          })}{' '}
+          {world.addPerson !== null && (
+            <button
+              type="button"
+              className={styles.pillButton}
+              onClick={() => {
+                const { addPerson } = world;
+                void addPerson?.(flag.name).then((entityId) => {
+                  if (entityId !== null) {
+                    onChange({ ...draft, entityId });
+                  }
+                });
+              }}
+            >
+              {fillTemplate(strings.richTextEditor.picker.newPersonNamed, { name: flag.name })}
+            </button>
+          )}
+        </span>
+      )}
+      {flag !== undefined && flag.role !== null && draft.roleKey === '' && (
+        <span className={styles.note}>
+          {fillTemplate(fileText.unmatchedRole, { role: flag.role, name: flag.name })}
+        </span>
       )}
       {error !== undefined && (
         <span role="alert" className={styles.error}>
@@ -321,6 +355,7 @@ export function EventParticipantsSection({
   world,
   event,
   errors,
+  flags,
   newParticipationId,
   onChange,
 }: {
@@ -337,6 +372,8 @@ export function EventParticipantsSection({
   readonly world: AccountEditorWorld;
   readonly event: PartsOfEvent;
   readonly errors: Readonly<Record<string, string>>;
+  /** The rows a dropped file left something to fix in, by participation id. */
+  readonly flags: Readonly<Record<string, ParticipantFlag>>;
   readonly newParticipationId: () => string;
   readonly onChange: (participants: readonly ParticipantDraft[]) => void;
 }) {
@@ -365,6 +402,7 @@ export function EventParticipantsSection({
               world={world}
               event={event}
               error={errors[draft.id]}
+              flag={flags[draft.id]}
               onChange={(changed) => {
                 onChange(participants.map((row) => (row.id === draft.id ? changed : row)));
               }}

@@ -840,7 +840,12 @@ export function createMemoryRelease(): MemoryRelease {
     },
   };
   for (const role of starterRoles) {
-    insert('roles', { key: role.key, timing_property: role.timingProperty, archived_at: null });
+    insert('roles', {
+      key: role.key,
+      label: role.label,
+      timing_property: role.timingProperty,
+      archived_at: null,
+    });
   }
   for (const collection of STARTER_HADITH_COLLECTIONS) {
     insert('hadith_collections', {

@@ -39,6 +39,8 @@ import type {
   ImportKind,
   ImportRowError,
   ImportSection,
+  ImportUnmatchedPerson,
+  ImportedEvent,
   Operation,
   PassageLink,
   PassageReference,
@@ -51,6 +53,7 @@ import { markdownToAccount, markdownToStory } from './markdown';
 import type { Converted, NameLookup, PassageLookup, Unresolved } from './markdown';
 import { referenceOfQuotation, sameReference, sortedLinks } from './passage-record';
 import type { ImportRecords, Row } from './read-file';
+import type { SourceCiteRecord } from './records';
 import { dateFormOf, ruleOfRecord } from './rule-record';
 import type { World } from './world';
 
@@ -67,6 +70,25 @@ export interface Plan {
   readonly flagged: readonly ImportFlag[];
   /** The row each written record came from, by `type:id` (the keys of a refused edit's problems). */
   readonly origins: ReadonlyMap<string, Where>;
+  /** The events of the file, in order, and what the import does with each. */
+  readonly events: readonly ImportedEvent[];
+  /** What a draft could not match (see `PlanOptions`). */
+  readonly unmatched: Unmatched;
+}
+
+/** The people and the place a file names that the workspace could not match. */
+export interface Unmatched {
+  readonly people: readonly ImportUnmatchedPerson[];
+  readonly place: { readonly name: string; readonly reason: 'unknown' | 'ambiguous' } | null;
+}
+
+export interface PlanOptions {
+  /**
+   * Plan the one event of a file as a draft for the event form (M58): a person, a role, or a
+   * place the workspace cannot match is left out and reported in `unmatched`, for the author to
+   * fix in the form, instead of being an error.
+   */
+  readonly draft?: boolean;
 }
 
 /** A row of the file. */
@@ -142,6 +164,11 @@ interface State {
   readonly passages: Map<string, PassageState>;
   /** The file's records seen so far, by key, with the row they were first on. */
   readonly seen: Map<string, number>;
+  readonly draft: boolean;
+  readonly outcomes: ImportedEvent[];
+  readonly unmatched: { people: ImportUnmatchedPerson[]; place: Unmatched['place'] };
+  /** The sources the file names by title, by the title as the search folds it: found in the workspace, or made. */
+  readonly sourcesByTitle: Map<string, readonly string[]>;
 }
 
 const fail = (
@@ -278,7 +305,7 @@ function settle<T>(
   held: Version<T> | undefined,
   next: Version<T> & { readonly version: T },
   operations: { readonly add: Operation; readonly update: Operation },
-): void {
+): ImportedEvent['outcome'] {
   const same =
     held !== undefined &&
     held.version !== null &&
@@ -293,6 +320,7 @@ function settle<T>(
       state.origins.set(key, where);
     }
   }
+  return outcome;
 }
 
 /**
@@ -405,6 +433,79 @@ function planSources(state: State, rows: ImportRecords['sources']) {
       },
     );
   }
+}
+
+/**
+ * The source a title names (M58): the one source of the workspace or the file that has it, as
+ * titles are matched everywhere (accents, `ʿ`, and case do not matter), or a new book of that
+ * title, made once for every record of the file that names it. `null` after reporting a title
+ * that more than one source has.
+ */
+function sourceOfTitle(state: State, where: Where, column: string, title: string): string | null {
+  const key = normalizeSearchText(title);
+  const found = state.sourcesByTitle.get(key) ?? [];
+  const [known] = found;
+  if (found.length > 1) {
+    fail(state, where.section, where.row, column, fillTemplate(text.ambiguousSource, { title }));
+    return null;
+  }
+  if (known !== undefined) {
+    return known;
+  }
+  const version = sourceVersionSchema.safeParse({
+    kind: 'book',
+    title,
+    author: null,
+    locator: null,
+    assetId: null,
+    url: null,
+    note: null,
+  });
+  if (!version.success) {
+    failIssues(state, where.section, where.row, version.error.issues, `${column}.`);
+    return null;
+  }
+  const sourceId = state.newId();
+  state.operations.sources.push({ op: 'save_source', sourceId, version: version.data });
+  state.origins.set(`source:${sourceId}`, where);
+  state.added.source += 1;
+  state.sourceIds.add(sourceId);
+  state.sourcesByTitle.set(key, [sourceId]);
+  return sourceId;
+}
+
+/**
+ * The sources an event cites: its `sourceIds` and its `sources` by title, each source once, the
+ * first locator given for it winning, and a source it already cites keeping its locator unless
+ * the file gives one. The current citations when the file says nothing.
+ */
+function citationsOfEvent(
+  state: State,
+  where: Where,
+  record: {
+    readonly sourceIds?: readonly string[] | undefined;
+    readonly sources?: readonly SourceCiteRecord[] | undefined;
+  },
+  current: readonly Citation[],
+): Citation[] {
+  if (record.sourceIds === undefined && record.sources === undefined) {
+    return [...current];
+  }
+  const held = new Map(current.map((citation) => [citation.sourceId, citation]));
+  const cited = new Map<string, Citation>(
+    citationsOfFile(state, where.section, where.row, record.sourceIds ?? [], current).map(
+      (citation) => [citation.sourceId, citation],
+    ),
+  );
+  (record.sources ?? []).forEach((cite, index) => {
+    const id = sourceOfTitle(state, where, `sources.${String(index)}`, cite.title);
+    if (id === null || cited.has(id)) {
+      return;
+    }
+    const locator = cite.locator ?? held.get(id)?.locator;
+    cited.set(id, locator === undefined ? { sourceId: id } : { sourceId: id, locator });
+  });
+  return [...cited.values()];
 }
 
 // Entities ------------------------------------------------------------------------------------
@@ -648,6 +749,44 @@ function planEntities(state: State, rows: ImportRecords['entities']): NameLookup
   return nameLookup;
 }
 
+/**
+ * The place an event is at: the file's (a place of the workspace by id or by name), or the
+ * current one when the file says nothing; `null` clears it. A place the
+ * workspace has no one of, or more than one of, is reported (a draft says so in `unmatched`
+ * instead) and the current place is kept.
+ */
+function placeOf(
+  state: State,
+  where: Where,
+  written: string | null | undefined,
+  current: string | null,
+): string | null {
+  if (written === undefined) {
+    return current;
+  }
+  if (written === null) {
+    return null;
+  }
+  const places = state.world.places.filter((place) => !place.archived);
+  const wanted = normalizeSearchText(written);
+  const named =
+    places.filter((place) => place.id === written).length === 1
+      ? places.filter((place) => place.id === written)
+      : places.filter((place) => normalizeSearchText(place.name) === wanted);
+  const [only] = named;
+  if (only !== undefined && named.length === 1) {
+    return only.id;
+  }
+  const reason = named.length === 0 ? 'unknown' : 'ambiguous';
+  if (state.draft) {
+    state.unmatched.place = { name: written, reason };
+    return current;
+  }
+  const message = reason === 'unknown' ? text.unknownPlace : text.ambiguousPlace;
+  fail(state, where.section, where.row, 'place', fillTemplate(message, { name: written }));
+  return current;
+}
+
 // Events -------------------------------------------------------------------------------------
 
 function planEvents(state: State, rows: ImportRecords['events'], nameLookup: NameLookup): void {
@@ -703,6 +842,12 @@ function planEvents(state: State, rows: ImportRecords['events'], nameLookup: Nam
       markdownToStory,
       nameLookup,
     );
+    const place = placeOf(
+      state,
+      { section: 'events', row },
+      record.place,
+      current?.placeId ?? null,
+    );
     const version = eventVersionSchema.safeParse({
       eventId: id,
       title,
@@ -711,25 +856,24 @@ function planEvents(state: State, rows: ImportRecords['events'], nameLookup: Nam
       body,
       kind,
       displayClass,
-      placeId: current?.placeId ?? null,
+      placeId: place,
       look: given(record.look, current?.look ?? 'default'),
     });
     if (!version.success) {
       failIssues(state, 'events', row, version.error.issues);
       continue;
     }
-    const citations = citationsOfFile(
+    const citations = citationsOfEvent(
       state,
-      'events',
-      row,
-      record.sourceIds,
+      { section: 'events', row },
+      record,
       existing?.citations ?? [],
     );
     const slug = existing?.slug ?? record.slug ?? slugOf(title, id, 'event');
     const event: EventState = { id, archived: false, title, ownerEntityId: null };
     state.events.byId.set(id, event);
     state.events.bySlug.set(slug, event);
-    settle(
+    const outcome = settle(
       state,
       { section: 'events', row },
       'event',
@@ -740,6 +884,7 @@ function planEvents(state: State, rows: ImportRecords['events'], nameLookup: Nam
         update: { op: 'save_event', version: version.data, citations },
       },
     );
+    state.outcomes.push({ row, title, slug, eventId: id, outcome });
   }
 }
 
@@ -845,12 +990,18 @@ function linksOfPassage(
   current: readonly PassageLink[],
 ): PassageLink[] | null {
   const { row, record, reference } = draft;
-  if (record.links === undefined) {
+  const wanted = record.links ?? record.addLinks;
+  if (record.links !== undefined && record.addLinks !== undefined) {
+    fail(state, 'passages', row, 'addLinks', text.linksAndAddLinks);
+    return null;
+  }
+  if (wanted === undefined) {
     return [...current];
   }
   const before = state.errors.length;
-  const links = record.links.flatMap((link, index): PassageLink[] => {
-    const column = `links.${String(index)}`;
+  const named = record.links === undefined ? 'addLinks' : 'links';
+  const resolved = wanted.flatMap((link, index): PassageLink[] => {
+    const column = `${named}.${String(index)}`;
     const event = lookup(state.events, link.event);
     if (event === undefined || event.archived) {
       fail(
@@ -880,6 +1031,15 @@ function linksOfPassage(
   if (state.errors.length > before) {
     return null;
   }
+  // Links to add keep the ones the passage has, but a link to an event and relation again is the new one.
+  const kept =
+    record.links !== undefined
+      ? []
+      : current.filter(
+          (link) =>
+            !resolved.some((add) => add.eventId === link.eventId && add.relation === link.relation),
+        );
+  const links = [...kept, ...resolved];
   const checked = passageLinksSchema.safeParse(links);
   if (!checked.success) {
     for (const issue of checked.error.issues) {
@@ -969,6 +1129,32 @@ function finishPassage(state: State, draft: PassageDraft, nameLookup: NameLookup
 
 // Participations -----------------------------------------------------------------------------
 
+/** The entity a participation names: by id or slug, else by name as `[[Name]]` is matched. */
+function entityOf(
+  state: State,
+  nameLookup: NameLookup,
+  reference: string,
+): { readonly entity: EntityState } | { readonly reason: 'unknown' | 'ambiguous' } {
+  const direct = lookup(state.entities, reference);
+  if (direct !== undefined) {
+    return { entity: direct };
+  }
+  const named = nameLookup(reference);
+  const entity = named.kind === 'one' ? state.entities.byId.get(named.entityId) : undefined;
+  return entity === undefined
+    ? { reason: named.kind === 'ambiguous' ? 'ambiguous' : 'unknown' }
+    : { entity };
+}
+
+/** The key of the role a participation names, by its key or by its label (accents and case do not matter). */
+function roleKeyOf(roles: ReadonlyMap<string, string>, written: string): string | undefined {
+  if (roles.has(written)) {
+    return written;
+  }
+  const wanted = normalizeSearchText(written);
+  return [...roles].find(([, label]) => normalizeSearchText(label) === wanted)?.[0];
+}
+
 function planParticipations(
   state: State,
   rows: ImportRecords['participations'],
@@ -990,38 +1176,58 @@ function planParticipations(
     return next;
   };
   for (const { row, record } of rows) {
-    const entity = lookup(state.entities, record.entity);
     const event = lookup(state.events, record.event);
-    if (entity === undefined || event === undefined) {
-      const [column, ref, kind] =
-        entity === undefined
-          ? (['entity', record.entity, text.kindOf.entity] as const)
-          : (['event', record.event, text.kindOf.event] as const);
-      fail(state, 'participations', row, column, fillTemplate(text.unknownRecord, { ref, kind }));
-      continue;
-    }
-    if (entity.archived || event.archived) {
-      fail(state, 'participations', row, entity.archived ? 'entity' : 'event', text.archived);
-      continue;
-    }
-    if (!world.roles.has(record.roleKey)) {
+    const found = entityOf(state, nameLookup, record.entity);
+    const roleKey = roleKeyOf(world.roles, record.roleKey);
+    if (event === undefined) {
       fail(
         state,
         'participations',
         row,
-        'roleKey',
-        fillTemplate(text.unknownRole, { role: record.roleKey }),
+        'event',
+        fillTemplate(text.unknownRecord, { ref: record.event, kind: text.kindOf.event }),
       );
       continue;
     }
-    if (repeated(state, 'participations', row, `${entity.id}:${event.id}:${record.roleKey}`)) {
+    if ('reason' in found || roleKey === undefined) {
+      if (state.draft) {
+        state.unmatched.people.push({
+          name: record.entity,
+          role: record.roleKey,
+          entityId: 'entity' in found ? found.entity.id : null,
+          roleKey: roleKey ?? null,
+          reason: 'reason' in found ? found.reason : 'unknown',
+        });
+      } else if ('reason' in found) {
+        const message =
+          found.reason === 'ambiguous'
+            ? fillTemplate(text.ambiguousPerson, { name: record.entity })
+            : fillTemplate(text.unknownRecord, { ref: record.entity, kind: text.kindOf.entity });
+        fail(state, 'participations', row, 'entity', message);
+      } else {
+        fail(
+          state,
+          'participations',
+          row,
+          'roleKey',
+          fillTemplate(text.unknownRole, { role: record.roleKey }),
+        );
+      }
+      continue;
+    }
+    const { entity } = found;
+    if (entity.archived || event.archived) {
+      fail(state, 'participations', row, entity.archived ? 'entity' : 'event', text.archived);
+      continue;
+    }
+    if (repeated(state, 'participations', row, `${entity.id}:${event.id}:${roleKey}`)) {
       continue;
     }
     const existing = world.participations.find(
       ({ version }) =>
         version.entityId === entity.id &&
         version.eventId === event.id &&
-        version.roleKey === record.roleKey,
+        version.roleKey === roleKey,
     );
     if (existing?.archived === true) {
       fail(state, 'participations', row, null, text.archived);
@@ -1045,7 +1251,7 @@ function planParticipations(
     const version = participationVersionSchema.safeParse({
       entityId: entity.id,
       eventId: event.id,
-      roleKey: record.roleKey,
+      roleKey,
       roleLabel: given(record.roleLabel, current?.roleLabel ?? null),
       headline: given(record.headline, current?.headline ?? null),
       narrative,
@@ -1443,6 +1649,8 @@ function registerWorld(state: State): void {
   for (const source of state.world.sources) {
     if (!source.archived) {
       state.sourceIds.add(source.id);
+      const key = normalizeSearchText(source.version.title);
+      state.sourcesByTitle.set(key, [...(state.sourcesByTitle.get(key) ?? []), source.id]);
     }
   }
 }
@@ -1453,10 +1661,19 @@ function registerWorld(state: State): void {
  * imported, and the names left as plain text. A file with any error imports nothing, so a caller
  * saves the operations only when `errors` is empty. `newId` allocates the id of a new record.
  */
-export function planImport(records: ImportRecords, world: World, newId: () => string): Plan {
+export function planImport(
+  records: ImportRecords,
+  world: World,
+  newId: () => string,
+  options: PlanOptions = {},
+): Plan {
   const state: State = {
     world,
     newId,
+    draft: options.draft === true,
+    outcomes: [],
+    unmatched: { people: [], place: null },
+    sourcesByTitle: new Map(),
     errors: [],
     warnings: [],
     flagged: [],
@@ -1519,5 +1736,7 @@ export function planImport(records: ImportRecords, world: World, newId: () => st
     warnings: state.warnings,
     flagged: state.flagged,
     origins: state.origins,
+    events: state.outcomes,
+    unmatched: state.unmatched,
   };
 }

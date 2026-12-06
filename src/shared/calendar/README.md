@@ -31,6 +31,8 @@ A `Bucket` is a known year, month, or day: `{ precision: 'year', year }`, `{ pre
 
 The registry is one `Record<CalendarId, CalendarPlugin>` in `calendars.ts`; a new calendar is one entry there and its id in `CALENDAR_IDS`.
 
+`monthNames(calendar)` is the twelve month names the labels use, in order (the Hijri names, or the English ones for Gregorian and Julian), so a typed month name can be read with the same words the labels write.
+
 Gregorian and Julian differ only in their leap rule and day-number algorithm (`day-number.ts`, after Hinnant's `days_from_civil`, adapted to the Julian rule). The tests check them against an oracle of known day numbers from outside the module.
 
 ## Hijri (policy `hijri-v1`)

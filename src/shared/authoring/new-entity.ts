@@ -3,15 +3,20 @@ import { slugSchema } from '@/shared/model';
 import type { Citation, EntityType, EntityVersion, Operation } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+/** The words of a name as a URL part ("The Hijra" is `the-hijra`), or `fallback` when it has no Latin letters or digits. */
+export function slugWords(name: string, fallback: string): string {
+  const words = normalizeSearchText(name)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return words === '' ? fallback : words;
+}
+
 /**
  * A readable URL part from a name and the record's id: unique without asking the server. A name
  * with no Latin letters or digits is called `fallback`.
  */
 export function slugOf(name: string, id: string, fallback = 'entity'): string {
-  const words = normalizeSearchText(name)
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return `${words === '' ? fallback : words}-${id.slice(0, 8)}`;
+  return `${slugWords(name, fallback)}-${id.slice(0, 8)}`;
 }
 
 /** The address the author typed for a new record, else the one made from its name. */

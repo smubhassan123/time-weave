@@ -16,6 +16,7 @@ import type {
   EventEditorData,
   EventEditorOptions,
   HadithCollection,
+  ImportDraft,
   PassageOption,
 } from '@/shared/model';
 import { strings } from '@/shared/strings';
@@ -36,6 +37,9 @@ import {
   withDrafts,
 } from './event-form';
 import type { EventForm, EventFormErrors } from './event-form';
+import { eventImportOf, withImport } from './event-import';
+import type { EventImport } from './event-import';
+import { EventImportDrop } from './event-import-drop';
 import { attachFile, describeFile, inStoryIds } from './event-media';
 import { EventMediaSection } from './event-media-section';
 import { EventParticipantsSection } from './event-participants-section';
@@ -57,6 +61,7 @@ const text = strings.author.event.editor;
 const subEventText = text.who.subEvent;
 
 const KINDS = eventKindSchema.options;
+const NO_FLAGS: EventImport['flags'] = {};
 
 const sameBody = (a: EventForm['body'], b: EventForm['body']): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -90,7 +95,9 @@ export function EventEditor({
   const { check, report } = useAuthorCheck();
   const [saveState, save] = useApiAction(authorApi.saveEdit);
   const [subEventState, saveSubEvent] = useApiAction(authorApi.saveEdit);
-  const [eventId] = useState(() => data?.id ?? crypto.randomUUID());
+  const [eventId, setEventId] = useState(() => data?.id ?? crypto.randomUUID());
+  // A markdown file dropped on a new event (M58): what its first save writes beyond the form.
+  const [imported, setImported] = useState<EventImport | null>(null);
   const [form, setForm] = useState<EventForm>(() =>
     data === null
       ? newEventFormWith(withEntityId, options.entities, crypto.randomUUID())
@@ -169,7 +176,7 @@ export function EventEditor({
 
   const savedEvent = {
     eventId,
-    kept: { summary: data?.version.summary ?? null },
+    kept: { summary: imported?.summary ?? data?.version.summary ?? null },
     files,
   } as const;
 
@@ -209,6 +216,21 @@ export function EventEditor({
     return plan.ok && plan.edit !== null ? withNew(plan.edit) : null;
   });
 
+  /** Fills the new event's form from the one event of a dropped file; nothing is saved by it. */
+  function fillFrom(draft: ImportDraft): EventImport | null {
+    const fill = eventImportOf(draft, options.sources, options.catalog.collections, () =>
+      crypto.randomUUID(),
+    );
+    if (fill !== null) {
+      setEventId(fill.eventId);
+      setForm(fill.form);
+      setImported(fill);
+      setErrors(null);
+      fill.newSources.forEach(catalog.add);
+    }
+    return fill;
+  }
+
   async function submit(submitEvent: SyntheticEvent) {
     submitEvent.preventDefault();
     if (bodyProblem !== null) {
@@ -224,7 +246,10 @@ export function EventEditor({
       return;
     }
     const saved = form;
-    const edit = withNew(plan.edit);
+    const edit =
+      baseline === null && imported !== null
+        ? withImport(withNew(plan.edit), imported)
+        : withNew(plan.edit);
     const result = await save(edit);
     if (!result.ok) {
       return;
@@ -320,6 +345,8 @@ export function EventEditor({
             </button>
           )}
         </div>
+
+        {data === null && baseline === null && <EventImportDrop onDraft={fillFrom} />}
 
         <section aria-labelledby="what-title" className={controls.card}>
           <h2 id="what-title" className={controls.sectionTitle}>
@@ -428,6 +455,7 @@ export function EventEditor({
             makeSubEvent,
           }}
           errors={errors?.participants ?? {}}
+          flags={imported?.flags ?? NO_FLAGS}
           newParticipationId={() => crypto.randomUUID()}
           onChange={(participants) => {
             update({ participants });

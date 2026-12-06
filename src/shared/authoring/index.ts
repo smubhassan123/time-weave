@@ -15,6 +15,13 @@ export type {
   Era,
   WindowResult,
 } from './date-form';
-export { chosenSlug, createEntityOperation, lifespanSlugOf, slugError, slugOf } from './new-entity';
+export {
+  chosenSlug,
+  createEntityOperation,
+  lifespanSlugOf,
+  slugError,
+  slugOf,
+  slugWords,
+} from './new-entity';
 export { DRAWING_INKS, STROKE_WIDTH, drawingOfSvg, drawingToSvg, strokePath } from './drawing-svg';
 export { passageLabel, passageSlugOf } from './passage-label';

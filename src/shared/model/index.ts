@@ -140,6 +140,7 @@ export type {
 
 export {
   IMPORT_LIMITS,
+  importDraftSchema,
   importFlagSchema,
   importFormatSchema,
   importKindSchema,
@@ -147,9 +148,12 @@ export {
   importResponseSchema,
   importRowErrorSchema,
   importSectionSchema,
+  importUnmatchedPersonSchema,
+  importedEventSchema,
 } from './author-import';
 export type {
   ImportCounts,
+  ImportDraft,
   ImportFlag,
   ImportFormat,
   ImportKind,
@@ -157,6 +161,8 @@ export type {
   ImportResponse,
   ImportRowError,
   ImportSection,
+  ImportUnmatchedPerson,
+  ImportedEvent,
 } from './author-import';
 
 export {

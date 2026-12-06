@@ -39,6 +39,7 @@ export type ImportRepos = Pick<
   | 'events'
   | 'participations'
   | 'passages'
+  | 'places'
   | 'timingRules'
   | 'sources'
   | 'roles'
@@ -94,8 +95,10 @@ export interface World {
   })[];
   /** The hadith collections a reference can name. */
   readonly collections: CollectionNames;
-  /** The keys of the roles a participation can be given. */
-  readonly roles: ReadonlySet<string>;
+  /** The places an event can be at, by name. */
+  readonly places: readonly (Held & { readonly name: string })[];
+  /** The roles a participation can be given: each key with its label. */
+  readonly roles: ReadonlyMap<string, string>;
 }
 
 const archived = (row: { readonly archived_at: string | null }) => row.archived_at !== null;
@@ -112,6 +115,7 @@ export async function loadWorld(repos: ImportRepos): Promise<World> {
     pathRows,
     comparisonRows,
     passageRows,
+    placeRows,
   ] = await Promise.all([
     repos.entities.list(all),
     repos.events.list(all),
@@ -121,6 +125,7 @@ export async function loadWorld(repos: ImportRepos): Promise<World> {
     repos.readingPaths.list(all),
     repos.featuredComparisons.list(all),
     repos.passages.list(all),
+    repos.places.list(all),
   ]);
   const roles = await repos.roles.list();
   const [collections, passageLinks] = await Promise.all([
@@ -146,49 +151,63 @@ export async function loadWorld(repos: ImportRepos): Promise<World> {
         )
       ).map((version) => [ownerOf(version), version]),
     );
-  const [entities, events, participations, rules, sources, pathVersions, comparisons, passages] =
-    await Promise.all([
-      current(
-        entityRows,
-        (ids) => repos.entities.getCurrentMany(ids),
-        (v) => v.entity_id,
-      ),
-      current(
-        eventRows,
-        (ids) => repos.events.getCurrentMany(ids),
-        (v) => v.event_id,
-      ),
-      current(
-        participationRows,
-        (ids) => repos.participations.getCurrentMany(ids),
-        (v) => v.participation_id,
-      ),
-      current(
-        ruleRows,
-        (ids) => repos.timingRules.getCurrentMany(ids),
-        (v) => v.rule_id,
-      ),
-      current(
-        sourceRows,
-        (ids) => repos.sources.getCurrentMany(ids),
-        (v) => v.source_id,
-      ),
-      current(
-        pathRows,
-        (ids) => repos.readingPaths.getCurrentMany(ids),
-        (v) => v.path_id,
-      ),
-      current(
-        comparisonRows,
-        (ids) => repos.featuredComparisons.getCurrentMany(ids),
-        (v) => v.featured_comparison_id,
-      ),
-      current(
-        passageRows,
-        (ids) => repos.passages.getCurrentMany(ids),
-        (v) => v.passage_id,
-      ),
-    ]);
+  const [
+    entities,
+    events,
+    participations,
+    rules,
+    sources,
+    pathVersions,
+    comparisons,
+    passages,
+    places,
+  ] = await Promise.all([
+    current(
+      entityRows,
+      (ids) => repos.entities.getCurrentMany(ids),
+      (v) => v.entity_id,
+    ),
+    current(
+      eventRows,
+      (ids) => repos.events.getCurrentMany(ids),
+      (v) => v.event_id,
+    ),
+    current(
+      participationRows,
+      (ids) => repos.participations.getCurrentMany(ids),
+      (v) => v.participation_id,
+    ),
+    current(
+      ruleRows,
+      (ids) => repos.timingRules.getCurrentMany(ids),
+      (v) => v.rule_id,
+    ),
+    current(
+      sourceRows,
+      (ids) => repos.sources.getCurrentMany(ids),
+      (v) => v.source_id,
+    ),
+    current(
+      pathRows,
+      (ids) => repos.readingPaths.getCurrentMany(ids),
+      (v) => v.path_id,
+    ),
+    current(
+      comparisonRows,
+      (ids) => repos.featuredComparisons.getCurrentMany(ids),
+      (v) => v.featured_comparison_id,
+    ),
+    current(
+      passageRows,
+      (ids) => repos.passages.getCurrentMany(ids),
+      (v) => v.passage_id,
+    ),
+    current(
+      placeRows,
+      (ids) => repos.places.getCurrentMany(ids),
+      (v) => v.place_id,
+    ),
+  ]);
   const pathItems = new Map(
     await Promise.all(
       pathRows.map(async (row) => {
@@ -287,6 +306,11 @@ export async function loadWorld(repos: ImportRepos): Promise<World> {
       key: collection.key,
       nameEn: collection.name_en,
     })),
-    roles: new Set(roles.map((role) => role.key)),
+    places: placeRows.map((row) => ({
+      id: row.id,
+      archived: archived(row),
+      name: versionOf(places, row.id).name,
+    })),
+    roles: new Map(roles.map((role) => [role.key, role.label])),
   };
 }
