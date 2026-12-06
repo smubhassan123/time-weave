@@ -1,8 +1,11 @@
 name: CI
 
 # Runs only when code or config changes. Docs, Markdown and agent skills skip it.
+# Draft PRs skip it: threads run the same checks locally while a PR is a draft, and CI runs once
+# the PR is marked ready for review (AGENTS.md section 5). This saves Actions minutes.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
@@ -23,6 +26,7 @@ concurrency:
 
 jobs:
   checks:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
