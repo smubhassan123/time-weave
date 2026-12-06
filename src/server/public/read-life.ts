@@ -2,6 +2,7 @@ import 'server-only';
 
 import { unstable_cache } from 'next/cache';
 
+import { openingPlace, readingOrder } from '@/shared/model';
 import type { ContentsOrder, Endpoint, ReadingEvent } from '@/shared/model';
 
 import { pinnedRelease } from './deps';
@@ -109,3 +110,15 @@ export const getEventCast = (
   eventId: string,
   life: string | null,
 ): Promise<EventPeople | null> => orNull(() => readPeople(release, eventId, life));
+
+/**
+ * Reads what `/r/{release}/lives/{id}/read` opens with (the life's contents in time order, and
+ * its first event read as the life), so those entries are kept before the first reader asks.
+ */
+export async function readLifeOpening(release: number, lifeId: string): Promise<void> {
+  const contents = await getLifeContents(release, lifeId, 'time');
+  const opening = contents === null ? null : openingPlace(readingOrder(contents), undefined);
+  if (opening !== null) {
+    await getEventReading(release, opening.current.id, lifeId, lifeId);
+  }
+}
