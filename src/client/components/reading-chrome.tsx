@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { readMarks } from '@/client/reader/reader-cookie';
 import { fillTemplate } from '@/shared/helpers';
-import { groupByChapter, readCount, readStateOf } from '@/shared/model';
+import { groupByChapter, readCount, readStateOf, runsByChapter } from '@/shared/model';
 import type { ContentsOrder, ReadingStep } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -99,6 +99,7 @@ export function ReadingChrome(props: ReadingChromeProps) {
   const [openFor, setOpenFor] = useState<string | null>(null);
   // The sheet belongs to the event it was opened on, so turning the page closes it.
   const open = openFor === currentId;
+  const rail = useRef<HTMLElement>(null);
   const cookies = useSyncExternalStore(noSubscription, browserCookies, serverCookies);
   const marks = readMarks(cookies);
 
@@ -106,6 +107,8 @@ export function ReadingChrome(props: ReadingChromeProps) {
     if (!open) {
       return;
     }
+    // The sheet opens with the row being read in view, not at the top of a long list.
+    rail.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'center' });
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpenFor(null);
@@ -120,6 +123,11 @@ export function ReadingChrome(props: ReadingChromeProps) {
   const steps = [...props.items, ...props.unplaced];
   const total = steps.length;
   const chapters = new Map(props.chapters.map((chapter) => [chapter.id, chapter]));
+  // The author's telling keeps its own sequence; time order reads as chapters.
+  const groups =
+    order?.current === 'telling'
+      ? runsByChapter(props.items)
+      : groupByChapter(props.items, [...chapters.keys()]);
   const text = strings.reading;
 
   const row = (step: ChromeRow) => {
@@ -195,6 +203,7 @@ export function ReadingChrome(props: ReadingChromeProps) {
 
       <nav
         id="reading-contents"
+        ref={rail}
         className={[styles.rail, open ? styles.railOpen : ''].join(' ')}
         aria-label={props.contentsLabel}
       >
@@ -234,7 +243,7 @@ export function ReadingChrome(props: ReadingChromeProps) {
           </div>
         )}
         <div className={styles.list}>
-          {groupByChapter(props.items).map((run, index) => {
+          {groups.map((run, index) => {
             const chapter = run.chapterId === null ? undefined : chapters.get(run.chapterId);
             const years = chapter?.years ?? null;
             // Events outside every chapter only need a label when the life has chapters.

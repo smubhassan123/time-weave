@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { endpointDateAt, instant, occurrenceDateAt, span } from '@/server/release/testing/rules';
+import { beforeRule, entityVersion, eventVersion, id } from '@/server/workspace/testing/builders';
 import { contentsResponseSchema, entityResponseSchema } from '@/shared/model';
+import type { ParticipationVersion } from '@/shared/model';
 
 import { getContents, getEntity } from './entities';
 import {
@@ -17,6 +20,7 @@ import {
   UNKNOWN_C,
   UNKNOWN_D,
   createScenario,
+  createScenarioFrom,
 } from './testing/memory-public';
 import type { Scenario } from './testing/memory-public';
 
@@ -113,5 +117,99 @@ describe('the contents of a life in the author’s telling', () => {
     await expect(
       contents(ALI, 'telling', '00000000-0000-4000-8000-0000000000ff'),
     ).rejects.toMatchObject({ code: 'not_found' });
+  });
+});
+
+describe('the order of a life’s events in time', () => {
+  // Ids run against creation: the first event created has the highest id.
+  const [EVE, EVE_LIFE, A, B, C, D, L1, L2] = [8101, 8102, 9008, 9007, 9006, 9005, 9004, 9003].map(
+    id,
+  ) as [string, string, string, string, string, string, string, string];
+  const takesPart = (eventId: string): ParticipationVersion => ({
+    entityId: EVE,
+    eventId,
+    roleKey: 'participant',
+    roleLabel: null,
+    headline: null,
+    narrative: null,
+    editorialOrder: 0,
+    impliedRulesEnabled: true,
+  });
+  const titled = (eventId: string, title: string) => ({
+    id: eventId,
+    version: eventVersion(eventId, title),
+  });
+  let world: Scenario;
+  beforeAll(async () => {
+    world = await createScenarioFrom({
+      entities: [{ id: EVE, lifespanEventId: EVE_LIFE, version: entityVersion(EVE, 'Eve') }],
+      // The order of this list is the order the events were created in.
+      events: [
+        { id: EVE_LIFE, version: eventVersion(EVE_LIFE, 'Life of Eve', 'lifespan') },
+        titled(A, 'A'),
+        titled(B, 'B'),
+        titled(C, 'C'),
+        titled(D, 'D'),
+        titled(L1, 'Wide'),
+        titled(L2, 'Narrow'),
+      ],
+      participations: [A, B, C, D, L1, L2].map(takesPart),
+      rules: [
+        // The life is all that bounds A to D: they tie on both bounds.
+        {
+          id: id(8110),
+          rule: endpointDateAt({ eventId: EVE_LIFE, endpoint: 'start' }, instant('570')),
+        },
+        {
+          id: id(8111),
+          rule: endpointDateAt({ eventId: EVE_LIFE, endpoint: 'end' }, instant('630')),
+        },
+        // D was created after B, but the rules put it first.
+        { id: id(8112), rule: beforeRule(D, B) },
+        // These two start together; one ends sooner.
+        { id: id(8113), rule: occurrenceDateAt(L1, span('580', '620')) },
+        { id: id(8114), rule: occurrenceDateAt(L2, span('580', '600')) },
+      ],
+    });
+  });
+  const ids = async (from: Scenario = world) =>
+    (await getContents(from.deps, from.release, EVE, { order: 'time', path: undefined })).items.map(
+      (item) => item.id,
+    );
+
+  it('puts events tied on the earliest date in order of the latest date', async () => {
+    const order = await ids();
+    expect(order.indexOf(L2)).toBeLessThan(order.indexOf(L1));
+  });
+
+  it('follows an entailed before and after among events the dates cannot tell apart, even against creation', async () => {
+    const order = await ids();
+    expect(order.indexOf(D)).toBeLessThan(order.indexOf(B));
+  });
+
+  it('then keeps the order the events were created in, whatever their ids', async () => {
+    // A, C and B (but for the rule) were created in that order, and their ids run the other way.
+    expect(await ids()).toEqual([A, C, D, B, L2, L1]);
+  });
+
+  it('settles on the id only between events created at the same instant', async () => {
+    const { content } = world.deps.repos;
+    const instantly = {
+      ...world.deps,
+      repos: {
+        ...world.deps.repos,
+        content: {
+          ...content,
+          eventCreation: (eventIds: readonly string[]) =>
+            Promise.resolve(
+              new Map(eventIds.map((eventId) => [eventId, '2026-12-01T10:00:00+00:00'])),
+            ),
+        },
+      },
+    };
+    const order = (
+      await getContents(instantly, world.release, EVE, { order: 'time', path: undefined })
+    ).items.map((item) => item.id);
+    expect(order).toEqual([D, C, B, A, L2, L1]);
   });
 });

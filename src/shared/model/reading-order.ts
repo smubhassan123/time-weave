@@ -63,18 +63,38 @@ export function openingPlace<T extends { readonly id: string }>(
   return wanted ?? (first === undefined ? null : readingPlace(steps, first.id));
 }
 
-/** A run of consecutive events under one chapter (`null`: none the engine entails). */
+/** Events under one chapter (`null`: none the engine entails). */
 export interface ChapterRun<T> {
   readonly chapterId: string | null;
   readonly steps: readonly T[];
 }
 
 /**
- * The events grouped as the contents shows them: a new group starts whenever the chapter
- * changes, so the events stay in reading order and a chapter heading never covers an event the
- * engine does not entail is inside it.
+ * The events of a life in time order grouped as the contents shows them: one group for each
+ * chapter that has events, in the chapters' time order, each with its events in reading order,
+ * and then one group for the events no chapter is entailed to hold. Chapters with no events
+ * have no group. A chapter heading never covers an event the engine does not entail is inside it.
  */
-export function groupByChapter<T extends ReadingStep>(steps: readonly T[]): ChapterRun<T>[] {
+export function groupByChapter<T extends ReadingStep>(
+  steps: readonly T[],
+  chapterIds: readonly string[],
+): ChapterRun<T>[] {
+  const known = new Set(chapterIds);
+  const chapterOf = (step: T) =>
+    step.chapterId !== null && known.has(step.chapterId) ? step.chapterId : null;
+  return [...chapterIds, null]
+    .map((chapterId) => ({
+      chapterId,
+      steps: steps.filter((step) => chapterOf(step) === chapterId),
+    }))
+    .filter((group) => group.steps.length > 0);
+}
+
+/**
+ * The events of the author's telling grouped as it is read: a new group starts whenever the
+ * chapter changes, so the sequence the author chose is kept and a chapter can come back.
+ */
+export function runsByChapter<T extends ReadingStep>(steps: readonly T[]): ChapterRun<T>[] {
   const runs: { chapterId: string | null; steps: T[] }[] = [];
   for (const step of steps) {
     const last = runs[runs.length - 1];

@@ -204,7 +204,7 @@ describe('the reading page', () => {
   });
 
   it('shows an event as an article, with its own part before the shared story', async () => {
-    const html = await render({ event: [BADR] });
+    const html = await render({ event: [BADR] }, { order: 'time' });
     expect(mocks.contents).toHaveBeenCalledWith(4, LIFE, 'time');
     expect(mocks.event).toHaveBeenCalledWith(4, BADR, LIFE, LIFE);
     expect(html).toContain('<h1');
@@ -253,8 +253,8 @@ describe('the reading page', () => {
   it('numbers the position in the reading order, and links the neighbours', async () => {
     const html = await render({ event: [BADR] });
     expect(html).toContain('2 of 4');
-    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${HIJRA}"`);
-    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${UHUD}"`);
+    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${HIJRA}?order=time"`);
+    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${UHUD}?order=time"`);
     expect(html).toContain('Tip: the ← and → keys turn the page.');
   });
 
@@ -302,8 +302,8 @@ describe('the reading page', () => {
     const html = await render({ event: [BADR] });
     expect(html).toContain('aria-label="Read this event as"');
     expect(html).toMatch(/aria-current="true"[^>]*>(<span[^>]*>ʿAlī<\/span>)/);
-    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${BADR}?as=${OTHER}"`);
-    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${BADR}?as=everyone"`);
+    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${BADR}?order=time&amp;as=${OTHER}"`);
+    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${BADR}?order=time&amp;as=everyone"`);
     expect(html).toContain(`href="/r/4/events/${BADR}/people?life=${LIFE}"`);
     expect(html).toContain('Someone else…');
     expect(html).toContain('Everyone');
@@ -311,9 +311,9 @@ describe('the reading page', () => {
 
   it('does not carry who it is read as to the other events of the life', async () => {
     const html = await render({ event: [BADR] }, { as: OTHER });
-    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${HIJRA}"`);
-    expect(html).not.toContain(`/read/${HIJRA}?as=`);
-    expect(html).not.toContain(`/read/${UHUD}?as=`);
+    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${HIJRA}?order=time"`);
+    expect(html).not.toContain(`/read/${HIJRA}?order=time&amp;as=`);
+    expect(html).not.toContain(`/read/${UHUD}?order=time&amp;as=`);
   });
 
   it('lists the events inside this one, opening the life’s own reading of one it takes part in', async () => {
@@ -324,7 +324,7 @@ describe('the reading page', () => {
     expect(html).toContain('Open ›');
     expect(html).toContain('and 2 more');
     // ʿAlī leads and takes part, so it stays in his reading.
-    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${DUELS}"`);
+    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${DUELS}?order=time"`);
   });
 
   it('opens a sub-event the perspective takes no part in as the event on its own', async () => {
@@ -465,9 +465,31 @@ describe('the reading page', () => {
     expect(await render({ event: [BADR] })).not.toContain('Author’s telling');
   });
 
-  it('asks for time order when the query names anything else', async () => {
+  it('opens the author’s telling when the address names no order, and time order when it asks', async () => {
+    await render({ event: [BADR] });
+    expect(mocks.contents).toHaveBeenLastCalledWith(4, LIFE, 'telling');
     await render({ event: [BADR] }, { order: 'sideways' });
-    expect(mocks.contents).toHaveBeenCalledWith(4, LIFE, 'time');
+    expect(mocks.contents).toHaveBeenLastCalledWith(4, LIFE, 'telling');
+    await render({ event: [BADR] }, { order: 'time' });
+    expect(mocks.contents).toHaveBeenLastCalledWith(4, LIFE, 'time');
+  });
+
+  it('reads an event the telling does not have in time order, when the address names no order', async () => {
+    const telling = {
+      ...contents,
+      order: 'telling' as const,
+      items: [row(UHUD, 'Battle of Uḥud')],
+    };
+    mocks.contents.mockImplementation((_release: number, _life: string, order: string) =>
+      Promise.resolve(order === 'telling' ? telling : contents),
+    );
+    // The telling has Uḥud only: a link to Badr stays on Badr, in time order.
+    const html = await render({ event: [BADR] });
+    expect(mocks.contents).toHaveBeenLastCalledWith(4, LIFE, 'time');
+    expect(html).toContain('Battle of Badr');
+    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${HIJRA}?order=time"`);
+    // A link with no event opens the telling at its start.
+    await expect(render({})).rejects.toThrow(`REDIRECT /r/4/lives/${LIFE}/read/${UHUD}`);
   });
 
   it('is not found for an unknown release, life, or event data, and for a bad address', async () => {

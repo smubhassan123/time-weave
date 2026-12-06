@@ -29,6 +29,20 @@ export function earliestBound(event: PublicResolvedEvent): string | null {
   return event.possibleExtent.lower ?? event.possibleExtent.upper;
 }
 
+/** Two bounds that may be missing: a missing one is first or last, as `missing` says. */
+function compareOptional(a: string | null, b: string | null, missing: -1 | 1): number {
+  if (a === b) {
+    return 0;
+  }
+  if (a === null) {
+    return missing;
+  }
+  if (b === null) {
+    return -missing;
+  }
+  return compareBounds(a, b);
+}
+
 /**
  * The deterministic order of plan 2.7 and 9.7: earliest bound (an event with none comes
  * first), then event id.
@@ -37,25 +51,24 @@ export function compareInTime(
   a: { readonly bound: string | null; readonly eventId: string },
   b: { readonly bound: string | null; readonly eventId: string },
 ): number {
-  if (a.bound !== b.bound) {
-    if (a.bound === null) {
-      return -1;
-    }
-    if (b.bound === null) {
-      return 1;
-    }
-    const byBound = compareBounds(a.bound, b.bound);
-    if (byBound !== 0) {
-      return byBound;
-    }
-  }
-  return compareText(a.eventId, b.eventId);
+  return compareOptional(a.bound, b.bound, -1) || compareText(a.eventId, b.eventId);
 }
 
 export const timeKeyOf = (event: PublicResolvedEvent) => ({
   bound: earliestBound(event),
   eventId: event.eventId,
 });
+
+/**
+ * The windows of two events in time: earliest bound, then latest bound (an event with no upper
+ * bound is open-ended, so it comes last). Zero is a tie the rules and the creation order settle.
+ */
+export function compareExtents(a: PublicResolvedEvent, b: PublicResolvedEvent): number {
+  return (
+    compareOptional(earliestBound(a), earliestBound(b), -1) ||
+    compareOptional(a.possibleExtent.upper, b.possibleExtent.upper, 1)
+  );
+}
 
 /** Every point of `inner` lies inside `outer`: a necessary condition for entailed containment. */
 export function extentWithin(inner: NumrangeBounds, outer: NumrangeBounds): boolean {

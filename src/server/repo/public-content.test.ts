@@ -316,6 +316,17 @@ describe('public content reads', () => {
     ]);
   });
 
+  it('read when each event was created, by id, with no body and no pin', async () => {
+    const { db, queries } = createMockClient(
+      respond([{ id: A, created_at: '2026-12-01T10:00:00.5+00:00' }]),
+    );
+    const created = await createPublicContentRepo(db).eventCreation([A, A]);
+    expect(created).toEqual(new Map([[A, '2026-12-01T10:00:00.5+00:00']]));
+    expect(queries).toEqual([
+      expectedQuery('events', ['select', 'id, created_at'], ['in', 'id', [A]], ['limit', 1]),
+    ]);
+  });
+
   it('find the reading paths of a perspective through the release pins of paths', async () => {
     const { db, queries } = createMockClient(
       respond([{ item_id: PART, revision: 2 }]),

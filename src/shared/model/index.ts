@@ -602,6 +602,7 @@ export type {
 
 export {
   groupByChapter,
+  runsByChapter,
   openingPlace,
   readCount,
   readingOrder,

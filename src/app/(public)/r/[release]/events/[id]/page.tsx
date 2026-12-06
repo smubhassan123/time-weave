@@ -93,7 +93,6 @@ export default async function EventPage({
           place={{
             release: found.release,
             lifeId: null,
-            order: 'time',
             defaultAs: found.defaultAs,
           }}
           eyebrow={null}

@@ -1954,7 +1954,7 @@ export const en = {
     contents: {
       label: 'Contents of this life',
       open: 'Contents · {position} / {total}',
-      close: 'Close contents',
+      close: 'Close',
       order: 'Order',
       time: 'Time order',
       telling: 'Author’s telling',

@@ -168,7 +168,7 @@ Places are optional records: a name, a name in its original script, and optional
 ### 2.7 Reading paths, entity timelines, and comparisons
 
 - **Reading path:** an author-curated ordered sequence of events or lifespan endpoints with narrative text, such as “The life of ʿAlī” or “The road to Badr.” The order is editorial and asserts no timing unless timing rules do. A path, or an individual item in it, may name a **perspective entity**; shared events on that path then open from that entity's point of view (Section 2.9), so “The life of ʿAlī” shows his part in Badr first. Reader progress refers to a position in a path.
-- **Entity timeline:** derived automatically. It contains the entity's lifespan, phases, tenures, residences, and every event the entity took part in. Its default order is deterministic within a release (earliest bound, then ID) and may legitimately change when timing is edited.
+- **Entity timeline:** derived automatically. It contains the entity's lifespan, phases, tenures, residences, and every event the entity took part in. Its default order is deterministic within a release (earliest bound, then latest bound, then the before/after order the rules entail among events whose bounds tie, then the order the events were created, and the event ID only between events created in the same instant) and may legitimately change when timing is edited.
 - **Comparison:** a reader's selection of entities, display mode, cursor, zoom window, and display calendars. In MVP 1 it lives entirely in the URL; in MVP 2 a reader can save it to their account. The author may publish featured comparisons.
 
 ### 2.8 Relationships between entities

@@ -10,6 +10,7 @@ import { pointId } from '@/shared/timing';
 
 import type { PublicDeps } from './deps';
 import { compareInTime, extentWithin, isUnplaced, timeKeyOf } from './extent';
+import { boundRuns, inLifeOrder, tiedComponents } from './life-order';
 import { renderStored } from './rich-text';
 import { listedSources } from './sources';
 import { loadQueries } from './stored-graph';
@@ -134,18 +135,15 @@ function contains(stored: StoredQueries, outer: string, inner: string): boolean 
 }
 
 /**
- * The chapter each event lies in: the innermost chapter the engine ENTAILS it is inside (plan
- * 9.4). A chapter that may contain the event but is not entailed to is not a chapter of it: the
- * answer is `null`, never a guess (invariant 11). The graphs are read only for events and
- * chapters whose windows could allow containment.
+ * The chapters that may contain each event: those with a window that allows it, and (for an
+ * event in the same component as the chapter) those the graph may say so about. The graphs are
+ * read only for these.
  */
-async function chaptersOf(
-  deps: PublicDeps,
-  release: PublishedRelease,
+function possibleChapters(
   events: readonly PublicResolvedEvent[],
   chapters: readonly PublicResolvedEvent[],
-): Promise<Map<string, string>> {
-  const possible = new Map(
+): Map<string, PublicResolvedEvent[]> {
+  return new Map(
     events.map((event) => [
       event.eventId,
       chapters.filter(
@@ -156,19 +154,35 @@ async function chaptersOf(
       ),
     ]),
   );
-  const components = new Set(
-    events.flatMap((event) => {
-      const candidates = possible.get(event.eventId) ?? [];
-      return candidates.length === 0
-        ? []
-        : [event.componentResultId, ...candidates.map((chapter) => chapter.componentResultId)];
-    }),
-  );
-  if (components.size === 0) {
-    return new Map();
-  }
-  const stored = await loadQueries(deps, release, [...components]);
+}
+
+/** The graph components that deciding `possible` needs: an event's own and its candidates'. */
+function chapterComponents(
+  events: readonly PublicResolvedEvent[],
+  possible: ReadonlyMap<string, readonly PublicResolvedEvent[]>,
+): string[] {
+  return events.flatMap((event) => {
+    const candidates = possible.get(event.eventId) ?? [];
+    return candidates.length === 0
+      ? []
+      : [event.componentResultId, ...candidates.map((chapter) => chapter.componentResultId)];
+  });
+}
+
+/**
+ * The chapter each event lies in: the innermost chapter the engine ENTAILS it is inside (plan
+ * 9.4). A chapter that may contain the event but is not entailed to is not a chapter of it: the
+ * answer is `null`, never a guess (invariant 11).
+ */
+function chaptersOf(
+  stored: StoredQueries | undefined,
+  events: readonly PublicResolvedEvent[],
+  possible: ReadonlyMap<string, readonly PublicResolvedEvent[]>,
+): Map<string, string> {
   const found = new Map<string, string>();
+  if (stored === undefined) {
+    return found;
+  }
   for (const event of events) {
     const inside = (possible.get(event.eventId) ?? []).filter((chapter) =>
       contains(stored, chapter.eventId, event.eventId),
@@ -190,10 +204,15 @@ async function chaptersOf(
  * `GET /r/{release}/entities/{id}/contents?order=time|telling&path=` (plan 2.7): the chapters
  * of a life and its events.
  *
- * - `time`: events by earliest bound, then id. An event with no calendar bound at all is not
- *   in time order, so it is listed in `unplaced` and stays reachable.
+ * - `time`: events by earliest bound, then latest bound, then the order the engine entails
+ *   among events whose bounds tie, then the order they were created, and the id only between
+ *   events created at the same instant (`life-order.ts`). An event with no calendar bound at
+ *   all is not in time order, so it is listed in `unplaced` and stays reachable.
  * - `telling`: the steps of the reading path whose perspective is this entity, in the path's
  *   order (`path` picks one when there are several, else the first by id).
+ *
+ * The chapters are always in time order. One read of the stored graphs serves both the order
+ * of tied events and the chapters each event is entailed to lie in.
  */
 export async function getContents(
   deps: PublicDeps,
@@ -215,25 +234,40 @@ export async function getContents(
   const chapterRows = resolved.filter((event) =>
     rows.some((row) => row.event_id === event.eventId && chapterClasses.has(row.display_class)),
   );
-  const chapters = chapterRows.sort((a, b) => compareInTime(timeKeyOf(a), timeKeyOf(b)));
-  const chapterIds = new Set(chapters.map((chapter) => chapter.eventId));
+  const chapterIds = new Set(chapterRows.map((chapter) => chapter.eventId));
 
-  const listed =
+  const createdAt = await deps.repos.content.eventCreation(resolved.map((event) => event.eventId));
+  const chapterRuns = boundRuns(chapterRows, createdAt);
+  const listedRuns =
     path === undefined
-      ? resolved
-          .filter(
+      ? boundRuns(
+          resolved.filter(
             (event) => !chapterIds.has(event.eventId) && event.eventId !== entity.lifespan_event_id,
-          )
-          .sort((a, b) => compareInTime(timeKeyOf(a), timeKeyOf(b)))
+          ),
+          createdAt,
+        )
+      : [];
+  const listedInput =
+    path === undefined
+      ? listedRuns.flat()
       : path.items.flatMap((item) => {
           const event = resolved.find((candidate) => candidate.eventId === item.event_id);
           return event === undefined ? [] : [event];
         });
-  const [timings, chapterOf, marks] = await Promise.all([
-    loadTimings(deps, release, [...chapters, ...listed]),
-    chaptersOf(deps, release, listed, chapters),
+  const possible = possibleChapters(listedInput, chapterRows);
+  const components = new Set([
+    ...tiedComponents(chapterRuns),
+    ...tiedComponents(listedRuns),
+    ...chapterComponents(listedInput, possible),
+  ]);
+  const [stored, timings, marks] = await Promise.all([
+    components.size === 0 ? undefined : loadQueries(deps, release, [...components]),
+    loadTimings(deps, release, [...chapterRows, ...listedInput]),
     summariesOfParticipations(deps, participations),
   ]);
+  const chapters = inLifeOrder(chapterRuns, stored);
+  const listed = path === undefined ? inLifeOrder(listedRuns, stored) : listedInput;
+  const chapterOf = chaptersOf(stored, listed, possible);
   const summarize = (event: PublicResolvedEvent): EventSummary[] => {
     const row = rows.find((candidate) => candidate.event_id === event.eventId);
     const timing = timings.get(event.eventId);

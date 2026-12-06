@@ -749,6 +749,22 @@ function memoryContent(
             },
       );
     },
+    // An event is created in the order the scenario lists it, whatever its id.
+    eventCreation: (ids) =>
+      Promise.resolve(
+        new Map(
+          events.flatMap((event, index) =>
+            ids.includes(event.id as string)
+              ? [
+                  [
+                    event.id as string,
+                    `2026-12-01T10:00:${String(index).padStart(2, '0')}+00:00`,
+                  ] as const,
+                ]
+              : [],
+          ),
+        ),
+      ),
     eventAttachments: () => Promise.resolve([]),
     eventIdsOfClass: (_release, displayClass) =>
       Promise.resolve(
