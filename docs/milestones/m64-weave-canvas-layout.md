@@ -16,6 +16,8 @@ From the reader-screen review (item 4, Mubashir, 2026-12-06). Today the canvas i
 - Phones (M5): back, title, Weave/List and Share on top, chips scrolling sideways under it, the canvas filling the rest, zoom buttons on the right edge, and a docked "On the line" card with ‹ ›. The app tab bar stays.
 - List view keeps the same toolbar.
 
+**Decisions:** `PublicShell` (a client component) reads the path and leaves out the site header and footer, and the shell's width limit and padding, on `/r/{n}/weave` only (`isFullScreenRoute`); the skip link and the tab bar stay. The page's `h1` stays as the toolbar's title: hidden on the web, the visible title on a phone. Display settings moved from the page's top row into the View menu, which on a phone also holds Jump. Share sits in the toolbar and is the same dialog as before. The reading-line panel is left out on a phone, where the docked card stands in for it. The notes of what a zoom leaves out and the legend of the marks sit in the page under the window-high screen. The canvas fills its height with CSS; the zoom scale and `WINDOW_HEIGHT` are unchanged.
+
 **Unit tests:** the View menu toggles map to the same URL params; the layout hides the shell on the weave route only.
 
 **Acceptance criteria**

@@ -153,6 +153,13 @@ export const en = {
       newEvent: '+ New event',
       newEventLabel: 'Write a new event for {name}',
     },
+    // The one toolbar of the weave and its list (W3, M5): the menu mark, the lives, Weave | List, Share.
+    toolbar: {
+      home: 'Home',
+      back: 'Back to the weaves',
+      view: 'View',
+      viewLabel: 'View options',
+    },
     controls: {
       label: 'Weave controls',
       addLife: '+ Add a life',

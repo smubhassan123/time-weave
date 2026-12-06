@@ -502,8 +502,6 @@ export interface WeaveCanvasProps {
   readonly view: View | null;
   /** The events whose marks are drawn wherever they are: the open one, the cursor, the focused. */
   readonly keep: ReadonlySet<string>;
-  /** The same lives as a table, which has every event: where the note of what is left out points. */
-  readonly listHref: string;
   /** A group of events was asked for: the weave zooms in on its period. */
   readonly onGroup: (group: Group) => void;
   /** Where writing a new event for a life is, for the signed-in author; `null` for everyone else. */
@@ -536,7 +534,6 @@ export function WeaveCanvas({
   onScroll,
   view,
   keep,
-  listHref,
   onGroup,
   newEventHref,
 }: WeaveCanvasProps) {
@@ -906,6 +903,28 @@ export function WeaveCanvas({
           </div>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/**
+ * What the canvas leaves out at this zoom, said in words, and the legend of its marks. They sit
+ * under the screen the canvas fills, in the page, so they never take room from the canvas.
+ */
+export function WeaveNotes({
+  layout,
+  lives,
+  passageEvents,
+  listHref,
+}: {
+  readonly layout: WeaveLayout;
+  readonly lives: readonly WeaveLifeView[];
+  readonly passageEvents: ReadonlySet<string>;
+  /** The same lives as a table, which has every event: where the note of what is left out points. */
+  readonly listHref: string;
+}) {
+  return (
+    <div className={styles.notes}>
       {layout.hiddenLabels === 0 && layout.groupedEvents === 0 ? null : (
         <p className={styles.omitted}>
           {layout.hiddenLabels === 0 ? '' : `${plural(layout.hiddenLabels, text.omitted.labels)} `}

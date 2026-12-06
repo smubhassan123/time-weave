@@ -23,3 +23,11 @@
   font-weight: 500;
   box-shadow: 0 1px 2px rgb(42 36 32 / 12%);
 }
+
+/* A phone's top row has room for little else: the title, Share and the View menu. */
+@media (max-width: 719px) {
+  .switch a,
+  .switch span {
+    padding: 0 var(--space-3);
+  }
+}

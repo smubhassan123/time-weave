@@ -1,24 +1,44 @@
 /*
- * The weave with its controls (W3, M5): a row of buttons above the canvas, and below it the
- * docked card that stands in for the hover preview on a phone. The canvas itself is styled in
- * weave-canvas.module.css.
+ * The weave (W3, M5): a screen as tall as the window (less the tab bar on a phone) with the
+ * toolbar on top, the canvas filling what is left beside the reading-line panel, and on a phone
+ * the docked card under the canvas. The notes and legend of the marks follow in the page. The
+ * canvas itself is styled in weave-canvas.module.css, the toolbar in weave-toolbar.module.css.
  */
 
 .view {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
 }
 
-.controls {
+.screen {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
+  flex-direction: column;
+  height: calc(100dvh - var(--screen-bottom, 0px));
+  min-height: 360px;
 }
 
-.controls button,
-.add {
+.jump {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.jump input {
+  box-sizing: border-box;
+  flex: 1 1 190px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.jump button {
   min-height: 44px;
   padding: 0 var(--space-4);
   border: 1px solid var(--border);
@@ -30,46 +50,24 @@
   cursor: pointer;
 }
 
-.add {
-  display: inline-flex;
-  align-items: center;
-  border-style: dashed;
-  text-decoration: none;
-}
-
-.controls button:disabled {
+.jump button:disabled {
   color: var(--muted);
   cursor: default;
 }
 
-.bands {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-}
-
-.jump {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.jump input {
-  box-sizing: border-box;
-  width: 200px;
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-}
-
+/* What the jump found, or did not, under the toolbar so that the bar stays one row. */
 .jumpNote {
-  flex-basis: 100%;
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline-end: 0;
+  z-index: 7;
+  width: max-content;
+  max-width: 320px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 6px 18px rgb(42 36 32 / 12%);
   color: var(--faded-ink);
   font-size: 12.5px;
 }
@@ -78,103 +76,20 @@
   display: none;
 }
 
-.segmented {
-  display: flex;
-  padding: var(--space-1);
-  border-radius: 25px;
-  background: var(--chip);
-}
-
-.segmented button {
-  min-height: 38px;
-  border-color: transparent;
-  background: transparent;
-  color: var(--faded-ink);
-}
-
-.segmented button[aria-pressed='true'] {
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 500;
-  box-shadow: 0 1px 2px rgb(42 36 32 / 12%);
-}
-
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding-left: var(--space-3);
-}
-
-.track {
-  position: relative;
-  width: 32px;
-  height: 18px;
-  border-radius: 9px;
-  background: var(--rule);
-}
-
-.track::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 7px;
-  background: var(--paper);
-}
-
-.toggle[aria-pressed='true'] .track {
-  background: var(--ink);
-}
-
-.toggle[aria-pressed='true'] .track::after {
-  left: 16px;
-}
-
-.zoom {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0 var(--space-1);
-  border: 1px solid var(--border);
-  border-radius: 25px;
-  background: var(--paper);
-}
-
-.zoom button {
-  width: 44px;
-  padding: 0;
-  border: 0;
-  font-size: 18px;
-}
-
-.zoom input {
-  width: 120px;
-  accent-color: var(--ink);
-  cursor: pointer;
-}
-
-.zoomName {
-  padding: 0 var(--space-3) 0 var(--space-1);
-  color: var(--faded-ink);
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 /* The canvas, and beside it the pane of the event that is open (W4), which narrows the canvas. */
 .workspace {
   display: flex;
-  gap: var(--space-4);
-  align-items: flex-start;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
 }
 
 /* The canvas, with the pill that offers to spread a crowd out laid over its top corner. */
 .stage {
   position: relative;
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
 }
 
@@ -213,7 +128,9 @@
   display: none;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-3);
+  flex: none;
+  margin: var(--space-2) var(--space-3);
+  padding: var(--space-3);
   border: 1px solid var(--border);
   border-radius: 18px;
   background: var(--paper);
@@ -324,14 +241,5 @@
 @media (max-width: 719px) {
   .dock {
     display: flex;
-  }
-
-  .workspace {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .zoom input {
-    width: 90px;
   }
 }
