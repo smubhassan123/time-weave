@@ -1,15 +1,18 @@
 import 'server-only';
 
 import { formatNumrange } from '@/server/codec/numrange';
-import type { TableInsert } from '@/server/repo';
+import type { TableInsert, TableRow } from '@/server/repo';
 import { searchTextOf } from '@/server/rich-text-lookup';
 import { nameTexts } from '@/shared/conventions';
 import type { EntityNamesV1 } from '@/shared/conventions';
+import { passageRelationSchema } from '@/shared/model';
 import type {
   EntityVersion,
   EventVersion,
   FeaturedComparisonVersion,
   ParticipationVersion,
+  PassageLink,
+  PassageVersion,
   PlaceVersion,
   ReadingPathItem,
   ReadingPathVersion,
@@ -75,6 +78,17 @@ function narrativeColumns(field: RichTextColumns | null) {
     narrative_text: narrative.text,
     narrative_search: narrative.search,
     narrative_refs: narrative.refs,
+  };
+}
+
+function noteColumns(field: RichTextColumns | null) {
+  const note = columnsOf(field);
+  return {
+    note: note.doc,
+    note_schema_version: note.schemaVersion,
+    note_text: note.text,
+    note_search: note.search,
+    note_refs: note.refs,
   };
 }
 
@@ -161,6 +175,70 @@ export function sourceVersionRow(
     url: version.url,
     note: version.note,
   };
+}
+
+/** A Quran passage fills the surah and ayah columns, a hadith the collection and number. */
+export function passageVersionRow(
+  passageId: string,
+  revision: number,
+  version: PassageVersion,
+  note: RichTextColumns | null,
+): TableInsert<'passage_versions'> {
+  const { reference } = version;
+  const referenceColumns =
+    reference.kind === 'quran'
+      ? {
+          surah: reference.surah,
+          first_ayah: reference.firstAyah,
+          last_ayah: reference.lastAyah,
+          collection_key: null,
+          hadith_number: null,
+        }
+      : {
+          surah: null,
+          first_ayah: null,
+          last_ayah: null,
+          collection_key: reference.collectionKey,
+          hadith_number: reference.number,
+        };
+  return {
+    passage_id: passageId,
+    revision,
+    kind: reference.kind,
+    ...referenceColumns,
+    arabic: version.arabic,
+    transliteration: version.transliteration,
+    translation: version.translation,
+    source_id: version.sourceId,
+    ...noteColumns(note),
+    era_key: version.eraKey,
+  };
+}
+
+export function passageLinkRows(
+  passageId: string,
+  revision: number,
+  links: readonly PassageLink[],
+): TableInsert<'passage_links'>[] {
+  return links.map((link) => ({
+    passage_id: passageId,
+    passage_revision: revision,
+    event_id: link.eventId,
+    relation: link.relation,
+    note: link.note ?? null,
+  }));
+}
+
+/** The links a revision's rows make, as the model states them. */
+export function passageLinksOf(rows: readonly TableRow<'passage_links'>[]): PassageLink[] {
+  return rows.map((link) => {
+    const { event_id: eventId, relation, note } = link;
+    return {
+      eventId,
+      relation: passageRelationSchema.parse(relation),
+      ...(note === null ? {} : { note }),
+    };
+  });
 }
 
 export function placeVersionRow(

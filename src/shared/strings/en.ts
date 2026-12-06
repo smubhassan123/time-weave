@@ -2037,6 +2037,7 @@ export const en = {
       about: 'About formatting',
       account: 'Account formatting',
       pathNote: 'Note formatting',
+      passage: 'Note formatting',
       textStyle: 'Text style',
       styles: { paragraph: 'Body text', heading: 'Section heading', subheading: 'Subheading' },
       bold: 'Bold',

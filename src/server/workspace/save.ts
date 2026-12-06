@@ -13,12 +13,15 @@ import {
   changeParticipationRole,
   createEntity,
   createEvent,
+  createPassage,
   removeParticipation,
   removeRule,
   saveEntity,
   saveEvent,
   saveFeaturedComparison,
   saveParticipation,
+  savePassage,
+  savePassageLinks,
   savePlace,
   saveReadingPath,
   saveRule,
@@ -50,6 +53,12 @@ async function run(draft: Draft, op: Operation): Promise<void> {
       return saveSource(draft, op);
     case 'save_place':
       return savePlace(draft, op);
+    case 'create_passage':
+      return createPassage(draft, op);
+    case 'save_passage':
+      return savePassage(draft, op);
+    case 'save_passage_links':
+      return savePassageLinks(draft, op);
     case 'save_reading_path':
       return saveReadingPath(draft, op);
     case 'save_featured_comparison':

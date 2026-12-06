@@ -7,8 +7,8 @@ import 'server-only';
  *   the session-bound and service-role factories live elsewhere (ADR 0004).
  * - "Current" is the highest revision of a version table (ADR 0002). Version rows are
  *   append-only, so there is no update or delete for them.
- * - Creating a new identity (entity, event, participation, place, source, path, comparison,
- *   rule) needs its identity row and revision 1 in one transaction, because deferred checks
+ * - Creating a new identity (entity, event, participation, place, source, passage, path,
+ *   comparison, rule) needs its identity row and revision 1 in one transaction, because deferred checks
  *   run at commit. A single request cannot do that, so `workspaceEdits.apply` (M20) writes a
  *   whole edit through the `tw_apply_workspace_edit` function. The workspace edit service
  *   (`src/server/workspace`) is its only caller; the single-row writes here stay for tests and
@@ -31,6 +31,7 @@ import { createEventRepo } from './events';
 import { createFeaturedComparisonRepo } from './featured-comparisons';
 import { createOperationRepo } from './operations';
 import { createParticipationRepo } from './participations';
+import { createPassageRepo } from './passages';
 import { createPinnedInputRepo } from './pinned-inputs';
 import { createPlaceRepo } from './places';
 import { createReadingPathRepo } from './reading-paths';
@@ -59,6 +60,8 @@ export { createFeaturedComparisonRepo } from './featured-comparisons';
 export { createOperationRepo } from './operations';
 export type { JsonObject } from './operations';
 export { createParticipationRepo } from './participations';
+export { createPassageRepo } from './passages';
+export type { PassageRepo } from './passages';
 export { createPinnedInputRepo } from './pinned-inputs';
 export type { PinnedInputRepo } from './pinned-inputs';
 export { createPlaceRepo } from './places';
@@ -100,6 +103,7 @@ export function createRepositories(db: Db) {
     featuredComparisons: createFeaturedComparisonRepo(db),
     operations: createOperationRepo(db),
     participations: createParticipationRepo(db),
+    passages: createPassageRepo(db),
     pinnedInputs: createPinnedInputRepo(db),
     places: createPlaceRepo(db),
     readingPaths: createReadingPathRepo(db),

@@ -24,6 +24,9 @@ export type PlanInsertTable =
   | 'event_assets'
   | 'participations'
   | 'participation_versions'
+  | 'passages'
+  | 'passage_versions'
+  | 'passage_links'
   | 'reading_paths'
   | 'reading_path_versions'
   | 'reading_path_items'
@@ -70,7 +73,7 @@ export type UpdateStep =
     }
   | {
       readonly op: 'update';
-      readonly table: 'participations' | 'timing_rules' | 'sources' | 'places';
+      readonly table: 'participations' | 'timing_rules' | 'sources' | 'places' | 'passages';
       readonly id: string;
       readonly set: Pick<TableUpdate<'participations'>, 'archived_at'>;
     };

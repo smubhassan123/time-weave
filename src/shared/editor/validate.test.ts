@@ -34,6 +34,7 @@ describe('validateRichTextField', () => {
     });
     expect(validateRichTextField('account', field(ACCOUNT_DOC)).ok).toBe(true);
     expect(validateRichTextField('pathNote', field(ACCOUNT_DOC)).ok).toBe(true);
+    expect(validateRichTextField('passage', field(ACCOUNT_DOC)).ok).toBe(true);
   });
 
   it('rejects, in an account and a path note, every tool only a story offers', () => {
@@ -51,6 +52,7 @@ describe('validateRichTextField', () => {
       expect(validateRichTextField('story', field(doc(tool))).ok).toBe(true);
       expect(validateRichTextField('account', field(doc(tool))).ok).toBe(false);
       expect(validateRichTextField('pathNote', field(doc(tool))).ok).toBe(false);
+      expect(validateRichTextField('passage', field(doc(tool))).ok).toBe(false);
     }
     const citation = { type: 'citation', attrs: { sourceId: ABU_BAKR } };
     expect(validateRichTextField('account', field(doc(paragraph(citation)))).ok).toBe(false);

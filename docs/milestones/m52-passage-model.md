@@ -29,3 +29,13 @@
 - [ ] A passage and its links can be saved, undone and archived through the workspace edit service.
 
 **Decided (Mubashir, 2026-12-06):** store only the verses he adds, with Arabic, transliteration and meaning; translations entered by hand; a hadith is its text and reference book only, with grading and narrator chains after MVP; verses with no account of their occasion are classed broadly as Meccan or Medinan phase.
+
+**Settled while building**
+- A passage's text is its Arabic and its translation, both required and not blank; the transliteration is optional and only for a Quran passage. `source_id` is one optional source of the whole passage (not a `source_links` citation). The note is a short rich-text field, with the tools of an account.
+- A hadith number is a whole number of at least 1. A reference reads and writes a collection by its English name (`Bukhari 3041`, `Musnad Ahmad 7`); it is also read by key and without punctuation ("Nasai"). Reading uses the collections the workspace holds, so an added collection works at once.
+- The operations are `create_passage` (id, slug, version, links), `save_passage` (id, version, links optional: left out, the links of the revision before it are copied forward) and `save_passage_links` (a new revision that is the current one with other links). The kind is the reference's and never changes. A new passage has no readiness flag: a passage is placed (links, era) or unplaced, and M53 decides what a release holds.
+- "Links or an era, not both" is checked by the model schema where both are stated, and by the service for the saves that copy the links forward. A Quran passage is revealed during an event or about it, a hadith said during one or about it; the other relation is refused by the service. Each event is linked once per relation, with an optional note of at most 500 characters.
+- A link to an archived or missing event is refused. An event that the current revision of a live passage links cannot be archived (the same rule as a reading-path item), and undoing a change or an archive that would bring back a link to an archived event is refused.
+- `quran_surahs` and `hadith_collections` are read-only to the app except that the author can add and rename collections (no edit operation for it yet). The surah list (Tanzil's quran-data metadata) lives in `src/shared/model/quran-surahs.ts`, the starter collections in `hadith-collections.ts`; the migration repeats them and a test holds each to it.
+- Not built here (M54): the autosave working copy of a passage's note. `rich_text_working_copies` does not list passages yet.
+

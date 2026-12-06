@@ -152,6 +152,105 @@ describe('the workspace edit request', () => {
   });
 });
 
+describe('passage operations', () => {
+  const version = {
+    reference: { kind: 'quran', surah: 33, firstAyah: 9, lastAyah: 10 },
+    arabic: 'يَا أَيُّهَا الَّذِينَ آمَنُوا',
+    transliteration: null,
+    translation: 'O you who believe',
+    sourceId: null,
+    note: null,
+    eraKey: null,
+  };
+  const link = { eventId: uuid(7), relation: 'revealed_during' };
+  const create = {
+    op: 'create_passage',
+    passageId: uuid(20),
+    slug: 'quran-33-9-10',
+    version,
+    links: [link],
+  };
+  const save = { op: 'save_passage', passageId: uuid(20), version };
+
+  it('accepts a passage with links, a passage in an era, and an unplaced one', () => {
+    expect(operationSchema.safeParse(create).success).toBe(true);
+    expect(
+      operationSchema.safeParse({
+        ...create,
+        version: { ...version, eraKey: 'meccan-phase' },
+        links: [],
+      }).success,
+    ).toBe(true);
+    expect(operationSchema.safeParse({ ...create, links: [] }).success).toBe(true);
+    expect(operationSchema.safeParse(save).success).toBe(true);
+    expect(operationSchema.safeParse({ ...save, links: [link] }).success).toBe(true);
+    expect(
+      operationSchema.safeParse({ op: 'save_passage_links', passageId: uuid(20), links: [] })
+        .success,
+    ).toBe(true);
+  });
+
+  it('refuses event links and an era together, in a create and in a save that states its links', () => {
+    const era = { ...version, eraKey: 'medinan-phase' };
+    expect(operationSchema.safeParse({ ...create, version: era }).success).toBe(false);
+    expect(operationSchema.safeParse({ ...save, version: era, links: [link] }).success).toBe(false);
+    expect(operationSchema.safeParse({ ...save, version: era }).success).toBe(true);
+  });
+
+  it('refuses an era that is not a phase of the prophetic era, and a passage with no text', () => {
+    expect(
+      operationSchema.safeParse({ ...save, version: { ...version, eraKey: 'umayyad-era' } })
+        .success,
+    ).toBe(false);
+    for (const field of ['arabic', 'translation']) {
+      expect(
+        operationSchema.safeParse({ ...save, version: { ...version, [field]: ' ' } }).success,
+      ).toBe(false);
+    }
+  });
+
+  it('refuses an ayah range past the end of the surah and a transliterated hadith', () => {
+    const past = { kind: 'quran', surah: 33, firstAyah: 70, lastAyah: 74 };
+    expect(
+      operationSchema.safeParse({ ...save, version: { ...version, reference: past } }).success,
+    ).toBe(false);
+    const hadith = { kind: 'hadith', collectionKey: 'bukhari', number: 3041 };
+    expect(
+      operationSchema.safeParse({ ...save, version: { ...version, reference: hadith } }).success,
+    ).toBe(true);
+    expect(
+      operationSchema.safeParse({
+        ...save,
+        version: { ...version, reference: hadith, transliteration: 'x' },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('checks a link: a known relation, a short note, and each event once per relation', () => {
+    const links = (...list: unknown[]) => operationSchema.safeParse({ ...create, links: list });
+    expect(links({ ...link, relation: 'seen_during' }).success).toBe(false);
+    expect(links({ ...link, note: 'the ditch' }).success).toBe(true);
+    expect(links({ ...link, note: ' ' }).success).toBe(false);
+    expect(links({ ...link, note: 'x'.repeat(501) }).success).toBe(false);
+    expect(links(link, { ...link, relation: 'about' }).success).toBe(true);
+    expect(links(link, link).success).toBe(false);
+  });
+
+  it('archives a passage, and logs it as a passage', () => {
+    expect(
+      operationSchema.safeParse({ op: 'archive', type: 'passage', id: uuid(20) }).success,
+    ).toBe(true);
+    expect(
+      changedRecordSchema.safeParse({
+        type: 'passage',
+        id: uuid(20),
+        revision: 1,
+        change: 'created',
+      }).success,
+    ).toBe(true);
+  });
+});
+
 describe('undo requests and the log entries', () => {
   it('takes an edit id and an optional summary', () => {
     expect(undoRequestSchema.parse({ editId: uuid(1) })).toEqual({ editId: uuid(1) });

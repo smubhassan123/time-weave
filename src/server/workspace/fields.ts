@@ -107,7 +107,7 @@ export async function deriveField(
   field: RichTextField,
   value: StoryField | AccountField | null,
   owner: {
-    readonly type: 'entity' | 'event' | 'participation' | 'reading_path';
+    readonly type: 'entity' | 'event' | 'participation' | 'passage' | 'reading_path';
     readonly id: string;
   },
 ): Promise<RichTextColumns | null> {

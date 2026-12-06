@@ -24,6 +24,7 @@ export type IdentityRow =
   | TableRow<'timing_rules'>
   | TableRow<'sources'>
   | TableRow<'places'>
+  | TableRow<'passages'>
   | TableRow<'reading_paths'>
   | TableRow<'featured_comparisons'>;
 
@@ -34,6 +35,7 @@ export type VersionRow =
   | TableRow<'timing_rule_versions'>
   | TableRow<'source_versions'>
   | TableRow<'place_versions'>
+  | TableRow<'passage_versions'>
   | TableRow<'reading_path_versions'>
   | FeaturedComparisonVersion;
 
@@ -44,6 +46,7 @@ export const IDENTITY_TABLE = {
   timing_rule: 'timing_rules',
   source: 'sources',
   place: 'places',
+  passage: 'passages',
   reading_path: 'reading_paths',
   featured_comparison: 'featured_comparisons',
 } as const;
@@ -55,6 +58,7 @@ export const VERSION_TABLE = {
   timing_rule: 'timing_rule_versions',
   source: 'source_versions',
   place: 'place_versions',
+  passage: 'passage_versions',
   reading_path: 'reading_path_versions',
   featured_comparison: 'featured_comparison_versions',
 } as const;
@@ -104,6 +108,11 @@ function accessOf(deps: WorkspaceDeps): Record<RecordType, RecordAccess> {
       identity: (id) => repos.places.get(id),
       current: (id) => repos.places.getCurrent(id),
       version: (id, revision) => repos.places.getVersion(id, revision),
+    },
+    passage: {
+      identity: (id) => repos.passages.get(id),
+      current: (id) => repos.passages.getCurrent(id),
+      version: (id, revision) => repos.passages.getVersion(id, revision),
     },
     reading_path: {
       identity: (id) => repos.readingPaths.get(id),
@@ -321,20 +330,22 @@ export async function referAll(
 /** Claims a slug for a record created in this edit. A slug is unique among its kind. */
 export async function claimSlug(
   draft: Draft,
-  type: 'entity' | 'event' | 'reading_path' | 'featured_comparison',
+  type: 'entity' | 'event' | 'passage' | 'reading_path' | 'featured_comparison',
   id: string,
   slug: string,
 ): Promise<void> {
-  const { entities, events, readingPaths, featuredComparisons } = draft.deps.repos;
+  const { entities, events, passages, readingPaths, featuredComparisons } = draft.deps.repos;
   const claim = `${type}:slug:${slug}`;
   const holder =
     type === 'entity'
       ? await entities.getBySlug(slug)
       : type === 'event'
         ? await events.getBySlug(slug)
-        : type === 'reading_path'
-          ? await readingPaths.getBySlug(slug)
-          : await featuredComparisons.getBySlug(slug);
+        : type === 'passage'
+          ? await passages.getBySlug(slug)
+          : type === 'reading_path'
+            ? await readingPaths.getBySlug(slug)
+            : await featuredComparisons.getBySlug(slug);
   if (holder !== null || draft.claimed.has(claim)) {
     reject(draft, 'conflict', type, id, `the slug "${slug}" is taken`);
   }
@@ -351,11 +362,12 @@ export interface VersionWrite {
   readonly citations?: readonly Citation[];
   readonly assets?: readonly TableInsert<'event_assets'>[];
   readonly items?: readonly TableInsert<'reading_path_items'>[];
+  readonly links?: readonly TableInsert<'passage_links'>[];
 }
 
 /**
  * Writes one new version with everything that belongs to it: the sources it cites, the
- * attachments or path items copied forward, and the end of the editor's autosaved copies
+ * attachments, path items or passage links copied forward, and the end of the editor's autosaved copies
  * (a saved version replaces them). Also logs the change.
  */
 export function writeVersion(draft: Draft, write: VersionWrite): void {
@@ -380,6 +392,9 @@ export function writeVersion(draft: Draft, write: VersionWrite): void {
   }
   for (const item of write.items ?? []) {
     steps.push(insert('reading_path_items', item));
+  }
+  for (const link of write.links ?? []) {
+    steps.push(insert('passage_links', link));
   }
   if (type === 'entity' || type === 'event' || type === 'participation') {
     steps.push({ op: 'delete_working_copies', target_type: type, target_id: id });

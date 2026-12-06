@@ -69,6 +69,8 @@ export const RICH_TEXT_FIELDS = {
   about: LONG_FIELD,
   account: { nodes: SHORT_NODES, marks: SHORT_MARKS },
   pathNote: { nodes: SHORT_NODES, marks: SHORT_MARKS },
+  /** A passage's note: short, like an account. */
+  passage: { nodes: SHORT_NODES, marks: SHORT_MARKS },
 } as const;
 
 const boldMarkSchema = z.strictObject({ type: z.literal(MARK.bold) });
@@ -221,6 +223,10 @@ export const accountFieldSchema = fieldSchema(accountDocSchema);
 /** A reading-path item note: the same tools as an account. */
 export const pathNoteFieldSchema = accountFieldSchema;
 
+/** A passage's note: the same tools as an account. */
+export const passageNoteFieldSchema = accountFieldSchema;
+
 export type StoryField = z.infer<typeof storyFieldSchema>;
 export type AccountField = z.infer<typeof accountFieldSchema>;
 export type PathNoteField = z.infer<typeof pathNoteFieldSchema>;
+export type PassageNoteField = z.infer<typeof passageNoteFieldSchema>;

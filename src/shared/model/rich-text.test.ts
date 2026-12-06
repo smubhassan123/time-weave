@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   accountDocSchema,
   accountFieldSchema,
+  passageNoteFieldSchema,
   pathNoteFieldSchema,
   RICH_TEXT_FIELDS,
   RICH_TEXT_SCHEMA_VERSION,
@@ -155,6 +156,7 @@ describe('account and path note fields', () => {
       expect(accountDocSchema.safeParse(example).success).toBe(true);
     }
     expect(RICH_TEXT_FIELDS.pathNote).toEqual(RICH_TEXT_FIELDS.account);
+    expect(RICH_TEXT_FIELDS.passage).toEqual(RICH_TEXT_FIELDS.account);
   });
 
   it.each([
@@ -217,6 +219,7 @@ const FIELD_DOC_SCHEMAS = {
   about: storyDocSchema,
   account: accountDocSchema,
   pathNote: pathNoteFieldSchema.shape.doc,
+  passage: passageNoteFieldSchema.shape.doc,
 };
 
 const MARK_EXAMPLES: Record<string, unknown> = {
