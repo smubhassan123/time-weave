@@ -6,10 +6,10 @@ import { strings } from '@/shared/strings';
 
 import { ArabicText } from './arabic-text';
 import { DateLabel } from './date-label';
-import { EntityName } from './entity-name';
-import { Honorific } from './honorific';
+import type { Honorific } from './honorific';
 import styles from './life-card.module.css';
 import { LifeGlyph } from './life-glyph';
+import { LifeName } from './life-name';
 
 export interface LifeCardProps {
   readonly href: string;
@@ -27,6 +27,20 @@ export interface LifeCardProps {
   readonly compact?: boolean;
 }
 
+/** What a life's row says under its name: its years when they are known, and how many events it has. */
+export function LifeMeta({ lifespan, events }: Pick<LifeCardProps, 'lifespan' | 'events'>) {
+  return (
+    <span className={styles.meta}>
+      {lifespan === null ? null : (
+        <>
+          <DateLabel ah={lifespan.ah} ce={lifespan.ce} /> ·{' '}
+        </>
+      )}
+      {plural(events, strings.home.start.events)}
+    </span>
+  );
+}
+
 /** A life (W1): a card on wide screens and a list row on narrow ones (M1), or always a row when `compact`. */
 export function LifeCard({
   href,
@@ -40,34 +54,20 @@ export function LifeCard({
   feature = false,
   compact = false,
 }: LifeCardProps) {
-  const eventsLabel = plural(events, strings.home.start.events);
   const classes = [styles.card, compact ? '' : styles.tile, feature ? styles.feature : ''];
   return (
     <Link href={href} className={classes.join(' ')}>
       <LifeGlyph id={id} name={name} arabic={arabic} />
       <span className={styles.main}>
         <span className={styles.name}>
-          <EntityName transliteration={name} {...(arabic === undefined ? {} : { arabic })} />
-          {honorific === undefined ? null : (
-            <>
-              {' '}
-              <Honorific forms={honorific} />
-            </>
-          )}
+          <LifeName name={name} arabic={arabic} honorific={honorific} />
         </span>
         {compact || arabic === undefined ? null : (
           <span className={styles.arabic}>
             <ArabicText>{arabic}</ArabicText>
           </span>
         )}
-        <span className={styles.meta}>
-          {lifespan === null ? null : (
-            <>
-              <DateLabel ah={lifespan.ah} ce={lifespan.ce} /> ·{' '}
-            </>
-          )}
-          {eventsLabel}
-        </span>
+        <LifeMeta lifespan={lifespan} events={events} />
       </span>
       {compact || summary === null ? null : (
         <span className={[styles.summary, feature ? styles.summaryFeature : ''].join(' ')}>

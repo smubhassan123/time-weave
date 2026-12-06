@@ -1,0 +1,17 @@
+.filter {
+  display: block;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}

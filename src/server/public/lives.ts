@@ -43,3 +43,19 @@ export async function getLives(deps: PublicDeps, release: PublishedRelease): Pro
     })),
   };
 }
+
+/** Every life of the release in one list, the kinds one after another in the order of the tabs. */
+export const listedLives = (lives: Lives): readonly ListedLife[] =>
+  lives.tabs.flatMap((tab) => tab.lives);
+
+/** The ids that are lives of the release, in the order given and each once, without those in `except`. */
+export function knownLifeIds(
+  lives: readonly ListedLife[],
+  ids: readonly string[],
+  except: readonly string[] = [],
+): string[] {
+  const known = new Set(lives.map((life) => life.id));
+  return ids.filter(
+    (id, index) => known.has(id) && !except.includes(id) && ids.indexOf(id) === index,
+  );
+}

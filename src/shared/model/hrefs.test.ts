@@ -6,6 +6,7 @@ import {
   compareQuerySchema,
   comparisonQuerySchema,
   weaveQuerySchema,
+  weavesQuerySchema,
 } from './public-api';
 
 const A = '00000000-0000-4000-8000-00000000000a';
@@ -224,6 +225,43 @@ describe('hrefs: weave view state', () => {
     expect(compareQuerySchema.safeParse({ entities: A }).success).toBe(true);
     expect(compareQuerySchema.safeParse({ ...query, zoom: '101' }).success).toBe(false);
     expect(compareQuerySchema.safeParse({ ...query, event: 'x' }).success).toBe(false);
+  });
+});
+
+describe('hrefs: the picker of lives', () => {
+  const search = (href: string) => Object.fromEntries(new URL(href, 'https://x').searchParams);
+
+  it('keeps the lives picked on the Weaves page in `entities=`, and reads them back in order', () => {
+    expect(hrefs.weaves([])).toBe('/weaves');
+    const href = hrefs.weaves([B, A]);
+    expect(href).toBe(`/weaves?entities=${B},${A}`);
+    expect(weavesQuerySchema.parse(search(href))).toEqual({ entities: [B, A] });
+    expect(weavesQuerySchema.parse(search(hrefs.weaves([])))).toEqual({});
+  });
+
+  it('keeps the lives picked on Compare in `with=`, beside the lives in view and the event read', () => {
+    const state = { entities: [A], picked: [B], eventId: B, zoom: 12 };
+    const href = hrefs.compare(7, state);
+    expect(href).toBe(`/r/7/compare?entities=${A}&with=${B}&event=${B}&zoom=12`);
+    expect(compareQuerySchema.parse(search(href))).toEqual({
+      entities: [A],
+      with: [B],
+      event: B,
+      zoom: 12,
+    });
+  });
+
+  it('leaves `with=` out when no life is picked', () => {
+    expect(hrefs.compare(7, { entities: [A], picked: [] })).toBe(`/r/7/compare?entities=${A}`);
+  });
+
+  it('refuses a picked life that is not an id, and more lives than a weave holds', () => {
+    expect(compareQuerySchema.safeParse({ entities: A, with: 'x' }).success).toBe(false);
+    const many = Array.from(
+      { length: 21 },
+      (_, n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+    );
+    expect(weavesQuerySchema.safeParse({ entities: many.join(',') }).success).toBe(false);
   });
 });
 

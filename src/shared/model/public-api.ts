@@ -591,14 +591,18 @@ export const weaveQuerySchema = z
   .refine(windowStartsBeforeEnd, windowError);
 
 /**
- * The query of the "Compare with…" page: the lives in view, the event the reader was at (so the
- * weave can open there), and the zoom to keep.
+ * The query of the "Compare with…" page: the lives in view, the lives picked to weave in
+ * (`with`), the event the reader was at (so the weave can open there), and the zoom to keep.
  */
 export const compareQuerySchema = z.object({
   entities: entityListSchema,
+  with: entityListSchema.optional(),
   event: idSchema.optional(),
   zoom: zoomSchema.optional(),
 });
+
+/** The query of the Weaves page: the lives picked so far, as the weave itself names them. */
+export const weavesQuerySchema = z.object({ entities: entityListSchema.optional() });
 
 export const agesSchema = z.enum(displaySettingValues.ages);
 

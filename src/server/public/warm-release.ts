@@ -5,6 +5,8 @@ import { runBeforeDeadline } from '@/server/helpers/run-before-deadline';
 
 import { getReleaseHome } from './current-home';
 import { getReleaseLives } from './current-lives';
+import { getReleaseSuggestedWeaves } from './current-suggested-weaves';
+import { listedLives } from './lives';
 import type { Lives } from './lives';
 import { readLifeOpening } from './read-life';
 import { getLifePerson } from './read-person';
@@ -24,7 +26,7 @@ export const WARM_BUDGET_MS = 20_000;
 
 /**
  * Fills the per-release caches of the pages a first visitor opens (the home page, the page of
- * all lives, and for the `WARM_LIVES` lives with the most events their page and the page they
+ * all lives, the Weaves page's suggestions, and for the `WARM_LIVES` lives with the most events their page and the page they
  * open to read), by calling the cached readers the pages call, so the keys are the pages' own.
  * Without it the first visitor of a new release waits 1.5 to 2.5 s per page.
  *
@@ -46,11 +48,12 @@ export async function warmRelease(
       async () => {
         read.lives = await getReleaseLives(releaseNumber);
       },
+      () => getReleaseSuggestedWeaves(releaseNumber),
     ],
     options,
   );
   // Ties keep the order of the kinds, so the same release always warms the same lives.
-  const top = [...(read.lives?.tabs.flatMap((tab) => tab.lives) ?? [])]
+  const top = [...(read.lives === undefined ? [] : listedLives(read.lives))]
     .sort((a, b) => b.events - a.events)
     .slice(0, WARM_LIVES);
   const second = await runBeforeDeadline(

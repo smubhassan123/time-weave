@@ -12,6 +12,7 @@ import type { LifeCardProps } from './life-card';
 import { LIVES_PER_PAGE, visibleLives } from './life-filter';
 import type { FilterableLife } from './life-filter';
 import styles from './life-list.module.css';
+import { LifeSearchBox } from './life-search-box';
 import { LifeTabs } from './life-tabs';
 
 export interface LifeListItem extends FilterableLife, Omit<LifeCardProps, 'href' | 'summary'> {}
@@ -71,19 +72,15 @@ export function LifeList({
       heading={text.listHeading}
       showAllLink={false}
       toolbar={
-        <label className={styles.filter}>
-          <span className="visually-hidden">{text.filterLabel}</span>
-          <input
-            type="search"
-            className={styles.input}
-            value={query}
-            placeholder={text.filterPlaceholder}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setRevealed(LIVES_PER_PAGE);
-            }}
-          />
-        </label>
+        <LifeSearchBox
+          label={text.filterLabel}
+          placeholder={text.filterPlaceholder}
+          value={query}
+          onChange={(value) => {
+            setQuery(value);
+            setRevealed(LIVES_PER_PAGE);
+          }}
+        />
       }
       tabs={tabs.map((tab) => {
         const { shown, total } = visibleLives(tab.lives, query, revealed);
