@@ -1,10 +1,8 @@
-import Link from 'next/link';
-
 import { fillTemplate } from '@/shared/helpers';
 import { strings } from '@/shared/strings';
 
-import styles from './archived-link.module.css';
 import { publicRoutes } from './public-routes';
+import { StatusPage } from './status-page';
 
 const text = strings.links.archived;
 
@@ -14,15 +12,13 @@ const text = strings.links.archived;
  */
 export function ArchivedLink({ title }: { title: string }) {
   return (
-    <section className={styles.archived} aria-labelledby="archived-heading">
-      <h1 id="archived-heading" className={styles.heading}>
-        {fillTemplate(text.title, { title })}
-      </h1>
-      <p className={styles.text}>{text.text}</p>
-      <div className={styles.ways}>
-        <Link href={publicRoutes.home}>{text.home}</Link>
-        <Link href={publicRoutes.lives}>{text.lives}</Link>
-      </div>
-    </section>
+    <StatusPage
+      title={fillTemplate(text.title, { title })}
+      text={text.text}
+      ways={[
+        { label: text.home, href: publicRoutes.home },
+        { label: text.lives, href: publicRoutes.lives },
+      ]}
+    />
   );
 }
