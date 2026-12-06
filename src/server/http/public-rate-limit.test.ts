@@ -38,7 +38,6 @@ describe('which paths are limited', () => {
     '/author/releases',
     '/author/sign-in',
     '/_next/static/chunk.js',
-    '/api/health',
     '/favicon.ico',
     '/robots.txt',
     '/r/42/assets/abc.png',
@@ -91,7 +90,6 @@ describe('the public rate limit', () => {
     const { limit } = limiter();
     for (let n = 0; n < 10; n += 1) {
       expect(limit.check('/author/releases', 'a').limited).toBe(false);
-      expect(limit.check('/api/health', 'a').limited).toBe(false);
     }
     expect(limit.check('/r/1', 'a').limited).toBe(false);
   });

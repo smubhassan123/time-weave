@@ -450,6 +450,7 @@ export const en = {
         // The same words for a wrong password and for someone who is not the author, so the page
         // never says which emails exist.
         refused: 'That email and password do not match the author account.',
+        too_many: 'Too many sign-in attempts. Wait a minute and try again.',
       },
     },
     bounds: {

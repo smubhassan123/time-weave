@@ -21,7 +21,7 @@ export type UploadMediaType = (typeof UPLOAD_MEDIA_TYPES)[number];
 /** The media type of a drawing, which the server builds itself. */
 export const DRAWING_MEDIA_TYPE = 'image/svg+xml';
 
-/** The largest file the app accepts, which is under the bucket's own limit. */
+/** The largest file the app accepts, under Supabase Storage's project-wide limit (50 MB on the free plan). */
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
 export const isImageMediaType = (mediaType: string): boolean => mediaType.startsWith('image/');

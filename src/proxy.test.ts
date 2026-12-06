@@ -50,11 +50,10 @@ describe('the proxy', () => {
     expect(lines[0]).not.toContain('203.0.113.9');
   });
 
-  it('never limits the author or the health check', async () => {
+  it('never limits the author', async () => {
     const { proxy } = await import('./proxy');
     for (let n = 0; n < 5; n += 1) {
       expect(proxy(request('/author/releases')).status).toBe(200);
-      expect(proxy(request('/api/health')).status).toBe(200);
     }
   });
 });

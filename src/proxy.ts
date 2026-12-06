@@ -31,8 +31,8 @@ export function proxy(request: NextRequest): Response {
   return rateLimitedResponse(pathname, decision.retryAfterSeconds);
 }
 
-// Everything except the author's routes, the framework's files, and the health check. Static files
+// Everything except the author's routes and the framework's files. Static files
 // that sit in `public/` are skipped by their extension in `rateLimitScope`.
 export const config = {
-  matcher: ['/((?!author|_next|api/health).*)'],
+  matcher: ['/((?!author|_next).*)'],
 };

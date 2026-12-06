@@ -191,8 +191,8 @@ here that deletes data.
 **In the app.** `src/proxy.ts` counts requests to public pages and the public API per client IP in a
 fixed one-minute window ([ADR 0004](adr/0004-access-model.md), "Rate limiting the public routes"), and
 answers `429` with `Retry-After`, in the app's error shape on `/api/…` (code `rate_limited`) and in
-plain text on a page. Search also counts against a smaller allowance. `/author`, `/_next`, static files
-and `/api/health` are never counted. See [Limits](#limits) for the numbers.
+plain text on a page. Search also counts against a smaller allowance. `/author`, `/_next` and static files
+are never counted (the sign-in has its own limit, below). See [Limits](#limits) for the numbers.
 
 **Per instance and best-effort.** The counters live in the memory of one server instance and hold a
 bounded number of addresses, so a restart or another instance starts from zero, and the proxy sees the
@@ -200,24 +200,27 @@ request only if it reaches the app (a response the CDN serves from cache may nev
 stop a client hammering one instance; they are not a global cap and not protection against a determined
 attacker. Do not raise them to "fix" a complaint without reading the `rate_limited` lines first.
 
-**Add one Vercel WAF rate-limit rule.** The free (Hobby) plan allows one, and it is the global backstop.
-In the Vercel project: **Firewall**, **Configure**, **Add Rule**:
+**The sign-in limit.** `signInAction` allows 5 attempts per minute per client IP
+(`SIGN_IN_ATTEMPTS_PER_MINUTE` in `src/server/auth/sign-in.ts`) and sends the rest back with "Too many
+sign-in attempts". Supabase Auth's own limit sees the server's address, not the client's, so without
+this one client could guess passwords, or use up that shared limit and lock the author out. It is per
+instance too, so the firewall rule below is the global backstop.
+
+**Vercel firewall (Hobby plan).** The free plan allows one WAF rate-limit rule, and it guards sign-in,
+the one place a bot can do harm. In the Vercel project: **Firewall**, **Configure**, **New Rule**:
 
 | Setting | Value |
 | --- | --- |
-| Name | `Public rate limit` |
-| Condition 1 | Request Path, **Does not start with**, `/author` |
-| Condition 2 (AND) | Request Path, **Does not start with**, `/_next` |
-| Then | **Rate Limit** |
-| Algorithm | **Fixed window** |
-| Window | 60 seconds |
-| Limit | 600 requests |
-| Keyed on | **IP address** |
-| When exceeded | Default (HTTP `429`) |
+| Name | `Sign-in limit` |
+| Condition 1 | Request Path, **Equals**, `/author/sign-in` |
+| Condition 2 (AND) | Method, **Equals**, `POST` |
+| Then | **Rate Limit**, **Fixed window**, 60 seconds, 5 requests, keyed on **IP address**, action **Deny** |
 
-Review and publish the change. 600 is twice the app's default of 300, so a well-behaved reader (a page
-and its API calls) never meets it, and the app's own counters answer first for one hammering client.
-Lower both together if the site is attacked; Vercel's firewall page shows each rule's hits.
+Public reading is covered by the managed rulesets instead (free on every plan): **Bot Protection** on
+**Challenge** (non-browser clients that pretend to be browsers get a challenge; verified crawlers such
+as Googlebot pass), and **AI Bots** on **Deny** (the owner's choice, 2026-12-06; `src/app/robots.ts`
+asks the same of crawlers that read it). During an attack, turn on **Attack Mode** for 1, 6 or 24 hours.
+Review and publish each change; the firewall page shows each rule's hits.
 
 ## Monitoring
 

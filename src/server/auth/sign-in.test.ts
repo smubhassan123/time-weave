@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { strings } from '@/shared/strings';
 
-import { signIn, signInErrorSchema, signOut } from './sign-in';
+import {
+  SIGN_IN_ATTEMPTS_PER_MINUTE,
+  signIn,
+  signInAllowed,
+  signInErrorSchema,
+  signOut,
+} from './sign-in';
 import { fakeSession } from './testing/fake-session';
 import type { Visitor } from './testing/fake-session';
 
@@ -81,7 +87,7 @@ describe('signIn', () => {
   });
 
   it('shows one message for both refusals, and a different one for bad input', () => {
-    expect(signInErrorSchema.options).toEqual(['input', 'refused']);
+    expect(signInErrorSchema.options).toEqual(['input', 'refused', 'too_many']);
     expect(strings.author.signIn.errors.refused).not.toBe(strings.author.signIn.errors.input);
   });
 });
@@ -91,5 +97,22 @@ describe('signOut', () => {
     const session = visit('author');
     await signOut();
     expect(session.signOut).toHaveBeenCalledOnce();
+  });
+});
+
+describe('signInAllowed', () => {
+  it('allows a few attempts a minute per address, then refuses that address until the minute ends', () => {
+    const start = 1_000_000;
+    for (let n = 0; n < SIGN_IN_ATTEMPTS_PER_MINUTE; n += 1) {
+      expect(signInAllowed('198.51.100.1', start + n)).toBe(true);
+    }
+    expect(signInAllowed('198.51.100.1', start + 10)).toBe(false);
+    expect(signInAllowed('198.51.100.2', start + 10)).toBe(true);
+    expect(signInAllowed('198.51.100.1', start + 60_000)).toBe(true);
+  });
+
+  it('has words for a refused attempt', () => {
+    expect(signInErrorSchema.parse('too_many')).toBe('too_many');
+    expect(strings.author.signIn.errors.too_many).toMatch(/too many/iu);
   });
 });
