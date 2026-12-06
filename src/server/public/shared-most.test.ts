@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { rankSharedMost } from './shared-most';
+import { rankSharedMost, rankSharedPairs } from './shared-most';
 
 const rows = (pairs: readonly (readonly [string, string])[]) =>
   pairs.map(([entity_id, event_id]) => ({ entity_id, event_id }));
@@ -86,5 +86,82 @@ describe('the lives that shared the most', () => {
     expect(rankSharedMost([...list].reverse(), 'me', nameOf)).toEqual(
       rankSharedMost(list, 'me', nameOf),
     );
+  });
+});
+
+describe('the pairs of lives that share the most', () => {
+  const pairs = (input: readonly (readonly [string, string])[], minShared = 1, limit = 10) =>
+    rankSharedPairs(rows(input), nameOf, { minShared, limit });
+
+  it('counts the distinct events each pair took part in, most first', () => {
+    expect(
+      pairs([
+        ['a', 'e1'],
+        ['b', 'e1'],
+        ['c', 'e1'],
+        ['a', 'e2'],
+        ['b', 'e2'],
+        ['a', 'e3'],
+        ['b', 'e3'],
+      ]),
+    ).toEqual([
+      { first: 'a', second: 'b', shared: 3 },
+      { first: 'a', second: 'c', shared: 1 },
+      { first: 'c', second: 'b', shared: 1 },
+    ]);
+  });
+
+  it('counts an event once for a life that had two parts in it', () => {
+    expect(
+      pairs([
+        ['a', 'e1'],
+        ['a', 'e1'],
+        ['b', 'e1'],
+        ['b', 'e1'],
+      ]),
+    ).toEqual([{ first: 'a', second: 'b', shared: 1 }]);
+  });
+
+  it('leaves out a pair with fewer events than the minimum', () => {
+    const input = [
+      ['a', 'e1'],
+      ['b', 'e1'],
+      ['a', 'e2'],
+      ['b', 'e2'],
+      ['a', 'e3'],
+      ['b', 'e3'],
+      ['c', 'e1'],
+      ['c', 'e2'],
+    ] as const;
+    expect(pairs(input, 3)).toEqual([{ first: 'a', second: 'b', shared: 3 }]);
+    expect(pairs(input, 4)).toEqual([]);
+  });
+
+  it('breaks a tie by the names of the pair, then by id, whatever order the rows come in', () => {
+    const input = [
+      ['d', 'e1'],
+      ['c', 'e1'],
+      ['x2', 'e2'],
+      ['x1', 'e2'],
+      ['a', 'e3'],
+      ['b', 'e3'],
+    ] as const;
+    const expected = [
+      { first: 'a', second: 'b', shared: 1 },
+      { first: 'c', second: 'd', shared: 1 },
+      { first: 'x1', second: 'x2', shared: 1 },
+    ];
+    expect(pairs(input)).toEqual(expected);
+    expect(pairs([...input].reverse())).toEqual(expected);
+  });
+
+  it('keeps only the first few pairs', () => {
+    const input = [
+      ['a', 'e1'],
+      ['b', 'e1'],
+      ['c', 'e1'],
+    ] as const;
+    expect(pairs(input, 1, 2)).toHaveLength(2);
+    expect(pairs([], 1)).toEqual([]);
   });
 });

@@ -438,20 +438,30 @@ export const en = {
       clear: 'Esc to clear',
     },
   },
+  // The picker of lives, shared by the Weaves page and "Compare with…" (M63).
+  picker: {
+    searchLabel: 'Search people, empires and tribes',
+    searchPlaceholder: 'Any name: Abū Bakr, al-Ṣiddīq, أبو بكر',
+    startWith: 'Lives to start with',
+    chosenLabel: 'Lives in this weave',
+    inView: 'Already in your view',
+    matches: { one: '{count} life matches', other: '{count} lives match' },
+    noMatch: 'No lives match “{query}”.',
+    include: 'Include {name}',
+    remove: 'Remove {name}',
+    weave: { one: 'Weave {count} life', other: 'Weave {count} lives together' },
+    full: 'A weave holds up to {count} lives.',
+  },
   compare: {
     title: 'Weave in beside {name}',
     cancel: 'Cancel',
-    inView: 'Already in your view',
     fromEvent: 'In the event you were reading',
     sharedMost: 'Shared the most with {name}',
     sharedCount: { one: '{count} shared event', other: '{count} shared events' },
-    include: 'Include {name}',
-    moreInEvent: { one: 'and {count} more in this event', other: 'and {count} more in this event' },
+    allOthers: 'All {count} others in {title}',
     nobodyInEvent: 'No one else is named in this event.',
     nobodyShares: '{name} has no events in common with anyone else yet.',
     opensAt: 'The weave opens at {title}, where you left off',
-    weave: { one: 'Weave {count} life', other: 'Weave {count} lives together' },
-    full: 'A weave holds up to {count} lives.',
   },
   author: {
     signIn: {
@@ -2140,14 +2150,15 @@ export const en = {
     },
     showMore: 'Show more',
   },
-  // The weaves page: the author's featured comparisons of the live release.
+  // The weaves page: pick lives and weave them, suggested weaves, and the author's featured ones.
   weaves: {
     title: 'Weaves',
     heading: 'Weaves',
     intro:
-      'A weave sets several lives side by side on one calendar. These are the ones the author has put together. Open one, and add or take away lives to make your own.',
+      'A weave sets several lives side by side on one calendar. Pick the lives you want to see together, or start from one of these.',
+    suggestedHeading: 'Try one of these',
+    suggestedTitle: '{first} with {second}',
     listHeading: 'Weaves in this release',
-    empty: 'No weaves are featured yet. Open a life to start one.',
   },
   // The static pages of the shell (plan 1.5, 5.3, 9.1, 10.9, 11.3, 11.4, 11.7; ADR 0001). Each
   // block is a paragraph, or a list when it is an array.

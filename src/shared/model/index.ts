@@ -433,6 +433,7 @@ export {
   timingBasisSchema,
   unplacedResponseSchema,
   compareQuerySchema,
+  weavesQuerySchema,
   WEAVE_BANDS,
   weaveBandSchema,
   weaveQuerySchema,

@@ -36,9 +36,13 @@ export interface ComparisonState extends DisplayOverrides {
   readonly as?: string;
 }
 
-/** What the "Compare with…" page carries: the lives in view, the event read, and the zoom to keep. */
+/**
+ * What the "Compare with…" page carries: the lives in view, the lives picked to weave in beside
+ * them, the event read, and the zoom to keep.
+ */
 export interface CompareState {
   readonly entities: readonly string[];
+  readonly picked?: readonly string[];
   readonly eventId?: string;
   readonly zoom?: number;
 }
@@ -131,10 +135,16 @@ export const hrefs = {
    */
   highlighted: (href: string, text: string) =>
     `${href}${href.includes('?') ? '&' : '?'}${HIGHLIGHT_PARAM}=${encodeURIComponent(text)}`,
+  /** The Weaves page, with the lives picked so far (the same `entities=` the weave itself reads). */
+  weaves: (picked: readonly string[]) =>
+    picked.length === 0 ? '/weaves' : `/weaves?entities=${picked.join(',')}`,
   /** "Compare with…": pick lives to weave in beside the ones in view. */
   compare: (release: number, state: CompareState) =>
     `${comparePath(release)}?${[
       `entities=${state.entities.join(',')}`,
+      ...(state.picked === undefined || state.picked.length === 0
+        ? []
+        : [`with=${state.picked.join(',')}`]),
       ...(state.eventId === undefined ? [] : [`event=${state.eventId}`]),
       ...(state.zoom === undefined ? [] : [`zoom=${String(state.zoom)}`]),
     ].join('&')}`,
