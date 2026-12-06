@@ -37,7 +37,7 @@ describe('the current lives', () => {
     mocks.lives.mockResolvedValue({ release: 4 });
     expect(await getCurrentLives()).toEqual({ release: 4 });
     expect(mocks.lives).toHaveBeenCalledWith('deps', 'release-4');
-    expect(mocks.keys).toContainEqual(['lives']);
+    expect(mocks.keys).toContainEqual(['lives', 'v2']);
   });
 
   it('is null before the first release is published', async () => {

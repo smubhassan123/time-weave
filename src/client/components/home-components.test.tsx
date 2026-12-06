@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ContinueLine, ContinueReading } from './continue-reading';
 import { HowItWorks } from './how-it-works';
 import { LifeCard } from './life-card';
+import cardStyles from './life-card.module.css';
 import { LifeGlyph } from './life-glyph';
 import { LifeTabs } from './life-tabs';
 import { LinkList } from './link-list';
@@ -48,6 +49,32 @@ describe('LifeCard', () => {
   it('isolates every Arabic string, and starts the glyph with the first Arabic letter', () => {
     // The glyph, the name the display setting chooses, and the line under the name.
     expect(isolated(html)).toEqual(['ع', 'علي', 'علي']);
+  });
+
+  it('clamps the summary by class: two lines, and three on the featured card', () => {
+    const summaryClass = (extra: { feature: boolean }) =>
+      /<span class="([^"]*)">Raised/.exec(
+        renderToStaticMarkup(<LifeCard {...card} {...extra} />),
+      )?.[1] ?? '';
+    const classes = (feature: boolean) => summaryClass({ feature }).split(' ').filter(Boolean);
+    expect(classes(false)).toEqual([cardStyles.summary]);
+    expect(classes(true)).toEqual([cardStyles.summary, cardStyles.summaryFeature]);
+  });
+
+  it('puts the glyph, the name, the Arabic name and the years in the card before the summary', () => {
+    const order = ['>ع</bdi>', 'name-latin', cardStyles.arabic ?? '?', 'date-ah', 'Raised'];
+    const positions = order.map((part) => html.indexOf(part));
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(positions.every((position) => position >= 0)).toBe(true);
+  });
+
+  it('is a row without the Arabic line and the summary when compact', () => {
+    const row = renderToStaticMarkup(<LifeCard {...card} compact />);
+    expect(row).not.toContain(cardStyles.summary ?? '?');
+    expect(row).not.toContain('Raised');
+    expect(isolated(row)).toEqual(['ع', 'علي']);
+    expect(row).not.toContain(cardStyles.tile ?? '?');
+    expect(html).toContain(cardStyles.tile ?? '?');
   });
 
   it('says "1 event" for one, and leaves out the years it does not have', () => {

@@ -14,7 +14,8 @@ const readLives = unstable_cache(
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getLives(deps, release);
   },
-  ['lives'],
+  // `v2`: the cached shape changed (rows with aliases, no summaries), and the data cache outlives a deploy.
+  ['lives', 'v2'],
 );
 
 /** Every life of the release with that number; a release that is not published is `not_found`. */
