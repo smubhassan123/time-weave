@@ -227,6 +227,23 @@ Quran verses and hadith become their own records, **passages**, linked to events
 | M57 | [Importing passages](m57-passage-import.md) | author | M54, M30 | Passages in the JSON/CSV import, and markdown quotations that keep Arabic and reference. |
 | M58 | [Drag a markdown file onto the new event page](m58-markdown-event-import.md) | author | M57, M30, M25 | Drop a `.md` file to fill one event, or add several events as drafts; a documented template for files made from PDFs. |
 
+### Reader-screen review (after M58; Mubashir, 2026-12-06)
+
+From comparing every public reader screen on production with the v2 boards ([report](https://claude.ai/artifact/5UMSvVRoBYPZv8sRgwew5S)) and Mubashir's feedback. Problems in the imported content (dates, lifespans, a telling for the Prophet ﷺ) are noted in each milestone and fixed in the content, not in code.
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M59 | [Reading order and contents](m59-reading-order.md) | server, public UI | M36, M18 | Read a life from its start; contents grouped by chapter. |
+| M60 | [Dates, names, and the app name "Siyar"](m60-dates-names-app-name.md) | shared, public UI | M34, M9, M10 | One date label before 1 AH, clean initials and honorifics, rename to Siyar. |
+| M61 | [Spacing scale, people rows, dialogs, and error pages](m61-spacing-and-shared-layout.md) | public UI | M34, M37 | Spacing tokens and pass, full-width people rows, split settings/share, 404 and error pages. |
+| M62 | [Life rows on home and All lives](m62-life-cards-and-all-lives.md) | public UI | M35, M42, M60 | Small initials beside names, clamped summaries, All lives with a filter. |
+| M63 | [Weaves as a playground, and Compare with…](m63-weaves-playground.md) | public UI, server | M39, M43, M44 | Pick lives and open the canvas from /weaves; suggested weaves; M4 picker. |
+| M64 | [Weave canvas: full-screen layout (W3, M5)](m64-weave-canvas-layout.md) | public UI | M39, M40, M41 | The canvas fills the window under one toolbar, on laptops and phones. |
+| M65 | [Weave readability with uncertain dates](m65-weave-readability.md) | public UI | M38, M47 | Brackets for wide windows, frayed threads for lives without dates, no label collisions. |
+| M66 | [Reading page: the rest of W2 and M2](m66-reading-page-parts.md) | public UI, server | M36, M37, M33 | Top bar, life timeline, Also alive then, folding contents, phone reading chrome, person page. |
+| M67 | [Search: best match, dates, and why it matched](m67-search-best-match.md) | shared, server, public UI | M43 | A best-match row across groups, dates and matched name on results. |
+| M68 | [Reader details: How dates work, hadith index](m68-reader-details.md) | public UI | M48, M55 | Marks on How dates work, hadith breadcrumb and index. |
+
 ### Testing
 
 | # | Milestone | Module | Depends on | What it does |

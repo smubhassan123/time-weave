@@ -1,6 +1,6 @@
 # M58 — Drag a markdown file onto the new event page
 
-[← M57](m57-passage-import.md) · [All milestones](README.md)
+[← M57](m57-passage-import.md) · [All milestones](README.md) · [M59 →](m59-reading-order.md)
 
 | Module | Plan phase | Depends on |
 |---|---|---|
