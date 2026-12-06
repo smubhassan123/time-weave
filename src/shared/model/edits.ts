@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { eventAssetsSchema } from './assets';
 import {
+  citationsSchema,
   entityVersionSchema,
   eventVersionSchema,
   featuredComparisonVersionSchema,
@@ -46,10 +47,6 @@ export const recordTypeSchema = z.enum([
 ]);
 export type RecordType = z.infer<typeof recordTypeSchema>;
 
-const sourceIdsSchema = z
-  .array(idSchema)
-  .refine((ids) => new Set(ids).size === ids.length, { error: 'A source is cited once' });
-
 /** A lifespan event is created with its entity and shows as a lifespan (plan 2.2). */
 const lifespanVersionSchema = eventVersionSchema.refine(
   (event) => event.displayClass === 'lifespan',
@@ -61,14 +58,14 @@ const createEntitySchema = z.strictObject({
   slug: slugSchema,
   entityType: entityTypeSchema,
   version: entityVersionSchema,
-  sourceIds: sourceIdsSchema,
+  citations: citationsSchema,
   lifespan: z.strictObject({ slug: slugSchema, version: lifespanVersionSchema }),
 });
 
 const saveEntitySchema = z.strictObject({
   op: z.literal('save_entity'),
   version: entityVersionSchema,
-  sourceIds: sourceIdsSchema,
+  citations: citationsSchema,
 });
 
 /**
@@ -80,14 +77,14 @@ const createEventSchema = z.strictObject({
   op: z.literal('create_event'),
   slug: slugSchema,
   version: eventVersionSchema,
-  sourceIds: sourceIdsSchema,
+  citations: citationsSchema,
   assets: eventAssetsSchema.optional(),
 });
 
 const saveEventSchema = z.strictObject({
   op: z.literal('save_event'),
   version: eventVersionSchema,
-  sourceIds: sourceIdsSchema,
+  citations: citationsSchema,
   assets: eventAssetsSchema.optional(),
 });
 
@@ -96,7 +93,7 @@ const saveParticipationSchema = z.strictObject({
   op: z.literal('save_participation'),
   participationId: idSchema,
   version: participationVersionSchema,
-  sourceIds: sourceIdsSchema,
+  citations: citationsSchema,
 });
 
 /** The role is part of a participation's identity, so changing it makes a new participation. */
@@ -117,7 +114,7 @@ const saveRuleSchema = z.strictObject({
   op: z.literal('save_rule'),
   ruleId: idSchema,
   rule: timingRuleSchema,
-  sourceIds: sourceIdsSchema,
+  citations: citationsSchema,
 });
 
 const removeRuleSchema = z.strictObject({ op: z.literal('remove_rule'), ruleId: idSchema });
@@ -172,12 +169,14 @@ const setReadinessSchema = z.strictObject({
 });
 
 /**
- * Archives an entity, event, reading path, or featured comparison. `redirectTo` archives an
- * entity or event as a duplicate of that item.
+ * Archives an entity, event, reading path, featured comparison, or source. `redirectTo` archives
+ * an entity or event as a duplicate of that item. A source that is still cited is archived all
+ * the same: the check then reports every citation of it until the author removes it or restores
+ * the source (ADR 0002).
  */
 const archiveSchema = z.strictObject({
   op: z.literal('archive'),
-  type: readinessTypeSchema,
+  type: z.enum([...readinessTypeSchema.options, 'source']),
   id: idSchema,
   redirectTo: idSchema.optional(),
 });

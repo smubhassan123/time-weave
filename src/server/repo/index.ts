@@ -76,7 +76,8 @@ export type {
 export { createRoleRepo } from './roles';
 export type { RoleRepo } from './roles';
 export { createSiteStateRepo } from './site-state';
-export { createSourceRepo } from './sources';
+export { citationsOf, createSourceRepo } from './sources';
+export type { SourceLinkRow } from './sources';
 export { createTimingRuleRepo } from './timing-rules';
 export { createWorkingCopyRepo } from './working-copies';
 export { createWorkspaceEditRepo } from './workspace-edits';

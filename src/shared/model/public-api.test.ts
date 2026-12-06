@@ -313,6 +313,7 @@ describe('reading path response', () => {
     endpoint: null,
     perspectiveEntityId: ABU_BAKR,
     narrativeHtml: '<p dir="auto">He left by night.</p>',
+    noteSources: [],
     event: { id: HIJRA, title: 'Hijra', kind: 'duration', displayClass: 'event', timing },
   };
   const path = {

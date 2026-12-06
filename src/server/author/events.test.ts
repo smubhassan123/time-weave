@@ -297,6 +297,7 @@ const link = (
   target_id: target,
   target_revision: revision,
   source_id: source,
+  locator: null,
   created_at: AT,
 });
 
@@ -307,6 +308,7 @@ const sourceVersion = (n: number, title: string): TableRow<'source_versions'> =>
   title,
   author: null,
   locator: null,
+  asset_id: null,
   note: null,
   url: null,
   created_at: AT,
@@ -509,7 +511,7 @@ describe('loadEventEditor for a saved event', () => {
     expect(page?.data).toMatchObject({
       id: id(TRENCH),
       readiness: 'ready',
-      sourceIds: [id(92)],
+      citations: [{ sourceId: id(92) }],
       version: {
         eventId: id(TRENCH),
         title: 'The Battle of the Trench',
@@ -624,9 +626,9 @@ describe('loadEventEditor for a saved event', () => {
 
   it('lists the participants in their order, each with the sources it cites', async () => {
     const page = await loadEventEditor(repos(withRules), id(TRENCH));
-    expect(page?.data?.participations.map((p) => [p.participationId, p.sourceIds])).toEqual([
+    expect(page?.data?.participations.map((p) => [p.participationId, p.citations])).toEqual([
       [id(31), []],
-      [id(30), [id(91)]],
+      [id(30), [{ sourceId: id(91) }]],
     ]);
     expect(page?.data?.participations[1]?.version).toMatchObject({
       entityId: id(3),
@@ -640,9 +642,17 @@ describe('loadEventEditor for a saved event', () => {
     const page = await loadEventEditor(repos(withRules), id(TRENCH));
     const rules = [...(page?.data?.rules ?? [])].sort((a, b) => a.ruleId.localeCompare(b.ruleId));
     expect(rules.map((rule) => rule.ruleId)).toEqual([id(40), id(41), id(44)]);
-    expect(rules[0]).toEqual({ ruleId: id(40), rule: afterUhud, sourceIds: [id(90)] });
+    expect(rules[0]).toEqual({
+      ruleId: id(40),
+      rule: afterUhud,
+      citations: [{ sourceId: id(90) }],
+    });
     // The sources of the current revision, not of the one before.
-    expect(rules[2]).toEqual({ ruleId: id(44), rule: afterUhud, sourceIds: [id(93)] });
+    expect(rules[2]).toEqual({
+      ruleId: id(44),
+      rule: afterUhud,
+      citations: [{ sourceId: id(93) }],
+    });
   });
 
   it('offers its place even when that place is archived, and leaves itself out of the events', async () => {

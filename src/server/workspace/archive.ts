@@ -261,12 +261,14 @@ export async function archiveEvent(
 }
 
 /**
- * Archives a reading path or featured comparison. Nothing depends on one, so there is nothing
- * to check but that it exists and is not archived already.
+ * Archives a reading path, featured comparison, or source. Nothing blocks it, so there is
+ * nothing to check but that it exists and is not archived already. A source that is still cited
+ * is not dropped from what cites it: the check reports each citation of an archived source (plan
+ * 1.5 invariant 7), and the author removes it or undoes the archive.
  */
 export async function archiveItem(
   draft: Draft,
-  type: 'reading_path' | 'featured_comparison',
+  type: 'reading_path' | 'featured_comparison' | 'source',
   id: string,
 ): Promise<void> {
   if (!touch(draft, type, id)) {

@@ -5,10 +5,11 @@ import { isDeepStrictEqual } from 'node:util';
 import type { z } from 'zod';
 
 import { formatNumrange } from '@/server/codec/numrange';
-import { RepoError } from '@/server/repo';
+import { RepoError, citationsOf } from '@/server/repo';
 import type { TableRow } from '@/server/repo';
+import { compareText } from '@/shared/helpers';
 import { changedRecordSchema, readinessChangeSchema, undoRequestSchema } from '@/shared/model';
-import type { ChangedRecord } from '@/shared/model';
+import type { ChangedRecord, Citation } from '@/shared/model';
 
 import { archiveOne } from './archive';
 import type { WorkspaceDeps } from './deps';
@@ -51,7 +52,7 @@ import { claimTriple } from './operations';
 /** A version with everything that belongs to it, to copy forward or to compare. */
 interface Snapshot {
   readonly row: VersionRow;
-  readonly sourceIds: readonly string[];
+  readonly citations: readonly Citation[];
   readonly assets: readonly TableRow<'event_assets'>[];
   readonly items: readonly TableRow<'reading_path_items'>[];
 }
@@ -72,7 +73,7 @@ async function snapshot(
     : [];
   return {
     row,
-    sourceIds: links.map((link) => link.source_id),
+    citations: citationsOf(links),
     assets: type === 'event' ? await repos.events.listAssets(id, revision) : [],
     items: type === 'reading_path' ? await repos.readingPaths.listItems(id, revision) : [],
   };
@@ -83,7 +84,7 @@ function contentOf(version: Snapshot): unknown {
   const { revision: _revision, created_at: _createdAt, ...row } = version.row;
   return {
     row,
-    sourceIds: [...version.sourceIds].sort(),
+    citations: [...version.citations].sort((a, b) => compareText(a.sourceId, b.sourceId)),
     assets: version.assets.map(({ revision: _a, ...asset }) => asset),
     items: version.items.map(({ revision: _i, ...item }) => item),
   };
@@ -204,7 +205,7 @@ async function restore(draft: Draft, change: ChangedRecord): Promise<void> {
     revision,
     change: 'restored',
     version: { op: 'insert', table: VERSION_TABLE[type], row: { ...written, revision } },
-    sourceIds: before.sourceIds,
+    citations: before.citations,
     assets: before.assets.map((asset) => ({ ...asset, revision })),
     items: before.items.map((item) => ({ ...item, revision })),
   });

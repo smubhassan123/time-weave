@@ -41,6 +41,23 @@ export function dateNotesOf(rules: readonly ReleasedDateRule[]): Record<string, 
 }
 
 /**
+ * The date rules of an event, in rule id order. `endpoint` keeps only the rules of that end (a
+ * birth or a death); `null` keeps every one of the event's.
+ */
+export function dateRulesOf(
+  rules: readonly ReleasedDateRule[],
+  eventId: string,
+  endpoint: Endpoint | null,
+): ReleasedDateRule[] {
+  return [...rules]
+    .filter(
+      (rule) =>
+        rule.event_a_id === eventId && (endpoint === null || rule.event_a_endpoint === endpoint),
+    )
+    .sort((a, b) => compareText(a.rule_id, b.rule_id));
+}
+
+/**
  * The author's own wordings of an event's dates ("Rabīʿ al-Awwal, in the Year of the
  * Elephant"), in rule id order, for the page to show beside the date. `endpoint` keeps only the
  * wordings of that end (a birth or a death); `null` keeps every one of the event's.
@@ -50,14 +67,8 @@ export function dateWordingsOf(
   eventId: string,
   endpoint: Endpoint | null,
 ): string[] {
-  return [...rules]
-    .filter(
-      (rule) =>
-        rule.event_a_id === eventId && (endpoint === null || rule.event_a_endpoint === endpoint),
-    )
-    .sort((a, b) => compareText(a.rule_id, b.rule_id))
-    .flatMap((rule) => {
-      const { note } = dateDefinitionSchema.parse(rule.definition);
-      return note === undefined ? [] : [note];
-    });
+  return dateRulesOf(rules, eventId, endpoint).flatMap((rule) => {
+    const { note } = dateDefinitionSchema.parse(rule.definition);
+    return note === undefined ? [] : [note];
+  });
 }

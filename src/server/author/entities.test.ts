@@ -242,6 +242,7 @@ describe('loadEntityEditor', () => {
             target_type: 'entity',
             target_id: id(1),
             target_revision: 2,
+            locator: null,
             created_at: '',
           },
           {
@@ -249,6 +250,7 @@ describe('loadEntityEditor', () => {
             target_type: 'entity',
             target_id: id(1),
             target_revision: 1,
+            locator: null,
             created_at: '',
           },
         ],
@@ -261,7 +263,7 @@ describe('loadEntityEditor', () => {
       readiness: 'ready',
       lifespanEventId: lifespan,
       version: { displayName: 'Abu Bakr', summary: 'Second.' },
-      sourceIds: [id(500)],
+      citations: [{ sourceId: id(500) }],
       rules: [],
     });
   });
@@ -351,6 +353,7 @@ describe('loadEntityEditor', () => {
             target_type: 'timing_rule',
             target_id: ruleId,
             target_revision: 2,
+            locator: null,
             created_at: '',
           },
         ],
@@ -364,7 +367,7 @@ describe('loadEntityEditor', () => {
           kind: 'elapsed_calendar_years',
           definition: { years: 63 },
         }) as TimingRule,
-        sourceIds: [id(600)],
+        citations: [{ sourceId: id(600) }],
       },
     ]);
   });

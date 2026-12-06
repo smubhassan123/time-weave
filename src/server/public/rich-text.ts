@@ -34,6 +34,11 @@ const refsSchema = z.looseObject({
   assets: z.array(z.string()).default([]),
 });
 
+/** The sources the citations of these texts point at, each once, in the order they are first cited. */
+export function citedSourceIds(refs: readonly (Json | null)[]): string[] {
+  return [...new Set(refs.flatMap((stored) => refsSchema.parse(stored ?? {}).sources))];
+}
+
 /**
  * The links of a text read as `perspective` (plan 2.9), for the events the entity takes part in:
  * to its own reading of the event, or, for a chapter (a phase or tenure, which a reading does

@@ -45,7 +45,7 @@ async function setup() {
 const saveWith = (assets?: EventAsset[], body = eventVersion(HIJRA).body): Operation => ({
   op: 'save_event',
   version: { ...eventVersion(HIJRA), body },
-  sourceIds: [],
+  citations: [],
   ...(assets === undefined ? {} : { assets }),
 });
 

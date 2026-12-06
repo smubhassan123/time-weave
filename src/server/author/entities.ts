@@ -3,7 +3,7 @@ import 'server-only';
 import { inChunks } from '@/server/helpers/in-chunks';
 import { latestBy } from '@/server/helpers/latest-by';
 import { timingRuleOfVersion } from '@/server/release';
-import { RepoError, createRepositories } from '@/server/repo';
+import { RepoError, citationsOf, createRepositories } from '@/server/repo';
 import type { Repositories, TableRow } from '@/server/repo';
 import type { SessionClient } from '@/server/supabase/session-client';
 import { entityNamesV1Schema } from '@/shared/conventions';
@@ -164,7 +164,7 @@ export async function loadEntityEditor(
       stored.rule_id,
       stored.revision,
     );
-    rules.push({ ruleId: stored.rule_id, rule, sourceIds: links.map((link) => link.source_id) });
+    rules.push({ ruleId: stored.rule_id, rule, citations: citationsOf(links) });
   }
 
   const links = await repos.sources.listLinksForTarget('entity', id, version.revision);
@@ -178,7 +178,7 @@ export async function loadEntityEditor(
     version: entityVersion,
     revision: version.revision,
     bodyDraft,
-    sourceIds: links.map((link) => link.source_id),
+    citations: citationsOf(links),
     rules,
     others: entries.filter((entry) => entry.row.id !== id).map(candidateOf),
     assetFiles: await loadAssetFiles(repos, [

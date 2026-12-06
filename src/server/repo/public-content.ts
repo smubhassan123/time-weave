@@ -34,7 +34,7 @@ const EVENT_SUMMARY = 'event_id, revision, title, kind, display_class';
 const EVENT_DETAIL =
   'event_id, revision, title, title_ar, summary, body, body_schema_version, body_refs, kind, display_class, place_id, look';
 const PLACE = 'place_id, revision, name, original_script_name, approx_lat, approx_lon';
-const SOURCE = 'source_id, revision, kind, title, author, locator, url, note';
+const SOURCE = 'source_id, revision, kind, title, author, locator, asset_id, url, note';
 const NARRATIVE = 'participation_id, revision, narrative, narrative_schema_version, narrative_refs';
 const PATH_VERSION = 'path_id, revision, title, summary, perspective_entity_id';
 const PATH_ITEM =
@@ -113,8 +113,11 @@ export type PlaceRecord = Pick<
 >;
 export type SourceRecord = Pick<
   Row<'source_versions'>,
-  'source_id' | 'kind' | 'title' | 'author' | 'locator' | 'url' | 'note'
+  'source_id' | 'kind' | 'title' | 'author' | 'locator' | 'asset_id' | 'url' | 'note'
 >;
+
+/** A source as one record cites it: with where in it the record points, if it says. */
+export type CitedSource = SourceRecord & { readonly citation_locator: string | null };
 
 /** A date rule of the release, at the pinned revision: what its date says beside its bound. */
 export type ReleasedDateRule = Pick<
@@ -154,7 +157,7 @@ export type Narrative = Pick<
 
 /** What a source link points at. */
 export interface LinkTarget {
-  readonly type: 'entity' | 'event' | 'participation';
+  readonly type: 'entity' | 'event' | 'participation' | 'timing_rule';
   readonly id: string;
   readonly revision: number;
 }
@@ -533,12 +536,12 @@ export function createPublicContentRepo(db: Db) {
     async sourcesOf(
       release: PublishedRelease,
       targets: readonly LinkTarget[],
-    ): Promise<Map<string, SourceRecord[]>> {
+    ): Promise<Map<string, CitedSource[]>> {
       const links = await inChunks([...targets], async (chunk) =>
         rows(
           await db
             .from('source_links')
-            .select('source_id, target_type, target_id')
+            .select('source_id, target_type, target_id, locator')
             .or(
               chunk
                 .map(
@@ -559,12 +562,15 @@ export function createPublicContentRepo(db: Db) {
           )
         ).map((source) => [source.source_id, source]),
       );
-      const bySource = new Map<string, SourceRecord[]>();
+      const bySource = new Map<string, CitedSource[]>();
       for (const link of links) {
         const source = released.get(link.source_id);
         if (source !== undefined) {
           const key = `${link.target_type}:${link.target_id}`;
-          bySource.set(key, [...(bySource.get(key) ?? []), source]);
+          bySource.set(key, [
+            ...(bySource.get(key) ?? []),
+            { ...source, citation_locator: link.locator },
+          ]);
         }
       }
       return bySource;

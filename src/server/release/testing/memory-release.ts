@@ -685,6 +685,7 @@ export function createMemoryRelease(): MemoryRelease {
           title,
           author: null,
           locator: null,
+          assetId: null,
           url: null,
           note: null,
         }),
@@ -697,6 +698,7 @@ export function createMemoryRelease(): MemoryRelease {
         target_type: targetType,
         target_id: targetId,
         target_revision: targetRevision,
+        locator: null,
       });
     },
 

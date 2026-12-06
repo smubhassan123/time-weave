@@ -78,7 +78,7 @@ export function createEntityOp(
     slug,
     entityType: 'person',
     version: entityVersion(entityId, displayName),
-    sourceIds: [],
+    citations: [],
     lifespan: {
       slug: `${slug}-lifespan`,
       version: eventVersion(lifespanId, `${displayName}'s life`, 'lifespan'),
@@ -91,7 +91,7 @@ export function createEventOp(
   slug = 'the-hijra',
   title = 'The Hijra',
 ): Extract<Operation, { op: 'create_event' }> {
-  return { op: 'create_event', slug, version: eventVersion(eventId, title), sourceIds: [] };
+  return { op: 'create_event', slug, version: eventVersion(eventId, title), citations: [] };
 }
 
 /** "A ends before B starts": the rule relating two events that the author most often writes. */
@@ -115,7 +115,7 @@ export function saveRuleOp(
   ruleId: string,
   rule: TimingRule,
 ): Extract<Operation, { op: 'save_rule' }> {
-  return { op: 'save_rule', ruleId, rule, sourceIds: [] };
+  return { op: 'save_rule', ruleId, rule, citations: [] };
 }
 
 export function participationOp(
@@ -137,7 +137,7 @@ export function participationOp(
       editorialOrder: 0,
       impliedRulesEnabled: true,
     },
-    sourceIds: [],
+    citations: [],
   };
 }
 

@@ -122,11 +122,38 @@ export function roleWording(
   return label === '' ? (role?.label ?? key) : label;
 }
 
+/** The longest locator of a citation: a page, a chapter, a hadith number. */
+export const MAX_LOCATOR_LENGTH = 200;
+
+/** Where in a source one citation points ("p. 12", "ch. 3"): trimmed, never blank. */
+export const locatorSchema = z.string().trim().min(1).max(MAX_LOCATOR_LENGTH);
+
+/**
+ * One citation of a source by a record (`source_links`): the source and, optionally, where in it.
+ * A record cites a source once; the same book at another page is another record's citation.
+ */
+export const citationSchema = z.strictObject({
+  sourceId: idSchema,
+  locator: locatorSchema.optional(),
+});
+export type Citation = z.infer<typeof citationSchema>;
+
+/** The citations of one record, each source once. */
+export const citationsSchema = z
+  .array(citationSchema)
+  .refine(
+    (citations) =>
+      new Set(citations.map((citation) => citation.sourceId)).size === citations.length,
+    { error: 'A source is cited once' },
+  );
+
 export const sourceVersionSchema = z.strictObject({
   kind: sourceKindSchema,
   title: nonBlankSchema,
   author: z.string().nullable(),
   locator: z.string().nullable(),
+  /** An uploaded PDF the source is, or is held in (FU-154); a verified asset. */
+  assetId: idSchema.nullable(),
   url: z
     .string()
     .regex(/^https?:\/\//)

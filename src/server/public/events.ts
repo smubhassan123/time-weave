@@ -28,7 +28,8 @@ import type {
 import { decodeCursor, encodeCursor } from './cursor';
 import type { PublicDeps } from './deps';
 import { renderStored } from './rich-text';
-import { participantEntityOf, sourceOf, summariesOfParticipations, timingOf } from './views';
+import { listedSources } from './sources';
+import { participantEntityOf, summariesOfParticipations, timingOf } from './views';
 
 const positionSchema = z.strictObject({
   editorialOrder: z.int(),
@@ -214,6 +215,17 @@ export async function getEvent(
     exclude,
   );
   const marks = await summariesOfParticipations(deps, own);
+  const eventSources = await listedSources(deps, release, sources.get(`event:${eventId}`) ?? [], [
+    detail.body_refs,
+  ]);
+  const partSources = await Promise.all(
+    own.map((row) =>
+      listedSources(deps, release, sources.get(`participation:${row.participation_id}`) ?? [], [
+        narratives.find((narrative) => narrative.participation_id === row.participation_id)
+          ?.narrative_refs ?? null,
+      ]),
+    ),
+  );
 
   const [placeRecord] = place;
   return {
@@ -226,9 +238,7 @@ export async function getEvent(
             participations: marks.map((mark, index) => ({
               ...mark,
               narrativeHtml: narrativeHtml[index] ?? null,
-              sources: (
-                sources.get(`participation:${own[index]?.participation_id ?? ''}`) ?? []
-              ).map(sourceOf),
+              sources: partSources[index] ?? [],
             })),
           },
     event: {
@@ -263,7 +273,7 @@ export async function getEvent(
         side: explanation.side,
         derivation: explanation.chain === null ? null : derivationSchema.parse(explanation.chain),
       })),
-      sources: (sources.get(`event:${eventId}`) ?? []).map(sourceOf),
+      sources: eventSources,
     },
     participants,
     composition,

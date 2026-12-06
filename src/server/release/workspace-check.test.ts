@@ -76,6 +76,22 @@ describe('the workspace check', () => {
     ]);
   });
 
+  it('reports a cited source that was archived, and does not drop the citation', async () => {
+    const world = smallWorld();
+    world.source(id(30), 'Ibn Hisham', { archived: true });
+    world.link(id(30), 'event', HIJRA);
+    const result = await check(world);
+
+    expect(result.status).toBe('invalid');
+    expect(result.problems).toEqual([
+      expect.objectContaining({
+        code: 'archived',
+        item: { type: 'event', id: HIJRA },
+        refers: { type: 'source', id: id(30) },
+      }),
+    ]);
+  });
+
   it('lists a pending date and calls the workspace consistent: it adds no bound and blocks nothing', async () => {
     const world = smallWorld();
     world.rule(id(23), pendingDate({ eventId: BADR, endpoint: 'start' }));

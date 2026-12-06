@@ -40,12 +40,14 @@ describe('a life at a glance', () => {
         when: { ce: '1 January 1970 CE', ah: '22 Shawwāl 1389 AH' },
         range: false,
         wordings: [],
+        sources: [],
       },
       {
         kind: 'died',
         when: { ce: '2 January 1970 CE', ah: '23 Shawwāl 1389 AH' },
         range: false,
         wordings: [],
+        sources: [],
       },
     ]);
     // A date known to the day is a day, even where the calendar words the day's window.
@@ -73,8 +75,8 @@ describe('a life at a glance', () => {
 
   it('says nothing is known about a date the release does not have, and invents no bound', () => {
     const [born, died] = life({ born: UNKNOWN, died: UNKNOWN });
-    expect(born).toEqual({ kind: 'born', when: null, range: false, wordings: [] });
-    expect(died).toEqual({ kind: 'died', when: null, range: false, wordings: [] });
+    expect(born).toEqual({ kind: 'born', when: null, range: false, wordings: [], sources: [] });
+    expect(died).toEqual({ kind: 'died', when: null, range: false, wordings: [], sources: [] });
   });
 
   it('ends a life that goes on with "continues", whatever the end window is', () => {

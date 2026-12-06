@@ -7,6 +7,7 @@ import type { PathResponse } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
 import { renderStored } from './rich-text';
+import { listedSources } from './sources';
 import { loadTimings, summaryOf } from './views';
 
 /**
@@ -29,7 +30,7 @@ export async function getPath(
     content.eventSummaries(release, eventIds),
     timing.resolved(release, eventIds),
   ]);
-  const [timings, notes] = await Promise.all([
+  const [timings, notes, noteSources] = await Promise.all([
     loadTimings(deps, release, resolved),
     renderStored(
       deps,
@@ -42,6 +43,7 @@ export async function getPath(
       })),
       path.perspective_entity_id ?? undefined,
     ),
+    Promise.all(path.items.map((item) => listedSources(deps, release, [], [item.narrative_refs]))),
   ]);
   return {
     release: release.number,
@@ -63,6 +65,7 @@ export async function getPath(
         endpoint: endpointSchema.nullable().parse(item.endpoint),
         perspectiveEntityId: item.perspective_entity_id,
         narrativeHtml: notes[index] ?? null,
+        noteSources: noteSources[index] ?? [],
         event: summaryOf(row, eventTiming),
       };
     }),

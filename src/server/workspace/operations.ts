@@ -1,6 +1,7 @@
 import 'server-only';
 
-import type { TableInsert } from '@/server/repo';
+import { citationsOf } from '@/server/repo';
+import type { TableInsert, TableRow } from '@/server/repo';
 import { entityTypeSchema } from '@/shared/model';
 import type { EventAsset, Operation } from '@/shared/model';
 
@@ -15,6 +16,7 @@ import {
   readinessStep,
   refer,
   referAll,
+  referCitations,
   reject,
   startChange,
   writeVersion,
@@ -52,7 +54,7 @@ export async function createEntity(draft: Draft, op: Op<'create_entity'>): Promi
   const event = await startChange(draft, 'event', eventId, 'create');
   await claimSlug(draft, 'entity', entityId, op.slug);
   await claimSlug(draft, 'event', eventId, lifespan.slug);
-  await referAll(draft, 'source', op.sourceIds, 'a cited source');
+  await referCitations(draft, op.citations);
   await referPlace(draft, eventId, lifespan.version.placeId);
   const names = checkEntity(draft, version, op.entityType);
   const body = await deriveField(draft, 'story', version.body, { type: 'entity', id: entityId });
@@ -79,7 +81,7 @@ export async function createEntity(draft: Draft, op: Op<'create_entity'>): Promi
     revision: 1,
     change: 'created',
     version: insert('entity_versions', entityVersionRow(1, version, names, body)),
-    sourceIds: op.sourceIds,
+    citations: op.citations,
   });
   writeVersion(draft, {
     type: 'event',
@@ -93,7 +95,7 @@ export async function createEntity(draft: Draft, op: Op<'create_entity'>): Promi
 export async function saveEntity(draft: Draft, op: Op<'save_entity'>): Promise<void> {
   const id = op.version.entityId;
   const next = await startChange(draft, 'entity', id, 'revise');
-  await referAll(draft, 'source', op.sourceIds, 'a cited source');
+  await referCitations(draft, op.citations);
   const entityType =
     next?.identity !== null && next?.identity !== undefined && 'entity_type' in next.identity
       ? (entityTypeSchema.safeParse(next.identity.entity_type).data ?? null)
@@ -109,7 +111,7 @@ export async function saveEntity(draft: Draft, op: Op<'save_entity'>): Promise<v
     revision: next.revision,
     change: 'revised',
     version: insert('entity_versions', entityVersionRow(next.revision, op.version, names, body)),
-    sourceIds: op.sourceIds,
+    citations: op.citations,
   });
 }
 
@@ -120,8 +122,30 @@ async function referPlace(draft: Draft, eventId: string, placeId: string | null)
 }
 
 /**
- * The attachment rows of an event's new revision. Each file must exist and be verified (the
- * database refuses anything else); a file that is not is a problem of the edit.
+ * A file the edit points at must exist and be verified (the database refuses anything else); a
+ * file that is not is a problem of the edit. `what` names the pointer; `use` is what the file
+ * cannot be, when it is not verified ("attached"). Answers the file, or `null` when it is not one.
+ */
+async function referVerifiedAsset(
+  draft: Draft,
+  assetId: string,
+  what: string,
+  use: string,
+): Promise<TableRow<'assets'> | null> {
+  const found = await draft.deps.repos.assets.get(assetId);
+  if (found === null) {
+    reject(draft, 'invalid', 'asset', assetId, `${what} does not exist`);
+    return null;
+  }
+  if (found.status !== 'verified') {
+    reject(draft, 'invalid', 'asset', assetId, `is ${found.status}, so it cannot be ${use}`);
+    return null;
+  }
+  return found;
+}
+
+/**
+ * The attachment rows of an event's new revision. Each file must exist and be verified.
  */
 async function attachmentRows(
   draft: Draft,
@@ -131,24 +155,7 @@ async function attachmentRows(
 ): Promise<TableInsert<'event_assets'>[]> {
   const rows: TableInsert<'event_assets'>[] = [];
   for (const asset of assets) {
-    const found = await draft.deps.repos.assets.get(asset.assetId);
-    if (found === null) {
-      reject(
-        draft,
-        'invalid',
-        'asset',
-        asset.assetId,
-        `an attachment of event ${eventId} does not exist`,
-      );
-    } else if (found.status !== 'verified') {
-      reject(
-        draft,
-        'invalid',
-        'asset',
-        asset.assetId,
-        `is ${found.status}, so it cannot be attached`,
-      );
-    }
+    await referVerifiedAsset(draft, asset.assetId, `an attachment of event ${eventId}`, 'attached');
     rows.push({
       event_id: eventId,
       revision,
@@ -166,7 +173,7 @@ export async function createEvent(draft: Draft, op: Op<'create_event'>): Promise
   const id = version.eventId;
   const next = await startChange(draft, 'event', id, 'create');
   await claimSlug(draft, 'event', id, op.slug);
-  await referAll(draft, 'source', op.sourceIds, 'a cited source');
+  await referCitations(draft, op.citations);
   await referPlace(draft, id, version.placeId);
   if (version.displayClass === 'lifespan') {
     reject(draft, 'invalid', 'event', id, 'only the lifespan event of an entity is a lifespan');
@@ -183,7 +190,7 @@ export async function createEvent(draft: Draft, op: Op<'create_event'>): Promise
     revision: 1,
     change: 'created',
     version: insert('event_versions', eventVersionRow(1, version, body)),
-    sourceIds: op.sourceIds,
+    citations: op.citations,
     assets,
   });
 }
@@ -196,7 +203,7 @@ export async function saveEvent(draft: Draft, op: Op<'save_event'>): Promise<voi
   const { version } = op;
   const id = version.eventId;
   const next = await startChange(draft, 'event', id, 'revise');
-  await referAll(draft, 'source', op.sourceIds, 'a cited source');
+  await referCitations(draft, op.citations);
   await referPlace(draft, id, version.placeId);
   if (next === null) {
     return;
@@ -230,7 +237,7 @@ export async function saveEvent(draft: Draft, op: Op<'save_event'>): Promise<voi
     revision: next.revision,
     change: 'revised',
     version: insert('event_versions', eventVersionRow(next.revision, version, body)),
-    sourceIds: op.sourceIds,
+    citations: op.citations,
     assets,
   });
 }
@@ -281,7 +288,7 @@ export async function saveParticipation(draft: Draft, op: Op<'save_participation
   const next = await startChange(draft, 'participation', id, 'either');
   await refer(draft, 'entity', version.entityId, 'the entity of the participation');
   await refer(draft, 'event', version.eventId, 'the event of the participation');
-  await referAll(draft, 'source', op.sourceIds, 'a cited source');
+  await referCitations(draft, op.citations);
   const narrative = await deriveField(draft, 'account', version.narrative, {
     type: 'participation',
     id,
@@ -324,7 +331,7 @@ export async function saveParticipation(draft: Draft, op: Op<'save_participation
       'participation_versions',
       participationVersionRow(id, next.revision, version, narrative),
     ),
-    sourceIds: op.sourceIds,
+    citations: op.citations,
   });
 }
 
@@ -383,7 +390,7 @@ export async function changeParticipationRole(
       revision: 1,
       role_key: roleKey,
     }),
-    sourceIds: links.map((link) => link.source_id),
+    citations: citationsOf(links),
   });
 }
 
@@ -402,7 +409,7 @@ export async function saveRule(draft: Draft, op: Op<'save_rule'>): Promise<void>
   const { ruleId: id, rule } = op;
   const next = await startChange(draft, 'timing_rule', id, 'either');
   await referAll(draft, 'event', ruleEventIds(rule), `an event of rule ${id}`);
-  await referAll(draft, 'source', op.sourceIds, 'a cited source');
+  await referCitations(draft, op.citations);
   if (next === null) {
     return;
   }
@@ -415,7 +422,7 @@ export async function saveRule(draft: Draft, op: Op<'save_rule'>): Promise<void>
     revision: next.revision,
     change: next.isNew ? 'created' : 'revised',
     version: insert('timing_rule_versions', timingRuleVersionRow(id, next.revision, rule)),
-    sourceIds: op.sourceIds,
+    citations: op.citations,
   });
 }
 
@@ -437,8 +444,19 @@ async function remove(
 
 // Sources, places, and reading paths ------------------------------------------------------------
 
+/** The file a source points at (FU-154) is an uploaded PDF. */
+async function referSourceFile(draft: Draft, sourceId: string, assetId: string): Promise<void> {
+  const file = await referVerifiedAsset(draft, assetId, `the file of source ${sourceId}`, 'used');
+  if (file !== null && file.media_type !== 'application/pdf') {
+    reject(draft, 'invalid', 'asset', assetId, `is ${file.media_type}, not a PDF`);
+  }
+}
+
 export async function saveSource(draft: Draft, op: Op<'save_source'>): Promise<void> {
   const next = await startChange(draft, 'source', op.sourceId, 'either');
+  if (op.version.assetId !== null) {
+    await referSourceFile(draft, op.sourceId, op.version.assetId);
+  }
   if (next === null) {
     return;
   }
