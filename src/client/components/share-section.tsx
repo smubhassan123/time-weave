@@ -21,8 +21,9 @@ export interface ShareSectionProps {
 }
 
 /**
- * "Share this view" (W12 on the web, M14 on a phone): the link to the page as it is now, which
- * says whoever opens it sees what is in view, and the choice to keep this exact edition.
+ * The body of the share dialog (W12 on the web, M14 on a phone): the link to the page as it is
+ * now, what whoever opens it sees, and the choice to keep this exact edition. The dialog
+ * (`ShareButton`) gives it its title.
  */
 export function ShareSection({ address, origin, settings, lines }: ShareSectionProps) {
   const field = useRef<HTMLInputElement>(null);
@@ -54,10 +55,7 @@ export function ShareSection({ address, origin, settings, lines }: ShareSectionP
   }
 
   return (
-    <section className={styles.share} aria-labelledby={`${fieldId}-heading`}>
-      <h2 id={`${fieldId}-heading`} className={styles.heading}>
-        {text.heading}
-      </h2>
+    <div className={styles.share}>
       <div className={styles.field}>
         <label className={styles.link} htmlFor={fieldId}>
           <span className={styles.hidden}>{text.link}</span>
@@ -103,6 +101,6 @@ export function ShareSection({ address, origin, settings, lines }: ShareSectionP
           </span>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
