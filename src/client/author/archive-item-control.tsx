@@ -22,7 +22,7 @@ export interface ArchiveWords {
 }
 
 /**
- * "Archive this …" in the aside of the path and comparison editors: one button that opens the
+ * "Archive this …" in the aside of the path, comparison, and source editors: one button that opens the
  * explanation and a second that archives. It is offered once the item is saved with nothing
  * unsaved, so leaving the page cannot write a version after the archive.
  */
@@ -34,7 +34,7 @@ export function ArchiveItemControl({
   words,
   after,
 }: {
-  readonly type: 'reading_path' | 'featured_comparison';
+  readonly type: 'reading_path' | 'featured_comparison' | 'source';
   readonly id: string;
   readonly title: string;
   readonly canArchive: boolean;

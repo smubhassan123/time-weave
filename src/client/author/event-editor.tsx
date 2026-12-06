@@ -44,6 +44,7 @@ import { SourceCitations } from './source-citations-field';
 import { StorySection } from './story-section';
 import { planSubEvent, withKeptAccount } from './sub-event';
 import { useSaveOnLeave } from './use-save-on-leave';
+import { useSourceCatalog } from './use-source-catalog';
 
 const text = strings.author.event.editor;
 const subEventText = text.who.subEvent;
@@ -115,6 +116,7 @@ export function EventEditor({
   const [madeSubEvent, setMadeSubEvent] = useState<{ id: string; title: string } | null>(null);
   const [bodyProblem, setBodyProblem] = useState<string | null>(null);
   const { created, error: addPersonError, addPerson } = useNewPeople();
+  const { catalog, withNew, saved: sourcesSaved } = useSourceCatalog(options.sources);
   const people = useMemo(() => [...options.entities, ...created], [options.entities, created]);
   // What the editor knows of every file it shows: those the event has, and those just made.
   const [files, setFiles] = useState<ReadonlyMap<string, AssetSummary>>(
@@ -191,7 +193,7 @@ export function EventEditor({
       savedEvent,
       () => crypto.randomUUID(),
     );
-    return plan.ok ? plan.edit : null;
+    return plan.ok && plan.edit !== null ? withNew(plan.edit) : null;
   });
 
   async function submit(submitEvent: SyntheticEvent) {
@@ -209,10 +211,12 @@ export function EventEditor({
       return;
     }
     const saved = form;
-    const result = await save(plan.edit);
+    const edit = withNew(plan.edit);
+    const result = await save(edit);
     if (!result.ok) {
       return;
     }
+    sourcesSaved(edit);
     report(result.data.check);
     setRevision(
       result.data.edit.changedRecords.find(
@@ -372,7 +376,7 @@ export function EventEditor({
           kind={form.kind}
           rules={form.rules}
           events={options.events}
-          sources={options.sources}
+          catalog={catalog}
           ruleErrors={errors?.rules ?? {}}
           newRuleId={() => crypto.randomUUID()}
           onRulesChange={(rules) => {
@@ -391,7 +395,8 @@ export function EventEditor({
           world={{
             people,
             events: options.events,
-            sources: options.sources,
+            sources: catalog.sources,
+            catalog,
             addPerson,
             fullScreenContext,
           }}
@@ -404,7 +409,7 @@ export function EventEditor({
                 roles: options.roles,
                 summary: data?.version.summary ?? null,
               }),
-            world: { people, events: options.events, sources: options.sources },
+            world: { people, events: options.events, sources: catalog.sources },
             canMakeSubEvent:
               baseline !== null && sameEventForm(form, baseline) && bodyProblem === null && !saving,
             makeSubEvent,
@@ -433,7 +438,7 @@ export function EventEditor({
           onProblem={setBodyProblem}
           people={people}
           events={options.events}
-          sources={options.sources}
+          sources={catalog.sources}
           addPerson={addPerson}
           error={addPersonError}
           workingCopy={
@@ -492,10 +497,10 @@ export function EventEditor({
           <SourceCitations
             label={text.sources.event}
             note={text.sources.eventNote}
-            sources={options.sources}
-            value={form.sourceIds}
-            onChange={(sourceIds) => {
-              update({ sourceIds });
+            catalog={catalog}
+            value={form.citations}
+            onChange={(citations) => {
+              update({ citations });
             }}
           />
         </section>

@@ -46,14 +46,14 @@ export function ruleOperation(draft: EventRuleDraft, ctx: EventRuleContext): Ope
     // `validateEventForm` has already refused a draft that is not a rule.
     throw new Error(`Rule ${draft.id} is not valid: ${result.message}`);
   }
-  return { op: 'save_rule', ruleId: draft.id, rule: result.rule, sourceIds: [...draft.sourceIds] };
+  return { op: 'save_rule', ruleId: draft.id, rule: result.rule, citations: [...draft.citations] };
 }
 
 export const participationOperation = (draft: ParticipantDraft, eventId: string): Operation => ({
   op: 'save_participation',
   participationId: draft.id,
   version: participationVersionOf(draft, eventId),
-  sourceIds: [...draft.sourceIds],
+  citations: [...draft.citations],
 });
 
 /**
@@ -68,7 +68,7 @@ function createEdit(form: EventForm, eventId: string, kept: KeptEventFields): Wo
         op: 'create_event',
         slug: slugOf(form.title, eventId, 'event'),
         version: eventVersionOfForm(form, eventId, kept),
-        sourceIds: [...form.sourceIds],
+        citations: [...form.citations],
         ...(form.assets.length === 0 ? {} : { assets: attachmentsOf(form.assets) }),
       },
       ...form.participants.map((draft) => participationOperation(draft, eventId)),
@@ -116,7 +116,7 @@ function participantOperations(
  * that only reads the same.
  */
 function ruleOf(draft: EventRuleDraft, eventId: string, form: EventForm): string {
-  return JSON.stringify([ruleOfDraft(draft, { eventId, kind: form.kind }), draft.sourceIds]);
+  return JSON.stringify([ruleOfDraft(draft, { eventId, kind: form.kind }), draft.citations]);
 }
 
 function ruleOperations(form: EventForm, baseline: EventForm, eventId: string): Operation[] {
@@ -156,14 +156,14 @@ function saveEdit(
   // The attachments are always stated, so what the edit saves is exactly what the list shows.
   const assets = attachmentsOf(form.assets);
   if (
-    JSON.stringify([version, form.sourceIds, assets]) !==
+    JSON.stringify([version, form.citations, assets]) !==
     JSON.stringify([
       eventVersionOfForm(baseline, eventId, kept),
-      baseline.sourceIds,
+      baseline.citations,
       attachmentsOf(baseline.assets),
     ])
   ) {
-    operations.push({ op: 'save_event', version, sourceIds: [...form.sourceIds], assets });
+    operations.push({ op: 'save_event', version, citations: [...form.citations], assets });
   }
   const participants = participantOperations(form, baseline, eventId, allocateId);
   operations.push(...participants.operations, ...ruleOperations(form, baseline, eventId));

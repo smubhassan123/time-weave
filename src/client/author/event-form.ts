@@ -2,6 +2,7 @@ import { containsArabicScript, pageLookOf, pageLooks } from '@/shared/convention
 import { displayClassSchema } from '@/shared/model';
 import type {
   AssetSummary,
+  Citation,
   DisplayClass,
   EventAsset,
   EventEditorData,
@@ -44,7 +45,7 @@ export interface EventForm {
   readonly look: string;
   readonly readiness: Readiness;
   /** The sources the event as a whole cites (W6t section 7). */
-  readonly sourceIds: readonly string[];
+  readonly citations: readonly Citation[];
   readonly rules: readonly EventRuleDraft[];
   readonly participants: readonly ParticipantDraft[];
   /** The story (M27): written in the rich-text editor, which reports each text it can save. */
@@ -72,7 +73,7 @@ export function newEventForm(): EventForm {
     placeId: '',
     look: 'default',
     readiness: 'draft',
-    sourceIds: [],
+    citations: [],
     rules: [],
     participants: [],
     body: null,
@@ -107,7 +108,7 @@ export function formOfEvent(data: EventEditorData): EventForm {
     placeId: version.placeId ?? '',
     look: version.look,
     readiness: data.readiness,
-    sourceIds: data.sourceIds,
+    citations: data.citations,
     rules: data.rules.map((rule) => draftOfRule(rule, ctx)),
     participants: data.participations.map(participantDraftOf),
     body: version.body,

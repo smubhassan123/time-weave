@@ -17,12 +17,6 @@ export interface NewEntityIds {
   readonly lifespanEventId: string;
 }
 
-/** What the editor knows about the entity it is editing, beyond the form. */
-export interface SavedEntity extends NewEntityIds {
-  /** The sources the entity cites; a new version keeps them. */
-  readonly sourceIds: readonly string[];
-}
-
 export type EditPlan =
   | { readonly ok: true; readonly edit: WorkspaceEdit }
   /** Nothing changed since the last save. */
@@ -42,7 +36,7 @@ function ruleOperation(draft: LifespanRuleDraft, lifespanEventId: string): Opera
     // `validateForm` has already refused a draft that is not a rule.
     throw new Error(`Rule ${draft.id} is not valid: ${result.message}`);
   }
-  return { op: 'save_rule', ruleId: draft.id, rule: result.rule, sourceIds: [...draft.sourceIds] };
+  return { op: 'save_rule', ruleId: draft.id, rule: result.rule, citations: [...draft.citations] };
 }
 
 /**
@@ -59,7 +53,7 @@ function createEdit(form: EntityForm, ids: NewEntityIds): WorkspaceEdit {
         slug: slugOf(names.english, ids.entityId),
         entityType,
         version: entityVersionOfForm(form, ids.entityId),
-        sourceIds: [],
+        citations: [...form.citations],
         lifespanEventId: ids.lifespanEventId,
       }),
       ...form.rules.map((draft) => ruleOperation(draft, ids.lifespanEventId)),
@@ -72,11 +66,14 @@ function createEdit(form: EntityForm, ids: NewEntityIds): WorkspaceEdit {
  * new revision of each rule that changed (the same rule id), the rules that are new, the rules
  * that were removed, and its readiness. Each rule keeps the sources it cited.
  */
-function saveEdit(form: EntityForm, baseline: EntityForm, saved: SavedEntity): EditPlan {
+function saveEdit(form: EntityForm, baseline: EntityForm, saved: NewEntityIds): EditPlan {
   const operations: Operation[] = [];
   const version = entityVersionOfForm(form, saved.entityId);
-  if (JSON.stringify(version) !== JSON.stringify(entityVersionOfForm(baseline, saved.entityId))) {
-    operations.push({ op: 'save_entity', version, sourceIds: [...saved.sourceIds] });
+  if (
+    JSON.stringify([version, form.citations]) !==
+    JSON.stringify([entityVersionOfForm(baseline, saved.entityId), baseline.citations])
+  ) {
+    operations.push({ op: 'save_entity', version, citations: [...form.citations] });
   }
   const before = new Map(baseline.rules.map((draft) => [draft.id, draft]));
   for (const draft of form.rules) {
@@ -108,12 +105,12 @@ function saveEdit(form: EntityForm, baseline: EntityForm, saved: SavedEntity): E
 /**
  * Checks the form and builds the one workspace edit that saves it (plan 7.1, 7.3). `baseline`
  * is the form as last saved, or `null` for a new entity, whose `entity` holds the ids it is
- * allocated and no sources.
+ * allocated.
  */
 export function planEntityEdit(
   form: EntityForm,
   baseline: EntityForm | null,
-  entity: SavedEntity,
+  entity: NewEntityIds,
 ): EditPlan {
   const errors = validateForm(form, entity.lifespanEventId);
   if (hasErrors(errors)) {

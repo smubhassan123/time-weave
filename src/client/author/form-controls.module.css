@@ -192,6 +192,50 @@
   font-size: 13px;
 }
 
+/* The citations of a record: each source with where in it the record points. */
+.citations {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.citation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.locator {
+  box-sizing: border-box;
+  width: 180px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 16px;
+}
+
+.locator[aria-invalid='true'] {
+  border-color: var(--rubric);
+}
+
+/* "+ New source": the small form that opens under the cite control. */
+.newSource {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px dashed var(--rule);
+  border-radius: 10px;
+}
+
 .chipRemove {
   display: flex;
   align-items: center;

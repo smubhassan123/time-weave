@@ -74,7 +74,7 @@ export function planSubEvent(
     mine: 'start',
     theirs: 'end',
     id: ids.ruleId,
-    sourceIds: [],
+    citations: [],
   };
   return {
     ok: true,
@@ -99,7 +99,7 @@ export function planSubEvent(
             placeId: null,
             look: 'default',
           },
-          sourceIds: [],
+          citations: [],
         },
         {
           op: 'save_participation',
@@ -114,7 +114,7 @@ export function planSubEvent(
             },
             ids.eventId,
           ),
-          sourceIds: [...part.sourceIds],
+          citations: [...part.citations],
         },
         ruleOperation(inside, { eventId: ids.eventId, kind: 'momentary' }),
         participationOperation({ ...part, narrative: split.kept }, parentId),

@@ -52,7 +52,7 @@ export const PLACE_ID = '00000000-0000-4000-8000-0000000000f1';
 export const afterUhud: AuthoredRule = {
   ruleId: EVENT_RULE_ID,
   rule: normalizeProductRule({ kind: 'after', x: EVENT_ID, y: UHUD_ID }),
-  sourceIds: [SOURCE_ID],
+  citations: [{ sourceId: SOURCE_ID }],
 };
 
 /** A saved lasting event with a place, a rule, and two participants. */
@@ -75,13 +75,13 @@ export function savedEvent(patch: Partial<EventEditorData> = {}): EventEditorDat
       placeId: PLACE_ID,
       look: 'vellum',
     },
-    sourceIds: [SOURCE_ID],
+    citations: [{ sourceId: SOURCE_ID }],
     participations: [
       {
         participationId: PARTICIPATION_ID,
         revision: 1,
         narrativeDraft: null,
-        sourceIds: [SOURCE_ID],
+        citations: [{ sourceId: SOURCE_ID }],
         version: {
           entityId: PERSON_ID,
           eventId: EVENT_ID,
@@ -97,7 +97,7 @@ export function savedEvent(patch: Partial<EventEditorData> = {}): EventEditorDat
         participationId: PARTICIPATION2_ID,
         revision: 1,
         narrativeDraft: null,
-        sourceIds: [],
+        citations: [],
         version: {
           entityId: PERSON2_ID,
           eventId: EVENT_ID,

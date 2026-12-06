@@ -98,6 +98,7 @@ async function mount(patch: { participants?: ParticipantDraft[]; canMakeSubEvent
           people: options.entities,
           events: options.events,
           sources: options.sources,
+          catalog: { sources: options.sources, add: () => undefined },
           addPerson: null,
           fullScreenContext: { back: 'Back', subtitle: 'Event' },
         }}
@@ -152,12 +153,12 @@ describe('a participant row', () => {
         {
           ...part(0),
           narrative: account('He dug the trench.'),
-          sourceIds: [SOURCE_ID],
+          citations: [{ sourceId: SOURCE_ID }],
         },
         {
           ...part(1),
           narrative: account('Advised.'),
-          sourceIds: [],
+          citations: [],
         },
         {
           ...part(1),
@@ -195,7 +196,7 @@ describe('a participant row', () => {
 
   it('cites a source for the part from the sources in the workspace', async () => {
     const { onChange } = await mount({
-      participants: [{ ...part(0), sourceIds: [] }],
+      participants: [{ ...part(0), citations: [] }],
     });
     await click(button(/^Add account/));
     const select = container.querySelector<HTMLSelectElement>(
@@ -214,7 +215,7 @@ describe('a participant row', () => {
     });
     await click(button(strings.author.citations.add));
     const rows = onChange.mock.calls.at(-1)?.[0] as ParticipantDraft[];
-    expect(rows[0]?.sourceIds).toEqual([SOURCE_ID]);
+    expect(rows[0]?.citations).toEqual([{ sourceId: SOURCE_ID }]);
   });
 
   it('previews the event as that person, from the draft, leading with their role, headline and account', async () => {

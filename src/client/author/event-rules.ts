@@ -11,6 +11,7 @@ import {
 import { normalizeProductRule } from '@/shared/model';
 import type {
   AuthoredRule,
+  Citation,
   ElapsedDefinition,
   Endpoint,
   EventKind,
@@ -115,7 +116,7 @@ export type EventRuleBody =
 
 interface Identity {
   readonly id: string;
-  readonly sourceIds: readonly string[];
+  readonly citations: readonly Citation[];
 }
 
 export type EventRuleDraft =
@@ -153,7 +154,7 @@ function newBody(kind: NewEventRuleKind): EventRuleBody {
 }
 
 export function newEventRuleDraft(kind: NewEventRuleKind, id: string): EventRuleDraft {
-  return { ...newBody(kind), id, sourceIds: [] };
+  return { ...newBody(kind), id, citations: [] };
 }
 
 export type RuleResult =
@@ -484,7 +485,7 @@ export function bodyOfRule(rule: TimingRule, ctx: EventRuleContext): EventRuleBo
 
 /** The draft that shows a stored rule: editable when this editor knows its shape. */
 export function draftOfRule(stored: AuthoredRule, ctx: EventRuleContext): EventRuleDraft {
-  const { ruleId: id, sourceIds, rule } = stored;
+  const { ruleId: id, citations, rule } = stored;
   const body = bodyOfRule(rule, ctx);
-  return body === null ? { kind: 'kept', id, sourceIds, rule } : { ...body, id, sourceIds };
+  return body === null ? { kind: 'kept', id, citations, rule } : { ...body, id, citations };
 }

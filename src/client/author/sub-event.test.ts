@@ -75,7 +75,7 @@ const aliPart: ParticipantDraft = {
   impliedRulesEnabled: true,
   narrative: NARRATIVE,
   editorialOrder: 3,
-  sourceIds: [SOURCE],
+  citations: [{ sourceId: SOURCE }],
 };
 
 const form = (): EventForm => ({
@@ -138,7 +138,7 @@ describe('making a sub-event from a part', () => {
       look: 'default',
     });
     expect(created.slug).toMatch(/^ali-meets-amr-in-single-combat-/);
-    expect(created.sourceIds).toEqual([]);
+    expect(created.citations).toEqual([]);
   });
 
   it('puts the same person in the same role in it, with the account and the sources of the part, and no headline', () => {
@@ -154,7 +154,7 @@ describe('making a sub-event from a part', () => {
       editorialOrder: 0,
       impliedRulesEnabled: true,
     });
-    expect(inside.sourceIds).toEqual([SOURCE]);
+    expect(inside.citations).toEqual([{ sourceId: SOURCE }]);
   });
 
   it('keeps the sub-event inside the event it came from, by a containment rule', () => {
@@ -180,7 +180,7 @@ describe('making a sub-event from a part', () => {
       narrative: null,
       editorialOrder: 3,
     });
-    expect(left.sourceIds).toEqual([SOURCE]);
+    expect(left.citations).toEqual([{ sourceId: SOURCE }]);
   });
 
   it('moves only the selected text, with its mention and event link exactly as they were', () => {

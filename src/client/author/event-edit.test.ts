@@ -51,7 +51,7 @@ const baseline = (): EventForm => formOfEvent(savedEvent());
 const ruleOf = (id: string, body: EventRuleBody): EventRuleDraft => ({
   ...body,
   id,
-  sourceIds: [],
+  citations: [],
 });
 
 describe('creating an event', () => {
@@ -86,7 +86,7 @@ describe('creating an event', () => {
     expect(create).toMatchObject({
       op: 'create_event',
       version: { eventId: EVENT_ID, kind: 'duration', displayClass: 'period', body: null },
-      sourceIds: [],
+      citations: [],
     });
     expect(create && 'slug' in create && create.slug).toMatch(/^the-battle-of-the-trench-/);
     expect(participation).toMatchObject({
@@ -135,7 +135,7 @@ describe('saving a saved event', () => {
     expect(kinds(plan)).toEqual(['save_event']);
     expect(opsOf(plan)[0]).toMatchObject({
       version: { title: 'The Trench', summary: 'A siege of Medina.', look: 'vellum' },
-      sourceIds: [SOURCE_ID],
+      citations: [{ sourceId: SOURCE_ID }],
     });
     expect(editOf(plan).summary).toBe('Edited event “The Trench”');
   });
@@ -162,7 +162,7 @@ describe('saving a saved event', () => {
         op: 'save_participation',
         participationId: PARTICIPATION_ID,
         version: { headline: 'Led the defence of Medina', editorialOrder: 0 },
-        sourceIds: [SOURCE_ID],
+        citations: [{ sourceId: SOURCE_ID }],
       },
       {
         op: 'save_participation',
@@ -201,10 +201,10 @@ describe('saving a saved event', () => {
           narrative,
           editorialOrder: 7,
         },
-        sourceIds: withPart.sourceIds,
+        citations: withPart.citations,
       },
     ]);
-    expect(withPart.sourceIds).toEqual([SOURCE_ID]);
+    expect(withPart.citations).toEqual([{ sourceId: SOURCE_ID }]);
   });
 
   it('turns a changed role into a new participation, and tells the form its new id', () => {
@@ -225,7 +225,7 @@ describe('saving a saved event', () => {
         op: 'save_participation',
         participationId: NEW_ID,
         version: { roleKey: 'died', headline: 'Fell', entityId: PERSON_ID },
-        sourceIds: [SOURCE_ID],
+        citations: [{ sourceId: SOURCE_ID }],
       },
     ]);
     const replaced = plan.ok && plan.edit !== null ? plan.replaced : {};
@@ -255,7 +255,7 @@ describe('saving a saved event', () => {
         op: 'save_rule',
         ruleId: EVENT_RULE_ID,
         rule: { kind: 'endpoint_order', eventA: { eventId: EVENT_ID, endpoint: 'end' } },
-        sourceIds: [SOURCE_ID],
+        citations: [{ sourceId: SOURCE_ID }],
       },
     ]);
   });
@@ -334,13 +334,17 @@ describe('saving a saved event', () => {
       throw new Error('expected two participants');
     }
     const plan = planEventEdit(
-      { ...form, participants: [first, { ...second, sourceIds: [SOURCE_ID] }] },
+      { ...form, participants: [first, { ...second, citations: [{ sourceId: SOURCE_ID }] }] },
       form,
       saved,
       allocate,
     );
     expect(opsOf(plan)).toMatchObject([
-      { op: 'save_participation', participationId: PARTICIPATION2_ID, sourceIds: [SOURCE_ID] },
+      {
+        op: 'save_participation',
+        participationId: PARTICIPATION2_ID,
+        citations: [{ sourceId: SOURCE_ID }],
+      },
     ]);
   });
 
@@ -373,7 +377,7 @@ describe('saving a saved event', () => {
       {
         op: 'save_event',
         version: { look: 'night_stars', summary: 'A siege of Medina.' },
-        sourceIds: [SOURCE_ID],
+        citations: [{ sourceId: SOURCE_ID }],
       },
     ]);
   });
@@ -382,16 +386,30 @@ describe('saving a saved event', () => {
     const form = baseline();
     const other = '00000000-0000-4000-8000-0000000000b2';
     expect(
-      opsOf(planEventEdit({ ...form, sourceIds: [SOURCE_ID, other] }, form, saved, allocate)),
-    ).toMatchObject([{ op: 'save_event', sourceIds: [SOURCE_ID, other] }]);
-    expect(opsOf(planEventEdit({ ...form, sourceIds: [] }, form, saved, allocate))).toMatchObject([
-      { op: 'save_event', sourceIds: [] },
+      opsOf(
+        planEventEdit(
+          { ...form, citations: [{ sourceId: SOURCE_ID }, { sourceId: other }] },
+          form,
+          saved,
+          allocate,
+        ),
+      ),
+    ).toMatchObject([
+      { op: 'save_event', citations: [{ sourceId: SOURCE_ID }, { sourceId: other }] },
+    ]);
+    expect(opsOf(planEventEdit({ ...form, citations: [] }, form, saved, allocate))).toMatchObject([
+      { op: 'save_event', citations: [] },
     ]);
   });
 
   it('cites sources on a new event, and saves a rule again when its sources change', () => {
     const made = planEventEdit(
-      { ...newEventForm(), title: 'The Trench', look: 'earth_dust', sourceIds: [SOURCE_ID] },
+      {
+        ...newEventForm(),
+        title: 'The Trench',
+        look: 'earth_dust',
+        citations: [{ sourceId: SOURCE_ID }],
+      },
       null,
       created,
       allocate,
@@ -399,7 +417,7 @@ describe('saving a saved event', () => {
     expect(opsOf(made)[0]).toMatchObject({
       op: 'create_event',
       version: { look: 'earth_dust' },
-      sourceIds: [SOURCE_ID],
+      citations: [{ sourceId: SOURCE_ID }],
     });
     const form = baseline();
     const [rule] = form.rules;
@@ -407,12 +425,12 @@ describe('saving a saved event', () => {
       throw new Error('expected a rule');
     }
     const plan = planEventEdit(
-      { ...form, rules: [{ ...rule, sourceIds: [] }] },
+      { ...form, rules: [{ ...rule, citations: [] }] },
       form,
       saved,
       allocate,
     );
-    expect(opsOf(plan)).toMatchObject([{ op: 'save_rule', ruleId: EVENT_RULE_ID, sourceIds: [] }]);
+    expect(opsOf(plan)).toMatchObject([{ op: 'save_rule', ruleId: EVENT_RULE_ID, citations: [] }]);
   });
 
   it('names the revision each participation was written at', () => {

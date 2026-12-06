@@ -11,6 +11,7 @@ import styles from './form-controls.module.css';
 import { newRuleDraft } from './lifespan-rules';
 import type { LifespanRuleDraft, NewRuleKind } from './lifespan-rules';
 import { RuleCard } from './rule-card';
+import type { SourceCatalog } from './source-citations';
 
 const text = strings.author.entity.editor;
 
@@ -22,6 +23,7 @@ const text = strings.author.entity.editor;
 export function LifespanSection({
   entityType,
   lifespanEventId,
+  catalog,
   rules,
   isOngoing,
   ruleErrors,
@@ -32,6 +34,8 @@ export function LifespanSection({
 }: {
   readonly entityType: EntityType;
   readonly lifespanEventId: string;
+  /** The sources a rule can cite. */
+  readonly catalog: SourceCatalog;
   readonly rules: readonly LifespanRuleDraft[];
   readonly isOngoing: boolean;
   readonly ruleErrors: Readonly<Record<string, string>>;
@@ -69,6 +73,7 @@ export function LifespanSection({
               draft={draft}
               entityType={entityType}
               lifespanEventId={lifespanEventId}
+              catalog={catalog}
               error={ruleErrors[draft.id]}
               startsEditing={added.has(draft.id)}
               onChange={(changed) => {

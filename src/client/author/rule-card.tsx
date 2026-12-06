@@ -14,8 +14,12 @@ import { ruleOfDraft } from './lifespan-rules';
 import type { LifespanRuleDraft } from './lifespan-rules';
 import { ruleText } from './rule-text';
 import type { RuleText } from './rule-text';
+import { citedLine } from './source-citations';
+import type { SourceCatalog } from './source-citations';
+import { SourceCitations } from './source-citations-field';
 
 const text = strings.author.entity.rules;
+const sourcesText = strings.author.entity.editor.sources;
 
 const CALENDARS = sourceCalendarSchema.options;
 
@@ -86,6 +90,7 @@ export function RuleCard({
   draft,
   entityType,
   lifespanEventId,
+  catalog,
   error,
   startsEditing,
   onChange,
@@ -94,6 +99,8 @@ export function RuleCard({
   readonly draft: LifespanRuleDraft;
   readonly entityType: EntityType;
   readonly lifespanEventId: string;
+  /** The sources the rule can cite. */
+  readonly catalog: SourceCatalog;
   readonly error: string | undefined;
   readonly startsEditing: boolean;
   readonly onChange: (draft: LifespanRuleDraft) => void;
@@ -107,6 +114,7 @@ export function RuleCard({
   return (
     <RuleCardFrame
       words={words}
+      cited={citedLine(draft.citations, catalog.sources)}
       error={error}
       startsEditing={startsEditing}
       editable={draft.kind !== 'kept'}
@@ -139,6 +147,16 @@ export function RuleCard({
             }}
           />
         </div>
+      )}
+      {draft.kind !== 'kept' && (
+        <SourceCitations
+          label={draft.kind === 'date' ? sourcesText.date : sourcesText.age}
+          catalog={catalog}
+          value={draft.citations}
+          onChange={(citations) => {
+            onChange({ ...draft, citations });
+          }}
+        />
       )}
     </RuleCardFrame>
   );

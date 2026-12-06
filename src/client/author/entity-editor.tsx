@@ -36,8 +36,10 @@ import controls from './form-controls.module.css';
 import { SelectField, TextField, choose, optionsOf } from './form-fields';
 import { LifespanSection } from './lifespan-section';
 import { useNewPeople } from './new-person';
+import { SourceCitations } from './source-citations-field';
 import { StorySection } from './story-section';
 import { useSaveOnLeave } from './use-save-on-leave';
+import { useSourceCatalog } from './use-source-catalog';
 
 const text = strings.author.entity.editor;
 
@@ -214,6 +216,7 @@ export function EntityEditor({
     () => new Map((data?.assetFiles ?? []).map((file) => [file.id, file])),
   );
   const { created, error: addPersonError, addPerson } = useNewPeople();
+  const { catalog, withNew, saved: sourcesSaved } = useSourceCatalog(sources);
   // Everyone the story can mention: the others, the entity itself, and the people just added.
   const people = useMemo(
     () => [...(data === null ? [] : [candidateOf(data)]), ...others, ...created],
@@ -238,16 +241,14 @@ export function EntityEditor({
     setForm({ ...form, ...change });
   }
 
-  const savedEntity = { ...ids, sourceIds: data?.sourceIds ?? [] };
-
   // Leaving with a story that was never saved writes it as a version; the rest of the form
   // stays as it was last saved.
   useSaveOnLeave(() => {
     if (baseline === null || bodyProblem !== null || sameBody(form.body, baseline.body)) {
       return null;
     }
-    const plan = planEntityEdit({ ...baseline, body: form.body }, baseline, savedEntity);
-    return plan.ok ? plan.edit : null;
+    const plan = planEntityEdit({ ...baseline, body: form.body }, baseline, ids);
+    return plan.ok && plan.edit !== null ? withNew(plan.edit) : null;
   });
 
   async function submit(event: SyntheticEvent) {
@@ -255,7 +256,7 @@ export function EntityEditor({
     if (bodyProblem !== null) {
       return;
     }
-    const plan = planEntityEdit(form, baseline, savedEntity);
+    const plan = planEntityEdit(form, baseline, ids);
     if (!plan.ok) {
       setErrors(plan.errors);
       return;
@@ -265,10 +266,12 @@ export function EntityEditor({
       return;
     }
     const saved = form;
-    const result = await save(plan.edit);
+    const edit = withNew(plan.edit);
+    const result = await save(edit);
     if (!result.ok) {
       return;
     }
+    sourcesSaved(edit);
     report(result.data.check);
     setRevision(
       result.data.edit.changedRecords.find(
@@ -417,6 +420,7 @@ export function EntityEditor({
         <LifespanSection
           entityType={form.entityType}
           lifespanEventId={ids.lifespanEventId}
+          catalog={catalog}
           rules={form.rules}
           isOngoing={form.isOngoing}
           ruleErrors={errors?.rules ?? {}}
@@ -455,7 +459,7 @@ export function EntityEditor({
           onProblem={setBodyProblem}
           people={people}
           events={events}
-          sources={sources}
+          sources={catalog.sources}
           addPerson={addPerson}
           error={addPersonError}
           workingCopy={
@@ -492,6 +496,21 @@ export function EntityEditor({
             }),
           }}
         />
+
+        <section aria-labelledby="sources-title" className={controls.card}>
+          <h2 id="sources-title" className={controls.sectionTitle}>
+            {text.sections.sources}
+          </h2>
+          <SourceCitations
+            label={fillTemplate(text.sources.entity, { kind: lowerKind })}
+            note={text.sources.entityNote}
+            catalog={catalog}
+            value={form.citations}
+            onChange={(citations) => {
+              update({ citations });
+            }}
+          />
+        </section>
 
         {errors !== null && hasErrors(errors) && (
           <div role="alert" className={styles.problems}>
