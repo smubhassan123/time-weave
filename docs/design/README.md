@@ -29,6 +29,8 @@ A reader starts with **one life** and reads it event by event, like the chapters
 | Night plate | `#1E2340` | Event header theme |
 | Thread pigments | `#34548F` `#2F7466` `#946A1E` `#6E5543` `#6B4C7E` `#A04E6E` `#4E5F6E` | One per life in a view |
 
+Spacing: `--space-1` to `--space-8` are 4, 8, 12, 16, 24, 32, 48 and 64 px (`src/app/globals.css`). Public CSS spaces with these and nothing else (a unit test checks it, outside the author side and the rich-text editor): 8 to 12 inside a control or row, 16 to 24 between items in a card, 32 between blocks (`--space-block`), 48 between page sections (`--space-section`), 64 above the footer (`--space-footer`). On a phone those three rhythm tokens step down to 24, 32 and 48.
+
 Type: **Newsreader** for titles and reading, **Inter** for the interface, dates and roles, and **Amiri** for Arabic names, always bidi-isolated. The full set of marks (known day, known month or year, sometime-between, after or before, span, uncertain span, frayed life ends, continues, shared moment, period, undated, approximate, date being worked out, reading line) is on the `Main` board.
 
 ## Boards

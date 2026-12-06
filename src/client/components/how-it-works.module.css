@@ -1,8 +1,8 @@
 .how {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 36px 0;
+  gap: var(--space-5);
+  padding: var(--space-block) 0;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
@@ -20,7 +20,7 @@
 .steps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: 32px;
+  gap: var(--space-block);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -29,7 +29,7 @@
 .step {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .icon {
@@ -89,12 +89,12 @@
 
   .steps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--space-2);
   }
 
   .step {
-    gap: 6px;
-    padding: 10px;
+    gap: var(--space-2);
+    padding: var(--space-3);
     border: 1px solid var(--border);
     border-radius: 12px;
     background: var(--paper);

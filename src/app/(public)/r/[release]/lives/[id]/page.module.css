@@ -6,7 +6,7 @@
 .person {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px 48px;
+  gap: var(--space-4) var(--space-section);
 }
 
 .crumbs {
@@ -18,24 +18,30 @@
 .aside {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: var(--space-block);
   min-width: 0;
 }
 
 .aside {
-  gap: 22px;
+  gap: var(--space-5);
+}
+
+/* A section with nothing in it leaves neither its heading nor a gap. */
+.main > :empty,
+.aside > :empty {
+  display: none;
 }
 
 .more {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: var(--space-5);
 }
 
 .sources {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .sourcesHeading {
@@ -51,7 +57,7 @@
 .hero {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: var(--space-5);
 }
 
 @media (min-width: 960px) {
@@ -67,9 +73,9 @@
 
 @media (max-width: 719px) {
   .person {
-    gap: 22px;
+    gap: var(--space-5);
     /* Room above the tab bar for the bar of buttons. */
-    padding-bottom: 72px;
+    padding-bottom: calc(var(--space-8) + var(--space-2));
   }
 
   .main,
@@ -79,7 +85,7 @@
 
   .hero {
     order: 1;
-    gap: 22px;
+    gap: var(--space-5);
   }
 
   .glance {

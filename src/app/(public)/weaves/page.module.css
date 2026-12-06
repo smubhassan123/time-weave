@@ -1,7 +1,7 @@
 .weaves {
   display: flex;
   flex-direction: column;
-  gap: 36px;
+  gap: var(--space-block);
 }
 
 .empty {

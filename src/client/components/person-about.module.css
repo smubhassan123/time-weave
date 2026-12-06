@@ -3,7 +3,7 @@
 .about {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .title {
@@ -14,7 +14,7 @@
 .more {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .summary {

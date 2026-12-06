@@ -7,20 +7,20 @@
 .view {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--space-2) var(--space-3);
 }
 
 .controls button,
 .add {
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border: 1px solid var(--border);
   border-radius: 22px;
   background: var(--paper);
@@ -45,21 +45,21 @@
 .bands {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: var(--space-2) var(--space-3);
 }
 
 .jump {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .jump input {
   box-sizing: border-box;
   width: 200px;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--border);
   border-radius: 22px;
   background: var(--paper);
@@ -80,7 +80,7 @@
 
 .segmented {
   display: flex;
-  padding: 3px;
+  padding: var(--space-1);
   border-radius: 25px;
   background: var(--chip);
 }
@@ -102,8 +102,8 @@
 .toggle {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding-left: 12px;
+  gap: var(--space-3);
+  padding-left: var(--space-3);
 }
 
 .track {
@@ -137,7 +137,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   border: 1px solid var(--border);
   border-radius: 25px;
   background: var(--paper);
@@ -157,7 +157,7 @@
 }
 
 .zoomName {
-  padding: 0 10px 0 4px;
+  padding: 0 var(--space-3) 0 var(--space-1);
   color: var(--faded-ink);
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
@@ -167,7 +167,7 @@
 /* The canvas, and beside it the pane of the event that is open (W4), which narrows the canvas. */
 .workspace {
   display: flex;
-  gap: 16px;
+  gap: var(--space-4);
   align-items: flex-start;
 }
 
@@ -185,8 +185,8 @@
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 6px 6px 14px;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
   border: 1px solid var(--rule);
   border-radius: 22px;
   background: var(--paper);
@@ -196,7 +196,7 @@
 
 .crowd button {
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 var(--space-3);
   border: 0;
   border-radius: 22px;
   background: var(--ink);
@@ -212,8 +212,8 @@
 .dock {
   display: none;
   align-items: center;
-  gap: 8px;
-  padding: 10px 10px 10px 14px;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-3);
   border: 1px solid var(--border);
   border-radius: 18px;
   background: var(--paper);
@@ -247,7 +247,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   color: var(--ink);
   text-decoration: none;
@@ -280,7 +280,7 @@
 .dockMeta {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   overflow: hidden;
   color: var(--faded-ink);
   font-size: 12px;
@@ -289,7 +289,7 @@
 
 .dockWho {
   display: flex;
-  gap: 3px;
+  gap: var(--space-1);
 }
 
 .dot {

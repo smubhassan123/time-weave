@@ -24,6 +24,20 @@ export const en = {
     searchPlaceholder: 'Search any name',
     quran: 'Qur’an',
   },
+  // The pages for a link that leads nowhere and for something that broke (M61): the site's own
+  // words and the way on, in place of the framework's.
+  statusPages: {
+    notFound: {
+      title: 'This page could not be found',
+      text: 'The link may be mistyped, or the page was never here. Old links to lives and events keep working, so here is the way on.',
+    },
+    error: {
+      title: 'Something went wrong',
+      text: 'The page could not be shown. Nothing you read or chose is lost. Try again, or carry on from here.',
+      retry: 'Try again',
+    },
+    links: { home: 'Home', lives: 'All lives', search: 'Search' },
+  },
   footer: {
     disclaimer:
       "Dates and roles are the author's curation, and every event cites its sources. Where the sources are vague, Siyar shows the uncertainty instead of choosing a date.",
@@ -2083,6 +2097,8 @@ export const en = {
       weaveIn: '+ Weave in',
       weaveInLabel: 'Weave in {name}',
       compareWith: 'Compare with…',
+      // The short link on a row, and its name for a screen reader, which says whose part it opens.
+      readAsShort: 'Read as',
       readAs: 'Read as {name}',
       rolesLabel: 'Filter by role',
       all: 'All {count}',
@@ -2633,8 +2649,9 @@ export const en = {
       lives: 'All lives',
     },
   },
-  // "Share this view" in the display settings panel (W12, M14).
+  // "Share this view", its own dialog beside the display settings (W12, M14).
   share: {
+    button: 'Share',
     heading: 'Share this view',
     link: 'Link',
     copy: 'Copy link',

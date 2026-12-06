@@ -2,14 +2,14 @@
 .search {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   max-width: 760px;
   margin: 0 auto;
 }
 
 .form {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .field {
@@ -20,7 +20,7 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 56px;
-  padding: 0 20px;
+  padding: 0 var(--space-4);
   border: 1.5px solid var(--ink);
   border-radius: 28px;
   background: var(--paper);
@@ -32,7 +32,7 @@
 .submit {
   min-height: 44px;
   align-self: center;
-  padding: 0 18px;
+  padding: 0 var(--space-4);
   border: 1px solid var(--rule);
   border-radius: 22px;
   background: var(--paper);
@@ -50,7 +50,7 @@
 }
 
 .note {
-  padding: 16px 4px;
+  padding: var(--space-4) var(--space-1);
   font-size: 15px;
 }
 
@@ -61,7 +61,7 @@
 
 .heading {
   margin: 0;
-  padding: 14px 12px 6px;
+  padding: var(--space-3) var(--space-3) var(--space-2);
   color: var(--muted);
   font-family: var(--font-sans);
   font-size: 11px;
@@ -80,9 +80,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
+  gap: var(--space-2) var(--space-3);
   min-height: 64px;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--border);
   border-radius: 12px;
 }
@@ -145,7 +145,7 @@
 .steps {
   display: flex;
   flex: none;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .primary,
@@ -153,7 +153,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 var(--space-3);
   border-radius: 22px;
   font-size: 13px;
   text-decoration: none;
@@ -172,9 +172,9 @@
 .keys {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 8px 0 0;
-  padding: 12px 4px;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) var(--space-1);
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 12px;

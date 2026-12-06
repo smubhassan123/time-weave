@@ -1,8 +1,8 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--paper);
@@ -18,7 +18,7 @@
 .names {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-1);
 }
 
 .name {
@@ -73,7 +73,7 @@
   .card {
     flex-direction: row;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
     min-height: 64px;
     padding: 0;
     border: none;

@@ -1,11 +1,11 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .heading {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
   font-size: 26px;
 }
 
@@ -27,7 +27,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: 56px;
   text-decoration: none;
 }

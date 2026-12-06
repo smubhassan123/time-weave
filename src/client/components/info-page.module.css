@@ -1,14 +1,14 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: var(--space-block);
   max-width: 720px;
 }
 
 .section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   font-family: var(--font-serif);
   font-size: 18px;
   line-height: 1.6;
@@ -27,6 +27,6 @@
 .section ul {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-inline-start: 22px;
+  gap: var(--space-3);
+  padding-inline-start: var(--space-5);
 }
