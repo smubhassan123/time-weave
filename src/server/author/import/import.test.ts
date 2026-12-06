@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { checkWorkspace } from '@/server/release';
 import { importResponseSchema } from '@/shared/model';
 import type { ImportResponse } from '@/shared/model';
 
@@ -84,7 +85,7 @@ const total = (counts: ImportResponse['added']) => Object.values(counts).reduce(
 
 describe('importing a JSON file', () => {
   it('adds every record as a draft, in one edit, and checks the workspace', async () => {
-    const { workspace, world, run } = setup();
+    const { repos, workspace, world, run } = setup();
     const response = await run(json(file()));
 
     expect(response).toMatchObject({
@@ -93,7 +94,7 @@ describe('importing a JSON file', () => {
       errors: [],
       added: { person: 3, group: 1, event: 1, participation: 1, rule: 2, source: 1, polity: 0 },
     });
-    expect(response.check?.status).toBe('consistent');
+    expect((await checkWorkspace(repos)).status).toBe('consistent');
     expect(workspace.applied).toHaveLength(1);
 
     const entities = workspace.rows('entities');
@@ -458,7 +459,6 @@ describe('importing the same file again', () => {
     expect(second).toMatchObject({
       status: 'unchanged',
       editId: null,
-      check: null,
       added: { person: 0, event: 0, rule: 0 },
       unchanged: { person: 3, group: 1, event: 1, participation: 1, rule: 2, source: 1 },
     });
@@ -637,7 +637,7 @@ describe('importing reading paths and featured comparisons', () => {
       .map((row) => [row.item_id, row.position, row.endpoint, row.perspective_entity_id]);
 
   it('adds a path with its steps and a comparison as drafts, matched later by id or slug', async () => {
-    const { workspace, run } = setup();
+    const { repos, workspace, run } = setup();
     const response = await run(json({ ...base(), paths: [road()], comparisons: [comparison()] }));
 
     expect(response).toMatchObject({
@@ -645,7 +645,7 @@ describe('importing reading paths and featured comparisons', () => {
       errors: [],
       added: { path: 1, comparison: 1 },
     });
-    expect(response.check?.status).toBe('consistent');
+    expect((await checkWorkspace(repos)).status).toBe('consistent');
     expect(workspace.rows('reading_paths')).toMatchObject([
       { id: BADR_PATH, slug: 'the-road-to-badr', readiness: 'draft' },
     ]);

@@ -8,7 +8,7 @@ import type { Overview } from '@/shared/model';
 
 import { AuthorCheckProvider } from './author-check';
 import { ChangesList } from './changes-list';
-import { CONSISTENT, NO_DRAFTS, overview } from './testing/overview';
+import { NO_DRAFTS, overview } from './testing/overview';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -33,10 +33,7 @@ afterEach(() => {
   });
 });
 
-const SAVED = {
-  edit: { editId: 'e1', changedRecords: [], readinessChanges: [] },
-  check: CONSISTENT,
-};
+const SAVED = { edit: { editId: 'e1', changedRecords: [], readinessChanges: [] } };
 
 function mount(draftCounts: Overview['changes']['draftCounts']) {
   act(() => {
@@ -82,7 +79,7 @@ describe('Mark all ready', () => {
     expect(container.textContent).toContain('can be undone from the workspace history');
   });
 
-  it('asks for every draft, then reports the check and refreshes the page', async () => {
+  it('asks for every draft, then refreshes the page', async () => {
     api.markAllReady.mockResolvedValue({ ok: true, data: SAVED });
     mount({ ...NO_DRAFTS, entity: 2, event: 3 });
     await press('Mark all ready (5)');

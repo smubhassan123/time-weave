@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect } from 'react';
 
 import { plural } from '@/shared/helpers';
 import type { Overview } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { AttentionList } from './attention-list';
+import { useAuthorCheck } from './author-check';
 import { authorRoutes } from './author-routes';
 import { ChangesList } from './changes-list';
 import { ImportPanel } from './import-panel';
@@ -19,9 +21,17 @@ const text = strings.author.workspace;
 /** How many releases the overview's aside lists before it points at the history page. */
 const ASIDE_RELEASES = 3;
 
-/** W13, the workspace screen: the counts, what needs attention, what changed, and publishing. */
+/**
+ * W13, the workspace screen: the counts, what needs attention, what changed, and publishing. It
+ * reports its check to the header, and again each time the page is refreshed after a save.
+ */
 export function WorkspaceOverview({ overview }: { readonly overview: Overview }) {
   const { check, ready, drafts, attention, changes, releases } = overview;
+  // The screen has the check already, so the header takes it instead of asking for another.
+  const { report } = useAuthorCheck();
+  useEffect(() => {
+    report(check);
+  }, [report, check]);
   const clashes = check.contradictions.length;
   const pending = check.pendingRuleIds.length;
   return (

@@ -120,25 +120,25 @@ describe('asset repository', () => {
   });
 
   it('getMany reads the assets with these ids, a chunk at a time', async () => {
-    const ids = Array.from({ length: 120 }, (_, n) => `a${String(n)}`);
+    const ids = Array.from({ length: 320 }, (_, n) => `a${String(n)}`);
     const { db, queries } = createMockClient(
       respond([{ id: 'a1' }]),
-      respond([{ id: 'a51' }]),
+      respond([{ id: 'a151' }]),
       respond([]),
     );
     expect(await createAssetRepo(db).getMany(ids)).toHaveLength(2);
     expect(queries.map((query) => query.calls)).toEqual([
       [
         { method: 'select', args: [] },
-        { method: 'in', args: ['id', ids.slice(0, 50)] },
+        { method: 'in', args: ['id', ids.slice(0, 150)] },
       ],
       [
         { method: 'select', args: [] },
-        { method: 'in', args: ['id', ids.slice(50, 100)] },
+        { method: 'in', args: ['id', ids.slice(150, 300)] },
       ],
       [
         { method: 'select', args: [] },
-        { method: 'in', args: ['id', ids.slice(100)] },
+        { method: 'in', args: ['id', ids.slice(300)] },
       ],
     ]);
   });

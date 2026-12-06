@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { inChunks } from '@/server/helpers/in-chunks';
+import { FILTERS_PER_REQUEST, inChunks } from '@/server/helpers/in-chunks';
 
 import type { Db } from './db';
 import { listAll, rows } from './outcome';
@@ -53,8 +53,11 @@ export function orPinned(idColumn: string, pins: readonly (readonly [string, num
     .join(',');
 }
 
-/** The pins as chunks of pairs, for `inChunks`. */
-export const pairsOf = (pins: Pins): [string, number][] => [...pins];
+/** Reads the pins in chunks of pairs, which `orPinned` spells out in the URL (`inChunks`). */
+export const inPinChunks = <R>(
+  pins: Pins,
+  read: (chunk: [string, number][]) => Promise<R[]>,
+): Promise<R[]> => inChunks([...pins], read, FILTERS_PER_REQUEST);
 
 /** Every pinned item of one type, for the few types the release lists whole (reading paths). */
 export async function allPinsOf(

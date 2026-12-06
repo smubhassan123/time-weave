@@ -69,7 +69,6 @@ function ReadinessToggle({ item }: { readonly item: ChangeItem }) {
  */
 function MarkAllReady({ counts }: { readonly counts: Overview['changes']['draftCounts'] }) {
   const router = useRouter();
-  const { report } = useAuthorCheck();
   const [state, save] = useApiAction(authorApi.markAllReady);
   const pending = state.status === 'pending';
   const types = readinessTypeSchema.options.filter((type) => counts[type] > 0);
@@ -80,7 +79,6 @@ function MarkAllReady({ counts }: { readonly counts: Overview['changes']['draftC
   const markAll = async (request: MarkAllReadyRequest) => {
     const result = await save(request);
     if (result.ok) {
-      report(result.data.check);
       router.refresh();
     }
   };

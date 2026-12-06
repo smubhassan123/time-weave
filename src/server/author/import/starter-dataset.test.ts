@@ -33,7 +33,7 @@ describe('the starter dataset', () => {
       flagged: [],
     });
     expect(workspace.applied).toHaveLength(1);
-    expect(response.check).toMatchObject({
+    expect(await checkWorkspace(repos)).toMatchObject({
       status: 'consistent',
       problems: [],
       contradictions: [],

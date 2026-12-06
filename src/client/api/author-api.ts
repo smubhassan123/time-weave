@@ -6,6 +6,7 @@ import {
   deleteEntityResponseSchema,
   drawingResponseSchema,
   editResponseSchema,
+  editSavedSchema,
   hadithCollectionSchema,
   importResponseSchema,
   pathTimingResponseSchema,
@@ -70,13 +71,13 @@ export const authorApi = {
 
   /**
    * Marks every draft ready, or every draft of one type, as one edit that Undo reverses whole;
-   * answers like `saveEdit`.
+   * answers with the saved edit and no check.
    */
   markAllReady: (request: MarkAllReadyRequest) =>
     apiFetch('/author/edits/ready', {
       method: 'POST',
       body: request,
-      schema: editResponseSchema,
+      schema: editSavedSchema,
     }),
 
   /**

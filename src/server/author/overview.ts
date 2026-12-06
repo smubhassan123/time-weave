@@ -180,10 +180,16 @@ async function withPathDetails(
  * so the screen and a publish never disagree.
  */
 export async function loadOverviewFrom(repos: Repositories): Promise<Overview> {
-  const plan = await planRelease(repos);
-  const entities = await readEntities(repos);
-  const [items, releases, site] = await Promise.all([
-    workspaceItems(repos, entities),
+  // The plan reads every record in any state, but not the way this screen lists them (without
+  // the archived ones, and with every passage), so the screen reads its own. The reads do not
+  // depend on each other, so they go out together.
+  const readItems = async () => {
+    const entities = await readEntities(repos);
+    return { entities, items: await workspaceItems(repos, entities) };
+  };
+  const [plan, { entities, items }, releases, site] = await Promise.all([
+    planRelease(repos),
+    readItems(),
     releasesFrom(repos),
     repos.siteState.get(),
   ]);

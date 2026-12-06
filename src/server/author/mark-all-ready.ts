@@ -5,11 +5,11 @@ import { createRepositories } from '@/server/repo';
 import type { Repositories } from '@/server/repo';
 import type { SessionClient } from '@/server/supabase/session-client';
 import { fillTemplate, plural } from '@/shared/helpers';
-import type { EditResponse, MarkAllReadyRequest } from '@/shared/model';
+import type { EditSaved, MarkAllReadyRequest } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { draftItems } from './changes';
-import { saveEditFrom } from './edit';
+import { saveEditWithoutCheck } from './edit';
 import { readEntities } from './entities';
 import { workspaceItems } from './overview';
 
@@ -24,12 +24,12 @@ const text = strings.author.workspace.changes.markAll;
 export async function markAllReadyFrom(
   repos: Repositories,
   request: MarkAllReadyRequest,
-): Promise<EditResponse> {
+): Promise<EditSaved> {
   const drafts = draftItems(await workspaceItems(repos, await readEntities(repos)), request.type);
   if (drafts.length === 0) {
     throw new AppError('unprocessable', text.none);
   }
-  return saveEditFrom(repos, {
+  return saveEditWithoutCheck(repos, {
     summary: fillTemplate(text.summary, {
       things: plural(drafts.length, text.things[request.type ?? 'all']),
     }),
@@ -46,6 +46,6 @@ export async function markAllReadyFrom(
 export function markAllAuthorReady(
   db: SessionClient,
   request: MarkAllReadyRequest,
-): Promise<EditResponse> {
+): Promise<EditSaved> {
   return markAllReadyFrom(createRepositories(db), request);
 }
