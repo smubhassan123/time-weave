@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { latestBy } from '@/server/helpers/latest-by';
+import type { Citation } from '@/shared/model';
 
 import type { Db, TableInsert, TableRow } from './db';
 import { done, listAll, maybeRow, row } from './outcome';
@@ -11,6 +12,15 @@ export type NewSourceVersion = TableInsert<'source_versions'>;
 export type SourceLinkRow = TableRow<'source_links'>;
 export type NewSourceLink = TableInsert<'source_links'>;
 export type SourceLinkTargetType = SourceLinkRow['target_type'];
+
+/** The citations that the links of one record revision make: each source with its locator, if any. */
+export function citationsOf(links: readonly SourceLinkRow[]): Citation[] {
+  return links.map((link) =>
+    link.locator === null
+      ? { sourceId: link.source_id }
+      : { sourceId: link.source_id, locator: link.locator },
+  );
+}
 
 const at = (table: string, operation: string) => ({ table, operation });
 

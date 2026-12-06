@@ -6,7 +6,7 @@ import type { DateWords } from '@/shared/calendar';
 import { entityTypeConventions } from '@/shared/conventions';
 import { fillTemplate } from '@/shared/helpers';
 import { entityTypeSchema, stepPerspective } from '@/shared/model';
-import type { Endpoint, PathItem, ReadingStep } from '@/shared/model';
+import type { Endpoint, PathItem, ReadingStep, Source } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import type { PublicDeps } from './deps';
@@ -26,6 +26,8 @@ export interface PathStepRow extends ReadingStep {
   readonly perspective: string | null;
   /** The author's note on the step, as published HTML. */
   readonly noteHtml: string | null;
+  /** The sources the note cites. */
+  readonly noteSources: readonly Source[];
 }
 
 /** A reading path as the reading pages show it (the rail and the steps), in the author's order. */
@@ -77,6 +79,7 @@ export async function getReadingPath(
       endpoint: item.endpoint,
       perspective: stepPerspective(path, item),
       noteHtml: item.narrativeHtml,
+      noteSources: item.noteSources,
     })),
   };
 }

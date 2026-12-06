@@ -12,7 +12,7 @@ import { NothingToRead, ReadingLayout } from '@/client/components/reading-layout
 import { ReadingProgress } from '@/client/components/reading-progress';
 import { getEventReading, getPathContents } from '@/server/public/read-life';
 import { fillTemplate } from '@/shared/helpers';
-import { hrefs, idSchema, openingPlace, releaseParamSchema } from '@/shared/model';
+import { distinctSources, hrefs, idSchema, openingPlace, releaseParamSchema } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { addressOf } from '../../../link-address';
@@ -147,11 +147,15 @@ export default async function ReadPathPage({
         />
         <ReadingArticle
           // A step at one end of a life reads that end, so it is titled by it.
-          reading={
-            current.endpoint === null
-              ? reading
-              : { ...reading, event: { ...reading.event, title: current.title, titleAr: null } }
-          }
+          reading={{
+            ...reading,
+            event: {
+              ...reading.event,
+              // The sources the step's note cites are listed with the event's.
+              sources: distinctSources([...reading.event.sources, ...current.noteSources]),
+              ...(current.endpoint === null ? {} : { title: current.title, titleAr: null }),
+            },
+          }}
           place={{ release, lifeId: null, order: 'time' }}
           eyebrow={fillTemplate(strings.reading.path.eyebrow, {
             path: contents.title,

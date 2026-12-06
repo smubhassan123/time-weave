@@ -51,7 +51,7 @@ async function setup() {
 const rename = (displayName: string): Operation => ({
   op: 'save_entity',
   version: entityVersion(PERSON, displayName),
-  sourceIds: [],
+  citations: [],
 });
 
 describe('undo', () => {
@@ -87,17 +87,22 @@ describe('undo', () => {
           title: 'Sira',
           author: null,
           locator: null,
+          assetId: null,
           url: null,
           note: null,
         },
       },
     ]);
     await edit([
-      { op: 'save_event', version: { ...eventOf(HIJRA), title: 'Hijra' }, sourceIds: [id(40)] },
+      {
+        op: 'save_event',
+        version: { ...eventOf(HIJRA), title: 'Hijra' },
+        citations: [{ sourceId: id(40) }],
+      },
     ]);
     ws.seed('event_assets', { event_id: HIJRA, revision: 2, asset_id: id(41), ordering: 0 });
     const changed = await edit([
-      { op: 'save_event', version: { ...eventOf(HIJRA), title: 'Hijra!' }, sourceIds: [] },
+      { op: 'save_event', version: { ...eventOf(HIJRA), title: 'Hijra!' }, citations: [] },
     ]);
     await undo(changed.editId);
 

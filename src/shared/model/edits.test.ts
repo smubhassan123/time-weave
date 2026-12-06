@@ -38,7 +38,7 @@ const createEntity = {
   slug: 'abu-bakr',
   entityType: 'person',
   version: entity,
-  sourceIds: [],
+  citations: [],
   lifespan: { slug: 'abu-bakr-lifespan', version: lifespan },
 };
 
@@ -85,7 +85,7 @@ describe('the workspace edit request', () => {
   it('checks slugs, ids, and a source cited twice', () => {
     expect(operationSchema.safeParse({ ...createEntity, slug: 'Abu Bakr' }).success).toBe(false);
     expect(operationSchema.safeParse({ op: 'remove_rule', ruleId: 'rule-1' }).success).toBe(false);
-    const twice = { op: 'save_entity', version: entity, sourceIds: [uuid(9), uuid(9)] };
+    const twice = { op: 'save_entity', version: entity, citations: [uuid(9), uuid(9)] };
     expect(operationSchema.safeParse(twice).success).toBe(false);
   });
 
@@ -124,7 +124,7 @@ describe('the workspace edit request', () => {
         editorialOrder: 0,
         impliedRulesEnabled: true,
       },
-      sourceIds: [],
+      citations: [],
     };
     expect(operationSchema.safeParse(participation).success).toBe(true);
     const rule = {
@@ -143,7 +143,7 @@ describe('the workspace edit request', () => {
         sourcePrecision: null,
         yearCountForm: null,
       },
-      sourceIds: [],
+      citations: [],
     };
     expect(operationSchema.safeParse(rule).success).toBe(true);
     expect(

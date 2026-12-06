@@ -259,8 +259,47 @@ describe('editing around archived items', () => {
     await edit([{ op: 'archive', type: 'event', id: BADR }]);
     const failure = await refusal([
       participationOp(PARTICIPATION, PERSON, BADR),
-      { op: 'save_event', version: eventVersion(BADR, 'Badr'), sourceIds: [] },
+      { op: 'save_event', version: eventVersion(BADR, 'Badr'), citations: [] },
     ]);
     expect(failure.problems.map((problem) => problem.type)).toEqual(['event', 'event']);
+  });
+});
+
+describe('archiving a source', () => {
+  const SOURCE = id(40);
+  const version = {
+    kind: 'book' as const,
+    title: 'Sira',
+    author: null,
+    locator: null,
+    assetId: null,
+    url: null,
+    note: null,
+  };
+  const cite = (citations: { sourceId: string }[]): Operation => ({
+    op: 'save_event',
+    version: eventVersion(BADR, 'Badr'),
+    citations,
+  });
+
+  it('keeps every citation of it, so the check reports them and nothing is dropped silently', async () => {
+    const { ws, edit } = await setup();
+    await edit([{ op: 'save_source', sourceId: SOURCE, version }, cite([{ sourceId: SOURCE }])]);
+    const links = ws.rows('source_links').length;
+
+    await edit([{ op: 'archive', type: 'source', id: SOURCE }]);
+
+    expect(ws.rows('sources').find((row) => row.id === SOURCE)?.archived_at).toEqual(ANY_TIME);
+    expect(ws.rows('source_links')).toHaveLength(links);
+  });
+
+  it('is not cited again once archived, until the citation is taken out', async () => {
+    const { edit, refusal } = await setup();
+    await edit([{ op: 'save_source', sourceId: SOURCE, version }, cite([{ sourceId: SOURCE }])]);
+    await edit([{ op: 'archive', type: 'source', id: SOURCE }]);
+
+    const failure = await refusal([cite([{ sourceId: SOURCE }])]);
+    expect(failure.problems).toEqual([expect.objectContaining({ type: 'source', id: SOURCE })]);
+    await edit([cite([])]);
   });
 });

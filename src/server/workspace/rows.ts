@@ -146,6 +146,7 @@ export function sourceVersionRow(
     title: version.title,
     author: version.author,
     locator: version.locator,
+    asset_id: version.assetId,
     url: version.url,
     note: version.note,
   };

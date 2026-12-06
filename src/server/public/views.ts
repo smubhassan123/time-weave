@@ -4,7 +4,7 @@ import type {
   EntityRecord,
   EventSummary as EventSummaryRow,
   ReleasedParticipation,
-  SourceRecord,
+  CitedSource,
 } from '@/server/repo/public-content';
 import type { PublishedRelease } from '@/server/repo/public-release';
 import type { PublicExplanation, PublicResolvedEvent } from '@/server/repo/public-timing';
@@ -218,13 +218,15 @@ export function lifespanOf(
   return { ce: composedCe, ah: (hasAllAh ? compose(ah) : null) ?? composedCe };
 }
 
-export function sourceOf(source: SourceRecord): Source {
+export function sourceOf(source: CitedSource, pdfHref: string | null): Source {
   return {
     id: source.source_id,
     kind: sourceKindSchema.parse(source.kind),
     title: source.title,
     author: source.author,
     locator: source.locator,
+    citationLocator: source.citation_locator,
+    pdfHref,
     url: source.url,
     note: source.note,
   };

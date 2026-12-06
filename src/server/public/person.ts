@@ -7,15 +7,16 @@ import type { DateWords } from '@/shared/calendar';
 import { entityNamesV1Schema, personNameParts } from '@/shared/conventions';
 import type { PersonNamePart } from '@/shared/conventions';
 import { compareText, fillTemplate, plural } from '@/shared/helpers';
-import { lifeAtAGlance, readingOrder } from '@/shared/model';
+import { distinctSources, lifeAtAGlance, readingOrder } from '@/shared/model';
 import type { EntityType, GlanceRow, NumrangeBounds, Source } from '@/shared/model';
 import { strings } from '@/shared/strings';
 import { pointId, toNumrangeBounds } from '@/shared/timing';
 
-import { dateWordingsOf } from './date-notes';
+import { dateRulesOf, dateWordingsOf } from './date-notes';
 import type { PublicDeps } from './deps';
 import { getContents, getEntity } from './entities';
 import { releasedLives } from './home';
+import { dateSources } from './sources';
 import { loadQueries } from './stored-graph';
 import { undatedEventsOf } from './undated';
 import type { UndatedEvent } from './undated';
@@ -165,11 +166,16 @@ export async function getPerson(
 
   const steps = readingOrder(contents);
   const lifespanRules = await deps.repos.content.dateRules(release, [entity.lifespan.id]);
+  const [bornSources, diedSources] = await Promise.all([
+    dateSources(deps, release, dateRulesOf(lifespanRules, entity.lifespan.id, 'start')),
+    dateSources(deps, release, dateRulesOf(lifespanRules, entity.lifespan.id, 'end')),
+  ]);
   const glance = lifeAtAGlance({
     wordings: {
       born: dateWordingsOf(lifespanRules, entity.lifespan.id, 'start'),
       died: dateWordingsOf(lifespanRules, entity.lifespan.id, 'end'),
     },
+    sources: { born: bornSources, died: diedSources },
     born: entity.lifespan.timing.start,
     died: entity.lifespan.timing.end,
     isOngoing: entity.entity.isOngoing,
@@ -243,6 +249,6 @@ export async function getPerson(
       )
       .map((path) => ({ id: path.path_id, title: path.title, steps: path.items.length }))
       .sort((a, b) => compareText(a.title, b.title) || compareText(a.id, b.id)),
-    sources: entity.sources,
+    sources: distinctSources([...entity.sources, ...bornSources, ...diedSources]),
   };
 }

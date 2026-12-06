@@ -3,9 +3,11 @@ import 'server-only';
 import { inChunks } from '@/server/helpers/in-chunks';
 import { timingRuleOfVersion } from '@/server/release';
 import type { ReleaseRepos } from '@/server/release';
-import type { TableRow } from '@/server/repo';
-import { entityTypeSchema, sourceVersionSchema } from '@/shared/model';
+import { citationsOf } from '@/server/repo';
+import type { SourceLinkRow } from '@/server/repo';
+import { entityTypeSchema } from '@/shared/model';
 import type {
+  Citation,
   EntityType,
   EntityVersion,
   EventVersion,
@@ -24,6 +26,7 @@ import {
   readingPathItemOfRow,
   readingPathVersionOfRow,
 } from '../paths';
+import { sourceVersionOfRow } from '../sources';
 
 /** The repository methods an import reads: every record in any state, with its current version. */
 export type ImportRepos = Pick<
@@ -50,23 +53,23 @@ export interface World {
     readonly entityType: EntityType;
     readonly lifespanEventId: string;
     readonly version: EntityVersion;
-    readonly sourceIds: readonly string[];
+    readonly citations: readonly Citation[];
   })[];
   readonly events: readonly (Held & {
     readonly slug: string;
     /** The entity whose lifespan this is, or `null`. */
     readonly ownerEntityId: string | null;
     readonly version: EventVersion;
-    readonly sourceIds: readonly string[];
+    readonly citations: readonly Citation[];
   })[];
   readonly participations: readonly (Held & {
     readonly version: ParticipationVersion;
-    readonly sourceIds: readonly string[];
+    readonly citations: readonly Citation[];
   })[];
   /** `rule` is `null` for a stored rule that does not read as its schema says. */
   readonly rules: readonly (Held & {
     readonly rule: TimingRule | null;
-    readonly sourceIds: readonly string[];
+    readonly citations: readonly Citation[];
   })[];
   readonly sources: readonly (Held & { readonly version: SourceVersion })[];
   /** Each reading path with the steps of its current revision, in reading order. */
@@ -84,17 +87,6 @@ export interface World {
 }
 
 const archived = (row: { readonly archived_at: string | null }) => row.archived_at !== null;
-
-function sourceVersionOfRow(row: TableRow<'source_versions'>): SourceVersion {
-  return sourceVersionSchema.parse({
-    kind: row.kind,
-    title: row.title,
-    author: row.author,
-    locator: row.locator,
-    url: row.url,
-    note: row.note,
-  });
-}
 
 /** Reads the whole workspace in any state, so a match can say a record is archived rather than missing. */
 export async function loadWorld(repos: ImportRepos): Promise<World> {
@@ -173,7 +165,7 @@ export async function loadWorld(repos: ImportRepos): Promise<World> {
   );
 
   // The sources each record's current revision cites.
-  const cited = new Map<string, Set<string>>();
+  const cited = new Map<string, SourceLinkRow[]>();
   for (const [type, versions] of [
     ['entity', entities],
     ['event', events],
@@ -182,11 +174,11 @@ export async function loadWorld(repos: ImportRepos): Promise<World> {
   ] as const) {
     for (const link of await repos.sources.listLinksForTargetType(type)) {
       if (versions.get(link.target_id)?.revision === link.target_revision) {
-        cited.set(link.target_id, (cited.get(link.target_id) ?? new Set()).add(link.source_id));
+        cited.set(link.target_id, [...(cited.get(link.target_id) ?? []), link]);
       }
     }
   }
-  const sourceIdsOf = (id: string): string[] => [...(cited.get(id) ?? [])].sort();
+  const citationsOfRecord = (id: string): Citation[] => citationsOf(cited.get(id) ?? []);
   const versionOf = <V>(versions: ReadonlyMap<string, V>, id: string): V => {
     const version = versions.get(id);
     if (version === undefined) {
@@ -203,7 +195,7 @@ export async function loadWorld(repos: ImportRepos): Promise<World> {
       entityType: entityTypeSchema.parse(row.entity_type),
       lifespanEventId: row.lifespan_event_id,
       version: entityVersionOfRow(versionOf(entities, row.id)),
-      sourceIds: sourceIdsOf(row.id),
+      citations: citationsOfRecord(row.id),
     })),
     events: eventRows.map((row) => ({
       id: row.id,
@@ -211,13 +203,13 @@ export async function loadWorld(repos: ImportRepos): Promise<World> {
       slug: row.slug,
       ownerEntityId: row.owner_entity_id,
       version: eventVersionOfRow(versionOf(events, row.id)),
-      sourceIds: sourceIdsOf(row.id),
+      citations: citationsOfRecord(row.id),
     })),
     participations: participationRows.map((row) => ({
       id: row.id,
       archived: archived(row),
       version: participationVersionOfRow(versionOf(participations, row.id)),
-      sourceIds: sourceIdsOf(row.id),
+      citations: citationsOfRecord(row.id),
     })),
     rules: ruleRows.map((row) => {
       const rule = timingRuleOfVersion(versionOf(rules, row.id));
@@ -225,7 +217,7 @@ export async function loadWorld(repos: ImportRepos): Promise<World> {
         id: row.id,
         archived: archived(row),
         rule: typeof rule === 'string' ? null : rule,
-        sourceIds: sourceIdsOf(row.id),
+        citations: citationsOfRecord(row.id),
       };
     }),
     sources: sourceRows.map((row) => ({

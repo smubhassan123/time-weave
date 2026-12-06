@@ -5,7 +5,13 @@ import {
   imageryPolicySchema,
 } from '@/shared/conventions';
 import { fillTemplate } from '@/shared/helpers';
-import type { EntityEditorData, EntityType, EntityVersion, Readiness } from '@/shared/model';
+import type {
+  Citation,
+  EntityEditorData,
+  EntityType,
+  EntityVersion,
+  Readiness,
+} from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { draftOfRule, ruleOfDraft } from './lifespan-rules';
@@ -31,6 +37,8 @@ export interface EntityForm {
   readonly summary: string;
   readonly readiness: Readiness;
   readonly rules: readonly LifespanRuleDraft[];
+  /** The sources the entity itself cites ("Sources for this person"). */
+  readonly citations: readonly Citation[];
   /** The story (M27): written in the rich-text editor, which reports each text it can save. */
   readonly body: EntityVersion['body'];
 }
@@ -47,6 +55,7 @@ export function newEntityForm(entityType: EntityType): EntityForm {
     summary: '',
     readiness: 'draft',
     rules: [],
+    citations: [],
     body: null,
   };
 }
@@ -64,6 +73,7 @@ export function formOfEditor(data: EntityEditorData): EntityForm {
     summary: version.summary ?? '',
     readiness: data.readiness,
     rules: data.rules.map((rule) => draftOfRule(rule, data.lifespanEventId)),
+    citations: data.citations,
     body: version.body,
   };
 }

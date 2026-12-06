@@ -4,8 +4,7 @@ import type { WorkspaceTarget } from '@/shared/model';
 /**
  * The author pages the shell links to. The API routes sit beside them (`/author/edits`,
  * `/author/check`, `/author/bounds`, `/author/path-timing`, `/author/releases`,
- * `/author/operations`), so no page can use those paths. Sources arrive with their own milestone
- * and 404 until then. Change a path only in this file.
+ * `/author/operations`), so no page can use those paths. Change a path only in this file.
  */
 export const authorRoutes = {
   overview: '/author',
@@ -42,7 +41,11 @@ export const newFeaturedRoute = `${authorRoutes.featured}/new`;
 
 export const featuredRoute = (id: string): string => `${authorRoutes.featured}/${id}`;
 
-/** Where an attention row leads: the editor of the item, or the list that has no editor yet. */
+export const newSourceRoute = `${authorRoutes.sources}/new`;
+
+export const sourceRoute = (id: string): string => `${authorRoutes.sources}/${id}`;
+
+/** Where an attention row leads: the editor of the item. */
 export function targetRoute(target: WorkspaceTarget): string {
   switch (target.type) {
     case 'entity':
@@ -54,7 +57,7 @@ export function targetRoute(target: WorkspaceTarget): string {
     case 'featured_comparison':
       return featuredRoute(target.id);
     case 'source':
-      return authorRoutes.sources;
+      return sourceRoute(target.id);
     default:
       return assertNever(target.type);
   }

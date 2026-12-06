@@ -4,6 +4,7 @@ import { assetSummarySchema, eventAssetsSchema } from './assets';
 import { authoredRuleSchema, similarEntityCandidateSchema } from './author-entities';
 import { accountDraftSchema, sourceOptionSchema, storyDraftSchema } from './author-rich-text';
 import {
+  citationSchema,
   displayClassSchema,
   eventKindSchema,
   eventVersionSchema,
@@ -62,7 +63,7 @@ export const eventEditorOptionsSchema = z.strictObject({
 export type EventEditorOptions = z.infer<typeof eventEditorOptionsSchema>;
 
 /**
- * An active participation with the sources its current revision cites, the revision the narrative
+ * An active participation with the citations of its current revision, the revision the narrative
  * editor's working copy starts from, and the narrative as the editor last kept it, when that is
  * newer than the version.
  */
@@ -71,7 +72,7 @@ export const authoredParticipationSchema = z.strictObject({
   version: participationVersionSchema,
   revision: z.int().min(1),
   narrativeDraft: accountDraftSchema.nullable(),
-  sourceIds: z.array(idSchema),
+  citations: z.array(citationSchema),
 });
 export type AuthoredParticipation = z.infer<typeof authoredParticipationSchema>;
 
@@ -83,8 +84,8 @@ export const eventEditorDataSchema = z.strictObject({
   revision: z.int().min(1),
   /** The story as the editor last kept it, when that is newer than the version. */
   bodyDraft: storyDraftSchema.nullable(),
-  /** The sources the current version cites; a save keeps them. */
-  sourceIds: z.array(idSchema),
+  /** The citations of the current version, as the editor starts from them. */
+  citations: z.array(citationSchema),
   participations: z.array(authoredParticipationSchema),
   /** Every active rule that has the event as its first or second event. */
   rules: z.array(authoredRuleSchema),

@@ -158,6 +158,19 @@ export type {
 } from './author-import';
 
 export {
+  sourceEditorDataSchema,
+  sourceEditorPageSchema,
+  sourceListItemSchema,
+  sourceListSchema,
+} from './author-sources';
+export type {
+  SourceEditorData,
+  SourceEditorPage,
+  SourceList,
+  SourceListItem,
+} from './author-sources';
+
+export {
   comparisonEditorDataSchema,
   comparisonEditorPageSchema,
   comparisonListItemSchema,
@@ -219,6 +232,10 @@ export {
   roleWording,
   sourceKindSchema,
   sourceVersionSchema,
+  citationSchema,
+  citationsSchema,
+  locatorSchema,
+  MAX_LOCATOR_LENGTH,
   stepPerspective,
 } from './content';
 export type {
@@ -235,6 +252,7 @@ export type {
   RoleTimingProperty,
   SourceKind,
   SourceVersion,
+  Citation,
 } from './content';
 
 export {
@@ -337,6 +355,7 @@ export {
   searchStepSchema,
   snippetSegmentSchema,
   sourceSchema,
+  distinctSources,
   timingBasisSchema,
   unplacedResponseSchema,
   compareQuerySchema,

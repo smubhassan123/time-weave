@@ -2,6 +2,7 @@ import { isOneDay, labelDateYears, labelDates } from '@/shared/calendar';
 import type { DateWords } from '@/shared/calendar';
 
 import type { NumrangeBounds } from './bounds';
+import type { Source } from './public-api';
 
 /**
  * A life at a glance (W7, M9, plan 2.2): where it began, the chapters and offices of it in time
@@ -30,6 +31,8 @@ export type GlanceRow =
       readonly range: boolean;
       /** The author's own wordings of the date ("Rabīʿ al-Awwal, in the Year of the Elephant"). */
       readonly wordings: readonly string[];
+      /** The sources the date's rules cite, shown under the date. */
+      readonly sources: readonly Source[];
     }
   | { readonly kind: 'continues' }
   | {
@@ -43,9 +46,10 @@ function bornOrDied(
   kind: 'born' | 'died',
   window: NumrangeBounds,
   wordings: readonly string[],
+  sources: readonly Source[],
 ): GlanceRow {
   const when = labelDates(window);
-  return { kind, when, range: when !== null && !isOneDay(window), wordings };
+  return { kind, when, range: when !== null && !isOneDay(window), wordings, sources };
 }
 
 /**
@@ -58,12 +62,14 @@ export function lifeAtAGlance(life: {
   readonly died: NumrangeBounds;
   readonly isOngoing: boolean;
   readonly chapters: readonly GlanceChapter[];
-  /** The author's wordings of the start and of the end of the lifespan. */
+  /** The author's wordings, and the sources cited, of the start and of the end of the lifespan. */
   readonly wordings?: { readonly born: readonly string[]; readonly died: readonly string[] };
+  readonly sources?: { readonly born: readonly Source[]; readonly died: readonly Source[] };
 }): GlanceRow[] {
   const wordings = life.wordings ?? { born: [], died: [] };
+  const sources = life.sources ?? { born: [], died: [] };
   return [
-    bornOrDied('born', life.born, wordings.born),
+    bornOrDied('born', life.born, wordings.born, sources.born),
     ...life.chapters.map((chapter): GlanceRow => ({
       kind: chapter.office ? 'office' : 'chapter',
       id: chapter.id,
@@ -71,6 +77,8 @@ export function lifeAtAGlance(life: {
       // The years are what a row has room for; a window with an open side is worded in full.
       when: labelDateYears(chapter.extent) ?? labelDates(chapter.extent),
     })),
-    life.isOngoing ? { kind: 'continues' } : bornOrDied('died', life.died, wordings.died),
+    life.isOngoing
+      ? { kind: 'continues' }
+      : bornOrDied('died', life.died, wordings.died, sources.died),
   ];
 }

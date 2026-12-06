@@ -149,7 +149,7 @@ describe('the "N years after" control', () => {
         draft={draft}
         ctx={{ eventId: EVENT_ID, kind: 'duration' }}
         events={otherEvents}
-        sources={eventOptions().sources}
+        catalog={{ sources: eventOptions().sources, add: () => undefined }}
         labels={labels}
         error={undefined}
         startsEditing

@@ -16,6 +16,7 @@ import styles from './form-controls.module.css';
 import { SelectField, TextField } from './form-fields';
 import type { PerspectivePreview } from './perspective-preview';
 import { PerspectivePreviewPanel } from './perspective-preview-panel';
+import type { SourceCatalog } from './source-citations';
 import { SourceCitations } from './source-citations-field';
 import { SubEventForm } from './sub-event-form';
 
@@ -25,7 +26,10 @@ const text = strings.author.event.editor.who;
 export type AccountEditorWorld = Pick<
   RichTextFieldEditorProps<'account'>,
   'people' | 'events' | 'sources' | 'addPerson' | 'fullScreenContext'
->;
+> & {
+  /** The sources an account's cite control offers, and where a new one is made. */
+  readonly catalog: SourceCatalog;
+};
 
 /** What a row needs from the event it is in, to preview and to make a sub-event. */
 export interface PartsOfEvent {
@@ -105,9 +109,9 @@ function ParticipantRow({
   const role = roles.find((option) => option.key === draft.roleKey);
   // "Account · 1 source", or "Add account" for a part with neither an account nor sources.
   const summary =
-    draft.narrative === null && draft.sourceIds.length === 0
+    draft.narrative === null && draft.citations.length === 0
       ? text.summary.noAccount
-      : `${draft.narrative === null ? text.summary.noAccount : text.summary.account} · ${sourceWords(draft.sourceIds.length)}`;
+      : `${draft.narrative === null ? text.summary.noAccount : text.summary.account} · ${sourceWords(draft.citations.length)}`;
   return (
     <li className={styles.ruleCard}>
       <div className={styles.grid}>
@@ -247,10 +251,10 @@ function ParticipantRow({
           <span className={styles.note}>{text.account.note}</span>
           <SourceCitations
             label={text.account.sources}
-            sources={world.sources}
-            value={draft.sourceIds}
-            onChange={(sourceIds) => {
-              onChange({ ...draft, sourceIds });
+            catalog={world.catalog}
+            value={draft.citations}
+            onChange={(citations) => {
+              onChange({ ...draft, citations });
             }}
           />
           <div className={styles.actions}>

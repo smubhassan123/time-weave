@@ -38,7 +38,7 @@ describe('ruleOfDraft', () => {
     const draft: LifespanRuleDraft = {
       kind: 'date',
       id: ID,
-      sourceIds: [],
+      citations: [],
       endpoint: 'end',
       date: {
         ...emptyDateForm(),
@@ -61,7 +61,7 @@ describe('ruleOfDraft', () => {
 
   it('makes "N full years" from the start of the lifespan to its end, in the chosen calendar', () => {
     const result = ruleOfDraft(
-      { kind: 'age', id: ID, sourceIds: [], calendar: 'gregorian', years: '63' },
+      { kind: 'age', id: ID, citations: [], calendar: 'gregorian', years: '63' },
       LIFESPAN_ID,
     );
     expect(result).toEqual({
@@ -80,7 +80,7 @@ describe('ruleOfDraft', () => {
 
   it.each(['', 'abc', '-1', '1.5', '99999'])('refuses the age %j', (years) => {
     const result = ruleOfDraft(
-      { kind: 'age', id: ID, sourceIds: [], calendar: 'hijri', years },
+      { kind: 'age', id: ID, citations: [], calendar: 'hijri', years },
       LIFESPAN_ID,
     );
     expect(result.ok).toBe(false);
@@ -89,7 +89,7 @@ describe('ruleOfDraft', () => {
   it('accepts an age of 0', () => {
     expect(
       ruleOfDraft(
-        { kind: 'age', id: ID, sourceIds: [], calendar: 'hijri', years: '0' },
+        { kind: 'age', id: ID, citations: [], calendar: 'hijri', years: '0' },
         LIFESPAN_ID,
       ).ok,
     ).toBe(true);
@@ -97,7 +97,7 @@ describe('ruleOfDraft', () => {
 
   it('gives a kept rule back as it is', () => {
     expect(
-      ruleOfDraft({ kind: 'kept', id: ID, sourceIds: [], rule: birthRule }, LIFESPAN_ID),
+      ruleOfDraft({ kind: 'kept', id: ID, citations: [], rule: birthRule }, LIFESPAN_ID),
     ).toEqual({
       ok: true,
       rule: birthRule,
@@ -111,7 +111,7 @@ describe('draftOfRule', () => {
       kind: 'date',
       id: BIRTH_RULE_ID,
       endpoint: 'start',
-      sourceIds: [SOURCE_ID],
+      citations: [{ sourceId: SOURCE_ID }],
       date: {
         calendar: 'julian',
         mode: 'between',
@@ -125,7 +125,7 @@ describe('draftOfRule', () => {
     expect(draftOfRule(storedAge, LIFESPAN_ID)).toEqual({
       kind: 'age',
       id: AGE_RULE_ID,
-      sourceIds: [],
+      citations: [],
       calendar: 'hijri',
       years: '63',
     });
@@ -145,7 +145,7 @@ describe('draftOfRule', () => {
       sourcePrecision: null,
       yearCountForm: 'age',
     };
-    expect(draftOfRule({ ruleId: ID, rule, sourceIds: [] }, LIFESPAN_ID)).toMatchObject({
+    expect(draftOfRule({ ruleId: ID, rule, citations: [] }, LIFESPAN_ID)).toMatchObject({
       kind: 'age',
       calendar: 'hijri',
       years: '63',
@@ -180,7 +180,7 @@ describe('draftOfRule', () => {
         x: { eventId: LIFESPAN_ID, endpoint: 'start' },
         date: fields.fields,
       });
-      expect(draftOfRule({ ruleId: ID, rule: stored, sourceIds: [] }, LIFESPAN_ID)).toMatchObject({
+      expect(draftOfRule({ ruleId: ID, rule: stored, citations: [] }, LIFESPAN_ID)).toMatchObject({
         kind: 'date',
         endpoint: 'start',
         date: form,
@@ -236,10 +236,10 @@ describe('draftOfRule', () => {
       }),
     ];
     for (const rule of others) {
-      expect(draftOfRule({ ruleId: ID, rule, sourceIds: [] }, LIFESPAN_ID)).toEqual({
+      expect(draftOfRule({ ruleId: ID, rule, citations: [] }, LIFESPAN_ID)).toEqual({
         kind: 'kept',
         id: ID,
-        sourceIds: [],
+        citations: [],
         rule,
       });
     }

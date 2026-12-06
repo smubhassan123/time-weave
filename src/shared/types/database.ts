@@ -571,14 +571,14 @@ isOneToOne: false
                   ]
                 },"source_links": {
                   Row: {
-                    "created_at": string,"source_id": string,"target_id": string,"target_revision": number,"target_type": string
+                    "created_at": string,"locator": string | null,"source_id": string,"target_id": string,"target_revision": number,"target_type": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"source_id": string,"target_id": string,"target_revision": number,"target_type": string
+                    "created_at"?: string,"locator"?: string | null,"source_id": string,"target_id": string,"target_revision": number,"target_type": string
                   }
                   Update: {
-                    "created_at"?: string,"source_id"?: string,"target_id"?: string,"target_revision"?: number,"target_type"?: string
+                    "created_at"?: string,"locator"?: string | null,"source_id"?: string,"target_id"?: string,"target_revision"?: number,"target_type"?: string
                   }
                   Relationships: [
                     {
@@ -591,17 +591,23 @@ isOneToOne: false
                   ]
                 },"source_versions": {
                   Row: {
-                    "author": string | null,"created_at": string,"kind": string,"locator": string | null,"note": string | null,"revision": number,"source_id": string,"title": string,"url": string | null
+                    "asset_id": string | null,"author": string | null,"created_at": string,"kind": string,"locator": string | null,"note": string | null,"revision": number,"source_id": string,"title": string,"url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author"?: string | null,"created_at"?: string,"kind": string,"locator"?: string | null,"note"?: string | null,"revision": number,"source_id": string,"title": string,"url"?: string | null
+                    "asset_id"?: string | null,"author"?: string | null,"created_at"?: string,"kind": string,"locator"?: string | null,"note"?: string | null,"revision": number,"source_id": string,"title": string,"url"?: string | null
                   }
                   Update: {
-                    "author"?: string | null,"created_at"?: string,"kind"?: string,"locator"?: string | null,"note"?: string | null,"revision"?: number,"source_id"?: string,"title"?: string,"url"?: string | null
+                    "asset_id"?: string | null,"author"?: string | null,"created_at"?: string,"kind"?: string,"locator"?: string | null,"note"?: string | null,"revision"?: number,"source_id"?: string,"title"?: string,"url"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "source_versions_asset_id_fkey"
+      columns: ["asset_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "source_versions_source_id_fkey"
       columns: ["source_id"]
 isOneToOne: false

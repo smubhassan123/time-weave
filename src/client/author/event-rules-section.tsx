@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import type { EventKind, EventListItem, SourceOption } from '@/shared/model';
+import type { EventKind, EventListItem } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { eventLabels } from './event-labels';
@@ -10,6 +10,7 @@ import { EventRuleCard } from './event-rule-card';
 import { NEW_RULE_KINDS, newEventRuleDraft } from './event-rules';
 import type { EventRuleDraft, NewEventRuleKind } from './event-rules';
 import styles from './form-controls.module.css';
+import type { SourceCatalog } from './source-citations';
 
 const text = strings.author.event.editor;
 
@@ -23,7 +24,7 @@ export function EventRulesSection({
   kind,
   rules,
   events,
-  sources,
+  catalog,
   ruleErrors,
   newRuleId,
   onRulesChange,
@@ -34,7 +35,7 @@ export function EventRulesSection({
   /** The events a rule can point at: every other event, lifespans included. */
   readonly events: readonly EventListItem[];
   /** The sources a rule can cite. */
-  readonly sources: readonly SourceOption[];
+  readonly catalog: SourceCatalog;
   readonly ruleErrors: Readonly<Record<string, string>>;
   /** A fresh id for a rule the author adds. */
   readonly newRuleId: () => string;
@@ -70,7 +71,7 @@ export function EventRulesSection({
               draft={draft}
               ctx={ctx}
               events={events}
-              sources={sources}
+              catalog={catalog}
               labels={labels}
               error={ruleErrors[draft.id]}
               startsEditing={added.has(draft.id)}

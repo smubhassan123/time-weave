@@ -19,11 +19,12 @@ import { strings } from '@/shared/strings';
 
 import { getComparisons } from './comparisons';
 import { getCrossSection } from './cross-section';
-import { dateWordingsOf } from './date-notes';
+import { dateRulesOf, dateWordingsOf } from './date-notes';
 import type { PublicDeps } from './deps';
 import { getContents } from './entities';
 import { getEvent } from './events';
 import { howWeKnowClaims } from './how-we-know';
+import { dateSources } from './sources';
 import { getSubEvents } from './sub-events';
 import { extentOfTiming, namesOf, participantEntityOf, timingAtEnd } from './views';
 
@@ -205,6 +206,7 @@ export async function getReadingEvent(
     parts: response.perspective?.participations ?? [],
     dates,
     dateWordings: dateWordingsOf(dateRules, eventId, endpoint),
+    dateSources: await dateSources(deps, release, dateRulesOf(dateRules, eventId, endpoint)),
     age,
     claims: howWeKnowClaims({
       timing,

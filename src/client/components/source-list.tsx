@@ -1,3 +1,4 @@
+import { fillTemplate } from '@/shared/helpers';
 import { hrefs } from '@/shared/model';
 import type { Source } from '@/shared/model';
 import { strings } from '@/shared/strings';
@@ -19,6 +20,18 @@ function SourceItem({ source, anchored }: { source: Source; anchored: boolean })
             <IsolatedText>{label}</IsolatedText>
           </a>
         )}
+        {source.citationLocator === null ? null : (
+          <span className={styles.sourceNote}>
+            <IsolatedText>
+              {fillTemplate(strings.reading.sources.citedAt, { locator: source.citationLocator })}
+            </IsolatedText>
+          </span>
+        )}
+        {source.pdfHref === null ? null : (
+          <a className={styles.sourceNote} href={source.pdfHref} rel="noreferrer noopener">
+            {strings.reading.sources.pdf}
+          </a>
+        )}
         {source.note === null ? null : (
           <span className={styles.sourceNote}>
             <IsolatedText>{source.note}</IsolatedText>
@@ -26,6 +39,33 @@ function SourceItem({ source, anchored }: { source: Source; anchored: boolean })
         )}
       </span>
     </li>
+  );
+}
+
+/**
+ * The sources a date rests on, in one line under the date, each leading to its entry in the list
+ * of the page.
+ */
+export function DateSources({ sources }: { sources: readonly Source[] }) {
+  if (sources.length === 0) {
+    return null;
+  }
+  return (
+    <p className={styles.dateSources}>
+      <span>{strings.reading.sources.date}</span>{' '}
+      {sources.map((source, index) => (
+        <span key={source.id}>
+          {index === 0 ? '' : ' · '}
+          <a href={`#${hrefs.sourceAnchor(source.id)}`}>
+            <IsolatedText>
+              {source.citationLocator === null
+                ? source.title
+                : `${source.title}, ${source.citationLocator}`}
+            </IsolatedText>
+          </a>
+        </span>
+      ))}
+    </p>
   );
 }
 

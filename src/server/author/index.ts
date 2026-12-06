@@ -22,6 +22,7 @@ export { listAuthorPaths, loadAuthorComparisonEditor, loadAuthorPathEditor } fro
 export { importAuthorFile } from './import';
 export { loadAuthorOverview } from './overview';
 export { listAuthorSourceOptions } from './source-options';
+export { listAuthorSources, loadAuthorSourceEditor } from './sources';
 export { saveAuthorWorkingCopy } from './working-copies';
 export { getPublishOperation } from './operations';
 export { publishAsAuthor } from './publish';

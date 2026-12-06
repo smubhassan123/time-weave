@@ -5,6 +5,7 @@ import type { FeaturedComparisonVersion } from '@/server/repo/featured-compariso
 import { readinessSchema } from '@/shared/model';
 import type {
   ChangeKind,
+  Citation,
   ChangedRecord,
   Readiness,
   ReadinessChange,
@@ -296,6 +297,16 @@ export async function refer(
   }
 }
 
+/** The sources a record cites must exist and not be archived (a citation of one is new). */
+export async function referCitations(draft: Draft, citations: readonly Citation[]): Promise<void> {
+  await referAll(
+    draft,
+    'source',
+    citations.map((citation) => citation.sourceId),
+    'a cited source',
+  );
+}
+
 export async function referAll(
   draft: Draft,
   type: RecordType,
@@ -337,7 +348,7 @@ export interface VersionWrite {
   readonly change: Extract<ChangeKind, 'created' | 'revised' | 'restored'>;
   /** The version row. Its identity row, when new, is already in the steps. */
   readonly version: InsertStep;
-  readonly sourceIds?: readonly string[];
+  readonly citations?: readonly Citation[];
   readonly assets?: readonly TableInsert<'event_assets'>[];
   readonly items?: readonly TableInsert<'reading_path_items'>[];
 }
@@ -352,13 +363,14 @@ export function writeVersion(draft: Draft, write: VersionWrite): void {
   const { steps } = draft;
   steps.push(write.version);
   if (citesSources(type)) {
-    for (const sourceId of write.sourceIds ?? []) {
+    for (const citation of write.citations ?? []) {
       steps.push(
         insert('source_links', {
-          source_id: sourceId,
+          source_id: citation.sourceId,
           target_type: type,
           target_id: id,
           target_revision: revision,
+          locator: citation.locator ?? null,
         }),
       );
     }

@@ -3,7 +3,7 @@ import 'server-only';
 import { inChunks } from '@/server/helpers/in-chunks';
 import { latestBy } from '@/server/helpers/latest-by';
 import { timingRuleOfVersion } from '@/server/release';
-import { RepoError, createRepositories } from '@/server/repo';
+import { RepoError, citationsOf, createRepositories } from '@/server/repo';
 import type { Repositories, TableRow } from '@/server/repo';
 import type { SessionClient } from '@/server/supabase/session-client';
 import { compareText, normalizeSearchText } from '@/shared/helpers';
@@ -244,7 +244,7 @@ async function loadRules(repos: EventPageRepos, eventId: string): Promise<Author
         stored.rule_id,
         stored.revision,
       );
-      return { ruleId: stored.rule_id, rule, sourceIds: links.map((link) => link.source_id) };
+      return { ruleId: stored.rule_id, rule, citations: citationsOf(links) };
     }),
   );
   return rules;
@@ -280,7 +280,7 @@ async function loadParticipations(
         version: participationVersionOfRow(version),
         revision: version.revision,
         narrativeDraft: await loadNarrativeDraft(repos, row.id, version.revision),
-        sourceIds: links.map((link) => link.source_id),
+        citations: citationsOf(links),
       });
     }),
   );
@@ -329,7 +329,7 @@ export async function loadEventEditor(
       version: eventVersion,
       revision: version.revision,
       bodyDraft,
-      sourceIds: links.map((link) => link.source_id),
+      citations: citationsOf(links),
       participations: await loadParticipations(repos, id),
       rules: await loadRules(repos, id),
       assets: attached.map((asset) => ({

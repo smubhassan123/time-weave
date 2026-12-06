@@ -47,9 +47,9 @@ export const ageRule: TimingRule = normalizeProductRule({
 export const storedBirth: AuthoredRule = {
   ruleId: BIRTH_RULE_ID,
   rule: birthRule,
-  sourceIds: [SOURCE_ID],
+  citations: [{ sourceId: SOURCE_ID }],
 };
-export const storedAge: AuthoredRule = { ruleId: AGE_RULE_ID, rule: ageRule, sourceIds: [] };
+export const storedAge: AuthoredRule = { ruleId: AGE_RULE_ID, rule: ageRule, citations: [] };
 export const storedRules: AuthoredRule[] = [storedBirth, storedAge];
 
 /** A saved person with a birth window and an age at death, as the editor loads it. */
@@ -80,7 +80,7 @@ export function savedPerson(patch: Partial<EntityEditorData> = {}): EntityEditor
       honorificKey: 'companion',
       imageryPolicy: 'default',
     },
-    sourceIds: [SOURCE_ID],
+    citations: [{ sourceId: SOURCE_ID }],
     rules: storedRules,
     others: [],
     ...patch,

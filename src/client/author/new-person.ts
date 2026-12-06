@@ -33,10 +33,7 @@ export function planNewPerson(
   ids: { readonly entityId: string; readonly lifespanEventId: string },
 ): NewPersonPlan {
   const names = { ...emptyNameValues(), english: name.trim() };
-  const plan = planEntityEdit({ ...newEntityForm('person'), names }, null, {
-    ...ids,
-    sourceIds: [],
-  });
+  const plan = planEntityEdit({ ...newEntityForm('person'), names }, null, ids);
   if (!plan.ok) {
     return { ok: false, message: Object.values(plan.errors.names)[0] ?? '' };
   }

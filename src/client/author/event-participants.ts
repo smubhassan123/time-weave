@@ -1,4 +1,4 @@
-import type { AuthoredParticipation, ParticipationVersion } from '@/shared/model';
+import type { AuthoredParticipation, Citation, ParticipationVersion } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 const text = strings.author.event.editor.who;
@@ -23,7 +23,7 @@ export interface ParticipantDraft {
   readonly impliedRulesEnabled: boolean;
   readonly narrative: ParticipationVersion['narrative'];
   readonly editorialOrder: number;
-  readonly sourceIds: readonly string[];
+  readonly citations: readonly Citation[];
 }
 
 /** The role a new row starts with: the plainest way to have been there. */
@@ -42,14 +42,14 @@ export function newParticipantDraft(
     impliedRulesEnabled: true,
     narrative: null,
     editorialOrder: Math.max(-1, ...others.map((other) => other.editorialOrder)) + 1,
-    sourceIds: [],
+    citations: [],
   };
 }
 
 export function participantDraftOf({
   participationId,
   version,
-  sourceIds,
+  citations,
 }: AuthoredParticipation): ParticipantDraft {
   return {
     id: participationId,
@@ -60,7 +60,7 @@ export function participantDraftOf({
     impliedRulesEnabled: version.impliedRulesEnabled,
     narrative: version.narrative,
     editorialOrder: version.editorialOrder,
-    sourceIds,
+    citations,
   };
 }
 

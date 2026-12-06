@@ -17,14 +17,14 @@ const moment: EventRuleContext = { eventId: EVENT_ID, kind: 'momentary' };
 const draftOf = (body: EventRuleBody): EventRuleDraft => ({
   ...body,
   id: EVENT_RULE_ID,
-  sourceIds: [],
+  citations: [],
 });
 const stored = (draft: EventRuleDraft, context = ctx): AuthoredRule => {
   const result = ruleOfDraft(draft, context);
   if (!result.ok) {
     throw new Error(result.message);
   }
-  return { ruleId: EVENT_RULE_ID, rule: result.rule, sourceIds: [] };
+  return { ruleId: EVENT_RULE_ID, rule: result.rule, citations: [] };
 };
 
 const order = (
@@ -228,11 +228,11 @@ describe('the payload of every rule kind', () => {
       }
       expect(timingRuleSchema.safeParse(result.rule).success).toBe(true);
       const shown = draftOfRule(
-        { ruleId: EVENT_RULE_ID, rule: result.rule, sourceIds: [] },
+        { ruleId: EVENT_RULE_ID, rule: result.rule, citations: [] },
         context,
       );
       // The draft, with the amounts as stored: `1.50` is kept as `1.5`.
-      expect(shown).toMatchObject({ ...body, id: EVENT_RULE_ID, sourceIds: [] });
+      expect(shown).toMatchObject({ ...body, id: EVENT_RULE_ID, citations: [] });
       expect(ruleOfDraft(shown, context)).toEqual(result);
     },
   );
@@ -283,7 +283,7 @@ describe('the payload of every rule kind', () => {
 describe('a rule the editor only keeps', () => {
   const keptFor = (rule: ProductRule, context = ctx) =>
     draftOfRule(
-      { ruleId: EVENT_RULE_ID, rule: normalizeProductRule(rule), sourceIds: [] },
+      { ruleId: EVENT_RULE_ID, rule: normalizeProductRule(rule), citations: [] },
       context,
     );
 
@@ -492,7 +492,7 @@ describe('newEventRuleDraft', () => {
   it('starts each kind of rule empty, with nothing chosen for the author', () => {
     for (const kind of ['date', 'order', 'gap', 'duration', 'age', 'years'] as const) {
       const draft = newEventRuleDraft(kind, EVENT_RULE_ID);
-      expect(draft).toMatchObject({ kind, id: EVENT_RULE_ID, sourceIds: [] });
+      expect(draft).toMatchObject({ kind, id: EVENT_RULE_ID, citations: [] });
       expect(ruleOfDraft(draft, ctx).ok).toBe(false);
     }
   });

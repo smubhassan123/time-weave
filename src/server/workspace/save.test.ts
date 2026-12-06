@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { normalizeSearchText } from '@/shared/helpers';
+import { workspaceEditSchema } from '@/shared/model';
 import type { Operation } from '@/shared/model';
 
 import { WorkspaceEditError } from './errors';
@@ -122,12 +123,12 @@ describe('saving an edit', () => {
   it('writes one new revision per save, citing the sources it was given', async () => {
     const { ws, edit } = await withHistory();
     await edit([{ op: 'save_source', sourceId: SOURCE, version: sourceVersion() }]);
-    await edit([{ op: 'save_entity', version: entityVersion(PERSON, 'Abu Bakr'), sourceIds: [] }]);
+    await edit([{ op: 'save_entity', version: entityVersion(PERSON, 'Abu Bakr'), citations: [] }]);
     const result = await edit([
       {
         op: 'save_entity',
         version: entityVersion(PERSON, 'Abu Bakr as-Siddiq'),
-        sourceIds: [SOURCE],
+        citations: [{ sourceId: SOURCE }],
       },
     ]);
 
@@ -145,6 +146,63 @@ describe('saving an edit', () => {
     ]);
   });
 
+  it('saves a new source and cites it, where in it, in the one edit, and on a date rule too', async () => {
+    const { ws, edit } = await withHistory();
+    const result = await edit([
+      { op: 'save_source', sourceId: SOURCE, version: sourceVersion() },
+      {
+        op: 'save_entity',
+        version: entityVersion(PERSON, 'Abu Bakr'),
+        citations: [{ sourceId: SOURCE, locator: 'vol. 2, p. 12' }],
+      },
+      {
+        ...saveRuleOp(id(60), beforeRule(HIJRA, BADR)),
+        citations: [{ sourceId: SOURCE }],
+      },
+    ]);
+
+    expect(result.changedRecords.map((change) => [change.type, change.change])).toEqual(
+      expect.arrayContaining([
+        ['source', 'created'],
+        ['entity', 'revised'],
+        ['timing_rule', 'created'],
+      ]),
+    );
+    expect(
+      ws.rows('source_links').map((row) => [row.target_type, row.source_id, row.locator]),
+    ).toEqual(
+      expect.arrayContaining([
+        ['entity', SOURCE, 'vol. 2, p. 12'],
+        ['timing_rule', SOURCE, null],
+      ]),
+    );
+  });
+
+  it('refuses a citation of a source that does not exist, and a locator that is only blanks', async () => {
+    const { edit } = await withHistory();
+    await expect(
+      edit([
+        {
+          op: 'save_entity',
+          version: entityVersion(PERSON, 'Abu Bakr'),
+          citations: [{ sourceId: id(99) }],
+        },
+      ]),
+    ).rejects.toBeInstanceOf(WorkspaceEditError);
+    expect(
+      workspaceEditSchema.safeParse({
+        summary: 'x',
+        operations: [
+          {
+            op: 'save_entity',
+            version: entityVersion(PERSON, 'Abu Bakr'),
+            citations: [{ sourceId: SOURCE, locator: '   ' }],
+          },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
   it('copies an event attachment into the new revision, and drops the autosaved copy', async () => {
     const { ws, edit } = await withHistory();
     ws.seed('event_assets', { event_id: HIJRA, revision: 1, asset_id: id(20), ordering: 0 });
@@ -152,7 +210,7 @@ describe('saving an edit', () => {
     ws.seed('rich_text_working_copies', { target_type: 'event', target_id: BADR, field: 'body' });
 
     await edit([
-      { op: 'save_event', version: eventVersion(HIJRA, 'The Hijra (622)'), sourceIds: [] },
+      { op: 'save_event', version: eventVersion(HIJRA, 'The Hijra (622)'), citations: [] },
     ]);
 
     expect(ws.rows('event_assets')).toMatchObject([
@@ -194,7 +252,7 @@ describe('saving an edit', () => {
   it('indexes the title in both scripts, and derives an account and a path note', async () => {
     const { ws, edit } = await withHistory();
     await edit([
-      { op: 'save_event', version: { ...eventVersion(HIJRA), titleAr: 'الهجرة' }, sourceIds: [] },
+      { op: 'save_event', version: { ...eventVersion(HIJRA), titleAr: 'الهجرة' }, citations: [] },
       {
         ...participationOp(id(70), PERSON, HIJRA),
         version: {
@@ -240,7 +298,7 @@ describe('saving an edit', () => {
       {
         op: 'save_event',
         version: { ...eventVersion(HIJRA), body: storyOf(mentionNode(other)) },
-        sourceIds: [],
+        citations: [],
       },
     ]);
     expect(ws.rows('event_versions').at(-1)).toMatchObject({ body_text: 'Abu Bakr' });
@@ -250,7 +308,7 @@ describe('saving an edit', () => {
       {
         op: 'save_event',
         version: { ...eventVersion(BADR), body: storyOf(mentionNode(PERSON)) },
-        sourceIds: [],
+        citations: [],
       },
     ]);
     expect(archived.kind).toBe('invalid');
@@ -265,7 +323,7 @@ describe('saving an edit', () => {
     const event = (body: ReturnType<typeof storyOf>): Operation => ({
       op: 'save_event',
       version: { ...eventVersion(HIJRA), body },
-      sourceIds: [],
+      citations: [],
     });
 
     const unknownEntity = await refusal([event(storyOf(mentionNode(id(99))))]);
@@ -346,7 +404,7 @@ describe('saving an edit', () => {
     expect(created.problems).toEqual([
       { type: 'entity', id: id(60), reason: 'a person cannot be ongoing' },
     ]);
-    const saved = await refusal([{ op: 'save_entity', version: ongoing, sourceIds: [] }]);
+    const saved = await refusal([{ op: 'save_entity', version: ongoing, citations: [] }]);
     expect(saved.problems).toEqual([
       { type: 'entity', id: PERSON, reason: 'a person cannot be ongoing' },
     ]);
@@ -370,7 +428,7 @@ describe('saving an edit', () => {
           honorificKey: 'the-prophet',
           imageryPolicy: 'default',
         },
-        sourceIds: [],
+        citations: [],
       },
     ]);
     const failure = await refusal([
@@ -381,7 +439,7 @@ describe('saving an edit', () => {
           honorificKey: 'the-prophet',
           imageryPolicy: 'allowed',
         },
-        sourceIds: [],
+        citations: [],
       },
     ]);
     expect(failure.kind).toBe('invalid');
@@ -441,13 +499,13 @@ describe('refusing an edit', () => {
     await edit([{ op: 'archive', type: 'event', id: BADR }]);
 
     const archived = await refusal([
-      { op: 'save_event', version: eventVersion(BADR, 'Badr'), sourceIds: [] },
+      { op: 'save_event', version: eventVersion(BADR, 'Badr'), citations: [] },
     ]);
     expect(archived.kind).toBe('refused');
 
     const twice = await refusal([
-      { op: 'save_entity', version: entityVersion(PERSON), sourceIds: [] },
-      { op: 'save_entity', version: entityVersion(PERSON, 'Again'), sourceIds: [] },
+      { op: 'save_entity', version: entityVersion(PERSON), citations: [] },
+      { op: 'save_entity', version: entityVersion(PERSON, 'Again'), citations: [] },
     ]);
     expect(twice.problems).toEqual([
       { type: 'entity', id: PERSON, reason: 'is changed twice in one edit' },
@@ -466,7 +524,7 @@ describe('refusing an edit', () => {
     expect(taken.problems.map((problem) => problem.id)).toEqual([HIJRA, id(40), id(42)]);
 
     const missing = await refusal([
-      { op: 'save_event', version: eventVersion(id(99)), sourceIds: [] },
+      { op: 'save_event', version: eventVersion(id(99)), citations: [] },
     ]);
     expect(missing.kind).toBe('not_found');
   });
@@ -478,10 +536,10 @@ describe('refusing an edit', () => {
         op: 'create_event',
         slug: 'x',
         version: eventVersion(id(40), 'X', 'lifespan'),
-        sourceIds: [],
+        citations: [],
       },
-      { op: 'save_event', version: eventVersion(HIJRA, 'The Hijra', 'lifespan'), sourceIds: [] },
-      { op: 'save_event', version: eventVersion(LIFESPAN, 'Life', 'period'), sourceIds: [] },
+      { op: 'save_event', version: eventVersion(HIJRA, 'The Hijra', 'lifespan'), citations: [] },
+      { op: 'save_event', version: eventVersion(LIFESPAN, 'Life', 'period'), citations: [] },
     ]);
     expect(plain.problems.map((problem) => problem.id)).toEqual([id(40), HIJRA, LIFESPAN]);
   });
@@ -545,7 +603,7 @@ describe('participations', () => {
           ...participationOp(id(30), PERSON, HIJRA, 'participant').version,
           headline: 'He went',
         },
-        sourceIds: [SOURCE],
+        citations: [{ sourceId: SOURCE }],
       },
     ]);
 
@@ -865,6 +923,7 @@ function sourceVersion() {
     title: 'Sira',
     author: null,
     locator: null,
+    assetId: null,
     url: null,
     note: null,
   };

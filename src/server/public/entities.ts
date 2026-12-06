@@ -11,15 +11,10 @@ import { pointId } from '@/shared/timing';
 import type { PublicDeps } from './deps';
 import { compareInTime, extentWithin, isUnplaced, timeKeyOf } from './extent';
 import { renderStored } from './rich-text';
+import { listedSources } from './sources';
 import { loadQueries } from './stored-graph';
 import type { StoredQueries } from './stored-graph';
-import {
-  chapterClasses,
-  loadTimings,
-  sourceOf,
-  summariesOfParticipations,
-  summaryOf,
-} from './views';
+import { chapterClasses, loadTimings, summariesOfParticipations, summaryOf } from './views';
 
 async function findEntity(
   deps: PublicDeps,
@@ -121,7 +116,9 @@ export async function getEntity(
     phases: summaries.filter((summary) => summary.displayClass === 'phase'),
     tenures: summaries.filter((summary) => summary.displayClass === 'tenure'),
     participations: marks,
-    sources: (sources.get(`entity:${id}`) ?? []).map(sourceOf),
+    sources: await listedSources(deps, release, sources.get(`entity:${id}`) ?? [], [
+      entity.version.body_refs,
+    ]),
   };
 }
 

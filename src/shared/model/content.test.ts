@@ -192,6 +192,7 @@ describe('sources and places', () => {
       title: 'Al-Tabari',
       author: null,
       locator: 'vol. 3',
+      assetId: null,
       url: 'https://example.com/x',
       note: null,
     };

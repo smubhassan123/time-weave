@@ -1,6 +1,6 @@
 import { fillTemplate, normalizeSearchText } from '@/shared/helpers';
 import { slugSchema } from '@/shared/model';
-import type { EntityType, EntityVersion, Operation } from '@/shared/model';
+import type { Citation, EntityType, EntityVersion, Operation } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 /**
@@ -36,16 +36,16 @@ export function createEntityOperation(input: {
   readonly slug: string;
   readonly entityType: EntityType;
   readonly version: EntityVersion;
-  readonly sourceIds: readonly string[];
+  readonly citations: readonly Citation[];
   readonly lifespanEventId: string;
 }): Operation {
-  const { slug, entityType, version, sourceIds, lifespanEventId } = input;
+  const { slug, entityType, version, citations, lifespanEventId } = input;
   return {
     op: 'create_entity',
     slug,
     entityType,
     version,
-    sourceIds: [...sourceIds],
+    citations: [...citations],
     lifespan: {
       slug: lifespanSlugOf(slug),
       version: {

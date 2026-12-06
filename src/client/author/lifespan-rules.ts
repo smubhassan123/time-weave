@@ -3,7 +3,7 @@ import type { DateForm } from '@/shared/authoring';
 import { getCalendar } from '@/shared/calendar';
 import { assertNever, fillTemplate } from '@/shared/helpers';
 import { normalizeProductRule } from '@/shared/model';
-import type { AuthoredRule, Endpoint, SourceCalendar, TimingRule } from '@/shared/model';
+import type { AuthoredRule, Citation, Endpoint, SourceCalendar, TimingRule } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 const text = strings.author.entity.rules;
@@ -18,7 +18,7 @@ export type LifespanRuleDraft =
   | {
       readonly kind: 'date';
       readonly id: string;
-      readonly sourceIds: readonly string[];
+      readonly citations: readonly Citation[];
       /** `start` is the birth or founding, `end` the death or end. */
       readonly endpoint: Endpoint;
       readonly date: DateForm;
@@ -27,14 +27,14 @@ export type LifespanRuleDraft =
       /** "Died aged N": N full years from the start of the lifespan to its end. */
       readonly kind: 'age';
       readonly id: string;
-      readonly sourceIds: readonly string[];
+      readonly citations: readonly Citation[];
       readonly calendar: SourceCalendar;
       readonly years: string;
     }
   | {
       readonly kind: 'kept';
       readonly id: string;
-      readonly sourceIds: readonly string[];
+      readonly citations: readonly Citation[];
       readonly rule: TimingRule;
     };
 
@@ -43,9 +43,9 @@ export type NewRuleKind = 'start' | 'end' | 'age';
 
 export function newRuleDraft(kind: NewRuleKind, id: string): LifespanRuleDraft {
   if (kind === 'age') {
-    return { kind: 'age', id, sourceIds: [], calendar: 'hijri', years: '' };
+    return { kind: 'age', id, citations: [], calendar: 'hijri', years: '' };
   }
-  return { kind: 'date', id, sourceIds: [], endpoint: kind, date: emptyDateForm() };
+  return { kind: 'date', id, citations: [], endpoint: kind, date: emptyDateForm() };
 }
 
 export type RuleResult =
@@ -105,7 +105,7 @@ export function ruleOfDraft(draft: LifespanRuleDraft, lifespanEventId: string): 
 
 /** The draft that shows a stored rule: editable when this editor knows its shape. */
 export function draftOfRule(stored: AuthoredRule, lifespanEventId: string): LifespanRuleDraft {
-  const { ruleId: id, sourceIds, rule } = stored;
+  const { ruleId: id, citations, rule } = stored;
   if (
     rule.kind === 'endpoint_window' &&
     rule.eventA.eventId === lifespanEventId &&
@@ -114,7 +114,7 @@ export function draftOfRule(stored: AuthoredRule, lifespanEventId: string): Life
     const { original, approximate, note } = rule.definition;
     const date = dateFormOfOriginal(original, approximate, note);
     if (date !== null) {
-      return { kind: 'date', id, sourceIds, endpoint: rule.eventA.endpoint, date };
+      return { kind: 'date', id, citations, endpoint: rule.eventA.endpoint, date };
     }
   }
   // "Died aged N" is stored as an age rule, or as the same count in its "N full years" form.
@@ -129,10 +129,10 @@ export function draftOfRule(stored: AuthoredRule, lifespanEventId: string): Life
     return {
       kind: 'age',
       id,
-      sourceIds,
+      citations,
       calendar: rule.sourceCalendar,
       years: String(rule.definition.years),
     };
   }
-  return { kind: 'kept', id, sourceIds, rule };
+  return { kind: 'kept', id, citations, rule };
 }

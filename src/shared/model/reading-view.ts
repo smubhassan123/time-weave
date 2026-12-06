@@ -7,6 +7,7 @@ import type {
   ParticipantEntity,
   ParticipantsPage,
   ParticipationDetail,
+  Source,
 } from './public-api';
 
 /**
@@ -70,6 +71,8 @@ export interface ReadingEvent {
   readonly dates: DateWords | null;
   /** The author's own wordings of the dates, shown beside them; empty for none. */
   readonly dateWordings: readonly string[];
+  /** The sources the date's rules cite, shown under the date; empty for none. */
+  readonly dateSources: readonly Source[];
   /** The perspective's age at the event; `null` for everyone or when the release has no bound. */
   readonly age: AgeWords | null;
   readonly claims: readonly HowWeKnowClaim[];

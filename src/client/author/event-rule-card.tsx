@@ -3,7 +3,7 @@
 import { entityTypeConventions } from '@/shared/conventions';
 import { assertNever } from '@/shared/helpers';
 import { sourceCalendarSchema, yearCountFormSchema } from '@/shared/model';
-import type { Endpoint, EventListItem, SourceCalendar, SourceOption } from '@/shared/model';
+import type { Endpoint, EventListItem, SourceCalendar } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { DateFields } from './date-fields';
@@ -15,6 +15,7 @@ import styles from './form-controls.module.css';
 import { SelectField, TextField, choose, optionsOf } from './form-fields';
 import { RuleCardFrame } from './rule-card';
 import { citedLine } from './source-citations';
+import type { SourceCatalog } from './source-citations';
 import { SourceCitations } from './source-citations-field';
 
 const text = strings.author.event.rules;
@@ -351,7 +352,7 @@ export function EventRuleCard({
   draft,
   ctx,
   events,
-  sources,
+  catalog,
   labels,
   error,
   startsEditing,
@@ -363,7 +364,7 @@ export function EventRuleCard({
   /** The events a rule can point at. */
   readonly events: readonly EventListItem[];
   /** The sources the rule can cite. */
-  readonly sources: readonly SourceOption[];
+  readonly catalog: SourceCatalog;
   readonly labels: EventLabels;
   readonly error: string | undefined;
   readonly startsEditing: boolean;
@@ -377,7 +378,7 @@ export function EventRuleCard({
   return (
     <RuleCardFrame
       words={words}
-      cited={citedLine(draft.sourceIds, sources)}
+      cited={citedLine(draft.citations, catalog.sources)}
       error={error}
       startsEditing={startsEditing}
       editable={draft.kind !== 'kept'}
@@ -388,10 +389,10 @@ export function EventRuleCard({
           <Controls draft={draft} ctx={ctx} events={events} labels={labels} onChange={onChange} />
           <SourceCitations
             label={draft.kind === 'date' ? sourcesText.date : sourcesText.rule}
-            sources={sources}
-            value={draft.sourceIds}
-            onChange={(sourceIds) => {
-              onChange({ ...draft, sourceIds });
+            catalog={catalog}
+            value={draft.citations}
+            onChange={(citations) => {
+              onChange({ ...draft, citations });
             }}
           />
         </>

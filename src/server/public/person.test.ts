@@ -76,8 +76,8 @@ describe('a person page', () => {
   it('gives a life with no dates a born and died row with no date, and invents none', async () => {
     const carol = await person(CAROL);
     expect(carol.glance).toEqual([
-      { kind: 'born', when: null, range: false, wordings: [] },
-      { kind: 'died', when: null, range: false, wordings: [] },
+      { kind: 'born', when: null, range: false, wordings: [], sources: [] },
+      { kind: 'died', when: null, range: false, wordings: [], sources: [] },
     ]);
     expect(carol.lived).toBeNull();
   });

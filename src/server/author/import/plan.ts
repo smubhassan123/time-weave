@@ -20,6 +20,7 @@ import {
   sourceVersionSchema,
 } from '@/shared/model';
 import type {
+  Citation,
   ImportCounts,
   ImportFlag,
   ImportKind,
@@ -154,24 +155,32 @@ function repeated(state: State, section: ImportSection, row: number, key: string
 /** What the file gives, or the current value when it leaves the field out (`null` clears). */
 const given = <T>(value: T | undefined, current: T): T => (value === undefined ? current : value);
 
-const sameSources = (a: readonly string[], b: readonly string[]): boolean =>
-  canonicalJson([...a].sort()) === canonicalJson([...b].sort());
+const sameSources = (a: readonly Citation[], b: readonly Citation[]): boolean =>
+  canonicalJson(a.map((citation) => citation.sourceId).sort()) ===
+  canonicalJson(b.map((citation) => citation.sourceId).sort());
 
-/** The sources a record cites, each of which must exist; the current ones when the file says nothing. */
-function sourcesOf(
+/**
+ * The sources a record cites, each of which must exist; the current citations when the file
+ * says nothing. A file lists sources, not pages: a source the record already cites keeps its
+ * locator, and a new one has none.
+ */
+function citationsOfFile(
   state: State,
   section: ImportSection,
   row: number,
   wanted: readonly string[] | undefined,
-  current: readonly string[],
-): string[] {
-  const ids = [...new Set(wanted ?? current)];
-  for (const id of ids) {
+  current: readonly Citation[],
+): Citation[] {
+  if (wanted === undefined) {
+    return [...current];
+  }
+  const held = new Map(current.map((citation) => [citation.sourceId, citation]));
+  return [...new Set(wanted)].map((id) => {
     if (!state.sourceIds.has(id)) {
       fail(state, section, row, 'sourceIds', fillTemplate(text.unknownSource, { id }));
     }
-  }
-  return ids;
+    return held.get(id) ?? { sourceId: id };
+  });
 }
 
 function flag(
@@ -198,7 +207,7 @@ interface Version<T> {
   /** `null` for a stored version that cannot be read, which is never the same as the file's. */
   readonly version: T | null;
   /** Left out for a record that cites no sources. */
-  readonly sourceIds?: readonly string[];
+  readonly citations?: readonly Citation[];
 }
 
 /** The records an operation writes, as `type:id`: the keys a refused edit's problems name. */
@@ -245,7 +254,7 @@ function settle<T>(
     held !== undefined &&
     held.version !== null &&
     canonicalJson(held.version) === canonicalJson(next.version) &&
-    sameSources(held.sourceIds ?? [], next.sourceIds ?? []);
+    sameSources(held.citations ?? [], next.citations ?? []);
   const outcome = held === undefined ? 'added' : same ? 'unchanged' : 'updated';
   state[outcome][kind] += 1;
   if (outcome !== 'unchanged') {
@@ -326,6 +335,8 @@ function planSources(state: State, rows: ImportRecords['sources']) {
       title: given(record.title, current?.title),
       author: given(record.author, current?.author ?? null),
       locator: given(record.locator, current?.locator ?? null),
+      // The file has no column in an import: a source keeps the PDF it points at.
+      assetId: current?.assetId ?? null,
       url: given(record.url, current?.url ?? null),
       note: given(record.note, current?.note ?? null),
     });
@@ -506,23 +517,29 @@ function finishEntity(state: State, draft: EntityDraft, nameLookup: NameLookup):
   for (const { column, message } of entityConventionIssues(version.data, record.entityType)) {
     fail(state, 'entities', row, column, message);
   }
-  const sourceIds = sourcesOf(state, 'entities', row, record.sourceIds, existing?.sourceIds ?? []);
+  const citations = citationsOfFile(
+    state,
+    'entities',
+    row,
+    record.sourceIds,
+    existing?.citations ?? [],
+  );
 
   settle(
     state,
     { section: 'entities', row },
     record.entityType,
     existing,
-    { version: version.data, sourceIds },
+    { version: version.data, citations },
     {
       add: createEntityOperation({
         slug: draft.slug,
         entityType: record.entityType,
         version: version.data,
-        sourceIds,
+        citations,
         lifespanEventId: draft.lifespanEventId,
       }),
-      update: { op: 'save_entity', version: version.data, sourceIds },
+      update: { op: 'save_entity', version: version.data, citations },
     },
   );
 }
@@ -630,7 +647,13 @@ function planEvents(state: State, rows: ImportRecords['events'], nameLookup: Nam
       failIssues(state, 'events', row, version.error.issues);
       continue;
     }
-    const sourceIds = sourcesOf(state, 'events', row, record.sourceIds, existing?.sourceIds ?? []);
+    const citations = citationsOfFile(
+      state,
+      'events',
+      row,
+      record.sourceIds,
+      existing?.citations ?? [],
+    );
     const slug = existing?.slug ?? record.slug ?? slugOf(title, id, 'event');
     const event: EventState = { id, archived: false, title, ownerEntityId: null };
     state.events.byId.set(id, event);
@@ -640,10 +663,10 @@ function planEvents(state: State, rows: ImportRecords['events'], nameLookup: Nam
       { section: 'events', row },
       'event',
       existing,
-      { version: version.data, sourceIds },
+      { version: version.data, citations },
       {
-        add: { op: 'create_event', slug, version: version.data, sourceIds },
-        update: { op: 'save_event', version: version.data, sourceIds },
+        add: { op: 'create_event', slug, version: version.data, citations },
+        update: { op: 'save_event', version: version.data, citations },
       },
     );
   }
@@ -738,25 +761,25 @@ function planParticipations(
       failIssues(state, 'participations', row, version.error.issues);
       continue;
     }
-    const sourceIds = sourcesOf(
+    const citations = citationsOfFile(
       state,
       'participations',
       row,
       record.sourceIds,
-      existing?.sourceIds ?? [],
+      existing?.citations ?? [],
     );
     const operation: Operation = {
       op: 'save_participation',
       participationId: existing?.id ?? state.newId(),
       version: version.data,
-      sourceIds,
+      citations,
     };
     settle(
       state,
       { section: 'participations', row },
       'participation',
       existing,
-      { version: version.data, sourceIds },
+      { version: version.data, citations },
       { add: operation, update: operation },
     );
   }
@@ -784,19 +807,25 @@ function planRules(state: State, rows: ImportRecords['rules']): void {
       fail(state, 'rules', row, 'rule', made.message);
       continue;
     }
-    const sourceIds = sourcesOf(state, 'rules', row, record.sourceIds, existing?.sourceIds ?? []);
+    const citations = citationsOfFile(
+      state,
+      'rules',
+      row,
+      record.sourceIds,
+      existing?.citations ?? [],
+    );
     const operation: Operation = {
       op: 'save_rule',
       ruleId: record.ruleId,
       rule: made.rule,
-      sourceIds,
+      citations,
     };
     settle(
       state,
       { section: 'rules', row },
       'rule',
-      existing && { version: existing.rule, sourceIds: existing.sourceIds },
-      { version: made.rule, sourceIds },
+      existing && { version: existing.rule, citations: existing.citations },
+      { version: made.rule, citations },
       { add: operation, update: operation },
     );
   }

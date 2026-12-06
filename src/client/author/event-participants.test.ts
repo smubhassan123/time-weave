@@ -26,7 +26,7 @@ describe('a participant row', () => {
       roleKey: 'commander',
       headline: 'Led the defence',
       impliedRulesEnabled: true,
-      sourceIds: [SOURCE_ID],
+      citations: [{ sourceId: SOURCE_ID }],
     });
     expect(participationVersionOf(draft, EVENT_ID)).toEqual(first.version);
   });
@@ -60,7 +60,7 @@ describe('a participant row', () => {
       roleKey: DEFAULT_ROLE_KEY,
       impliedRulesEnabled: true,
       narrative: null,
-      sourceIds: [],
+      citations: [],
       editorialOrder: 2,
     });
     expect(newParticipantDraft('x', []).editorialOrder).toBe(0);

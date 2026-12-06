@@ -27,6 +27,8 @@ describe('where the text of authors and sources is shown', () => {
             title: 'الطبقات الكبرى',
             author: 'Ibn Saʿd',
             locator: null,
+            citationLocator: null,
+            pdfHref: null,
             url: null,
             note: 'Ed. إحسان عباس',
           },

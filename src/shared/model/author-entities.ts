@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { assetSummarySchema } from './assets';
 import { storyDraftSchema } from './author-rich-text';
-import { entityNamesSchema, entityVersionSchema } from './content';
+import { citationSchema, entityNamesSchema, entityVersionSchema } from './content';
 import { entityTypeSchema, identifierSchema, idSchema, readinessSchema } from './primitives';
 import { timingRuleSchema } from './rules';
 
@@ -21,11 +21,11 @@ export const entityListItemSchema = z.strictObject({
 });
 export type EntityListItem = z.infer<typeof entityListItemSchema>;
 
-/** An active timing rule with the sources its current revision cites. */
+/** An active timing rule with the citations of its current revision. */
 export const authoredRuleSchema = z.strictObject({
   ruleId: idSchema,
   rule: timingRuleSchema,
-  sourceIds: z.array(idSchema),
+  citations: z.array(citationSchema),
 });
 export type AuthoredRule = z.infer<typeof authoredRuleSchema>;
 
@@ -53,8 +53,8 @@ export const entityEditorDataSchema = z.strictObject({
   revision: z.int().min(1),
   /** The story as the editor last kept it, when that is newer than the version. */
   bodyDraft: storyDraftSchema.nullable(),
-  /** The sources the current version cites; a save keeps them. */
-  sourceIds: z.array(idSchema),
+  /** The citations of the current version, as the editor starts from them. */
+  citations: z.array(citationSchema),
   /** Every active rule that has the lifespan event as its first event. */
   rules: z.array(authoredRuleSchema),
   /** The other entities that are not archived. */

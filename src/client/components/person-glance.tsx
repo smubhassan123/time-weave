@@ -5,6 +5,7 @@ import { strings } from '@/shared/strings';
 
 import { DateLabel } from './date-label';
 import styles from './person-glance.module.css';
+import { DateSources } from './source-list';
 
 const text = strings.person.glance;
 
@@ -44,6 +45,7 @@ function Row({ row, type }: { row: GlanceRow; type: EntityType }) {
                 {row.wordings.join(' · ')}
               </span>
             )}
+            <DateSources sources={row.sources} />
           </span>
         </li>
       );

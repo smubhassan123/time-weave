@@ -162,10 +162,21 @@ export const sourceSchema = z.strictObject({
   title: nonBlankSchema,
   author: z.string().nullable(),
   locator: z.string().nullable(),
+  /** Where in the source the citing page points ("p. 12"); `null` when the citation gives none. */
+  citationLocator: z.string().nullable(),
+  /** The source's PDF, only when the release holds the file (plan 13.1); `null` otherwise. */
+  pdfHref: z.string().nullable(),
   url: z.string().nullable(),
   note: z.string().nullable(),
 });
 export type Source = z.infer<typeof sourceSchema>;
+
+/** Sources, each once (the first of a source stands), for a page that lists them from several records. */
+export function distinctSources(sources: readonly Source[]): Source[] {
+  return sources.filter(
+    (source, index) => sources.findIndex((other) => other.id === source.id) === index,
+  );
+}
 
 export const placeSchema = z.strictObject({
   id: idSchema,
@@ -297,6 +308,8 @@ export const pathItemSchema = z.strictObject({
   endpoint: endpointSchema.nullable(),
   perspectiveEntityId: idSchema.nullable(),
   narrativeHtml: z.string().nullable(),
+  /** The sources the note cites (FU-175), listed with the event's on the step's page. */
+  noteSources: z.array(sourceSchema),
   event: eventSummarySchema,
 });
 export type PathItem = z.infer<typeof pathItemSchema>;

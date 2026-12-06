@@ -5,11 +5,12 @@ import { workspaceEditSchema } from '@/shared/model';
 import type { Operation, WorkspaceEdit } from '@/shared/model';
 
 import { planEntityEdit } from './entity-edit';
-import type { EditPlan, SavedEntity } from './entity-edit';
+import type { EditPlan } from './entity-edit';
 import { formOfEditor, newEntityForm } from './entity-form';
 import type { EntityForm } from './entity-form';
 import { newRuleDraft } from './lifespan-rules';
 import type { LifespanRuleDraft } from './lifespan-rules';
+import { withNewSources } from './source-citations';
 import {
   AGE_RULE_ID,
   BIRTH_RULE_ID,
@@ -22,12 +23,7 @@ import {
 
 const NEW_RULE_ID = '00000000-0000-4000-8000-0000000000f1';
 
-const saved: SavedEntity = {
-  entityId: ENTITY_ID,
-  lifespanEventId: LIFESPAN_ID,
-  sourceIds: [SOURCE_ID],
-};
-const created: SavedEntity = { ...saved, sourceIds: [] };
+const saved = { entityId: ENTITY_ID, lifespanEventId: LIFESPAN_ID };
 
 function editOf(plan: EditPlan): WorkspaceEdit {
   if (!plan.ok || plan.edit === null) {
@@ -59,7 +55,7 @@ function newPerson(patch: Partial<EntityForm> = {}): EntityForm {
 const birthDraft = (): LifespanRuleDraft => ({
   kind: 'date',
   id: NEW_RULE_ID,
-  sourceIds: [],
+  citations: [],
   endpoint: 'start',
   date: {
     ...emptyDateForm(),
@@ -72,7 +68,7 @@ const birthDraft = (): LifespanRuleDraft => ({
 
 describe('creating an entity', () => {
   it('is one create_entity with the lifespan event, every rule after it, and a summary', () => {
-    const plan = planEntityEdit(newPerson({ rules: [birthDraft()] }), null, created);
+    const plan = planEntityEdit(newPerson({ rules: [birthDraft()] }), null, saved);
     const edit = editOf(plan);
     expect(edit.summary).toBe('Created person “Abu Bakr”');
     expect(edit.operations.map((op) => op.op)).toEqual(['create_entity', 'save_rule']);
@@ -81,7 +77,7 @@ describe('creating an entity', () => {
     expect(create).toMatchObject({
       op: 'create_entity',
       entityType: 'person',
-      sourceIds: [],
+      citations: [],
       version: {
         entityId: ENTITY_ID,
         displayName: 'Abu Bakr',
@@ -103,13 +99,13 @@ describe('creating an entity', () => {
     expect(rule).toMatchObject({
       op: 'save_rule',
       ruleId: NEW_RULE_ID,
-      sourceIds: [],
+      citations: [],
       rule: { kind: 'endpoint_window', eventA: { eventId: LIFESPAN_ID, endpoint: 'start' } },
     });
   });
 
   it('allocates a readable slug from the name and the id, for the entity and its lifespan', () => {
-    const [create] = opsOf(planEntityEdit(newPerson(), null, created));
+    const [create] = opsOf(planEntityEdit(newPerson(), null, saved));
     expect(create).toMatchObject({
       slug: 'abu-bakr-00000000',
       lifespan: { slug: 'abu-bakr-00000000-lifespan' },
@@ -117,14 +113,14 @@ describe('creating an entity', () => {
   });
 
   it('sets no lifespan rule when the author gave none: a missing date stays missing', () => {
-    expect(opsOf(planEntityEdit(newPerson(), null, created)).map((op) => op.op)).toEqual([
+    expect(opsOf(planEntityEdit(newPerson(), null, saved)).map((op) => op.op)).toEqual([
       'create_entity',
     ]);
   });
 
   it('creates a polity with only the common name parts, and a group that still exists', () => {
     const form = newPerson({ entityType: 'group', isOngoing: true });
-    const [create] = opsOf(planEntityEdit(form, null, created));
+    const [create] = opsOf(planEntityEdit(form, null, saved));
     expect(create).toMatchObject({
       entityType: 'group',
       version: { isOngoing: true, names: { version: 1, english: 'Abu Bakr', arabic: 'أبو بكر' } },
@@ -133,7 +129,7 @@ describe('creating an entity', () => {
   });
 
   it('is never ready: a new item starts as a draft', () => {
-    const plan = planEntityEdit(newPerson({ readiness: 'ready' }), null, created);
+    const plan = planEntityEdit(newPerson({ readiness: 'ready' }), null, saved);
     expect(opsOf(plan).map((op) => op.op)).not.toContain('set_readiness');
   });
 });
@@ -160,7 +156,7 @@ describe('saving a saved entity', () => {
     expect(edit.operations).toEqual([
       {
         op: 'save_entity',
-        sourceIds: [SOURCE_ID],
+        citations: [{ sourceId: SOURCE_ID }],
         version: expect.objectContaining({
           entityId: ENTITY_ID,
           summary: 'A cloth merchant of Mecca and a friend.',
@@ -188,7 +184,7 @@ describe('saving a saved entity', () => {
       {
         op: 'save_rule',
         ruleId: BIRTH_RULE_ID,
-        sourceIds: [SOURCE_ID],
+        citations: [{ sourceId: SOURCE_ID }],
         rule: expect.objectContaining({
           kind: 'endpoint_window',
           originalText: 'between 572 CE and 575 CE',
@@ -201,7 +197,7 @@ describe('saving a saved entity', () => {
     const rules = [...baseline.rules.filter((rule) => rule.id !== AGE_RULE_ID), birthDraft()];
     const ops = opsOf(planEntityEdit({ ...baseline, rules }, baseline, saved));
     expect(ops).toEqual([
-      expect.objectContaining({ op: 'save_rule', ruleId: NEW_RULE_ID, sourceIds: [] }),
+      expect.objectContaining({ op: 'save_rule', ruleId: NEW_RULE_ID, citations: [] }),
       { op: 'remove_rule', ruleId: AGE_RULE_ID },
     ]);
   });
@@ -248,7 +244,7 @@ describe('saving a saved entity', () => {
     const kept: LifespanRuleDraft = {
       kind: 'kept',
       id: NEW_RULE_ID,
-      sourceIds: [],
+      citations: [],
       rule: birthRule,
     };
     const withKept = { ...baseline, rules: [...baseline.rules, kept] };
@@ -264,7 +260,7 @@ describe('a form that cannot be saved', () => {
     const plan = planEntityEdit(
       newPerson({ names: { ...newPerson().names, english: '' } }),
       null,
-      created,
+      saved,
     );
     expect(plan).toMatchObject({
       ok: false,
@@ -276,11 +272,37 @@ describe('a form that cannot be saved', () => {
     const plan = planEntityEdit(
       newPerson({ rules: [newRuleDraft('start', NEW_RULE_ID)] }),
       null,
-      created,
+      saved,
     );
     expect(plan).toMatchObject({
       ok: false,
       errors: { rules: { [NEW_RULE_ID]: expect.any(String) as string } },
+    });
+  });
+});
+
+describe('a source made while citing a person’s birth', () => {
+  it('is saved in the same edit as the rule that cites it, so one undo takes both away', () => {
+    const NEW_SOURCE = '00000000-0000-4000-8000-0000000000e9';
+    const fresh = {
+      id: NEW_SOURCE,
+      kind: 'book' as const,
+      title: 'Sīrat Ibn Hishām',
+      author: null,
+    };
+    const form = newPerson({
+      rules: [{ ...birthDraft(), citations: [{ sourceId: NEW_SOURCE, locator: 'p. 12' }] }],
+    });
+
+    const edit = workspaceEditSchema.parse(
+      withNewSources(editOf(planEntityEdit(form, null, saved)), [fresh]),
+    );
+
+    const ops = edit.operations;
+    expect(ops[0]).toMatchObject({ op: 'save_source', sourceId: NEW_SOURCE });
+    expect(ops.filter((op) => op.op === 'save_source')).toHaveLength(1);
+    expect(ops.find((op) => op.op === 'save_rule')).toMatchObject({
+      citations: [{ sourceId: NEW_SOURCE, locator: 'p. 12' }],
     });
   });
 });

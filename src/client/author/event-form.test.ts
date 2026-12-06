@@ -50,7 +50,7 @@ describe('formOfEvent', () => {
       placeId: PLACE_ID,
       readiness: 'draft',
       look: 'vellum',
-      sourceIds: [SOURCE_ID],
+      citations: [{ sourceId: SOURCE_ID }],
     });
     expect(form.rules).toMatchObject([{ kind: 'order', relation: 'after' }]);
     expect(form.participants).toMatchObject([
@@ -125,7 +125,7 @@ describe('validateEventForm', () => {
 
 describe('a new event', () => {
   it('has the default look and cites nothing', () => {
-    expect(newEventForm()).toMatchObject({ look: 'default', sourceIds: [] });
+    expect(newEventForm()).toMatchObject({ look: 'default', citations: [] });
   });
 });
 
