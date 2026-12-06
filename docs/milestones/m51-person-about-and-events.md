@@ -23,4 +23,4 @@ From the people and events to-do list (items 1, 2, 6 and 7, Mubashir, 2026-12-05
 - [ ] "Add events" from a person opens a new event with that person listed.
 - [ ] An event with the Prophet ﷺ as Central figure opens read as him.
 
-**Not included (undecided):** item 3 (month before 1 AH: wording only, or a "before Hijra" month input), birth and death accounts in the person editor, chapter pages, and a "Their events" list. Each waits for Mubashir's decision.
+**Not included (undecided):** birth and death accounts in the person editor, chapter pages, and a "Their events" list. Each waits for Mubashir's decision. Item 3 (the month of a date before 1 AH) is settled: it is written in the date's wording note (PR 57), with no new input.
