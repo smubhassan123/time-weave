@@ -8,6 +8,8 @@ import type {
   EntityVersion,
   EventVersion,
   Operation,
+  PassageLink,
+  PassageVersion,
   StoryField,
   TimingRule,
 } from '@/shared/model';
@@ -159,5 +161,34 @@ export function saveComparisonOp(
       viewWindow: null,
       displayCalendars: ['hijri', 'ce'],
     },
+  };
+}
+
+/** Al-Ahzab 33:9-10, with the author's own translation and no source, note, era, or links. */
+export function passageVersion(overrides: Partial<PassageVersion> = {}): PassageVersion {
+  return {
+    reference: { kind: 'quran', surah: 33, firstAyah: 9, lastAyah: 10 },
+    arabic: 'يَا أَيُّهَا الَّذِينَ آمَنُوا',
+    transliteration: null,
+    translation: 'O you who believe',
+    sourceId: null,
+    note: null,
+    eraKey: null,
+    ...overrides,
+  };
+}
+
+export function createPassageOp(
+  passageId: string,
+  links: PassageLink[] = [],
+  overrides: Partial<PassageVersion> = {},
+  slug = 'quran-33-9-10',
+): Extract<Operation, { op: 'create_passage' }> {
+  return {
+    op: 'create_passage',
+    passageId,
+    slug,
+    version: passageVersion(overrides),
+    links,
   };
 }

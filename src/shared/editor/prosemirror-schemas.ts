@@ -12,4 +12,5 @@ export const richTextSchemas = {
   about: getSchema(extensionsFor('about')),
   account: getSchema(extensionsFor('account')),
   pathNote: getSchema(extensionsFor('pathNote')),
+  passage: getSchema(extensionsFor('passage')),
 } satisfies Record<RichTextField, Schema>;

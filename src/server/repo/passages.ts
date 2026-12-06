@@ -1,0 +1,175 @@
+import 'server-only';
+
+import { latestBy } from '@/server/helpers/latest-by';
+
+import type { Db, TableInsert, TableRow } from './db';
+import { done, listAll, maybeRow, row } from './outcome';
+
+export type PassageRow = TableRow<'passages'>;
+export type PassageVersionRow = TableRow<'passage_versions'>;
+export type NewPassageVersion = TableInsert<'passage_versions'>;
+export type PassageLinkRow = TableRow<'passage_links'>;
+export type NewPassageLink = TableInsert<'passage_links'>;
+export type HadithCollectionRow = TableRow<'hadith_collections'>;
+
+const at = (table: string, operation: string) => ({ table, operation });
+
+/**
+ * Passages (Quran verses and hadith), their versions, and the event links of each revision.
+ * "Current" is the highest revision (ADR 0002). Versions and links are append-only: there is no
+ * update or delete for them, and a link is copied forward for each revision. A new passage
+ * needs its identity row and revision 1 in one transaction, which a single request cannot do;
+ * the workspace edit service does that (`workspaceEdits.apply`). The hadith collections are
+ * here too, because a hadith's reference names one.
+ */
+export function createPassageRepo(db: Db) {
+  return {
+    async get(id: string): Promise<PassageRow | null> {
+      return maybeRow(
+        await db.from('passages').select().eq('id', id).maybeSingle(),
+        at('passages', 'get'),
+      );
+    },
+
+    async getBySlug(slug: string): Promise<PassageRow | null> {
+      return maybeRow(
+        await db.from('passages').select().eq('slug', slug).maybeSingle(),
+        at('passages', 'getBySlug'),
+      );
+    },
+
+    async list(options: { includeArchived?: boolean } = {}): Promise<PassageRow[]> {
+      const withArchived = options.includeArchived === true;
+      return listAll(
+        () => {
+          const query = db.from('passages').select();
+          return (withArchived ? query : query.is('archived_at', null))
+            .order('created_at')
+            .order('id');
+        },
+        at('passages', 'list'),
+      );
+    },
+
+    async setArchived(id: string, archivedAt: string | null): Promise<PassageRow> {
+      return row(
+        await db
+          .from('passages')
+          .update({ archived_at: archivedAt })
+          .eq('id', id)
+          .select()
+          .maybeSingle(),
+        at('passages', 'setArchived'),
+      );
+    },
+
+    async getCurrent(id: string): Promise<PassageVersionRow | null> {
+      return maybeRow(
+        await db
+          .from('passage_versions')
+          .select()
+          .eq('passage_id', id)
+          .order('revision', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        at('passage_versions', 'getCurrent'),
+      );
+    },
+
+    async getCurrentMany(ids: readonly string[]): Promise<PassageVersionRow[]> {
+      if (ids.length === 0) {
+        return [];
+      }
+      const found = await listAll(
+        () =>
+          db
+            .from('passage_versions')
+            .select()
+            .in('passage_id', [...ids])
+            .order('passage_id')
+            .order('revision', { ascending: false }),
+        at('passage_versions', 'getCurrentMany'),
+      );
+      return latestBy(found, (version) => version.passage_id);
+    },
+
+    async getVersion(id: string, revision: number): Promise<PassageVersionRow | null> {
+      return maybeRow(
+        await db
+          .from('passage_versions')
+          .select()
+          .eq('passage_id', id)
+          .eq('revision', revision)
+          .maybeSingle(),
+        at('passage_versions', 'getVersion'),
+      );
+    },
+
+    /** Every revision, newest first. */
+    async listVersions(id: string): Promise<PassageVersionRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('passage_versions')
+            .select()
+            .eq('passage_id', id)
+            .order('revision', { ascending: false }),
+        at('passage_versions', 'listVersions'),
+      );
+    },
+
+    async appendVersion(version: NewPassageVersion): Promise<PassageVersionRow> {
+      return row(
+        await db.from('passage_versions').insert(version).select().single(),
+        at('passage_versions', 'appendVersion'),
+      );
+    },
+
+    /** The links of one revision of a passage. */
+    async listLinks(passageId: string, revision: number): Promise<PassageLinkRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('passage_links')
+            .select()
+            .eq('passage_id', passageId)
+            .eq('passage_revision', revision)
+            .order('event_id')
+            .order('relation'),
+        at('passage_links', 'listLinks'),
+      );
+    },
+
+    /** Every revision of every passage that links an event. */
+    async listLinksReferencingEvent(eventId: string): Promise<PassageLinkRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('passage_links')
+            .select()
+            .eq('event_id', eventId)
+            .order('passage_id')
+            .order('passage_revision')
+            .order('relation'),
+        at('passage_links', 'listLinksReferencingEvent'),
+      );
+    },
+
+    /** Writes links for a revision that was just written. Append-only. */
+    async appendLinks(links: readonly NewPassageLink[]): Promise<void> {
+      if (links.length === 0) {
+        return;
+      }
+      done(await db.from('passage_links').insert([...links]), at('passage_links', 'appendLinks'));
+    },
+
+    async getCollection(key: string): Promise<HadithCollectionRow | null> {
+      return maybeRow(
+        await db.from('hadith_collections').select().eq('key', key).maybeSingle(),
+        at('hadith_collections', 'getCollection'),
+      );
+    },
+  };
+}
+
+export type PassageRepo = ReturnType<typeof createPassageRepo>;

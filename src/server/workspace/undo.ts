@@ -55,6 +55,7 @@ interface Snapshot {
   readonly citations: readonly Citation[];
   readonly assets: readonly TableRow<'event_assets'>[];
   readonly items: readonly TableRow<'reading_path_items'>[];
+  readonly links: readonly TableRow<'passage_links'>[];
 }
 
 async function snapshot(
@@ -76,6 +77,7 @@ async function snapshot(
     citations: citationsOf(links),
     assets: type === 'event' ? await repos.events.listAssets(id, revision) : [],
     items: type === 'reading_path' ? await repos.readingPaths.listItems(id, revision) : [],
+    links: type === 'passage' ? await repos.passages.listLinks(id, revision) : [],
   };
 }
 
@@ -87,6 +89,7 @@ function contentOf(version: Snapshot): unknown {
     citations: [...version.citations].sort((a, b) => compareText(a.sourceId, b.sourceId)),
     assets: version.assets.map(({ revision: _a, ...asset }) => asset),
     items: version.items.map(({ revision: _i, ...item }) => item),
+    links: version.links.map(({ passage_revision: _p, created_at: _l, ...link }) => link),
   };
 }
 
@@ -143,6 +146,23 @@ async function checkUnchanged(draft: Draft, change: ChangedRecord): Promise<void
   }
 }
 
+/** The source and the linked events of a passage version must still be there. */
+async function referPassage(
+  draft: Draft,
+  version: TableRow<'passage_versions'>,
+  links: readonly TableRow<'passage_links'>[],
+): Promise<void> {
+  if (version.source_id !== null) {
+    await refer(draft, 'source', version.source_id, 'the source of the passage');
+  }
+  await referAll(
+    draft,
+    'event',
+    links.map((link) => link.event_id),
+    `an event linked to passage ${version.passage_id}`,
+  );
+}
+
 /** What a restored version points at must still be there. */
 async function referRestored(draft: Draft, type: ChangedRecord['type'], version: Snapshot) {
   const { row } = version;
@@ -154,6 +174,8 @@ async function referRestored(draft: Draft, type: ChangedRecord['type'], version:
     if (row.event_b_id !== null) {
       await refer(draft, 'event', row.event_b_id, `an event of rule ${row.rule_id}`);
     }
+  } else if ('passage_id' in row) {
+    await referPassage(draft, row, version.links);
   } else if ('path_id' in row) {
     if (row.perspective_entity_id !== null) {
       await refer(draft, 'entity', row.perspective_entity_id, 'the perspective of the path');
@@ -208,6 +230,10 @@ async function restore(draft: Draft, change: ChangedRecord): Promise<void> {
     citations: before.citations,
     assets: before.assets.map((asset) => ({ ...asset, revision })),
     items: before.items.map((item) => ({ ...item, revision })),
+    links: before.links.map(({ created_at: _createdAt, ...link }) => ({
+      ...link,
+      passage_revision: revision,
+    })),
   });
 }
 
@@ -223,6 +249,13 @@ async function unarchive(draft: Draft, change: ChangedRecord): Promise<void> {
     await refer(draft, 'entity', identity.entity_id, 'the entity of the participation');
     await refer(draft, 'event', identity.event_id, 'the event of the participation');
     await claimTriple(draft, id, identity.entity_id, identity.event_id, identity.role_key);
+  }
+  if (current !== null && 'passage_id' in current) {
+    await referPassage(
+      draft,
+      current,
+      await draft.deps.repos.passages.listLinks(id, current.revision),
+    );
   }
   if (current !== null && 'rule_id' in current) {
     await refer(draft, 'event', current.event_a_id, `an event of rule ${id}`);

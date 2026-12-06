@@ -1,0 +1,238 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+import { STARTER_HADITH_COLLECTIONS } from './hadith-collections';
+import {
+  ayahRangeProblem,
+  formatReference,
+  parseReference,
+  passageReferenceSchema,
+} from './passage-reference';
+import type { PassageReference } from './passage-reference';
+import { QURAN_SURAHS, surahOf } from './quran-surahs';
+
+const collections = STARTER_HADITH_COLLECTIONS;
+
+const quran = (surah: number, firstAyah: number, lastAyah = firstAyah): PassageReference => ({
+  kind: 'quran',
+  surah,
+  firstAyah,
+  lastAyah,
+});
+const hadith = (collectionKey: string, number: number): PassageReference => ({
+  kind: 'hadith',
+  collectionKey,
+  number,
+});
+
+const validQuran = fc.integer({ min: 1, max: 114 }).chain((surah) => {
+  const count = surahOf(surah)?.ayahCount ?? 1;
+  return fc
+    .integer({ min: 1, max: count })
+    .chain((first) =>
+      fc.integer({ min: first, max: count }).map((last) => quran(surah, first, last)),
+    );
+});
+const validHadith = fc.record({
+  kind: fc.constant('hadith' as const),
+  collectionKey: fc.constantFrom(...collections.map((collection) => collection.key)),
+  number: fc.integer({ min: 1, max: 99999 }),
+});
+
+describe('formatting a reference', () => {
+  it('writes one ayah, a run of ayahs, and a hadith as the author would', () => {
+    expect(formatReference(quran(33, 9), collections)).toBe('33:9');
+    expect(formatReference(quran(33, 9, 10), collections)).toBe('33:9-10');
+    expect(formatReference(hadith('bukhari', 3041), collections)).toBe('Bukhari 3041');
+    expect(formatReference(hadith('ahmad', 7), collections)).toBe('Musnad Ahmad 7');
+  });
+
+  it('writes the key of a collection it has no name for', () => {
+    expect(formatReference(hadith('daraqutni', 12), collections)).toBe('daraqutni 12');
+  });
+});
+
+describe('parsing a reference', () => {
+  it.each([
+    ['33:9', quran(33, 9)],
+    ['33:9-10', quran(33, 9, 10)],
+    [' 33 : 9 – 10 ', quran(33, 9, 10)],
+    ['1:1-7', quran(1, 1, 7)],
+    ['Bukhari 3041', hadith('bukhari', 3041)],
+    ['bukhari 3041', hadith('bukhari', 3041)],
+    ['Abu Dawud 12', hadith('abu-dawud', 12)],
+    ['abu-dawud 12', hadith('abu-dawud', 12)],
+    ["Nasa'i 5", hadith('nasai', 5)],
+    ['Nasai 5', hadith('nasai', 5)],
+    ['Musnad Ahmad 7', hadith('ahmad', 7)],
+    ['ahmad 7', hadith('ahmad', 7)],
+  ])('reads %j', (text, expected) => {
+    expect(parseReference(text, collections)).toEqual(expected);
+  });
+
+  it.each([
+    '',
+    '33',
+    '33:',
+    ':9',
+    '33:9-',
+    '33:0',
+    '0:1',
+    '33:10-9',
+    '33:70-74',
+    '115:1',
+    '2:287',
+    'Bukhari',
+    'Bukhari 0',
+    'Bukhari -3',
+    'Nobody 12',
+    'Bukhari 3041 3042',
+    'Bukhari 99999999999',
+  ])('refuses %j', (text) => {
+    expect(parseReference(text, collections)).toBeNull();
+  });
+
+  it('reads a collection the author added, by its name or key', () => {
+    const added = [...collections, { key: 'daraqutni', nameEn: 'Daraqutni' }];
+    expect(parseReference('Daraqutni 12', added)).toEqual(hadith('daraqutni', 12));
+    expect(parseReference('Daraqutni 12', collections)).toBeNull();
+  });
+
+  it('round-trips every reference the schema accepts', () => {
+    fc.assert(
+      fc.property(fc.oneof(validQuran, validHadith), (reference) => {
+        expect(passageReferenceSchema.safeParse(reference).success).toBe(true);
+        expect(parseReference(formatReference(reference, collections), collections)).toEqual(
+          reference,
+        );
+      }),
+    );
+  });
+});
+
+describe('checking an ayah range', () => {
+  it('accepts the whole surah and refuses a range past its end', () => {
+    expect(ayahRangeProblem(33, 1, 73)).toBeNull();
+    expect(ayahRangeProblem(33, 73, 73)).toBeNull();
+    expect(ayahRangeProblem(33, 70, 74)).toBe('past_the_end');
+    expect(ayahRangeProblem(1, 1, 8)).toBe('past_the_end');
+    expect(ayahRangeProblem(2, 1, 286)).toBeNull();
+  });
+
+  it('refuses a backwards range and a surah that does not exist', () => {
+    expect(ayahRangeProblem(33, 10, 9)).toBe('backwards');
+    expect(ayahRangeProblem(0, 1, 1)).toBe('no_such_surah');
+    expect(ayahRangeProblem(115, 1, 1)).toBe('no_such_surah');
+  });
+
+  it('is what the schema checks, so the last ayah of every surah is accepted and the next is not', () => {
+    for (const surah of QURAN_SURAHS) {
+      const last = quran(surah.number, surah.ayahCount, surah.ayahCount);
+      expect(passageReferenceSchema.safeParse(last).success).toBe(true);
+      expect(
+        passageReferenceSchema.safeParse({ ...last, lastAyah: surah.ayahCount + 1 }).success,
+      ).toBe(false);
+    }
+  });
+
+  it('refuses an unknown key, an extra key, and a Quran reference with hadith fields', () => {
+    expect(passageReferenceSchema.safeParse({ kind: 'sira', number: 1 }).success).toBe(false);
+    expect(passageReferenceSchema.safeParse({ ...hadith('bukhari', 1), surah: 1 }).success).toBe(
+      false,
+    );
+    expect(
+      passageReferenceSchema.safeParse({ ...quran(1, 1), collectionKey: 'bukhari' }).success,
+    ).toBe(false);
+    expect(passageReferenceSchema.safeParse(hadith('Bukhari', 1)).success).toBe(false);
+    expect(passageReferenceSchema.safeParse(hadith('bukhari', 0)).success).toBe(false);
+  });
+});
+
+describe('the surahs', () => {
+  it('are the 114 of the Quran, in order, with 6,236 ayahs', () => {
+    expect(QURAN_SURAHS.map((surah) => surah.number)).toEqual(
+      Array.from({ length: 114 }, (_, index) => index + 1),
+    );
+    expect(QURAN_SURAHS.reduce((sum, surah) => sum + surah.ayahCount, 0)).toBe(6236);
+  });
+
+  it("are 86 Meccan and 28 Medinan, as Tanzil's metadata classes them", () => {
+    const count = (place: string) =>
+      QURAN_SURAHS.filter((surah) => surah.revelation === place).length;
+    expect(count('meccan')).toBe(86);
+    expect(count('medinan')).toBe(28);
+  });
+
+  it('know a few well-known lengths and names', () => {
+    expect(surahOf(1)).toMatchObject({ nameEn: 'Al-Fatihah', nameAr: 'الفاتحة', ayahCount: 7 });
+    expect(surahOf(2)).toMatchObject({ nameEn: 'Al-Baqarah', ayahCount: 286 });
+    expect(surahOf(33)).toMatchObject({ nameEn: 'Al-Ahzab', ayahCount: 73, revelation: 'medinan' });
+    expect(surahOf(114)).toMatchObject({ nameEn: 'An-Nas', ayahCount: 6 });
+    expect(surahOf(0)).toBeUndefined();
+    expect(surahOf(115)).toBeUndefined();
+  });
+
+  it('have names in Arabic script and in Latin letters', () => {
+    for (const surah of QURAN_SURAHS) {
+      expect(surah.nameAr).toMatch(/^[\p{Script=Arabic} ]+$/u);
+      expect(surah.nameEn).toMatch(/^[A-Za-z' -]+$/);
+    }
+  });
+});
+
+const MIGRATIONS = fileURLToPath(new URL('../../../supabase/migrations/', import.meta.url));
+
+/** The `insert into public.<table> (...) values` rows of every migration, read as text. */
+function seededRows(table: string): { columns: string; rows: string[][] }[] {
+  const sql = readdirSync(MIGRATIONS)
+    .filter((file) => file.endsWith('.sql'))
+    .sort()
+    .map((file) => readFileSync(`${MIGRATIONS}${file}`, 'utf8'))
+    .join('\n');
+  const inserts = [
+    ...sql.matchAll(
+      new RegExp(`insert into public\\.${table} \\(([^)]*)\\) values([\\s\\S]*?);`, 'g'),
+    ),
+  ];
+  return inserts.map(([, columns, values]) => ({
+    columns: (columns ?? '').replace(/\s/g, ''),
+    rows: [...(values ?? '').matchAll(/\(((?:'(?:[^']|'')*'|[^()'])*)\)/g)].map(([, row]) =>
+      [...(row ?? '').matchAll(/'((?:[^']|'')*)'|(\d+)/g)].map(
+        ([, text, number]) => text?.replaceAll("''", "'") ?? number ?? '',
+      ),
+    ),
+  }));
+}
+
+describe('the migration that seeds the reference tables', () => {
+  it('holds the surahs of this file, in order', () => {
+    const [seed, ...others] = seededRows('quran_surahs');
+    expect(others).toEqual([]);
+    expect(seed?.columns).toBe('number,name_ar,name_en,ayah_count,revelation');
+    expect(seed?.rows).toEqual(
+      QURAN_SURAHS.map((surah) => [
+        String(surah.number),
+        surah.nameAr,
+        surah.nameEn,
+        String(surah.ayahCount),
+        surah.revelation,
+      ]),
+    );
+  });
+
+  it('holds the starter hadith collections of this file, in order', () => {
+    const [seed, ...others] = seededRows('hadith_collections');
+    expect(others).toEqual([]);
+    expect(seed?.columns).toBe('key,name_en,name_ar');
+    expect(seed?.rows).toEqual(
+      STARTER_HADITH_COLLECTIONS.map((collection) => [
+        collection.key,
+        collection.nameEn,
+        collection.nameAr,
+      ]),
+    );
+  });
+});

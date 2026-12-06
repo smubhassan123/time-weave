@@ -3,6 +3,7 @@ import 'server-only';
 import { parseNonEmptyNumrange } from '@/server/codec/numrange';
 import type { TableName, TableRow, WorkspaceEditPlan } from '@/server/repo';
 import type { FeaturedComparisonVersion } from '@/server/repo/featured-comparisons';
+import { STARTER_HADITH_COLLECTIONS } from '@/shared/model';
 
 import type { WorkspaceDeps, WorkspaceRepos } from '../deps';
 
@@ -33,6 +34,7 @@ const DEFAULTS: Readonly<Record<string, Row>> = {
   timing_rules: { archived_at: null },
   sources: { archived_at: null },
   places: { archived_at: null },
+  passages: { readiness: 'draft', archived_at: null },
 };
 
 /** A role that exists and is archived, to check that it cannot be given to a new participation. */
@@ -58,6 +60,14 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
       timing_property: 'none',
       is_builtin: false,
       archived_at: key === ARCHIVED_ROLE ? '2026-01-01T00:00:00.000Z' : null,
+    });
+  }
+
+  for (const collection of shared === undefined ? STARTER_HADITH_COLLECTIONS : []) {
+    rowsOf('hadith_collections').push({
+      key: collection.key,
+      name_en: collection.nameEn,
+      name_ar: collection.nameAr,
     });
   }
 
@@ -169,6 +179,19 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
         ),
     },
     places: versioned('places', 'place_versions', 'place_id'),
+    passages: {
+      ...versioned('passages', 'passage_versions', 'passage_id'),
+      getBySlug: bySlug('passages'),
+      listLinks: (passageId, revision) =>
+        list(
+          'passage_links',
+          (row) => row.passage_id === passageId && row.passage_revision === revision,
+        ),
+      listLinksReferencingEvent: (eventId) =>
+        list('passage_links', (row) => row.event_id === eventId),
+      getCollection: (key) =>
+        list('hadith_collections', (row) => row.key === key).then((rows) => rows[0] ?? null),
+    },
     readingPaths: {
       ...versioned('reading_paths', 'reading_path_versions', 'path_id'),
       getBySlug: bySlug('reading_paths'),

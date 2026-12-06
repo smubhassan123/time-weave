@@ -12,6 +12,7 @@ export const RICH_TEXT_DOC_SCHEMAS = {
     about: storyDocSchema,
     account: accountDocSchema,
     pathNote: accountDocSchema,
+    passage: accountDocSchema,
   },
 } as const;
 

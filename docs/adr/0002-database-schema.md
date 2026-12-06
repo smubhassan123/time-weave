@@ -34,7 +34,7 @@ The SQL below is a record of the decision, not the migration. The milestone that
   ```
 
   The server fills the derived columns when it writes the version (plan §7.10, M26b). Names, honorifics, and URLs are never stored inside the document. Because version rows are immutable, the copy that is rebuilt at publish time (so that a renamed entity is found under its new name) is kept in `release_search_documents`, not in the version.
-- **Readiness** is `readiness text not null default 'draft' check (readiness in ('ready','draft'))` on `entities`, `events`, `reading_paths`, and `featured_comparisons` (plan §7.4). It is workspace state, so it is on the identity row and changes are logged in `workspace_edits.readiness_changes`. New and imported items start as `draft`. A lifespan event's readiness always equals its owner's: M20 changes both in one edit, and the release validator (M21) rejects a manifest where they differ.
+- **Readiness** is `readiness text not null default 'draft' check (readiness in ('ready','draft'))` on `entities`, `events`, `reading_paths`, `featured_comparisons`, and `passages` (plan §7.4). It is workspace state, so it is on the identity row and changes are logged in `workspace_edits.readiness_changes`. New and imported items start as `draft`. A lifespan event's readiness always equals its owner's: M20 changes both in one edit, and the release validator (M21) rejects a manifest where they differ.
 - **Archive and redirect** are `archived_at timestamptz` and, on entities and events, `redirect_to_*_id`, which may be set only when `archived_at` is set and never to the row itself.
 - **Row-level security** is enabled on every table in the migration that creates it, and anonymous grants are revoked ([ADR 0004](0004-access-model.md)).
 - **Helper functions** start with `tw_`, except `is_author()` and `advance_site_state`, whose names M5 and M22 already use.
@@ -283,6 +283,78 @@ create index source_links_source on source_links (source_id);
 **A source can point at a PDF (M50).** `source_versions.asset_id` names an asset. A trigger (`source_versions_asset_verified`, function `tw_check_source_asset_verified`, security definer, revoked from every role) refuses a version whose asset is not verified; the edit operation also checks it is a PDF. A source never publishes a file by itself: the reader's page links the PDF only when the release holds the file (`tw_released_asset`, because an event attached it or a text shows it), so the link never leads to a 404.
 
 **Archiving a cited source (M50).** Archiving a source never removes its links, and a record that still cites an archived source is a release problem (`archived`, plan 1.5 invariant 7), reported by the workspace check and blocking publish; a new edit that cites an archived source is refused. The author takes the citation out, or undoes the archive.
+
+### Passages (M52)
+
+A passage is a Quran verse (or run of verses) or a hadith, tied to the events it was revealed or said in. It is not an entity: no lifespan, names, honorific, roles, or lane, and the timing engine does not read it. It takes its time from the events it links to.
+
+```sql
+create table quran_surahs (      -- seeded: 114 rows, names and counts only (Tanzil quran-data), no verse text
+  number     smallint primary key check (number between 1 and 114),
+  name_ar    text not null check (btrim(name_ar) <> ''),
+  name_en    text not null check (btrim(name_en) <> ''),
+  ayah_count smallint not null check (ayah_count >= 1),
+  revelation text not null check (revelation in ('meccan','medinan'))
+);
+create table hadith_collections ( -- seeded: the six books, Muwatta, Musnad Ahmad; the author may add rows
+  key        text primary key check (key ~ '^[a-z]+(-[a-z]+)*$'),
+  name_en    text not null check (btrim(name_en) <> ''),   -- also how a reference reads: "Bukhari 3041"
+  name_ar    text check (name_ar is null or btrim(name_ar) <> ''),
+  created_at timestamptz not null default now()
+);
+
+create table passages (
+  id          uuid primary key default gen_random_uuid(),
+  slug        text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  kind        text not null check (kind in ('quran','hadith')),
+  readiness   text not null default 'draft' check (readiness in ('ready','draft')),
+  created_at  timestamptz not null default now(),
+  archived_at timestamptz,
+  unique (id, kind)
+);
+create table passage_versions (
+  passage_id      uuid    not null,
+  revision        integer not null check (revision >= 1),
+  kind            text    not null,
+  surah           smallint references quran_surahs (number),
+  first_ayah      smallint check (first_ayah >= 1),
+  last_ayah       smallint check (last_ayah >= 1),
+  collection_key  text    references hadith_collections (key),
+  hadith_number   integer check (hadith_number >= 1),
+  arabic          text    not null check (btrim(arabic) <> ''),
+  transliteration text    check (transliteration is null or btrim(transliteration) <> ''),
+  translation     text    not null check (btrim(translation) <> ''),   -- the author's own
+  source_id       uuid    references sources (id),
+  /* rt(note) */
+  era_key         text    check (era_key in ('meccan-phase','medinan-phase')),
+  created_at      timestamptz not null default now(),
+  primary key (passage_id, revision),
+  foreign key (passage_id, kind) references passages (id, kind),
+  constraint passage_versions_reference_by_kind check (
+       (kind = 'quran'  and surah is not null and first_ayah is not null and last_ayah is not null
+          and last_ayah >= first_ayah and collection_key is null and hadith_number is null)
+    or (kind = 'hadith' and collection_key is not null and hadith_number is not null
+          and surah is null and first_ayah is null and last_ayah is null and transliteration is null))
+);
+create table passage_links (
+  passage_id       uuid    not null,
+  passage_revision integer not null check (passage_revision >= 1),
+  event_id         uuid    not null references events (id),
+  relation         text    not null check (relation in ('revealed_during','said_during','about')),
+  note             text    check (note is null or (note = btrim(note) and note <> '' and char_length(note) <= 500)),
+  created_at       timestamptz not null default now(),
+  primary key (passage_id, passage_revision, event_id, relation),
+  foreign key (passage_id, passage_revision) references passage_versions (passage_id, revision)
+);
+create index passage_links_event on passage_links (event_id);
+```
+
+- **Where a passage sits.** It has event links (`passage_links`), an `era_key`, or neither (then it is unplaced); never links and an era. The links are a child table copied forward per revision, so the database cannot see both at once: the edit service and the model schema check it.
+- **The reference is checked twice.** `passage_versions_reference_by_kind` checks the columns that belong to each kind, the composite foreign key `(passage_id, kind)` ties a version to its passage's kind (immutable, like an entity's type), and the trigger `passage_versions_ayah_range` (function `tw_check_passage_ayah_range`, security definer, revoked from every role) refuses a last ayah past the surah's `ayah_count`. A `check` cannot read another table, hence the trigger.
+- **Links have a real foreign key** to their version (the target is one table), unlike `source_links`.
+- **Triggers and access.** `passage_versions` and `passage_links` are append-only (update, delete, truncate); `passages` rejects a change to `kind` and `created_at`; the first-revision check applies as for the other identities. `quran_surahs` never changes. `hadith_collections` is never deleted and its key never changes, but the author may add and rename rows. RLS: the author owns the three passage tables, reads the surahs, and reads, adds, and renames collections; anonymous has nothing (ADR 0004).
+- **Readiness.** A passage is `draft` or `ready` like a reading path (see Readiness above), set with `set_readiness` and logged in `readiness_changes`. A new passage is a draft. M53 leaves an unready passage out of a release.
+- `tw_apply_workspace_edit` may insert into the three passage tables and set `passages.readiness` and `passages.archived_at`.
 
 ### Reading paths
 
@@ -735,6 +807,7 @@ Plan §6.1 lists every kind of artifact. Each maps to exactly one place below. T
 | Participation version | tables `participations`, `participation_versions` | M5 |
 | Timing rule version | tables `timing_rules`, `timing_rule_versions` | M6 |
 | Source, place | tables `sources`, `source_versions`, `source_links`, `places`, `place_versions` | M5 |
+| Passage (Quran verse, hadith) | tables `passages`, `passage_versions`, `passage_links`, with the reference tables `quran_surahs` and `hadith_collections` | M52 |
 | Reading path | tables `reading_paths`, `reading_path_versions`, `reading_path_items` | M5 |
 | Featured comparison (plan §2.7, not a §6.1 row) | tables `featured_comparisons`, `featured_comparison_versions` | M5 |
 | Workspace revision log | table `workspace_edits` | M5 |
@@ -763,6 +836,7 @@ M3 creates no tables. It creates the extensions, the bucket, and the auth settin
 | **M22** | The SQL function `advance_site_state(p_release_id uuid, p_operation_id uuid, p_report jsonb) returns jsonb`. No tables. |
 | **M48a** | The SQL function `tw_prune_release(p_release_id uuid) returns jsonb`, and `tw_guard_operation` now also enforces "a succeeded operation names its release" (the check `operations_check2` is dropped). No tables. |
 | **M50** | `source_links.locator` (with `source_links_locator_text`), `source_versions.asset_id` (with `source_versions_asset` and the trigger `source_versions_asset_verified`). No tables. |
+| **M52** | `quran_surahs` and `hadith_collections` (both seeded), `passages`, `passage_versions`, `passage_links`. Functions: `tw_check_passage_ayah_range()`; `tw_apply_workspace_edit` extended to the new tables. |
 | **P1** | `exports` |
 | **P2** | `readers`, `reader_progress`, `reader_last_seen`, `reader_bookmarks`, `reader_saved_comparisons` |
 

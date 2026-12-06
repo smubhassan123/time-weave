@@ -257,6 +257,39 @@ export type {
   Citation,
 } from './content';
 
+export { STARTER_HADITH_COLLECTIONS } from './hadith-collections';
+export type { HadithCollection } from './hadith-collections';
+
+export { QURAN_SURAHS, REVELATION_PLACES, surahOf } from './quran-surahs';
+export type { QuranSurah } from './quran-surahs';
+
+export {
+  ayahRangeProblem,
+  formatReference,
+  parseReference,
+  passageKindSchema,
+  passageReferenceSchema,
+} from './passage-reference';
+export type {
+  AyahRangeProblem,
+  CollectionNames,
+  PassageKind,
+  PassageReference,
+} from './passage-reference';
+
+export {
+  isPlacedOnce,
+  MAX_LINK_NOTE_LENGTH,
+  passageEraKeySchema,
+  passageLinkSchema,
+  passageLinksSchema,
+  passageRelationSchema,
+  passageVersionSchema,
+  PLACEMENT_MESSAGE,
+  relationProblem,
+} from './passages';
+export type { PassageEraKey, PassageLink, PassageRelation, PassageVersion } from './passages';
+
 export {
   crossSectionKnownSchema,
   crossSectionStatusSchema,
@@ -400,13 +433,20 @@ export {
   accountDocSchema,
   accountFieldSchema,
   imageClassificationSchema,
+  passageNoteFieldSchema,
   pathNoteFieldSchema,
   RICH_TEXT_FIELDS,
   RICH_TEXT_SCHEMA_VERSION,
   storyDocSchema,
   storyFieldSchema,
 } from './rich-text';
-export type { AccountField, ImageClassification, PathNoteField, StoryField } from './rich-text';
+export type {
+  AccountField,
+  ImageClassification,
+  PassageNoteField,
+  PathNoteField,
+  StoryField,
+} from './rich-text';
 
 export {
   DATE_NOTE_MAX,

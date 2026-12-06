@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultDisplaySettings, entityTypeSchema, identifierSchema } from '@/shared/model';
+import {
+  defaultDisplaySettings,
+  entityTypeSchema,
+  identifierSchema,
+  passageEraKeySchema,
+} from '@/shared/model';
 
 import { defaultDisplayCalendars, displayDefaults } from './display';
 import { entityTypeConventions } from './entity-types';
@@ -103,6 +108,13 @@ describe('starter eras', () => {
       }
     }
     expect(keys).toHaveLength(7);
+  });
+
+  it('include the two phases a passage can be placed in (M52)', () => {
+    const keys: string[] = starterEras.map((era) => era.key);
+    for (const key of passageEraKeySchema.options) {
+      expect(keys).toContain(key);
+    }
   });
 });
 

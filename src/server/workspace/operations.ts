@@ -2,8 +2,8 @@ import 'server-only';
 
 import { citationsOf } from '@/server/repo';
 import type { TableInsert, TableRow } from '@/server/repo';
-import { entityTypeSchema } from '@/shared/model';
-import type { EventAsset, Operation } from '@/shared/model';
+import { entityTypeSchema, isPlacedOnce, PLACEMENT_MESSAGE, relationProblem } from '@/shared/model';
+import type { EventAsset, Operation, PassageLink, PassageVersion } from '@/shared/model';
 
 import { archiveEntity, archiveEvent, archiveItem } from './archive';
 import {
@@ -29,6 +29,9 @@ import {
   eventVersionRow,
   featuredComparisonVersionRow,
   participationVersionRow,
+  passageLinkRows,
+  passageLinksOf,
+  passageVersionRow,
   placeVersionRow,
   readingPathItemRows,
   readingPathVersionRow,
@@ -486,6 +489,140 @@ export async function savePlace(draft: Draft, op: Op<'save_place'>): Promise<voi
     revision: next.revision,
     change: next.isNew ? 'created' : 'revised',
     version: insert('place_versions', placeVersionRow(op.placeId, next.revision, op.version)),
+  });
+}
+
+// Passages ------------------------------------------------------------------------------------
+
+/**
+ * What a passage's links must satisfy: placed by links or by an era, not both; every linked event
+ * exists and is not archived; each relation fits the passage's kind.
+ */
+async function checkLinks(
+  draft: Draft,
+  id: string,
+  kind: string,
+  eraKey: string | null,
+  links: readonly PassageLink[],
+): Promise<void> {
+  if (!isPlacedOnce(eraKey, links.length)) {
+    reject(draft, 'invalid', 'passage', id, PLACEMENT_MESSAGE);
+  }
+  for (const link of links) {
+    await refer(draft, 'event', link.eventId, `an event linked to passage ${id}`);
+    const problem = relationProblem(kind, link.relation);
+    if (problem !== null) {
+      reject(draft, 'invalid', 'passage', id, problem);
+    }
+  }
+}
+
+/**
+ * What a passage's new revision must satisfy: it keeps its kind, a hadith names a collection that
+ * exists, its source exists and is not archived, and its links pass `checkLinks`. Returns the
+ * note's derived columns.
+ */
+async function checkPassage(
+  draft: Draft,
+  id: string,
+  kind: string,
+  version: PassageVersion,
+  links: readonly PassageLink[],
+) {
+  const { reference } = version;
+  if (reference.kind !== kind) {
+    reject(draft, 'invalid', 'passage', id, `is a ${kind} passage and keeps its kind`);
+  }
+  if (reference.kind === 'hadith') {
+    const collection = await draft.deps.repos.passages.getCollection(reference.collectionKey);
+    if (collection === null) {
+      reject(
+        draft,
+        'invalid',
+        'passage',
+        id,
+        `the collection "${reference.collectionKey}" does not exist`,
+      );
+    }
+  }
+  if (version.sourceId !== null) {
+    await refer(draft, 'source', version.sourceId, 'the source of the passage');
+  }
+  await checkLinks(draft, id, kind, version.eraKey, links);
+  return deriveField(draft, 'passage', version.note, { type: 'passage', id });
+}
+
+export async function createPassage(draft: Draft, op: Op<'create_passage'>): Promise<void> {
+  const { passageId: id, version, links } = op;
+  const next = await startChange(draft, 'passage', id, 'create');
+  await claimSlug(draft, 'passage', id, op.slug);
+  const note = await checkPassage(draft, id, version.reference.kind, version, links);
+  if (next === null) {
+    return;
+  }
+  draft.steps.push(insert('passages', { id, slug: op.slug, kind: version.reference.kind }));
+  writeVersion(draft, {
+    type: 'passage',
+    id,
+    revision: 1,
+    change: 'created',
+    version: insert('passage_versions', passageVersionRow(id, 1, version, note)),
+    links: passageLinkRows(id, 1, links),
+  });
+}
+
+/** The identity row's kind, or `null` for a record that is not a passage. */
+function passageKind(identity: Revision['identity']): string | null {
+  return identity !== null && 'kind' in identity ? identity.kind : null;
+}
+
+/** The links of the revision a new one follows. */
+async function currentLinks(draft: Draft, id: string, next: Revision): Promise<PassageLink[]> {
+  return passageLinksOf(await draft.deps.repos.passages.listLinks(id, next.revision - 1));
+}
+
+/** Links are the ones the edit states, or, when it states none, copied into the new revision unchanged (ADR 0002). */
+export async function savePassage(draft: Draft, op: Op<'save_passage'>): Promise<void> {
+  const { passageId: id, version } = op;
+  const next = await startChange(draft, 'passage', id, 'revise');
+  if (next === null) {
+    return;
+  }
+  const links = op.links ?? (await currentLinks(draft, id, next));
+  const note = await checkPassage(
+    draft,
+    id,
+    passageKind(next.identity) ?? version.reference.kind,
+    version,
+    links,
+  );
+  writeVersion(draft, {
+    type: 'passage',
+    id,
+    revision: next.revision,
+    change: 'revised',
+    version: insert('passage_versions', passageVersionRow(id, next.revision, version, note)),
+    links: passageLinkRows(id, next.revision, links),
+  });
+}
+
+/** A new revision that is the current one with other links. */
+export async function savePassageLinks(draft: Draft, op: Op<'save_passage_links'>): Promise<void> {
+  const { passageId: id, links } = op;
+  const next = await startChange(draft, 'passage', id, 'revise');
+  const current = next?.current ?? null;
+  if (next === null || current === null || !('passage_id' in current)) {
+    return;
+  }
+  const { created_at: _createdAt, ...content } = current;
+  await checkLinks(draft, id, content.kind, content.era_key, links);
+  writeVersion(draft, {
+    type: 'passage',
+    id,
+    revision: next.revision,
+    change: 'revised',
+    version: insert('passage_versions', { ...content, revision: next.revision }),
+    links: passageLinkRows(id, next.revision, links),
   });
 }
 

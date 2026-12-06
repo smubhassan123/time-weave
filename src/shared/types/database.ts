@@ -225,6 +225,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"hadith_collections": {
+                  Row: {
+                    "created_at": string,"key": string,"name_ar": string | null,"name_en": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"key": string,"name_ar"?: string | null,"name_en": string
+                  }
+                  Update: {
+                    "created_at"?: string,"key"?: string,"name_ar"?: string | null,"name_en"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"operations": {
                   Row: {
                     "failure_reason": string | null,"finished_at": string | null,"id": string,"kind": string,"notes": string | null,"parent_release_id": string | null,"release_id": string | null,"report": NonNullable<Json>,"started_at": string,"status": string
@@ -303,6 +317,84 @@ isOneToOne: false
       referencedColumns: ["key"]
     }
                   ]
+                },"passage_links": {
+                  Row: {
+                    "created_at": string,"event_id": string,"note": string | null,"passage_id": string,"passage_revision": number,"relation": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"note"?: string | null,"passage_id": string,"passage_revision": number,"relation": string
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"note"?: string | null,"passage_id"?: string,"passage_revision"?: number,"relation"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "passage_links_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "passage_links_passage_id_passage_revision_fkey"
+      columns: ["passage_id","passage_revision"]
+isOneToOne: false
+      referencedRelation: "passage_versions"
+      referencedColumns: ["passage_id","revision"]
+    }
+                  ]
+                },"passage_versions": {
+                  Row: {
+                    "arabic": string,"collection_key": string | null,"created_at": string,"era_key": string | null,"first_ayah": number | null,"hadith_number": number | null,"kind": string,"last_ayah": number | null,"note": Json | null,"note_refs": Json | null,"note_schema_version": number | null,"note_search": string | null,"note_text": string | null,"passage_id": string,"revision": number,"source_id": string | null,"surah": number | null,"translation": string,"transliteration": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "arabic": string,"collection_key"?: string | null,"created_at"?: string,"era_key"?: string | null,"first_ayah"?: number | null,"hadith_number"?: number | null,"kind": string,"last_ayah"?: number | null,"note"?: Json | null,"note_refs"?: Json | null,"note_schema_version"?: number | null,"note_search"?: string | null,"note_text"?: string | null,"passage_id": string,"revision": number,"source_id"?: string | null,"surah"?: number | null,"translation": string,"transliteration"?: string | null
+                  }
+                  Update: {
+                    "arabic"?: string,"collection_key"?: string | null,"created_at"?: string,"era_key"?: string | null,"first_ayah"?: number | null,"hadith_number"?: number | null,"kind"?: string,"last_ayah"?: number | null,"note"?: Json | null,"note_refs"?: Json | null,"note_schema_version"?: number | null,"note_search"?: string | null,"note_text"?: string | null,"passage_id"?: string,"revision"?: number,"source_id"?: string | null,"surah"?: number | null,"translation"?: string,"transliteration"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "passage_versions_collection_key_fkey"
+      columns: ["collection_key"]
+isOneToOne: false
+      referencedRelation: "hadith_collections"
+      referencedColumns: ["key"]
+    },{
+      foreignKeyName: "passage_versions_passage_id_kind_fkey"
+      columns: ["passage_id","kind"]
+isOneToOne: false
+      referencedRelation: "passages"
+      referencedColumns: ["id","kind"]
+    },{
+      foreignKeyName: "passage_versions_source_id_fkey"
+      columns: ["source_id"]
+isOneToOne: false
+      referencedRelation: "sources"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "passage_versions_surah_fkey"
+      columns: ["surah"]
+isOneToOne: false
+      referencedRelation: "quran_surahs"
+      referencedColumns: ["number"]
+    }
+                  ]
+                },"passages": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"id": string,"kind": string,"readiness": string,"slug": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"readiness"?: string,"slug": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"readiness"?: string,"slug"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"place_versions": {
                   Row: {
                     "approx_lat": number | null,"approx_lon": number | null,"created_at": string,"name": string,"original_script_name": string | null,"place_id": string,"revision": number
@@ -333,6 +425,20 @@ isOneToOne: false
                   }
                   Update: {
                     "archived_at"?: string | null,"created_at"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"quran_surahs": {
+                  Row: {
+                    "ayah_count": number,"name_ar": string,"name_en": string,"number": number,"revelation": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ayah_count": number,"name_ar": string,"name_en": string,"number": number,"revelation": string
+                  }
+                  Update: {
+                    "ayah_count"?: number,"name_ar"?: string,"name_en"?: string,"number"?: number,"revelation"?: string
                   }
                   Relationships: [
                     

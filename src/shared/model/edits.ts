@@ -13,6 +13,12 @@ import {
   sourceVersionSchema,
 } from './content';
 import {
+  isPlacedOnce,
+  passageLinksSchema,
+  passageVersionSchema,
+  PLACEMENT_MESSAGE,
+} from './passages';
+import {
   entityTypeSchema,
   idSchema,
   nonBlankSchema,
@@ -42,6 +48,7 @@ export const recordTypeSchema = z.enum([
   'timing_rule',
   'source',
   'place',
+  'passage',
   'reading_path',
   'featured_comparison',
 ]);
@@ -131,6 +138,46 @@ const savePlaceSchema = z.strictObject({
   version: placeVersionSchema,
 });
 
+/**
+ * A passage is created with its links (none, for one placed by an era or not at all). The
+ * kind is the reference's and never changes.
+ */
+const createPassageSchema = z
+  .strictObject({
+    op: z.literal('create_passage'),
+    passageId: idSchema,
+    slug: slugSchema,
+    version: passageVersionSchema,
+    links: passageLinksSchema,
+  })
+  .refine((passage) => isPlacedOnce(passage.version.eraKey, passage.links.length), {
+    error: PLACEMENT_MESSAGE,
+    path: ['links'],
+  });
+
+/**
+ * The next revision of a passage. Left out, `links` are copied forward from the revision
+ * before it (ADR 0002); given, they are exactly the links of the new revision.
+ */
+const savePassageSchema = z
+  .strictObject({
+    op: z.literal('save_passage'),
+    passageId: idSchema,
+    version: passageVersionSchema,
+    links: passageLinksSchema.optional(),
+  })
+  .refine((passage) => isPlacedOnce(passage.version.eraKey, passage.links?.length ?? 0), {
+    error: PLACEMENT_MESSAGE,
+    path: ['links'],
+  });
+
+/** A new revision that keeps everything of the passage but its links. */
+const savePassageLinksSchema = z.strictObject({
+  op: z.literal('save_passage_links'),
+  passageId: idSchema,
+  links: passageLinksSchema,
+});
+
 /** The slug is given when the path is created and never changes. */
 const saveReadingPathSchema = z
   .strictObject({
@@ -158,9 +205,15 @@ const saveFeaturedComparisonSchema = z.strictObject({
 });
 
 /** The records that are ready or draft (plan 7.4). */
-const readinessTypeSchema = z.enum(['entity', 'event', 'reading_path', 'featured_comparison']);
+const readinessTypeSchema = z.enum([
+  'entity',
+  'event',
+  'reading_path',
+  'featured_comparison',
+  'passage',
+]);
 
-/** Entities, events, reading paths, and featured comparisons are ready or draft (plan 7.4). */
+/** Entities, events, reading paths, featured comparisons, and passages are ready or draft (plan 7.4). */
 const setReadinessSchema = z.strictObject({
   op: z.literal('set_readiness'),
   type: readinessTypeSchema,
@@ -169,7 +222,7 @@ const setReadinessSchema = z.strictObject({
 });
 
 /**
- * Archives an entity, event, reading path, featured comparison, or source. `redirectTo` archives
+ * Archives an entity, event, reading path, featured comparison, source, or passage. `redirectTo` archives
  * an entity or event as a duplicate of that item. A source that is still cited is archived all
  * the same: the check then reports every citation of it until the author removes it or restores
  * the source (ADR 0002).
@@ -193,6 +246,9 @@ export const operationSchema = z.discriminatedUnion('op', [
   removeRuleSchema,
   saveSourceSchema,
   savePlaceSchema,
+  createPassageSchema,
+  savePassageSchema,
+  savePassageLinksSchema,
   saveReadingPathSchema,
   saveFeaturedComparisonSchema,
   setReadinessSchema,

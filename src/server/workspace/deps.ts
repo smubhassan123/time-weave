@@ -22,6 +22,10 @@ export interface WorkspaceRepos {
   readonly timingRules: Methods<'timingRules', Versioned | 'listVersionsReferencingEvent'>;
   readonly sources: Methods<'sources', Versioned | 'listLinksForTarget'>;
   readonly places: Methods<'places', Versioned>;
+  readonly passages: Methods<
+    'passages',
+    Versioned | 'getBySlug' | 'listLinks' | 'listLinksReferencingEvent' | 'getCollection'
+  >;
   readonly readingPaths: Methods<
     'readingPaths',
     | Versioned
