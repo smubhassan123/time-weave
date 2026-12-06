@@ -100,7 +100,8 @@
     font-size: 15px;
   }
 
-  .separator {
+  /* "x of N" moves to its own line, so its separator goes; the name and the event keep theirs. */
+  .position .separator {
     display: none;
   }
 
