@@ -171,6 +171,7 @@ While you fix a failure, re-run only the failing tests, then run the full set on
 ## 5. Git and PRs
 
 - Branch from an up-to-date `main`. Write small commits with imperative messages.
+- Open every PR as a **draft**. GitHub CI doesn't run on drafts, to save Actions minutes, so run the full checks in §4 plus `npm run build` locally before each push, including follow-up fixes. Once all follow-up fixes are pushed, mark the PR ready for review. That runs CI once on GitHub, and it must pass before you merge to `main`. A push after that runs CI again, so finish the fixes before marking it ready.
 - Start the PR title with the milestone: `M9: Calendar core, Gregorian and Julian`.
 - In the PR body, list each acceptance criterion as met or explain why it isn't. Also cover decisions you made that the docs don't, doc conflicts you found, and what you checked by hand.
 - Each new dependency needs a one-line reason in the PR. Prefer adding none.
