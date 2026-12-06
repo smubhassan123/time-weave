@@ -50,6 +50,13 @@ export function createEntityRepo(db: Db) {
       );
     },
 
+    /** The identity rows with these slugs that exist, in no particular order. */
+    async getManyBySlug(slugs: readonly string[]): Promise<EntityRow[]> {
+      return inChunks(slugs, async (chunk) =>
+        rows(await db.from('entities').select().in('slug', chunk), at('entities', 'getManyBySlug')),
+      );
+    },
+
     async list(options: { includeArchived?: boolean } = {}): Promise<EntityRow[]> {
       const withArchived = options.includeArchived === true;
       return listAll(

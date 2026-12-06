@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import { checkWorkspace } from '@/server/release';
+
 import { createImportWorld, importRequest, sequentialIds } from './testing/import-world';
 
 import { importFrom } from './index';
@@ -46,7 +48,7 @@ describe('the worked example of docs/markdown-event-format.md', () => {
     // Seven people and groups in their roles, five dates, and the books the example names once each.
     expect(response.added).toMatchObject({ event: 3, participation: 7, rule: 4, source: 1 });
     expect(response.flagged).toEqual([]);
-    expect(response.check?.status).toBe('consistent');
+    expect((await checkWorkspace(repos)).status).toBe('consistent');
 
     const applied = workspace.applied.length;
     const again = await importFrom(repos, file, ids);

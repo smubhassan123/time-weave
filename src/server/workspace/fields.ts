@@ -4,7 +4,7 @@ import { HONORIFIC_FORMS, lookupEntry } from '@/server/rich-text-lookup';
 import { entityConventionIssues, entityNamesV1Schema } from '@/shared/conventions';
 import type { EntityNamesV1 } from '@/shared/conventions';
 import { RichTextReferenceError, deriveRichText, validateRichTextField } from '@/shared/editor';
-import type { DeriveLookup, RichTextField } from '@/shared/editor';
+import type { DeriveLookup, RichTextField, RichTextRefs } from '@/shared/editor';
 import type { AccountField, EntityType, EntityVersion, StoryField } from '@/shared/model';
 import type { Json } from '@/shared/types';
 
@@ -65,16 +65,17 @@ export function checkEntity(
  * mentioned. Returns false, with the reason recorded, when the entity cannot be used.
  */
 async function resolveEntity(draft: Draft, id: string): Promise<boolean> {
-  const { entities } = draft.deps.repos;
+  const { entity } = draft.access;
   let current = id;
   for (let hops = 0; hops < 10; hops += 1) {
-    const identity = await entities.get(current);
-    if (identity === null) {
+    const identity = await entity.identity(current);
+    if (identity === null || !('redirect_to_entity_id' in identity)) {
       reject(draft, 'invalid', 'entity', current, 'a mentioned entity does not exist');
       return false;
     }
     if (identity.archived_at === null) {
-      const version = await entities.getCurrent(current);
+      const found = await entity.current(current);
+      const version = found !== null && 'display_name' in found ? found : null;
       const names = entityNamesV1Schema.safeParse(version?.names);
       draft.names.set(
         id,
@@ -169,6 +170,36 @@ export async function deriveField(
       if (!(await resolveEntity(draft, error.id))) {
         return null;
       }
+    }
+  }
+}
+
+/**
+ * The entities, events, and sources a field's text points at, found the way `deriveField` finds
+ * them, so an edit can read them ahead in bulk. Nothing for an empty field or one that is not
+ * valid: `deriveField` reports that when the edit reaches it.
+ */
+export function refsOfField(
+  field: RichTextField,
+  value: StoryField | AccountField | null,
+): Pick<RichTextRefs, 'entities' | 'events' | 'sources'> {
+  const none = { entities: [], events: [], sources: [] };
+  if (value === null) {
+    return none;
+  }
+  const checked = validateRichTextField(field, value);
+  if (!checked.ok) {
+    return none;
+  }
+  const entities: Record<string, { transliteration: string; aliases: string[] }> = {};
+  for (;;) {
+    try {
+      return deriveRichText(checked.value.doc, { entities, honorifics: HONORIFIC_FORMS }).refs;
+    } catch (error) {
+      if (!(error instanceof RichTextReferenceError) || error.kind !== 'entity') {
+        return none;
+      }
+      entities[error.id] = { transliteration: '', aliases: [] };
     }
   }
 }

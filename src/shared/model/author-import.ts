@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-import { checkResponseSchema } from './author-api';
 import { workspaceTargetSchema } from './author-overview';
 import { operationSchema } from './edits';
 import { idSchema, nonBlankSchema, roleKeySchema, slugSchema } from './primitives';
@@ -157,8 +156,7 @@ export const importResponseSchema = z.strictObject({
   events: z.array(importedEventSchema),
   /** For a preview of a markdown file with one new event: that event, to fill the form with. */
   draft: importDraftSchema.nullable(),
-  /** The edit that was saved, and the workspace check after it; `null` unless `imported`. */
+  /** The edit that was saved; `null` unless `imported`. */
   editId: idSchema.nullable(),
-  check: checkResponseSchema.nullable(),
 });
 export type ImportResponse = z.infer<typeof importResponseSchema>;

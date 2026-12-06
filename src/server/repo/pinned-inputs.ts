@@ -4,7 +4,7 @@ import { inChunks } from '@/server/helpers/in-chunks';
 
 import type { Db, TableRow } from './db';
 import { listAll, rows } from './outcome';
-import { allPinsOf, orPinned, pairsOf } from './public-pins';
+import { allPinsOf, inPinChunks, orPinned } from './public-pins';
 import type { PublishedRelease } from './public-release';
 import type { ReleaseItemType } from './releases';
 
@@ -47,7 +47,7 @@ export function createPinnedInputRepo(db: Db) {
           at('entities', 'pinnedEntities'),
         ),
       );
-      const versions = await inChunks(pairsOf(pins), async (chunk) =>
+      const versions = await inPinChunks(pins, async (chunk) =>
         rows(
           await db
             .from('entity_versions')
@@ -70,7 +70,7 @@ export function createPinnedInputRepo(db: Db) {
     async events(release: PublishedRelease): Promise<PinnedEvent[]> {
       const pins = await allPins(release, 'event');
       return (
-        await inChunks(pairsOf(pins), async (chunk) =>
+        await inPinChunks(pins, async (chunk) =>
           rows(
             await db
               .from('event_versions')
@@ -96,7 +96,7 @@ export function createPinnedInputRepo(db: Db) {
           at('participations', 'pinnedParticipations'),
         ),
       );
-      const versions = await inChunks(pairsOf(pins), async (chunk) =>
+      const versions = await inPinChunks(pins, async (chunk) =>
         rows(
           await db
             .from('participation_versions')
@@ -118,7 +118,7 @@ export function createPinnedInputRepo(db: Db) {
     /** The pinned revision of every timing rule the release holds, whole (the model reads them). */
     async rules(release: PublishedRelease): Promise<TableRow<'timing_rule_versions'>[]> {
       const pins = await allPins(release, 'timing_rule');
-      return inChunks(pairsOf(pins), async (chunk) =>
+      return inPinChunks(pins, async (chunk) =>
         rows(
           await db
             .from('timing_rule_versions')
@@ -133,7 +133,7 @@ export function createPinnedInputRepo(db: Db) {
     /** The files attached to the event revisions the release pins. */
     async attachments(release: PublishedRelease): Promise<PinnedAttachment[]> {
       const pins = await allPins(release, 'event');
-      return inChunks(pairsOf(pins), async (chunk) =>
+      return inPinChunks(pins, async (chunk) =>
         listAll(
           () =>
             db

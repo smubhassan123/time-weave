@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { inChunks } from '@/server/helpers/in-chunks';
+import { FILTERS_PER_REQUEST, inChunks } from '@/server/helpers/in-chunks';
 import { latestBy } from '@/server/helpers/latest-by';
 import { passageReferenceSchema } from '@/shared/model';
 import type { PassageReference } from '@/shared/model';
@@ -78,6 +78,13 @@ export function createPassageRepo(db: Db) {
       return maybeRow(
         await db.from('passages').select().eq('slug', slug).maybeSingle(),
         at('passages', 'getBySlug'),
+      );
+    },
+
+    /** The identity rows with these slugs that exist, in no particular order. */
+    async getManyBySlug(slugs: readonly string[]): Promise<PassageRow[]> {
+      return inChunks(slugs, async (chunk) =>
+        rows(await db.from('passages').select().in('slug', chunk), at('passages', 'getManyBySlug')),
       );
     },
 
@@ -180,6 +187,36 @@ export function createPassageRepo(db: Db) {
             .order('event_id')
             .order('relation'),
         at('passage_links', 'listLinks'),
+      );
+    },
+
+    /** The links of each of these passage revisions (`listLinks` for many), in no set order. */
+    async listLinksOf(
+      revisions: readonly { readonly passageId: string; readonly revision: number }[],
+    ): Promise<PassageLinkRow[]> {
+      return inChunks(
+        revisions,
+        (chunk) =>
+          listAll(
+            () =>
+              db
+                .from('passage_links')
+                .select()
+                .or(
+                  chunk
+                    .map(
+                      (link) =>
+                        `and(passage_id.eq.${link.passageId},passage_revision.eq.${String(link.revision)})`,
+                    )
+                    .join(','),
+                )
+                .order('passage_id')
+                .order('passage_revision')
+                .order('event_id')
+                .order('relation'),
+            at('passage_links', 'listLinksOf'),
+          ),
+        FILTERS_PER_REQUEST,
       );
     },
 

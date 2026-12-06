@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { inChunks } from '@/server/helpers/in-chunks';
+import { FILTERS_PER_REQUEST, inChunks } from '@/server/helpers/in-chunks';
 import { SEARCH_GROUPS } from '@/shared/editor';
 import type { SearchDocument } from '@/shared/editor';
 import { roleTimingPropertySchema } from '@/shared/model';
@@ -9,7 +9,7 @@ import type { NumrangeBounds, RoleTimingProperty } from '@/shared/model';
 import type { Db, TableRow } from './db';
 import { decodeViewWindow } from './featured-comparisons';
 import { listAll, maybeRow, rows } from './outcome';
-import { allPinsOf, orPinned, pairsOf, pinsOf } from './public-pins';
+import { allPinsOf, inPinChunks, orPinned, pinsOf } from './public-pins';
 import type { Pins } from './public-pins';
 import type { PublishedRelease } from './public-release';
 
@@ -281,7 +281,7 @@ const SEARCH_FETCH_LIMIT = 300;
 
 export function createPublicContentRepo(db: Db) {
   const identitiesOf = (pins: Pins) =>
-    inChunks(pairsOf(pins), async (chunk) =>
+    inPinChunks(pins, async (chunk) =>
       rows(
         await db
           .from('entities')
@@ -297,7 +297,7 @@ export function createPublicContentRepo(db: Db) {
 
   const entityRecords = async (pins: Pins): Promise<EntityRecord[]> => {
     const identities = await identitiesOf(pins);
-    const versions = await inChunks(pairsOf(pins), async (chunk) =>
+    const versions = await inPinChunks(pins, async (chunk) =>
       rows(
         await db
           .from('entity_versions')
@@ -316,7 +316,7 @@ export function createPublicContentRepo(db: Db) {
 
   /** The pinned versions of reading paths (of one perspective when given), each with its items. */
   const pathsOf = async (pins: Pins, perspectiveEntityId?: string): Promise<ReleasedPath[]> => {
-    const versions = await inChunks(pairsOf(pins), async (chunk) => {
+    const versions = await inPinChunks(pins, async (chunk) => {
       const query = db
         .from('reading_path_versions')
         .select(PATH_VERSION)
@@ -358,7 +358,7 @@ export function createPublicContentRepo(db: Db) {
     ids: readonly string[],
   ): Promise<SourceRecord[]> => {
     const pins = await pinsOf(db, release, 'source', ids);
-    return inChunks(pairsOf(pins), async (chunk) =>
+    return inPinChunks(pins, async (chunk) =>
       rows(
         await db
           .from('source_versions')
@@ -473,7 +473,7 @@ export function createPublicContentRepo(db: Db) {
       ids: readonly string[],
     ): Promise<EventSummary[]> {
       const pins = await pinsOf(db, release, 'event', ids);
-      return inChunks(pairsOf(pins), async (chunk) =>
+      return inPinChunks(pins, async (chunk) =>
         rows(
           await db
             .from('event_versions')
@@ -581,7 +581,7 @@ export function createPublicContentRepo(db: Db) {
 
     async places(release: PublishedRelease, ids: readonly string[]): Promise<PlaceRecord[]> {
       const pins = await pinsOf(db, release, 'place', ids);
-      return inChunks(pairsOf(pins), async (chunk) =>
+      return inPinChunks(pins, async (chunk) =>
         rows(
           await db
             .from('place_versions')
@@ -600,22 +600,25 @@ export function createPublicContentRepo(db: Db) {
       release: PublishedRelease,
       targets: readonly LinkTarget[],
     ): Promise<Map<string, CitedSource[]>> {
-      const links = await inChunks([...targets], async (chunk) =>
-        rows(
-          await db
-            .from('source_links')
-            .select('source_id, target_type, target_id, locator')
-            .or(
-              chunk
-                .map(
-                  (target) =>
-                    `and(target_type.eq.${target.type},target_id.eq.${target.id},target_revision.eq.${String(target.revision)})`,
-                )
-                .join(','),
-            )
-            .limit(1000),
-          at('source_links', 'sourcesOf'),
-        ),
+      const links = await inChunks(
+        [...targets],
+        async (chunk) =>
+          rows(
+            await db
+              .from('source_links')
+              .select('source_id, target_type, target_id, locator')
+              .or(
+                chunk
+                  .map(
+                    (target) =>
+                      `and(target_type.eq.${target.type},target_id.eq.${target.id},target_revision.eq.${String(target.revision)})`,
+                  )
+                  .join(','),
+              )
+              .limit(1000),
+            at('source_links', 'sourcesOf'),
+          ),
+        FILTERS_PER_REQUEST,
       );
       const released = new Map(
         (
@@ -668,7 +671,7 @@ export function createPublicContentRepo(db: Db) {
         'timing_rule',
         named.map((version) => version.rule_id),
       );
-      const found = await inChunks(pairsOf(pins), async (chunk) =>
+      const found = await inPinChunks(pins, async (chunk) =>
         rows(
           await db
             .from('timing_rule_versions')
@@ -806,7 +809,7 @@ export function createPublicContentRepo(db: Db) {
       participationIds: readonly string[],
     ): Promise<Narrative[]> {
       const pins = await pinsOf(db, release, 'participation', participationIds);
-      return inChunks(pairsOf(pins), async (chunk) =>
+      return inPinChunks(pins, async (chunk) =>
         rows(
           await db
             .from('participation_versions')
@@ -925,7 +928,7 @@ export function createPublicContentRepo(db: Db) {
     /** The featured comparisons of the release, by id. */
     async featuredComparisons(release: PublishedRelease): Promise<ReleasedFeaturedComparison[]> {
       const pins = await allPinsOf(db, release, 'featured_comparison');
-      const versions = await inChunks(pairsOf(pins), async (chunk) =>
+      const versions = await inPinChunks(pins, async (chunk) =>
         rows(
           await db
             .from('featured_comparison_versions')

@@ -1,9 +1,10 @@
 import 'server-only';
 
+import { inChunks } from '@/server/helpers/in-chunks';
 import { latestBy } from '@/server/helpers/latest-by';
 
 import type { Db, TableInsert, TableRow } from './db';
-import { maybeRow, row, listAll } from './outcome';
+import { maybeRow, row, listAll, rows } from './outcome';
 
 export type PlaceRow = TableRow<'places'>;
 export type PlaceVersionRow = TableRow<'place_versions'>;
@@ -22,6 +23,13 @@ export function createPlaceRepo(db: Db) {
       return maybeRow(
         await db.from('places').select().eq('id', id).maybeSingle(),
         at('places', 'get'),
+      );
+    },
+
+    /** The identity rows with these ids that exist, in no particular order. */
+    async getMany(ids: readonly string[]): Promise<PlaceRow[]> {
+      return inChunks(ids, async (chunk) =>
+        rows(await db.from('places').select().in('id', chunk), at('places', 'getMany')),
       );
     },
 

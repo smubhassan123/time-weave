@@ -52,6 +52,16 @@ export function createReadingPathRepo(db: Db) {
       );
     },
 
+    /** The identity rows with these slugs that exist, in no particular order. */
+    async getManyBySlug(slugs: readonly string[]): Promise<ReadingPathRow[]> {
+      return inChunks(slugs, async (chunk) =>
+        rows(
+          await db.from('reading_paths').select().in('slug', chunk),
+          at('reading_paths', 'getManyBySlug'),
+        ),
+      );
+    },
+
     async list(options: { includeArchived?: boolean } = {}): Promise<ReadingPathRow[]> {
       const withArchived = options.includeArchived === true;
       return listAll(

@@ -143,7 +143,6 @@ async function checkRedirect(
   id: string,
   redirectTo: string,
 ): Promise<void> {
-  const { entities, events } = draft.deps.repos;
   const fail = (reason: string) => {
     reject(draft, 'invalid', type, id, `cannot redirect to ${redirectTo}: ${reason}`);
   };
@@ -151,13 +150,18 @@ async function checkRedirect(
     fail('an item is not its own duplicate');
     return;
   }
-  const own = type === 'entity' ? await entities.get(id) : null;
-  const target = type === 'entity' ? await entities.get(redirectTo) : await events.get(redirectTo);
+  const own = type === 'entity' ? await draft.access.entity.identity(id) : null;
+  const target = await draft.access[type].identity(redirectTo);
   if (target === null) {
     fail(`no such ${type}`);
   } else if (target.archived_at !== null || draft.archiving.has(keyOf(type, redirectTo))) {
     fail('it is archived');
-  } else if (own !== null && 'entity_type' in target && target.entity_type !== own.entity_type) {
+  } else if (
+    own !== null &&
+    'entity_type' in own &&
+    'entity_type' in target &&
+    target.entity_type !== own.entity_type
+  ) {
     fail('it has another entity type');
   }
 }
@@ -172,8 +176,7 @@ export async function archiveOne(
   id: string,
   redirectTo: string | undefined,
 ): Promise<void> {
-  const { entities, events } = draft.deps.repos;
-  const identity = type === 'entity' ? await entities.get(id) : await events.get(id);
+  const identity = await draft.access[type].identity(id);
   if (identity === null) {
     reject(draft, 'not_found', type, id, 'does not exist');
     return;
@@ -238,11 +241,15 @@ export async function archiveEntity(
   id: string,
   redirectTo: string | undefined,
 ): Promise<void> {
-  const entity = await draft.deps.repos.entities.get(id);
+  const entity = await draft.access.entity.identity(id);
   if (touch(draft, 'entity', id)) {
     await archiveOne(draft, 'entity', id, redirectTo);
   }
-  if (entity !== null && touch(draft, 'event', entity.lifespan_event_id)) {
+  if (
+    entity !== null &&
+    'lifespan_event_id' in entity &&
+    touch(draft, 'event', entity.lifespan_event_id)
+  ) {
     await archiveOne(draft, 'event', entity.lifespan_event_id, undefined);
   }
 }
@@ -253,8 +260,8 @@ export async function archiveEvent(
   id: string,
   redirectTo: string | undefined,
 ): Promise<void> {
-  const event = await draft.deps.repos.events.get(id);
-  if (event !== null && event.owner_entity_id !== null) {
+  const event = await draft.access.event.identity(id);
+  if (event !== null && 'owner_entity_id' in event && event.owner_entity_id !== null) {
     reject(
       draft,
       'refused',

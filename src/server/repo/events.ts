@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { inChunks } from '@/server/helpers/in-chunks';
+import { FILTERS_PER_REQUEST, inChunks } from '@/server/helpers/in-chunks';
 import { latestBy } from '@/server/helpers/latest-by';
 
 import type { Db, TableInsert, TableRow, TableUpdate } from './db';
@@ -46,6 +46,13 @@ export function createEventRepo(db: Db) {
       return maybeRow(
         await db.from('events').select().eq('slug', slug).maybeSingle(),
         at('events', 'getBySlug'),
+      );
+    },
+
+    /** The identity rows with these slugs that exist, in no particular order. */
+    async getManyBySlug(slugs: readonly string[]): Promise<EventRow[]> {
+      return inChunks(slugs, async (chunk) =>
+        rows(await db.from('events').select().in('slug', chunk), at('events', 'getManyBySlug')),
       );
     },
 
@@ -145,6 +152,36 @@ export function createEventRepo(db: Db) {
             .order('ordering')
             .order('asset_id'),
         at('event_assets', 'listAssets'),
+      );
+    },
+
+    /** The attachments of each of these event revisions (`listAssets` for many), in no set order. */
+    async listAssetsOf(
+      revisions: readonly { readonly eventId: string; readonly revision: number }[],
+    ): Promise<EventAssetRow[]> {
+      return inChunks(
+        revisions,
+        (chunk) =>
+          listAll(
+            () =>
+              db
+                .from('event_assets')
+                .select()
+                .or(
+                  chunk
+                    .map(
+                      (asset) =>
+                        `and(event_id.eq.${asset.eventId},revision.eq.${String(asset.revision)})`,
+                    )
+                    .join(','),
+                )
+                .order('event_id')
+                .order('revision')
+                .order('ordering')
+                .order('asset_id'),
+            at('event_assets', 'listAssetsOf'),
+          ),
+        FILTERS_PER_REQUEST,
       );
     },
 

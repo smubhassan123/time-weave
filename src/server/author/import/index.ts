@@ -9,7 +9,7 @@ import { importResponseSchema } from '@/shared/model';
 import type { ImportRequest, ImportResponse, ImportRowError } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { saveEditFrom } from '../edit';
+import { saveEditWithoutCheck } from '../edit';
 
 import { planImport } from './plan';
 import type { Plan } from './plan';
@@ -42,7 +42,6 @@ const rejected = (request: ImportRequest, errors: readonly ImportRowError[]): Im
     events: [],
     draft: null,
     editId: null,
-    check: null,
   });
 
 /**
@@ -113,7 +112,6 @@ export async function importFrom(
       ...response,
       status: 'unchanged',
       editId: null,
-      check: null,
     });
   }
   if (preview) {
@@ -121,10 +119,9 @@ export async function importFrom(
       ...response,
       status: 'previewed',
       editId: null,
-      check: null,
     });
   }
-  const saved = await saveEditFrom(repos, {
+  const saved = await saveEditWithoutCheck(repos, {
     summary: fillTemplate(strings.author.workspace.import.summary, { file: request.fileName }),
     operations: [...plan.operations],
   }).catch((error: unknown) => {
@@ -140,7 +137,6 @@ export async function importFrom(
     ...response,
     status: 'imported',
     editId: saved.edit.editId,
-    check: saved.check,
   });
 }
 
