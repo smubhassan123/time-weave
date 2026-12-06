@@ -139,13 +139,13 @@ export function EventCast(props: EventCastProps) {
     }
     const locked = life?.id === entity.id;
     const links = (
-      <>
+      <span className={styles.actions}>
         <Link
           href={readAsHref(place, event.id, entity.id)}
           className={styles.readAs}
           aria-label={fillTemplate(text.readAs, { name: entity.name })}
         >
-          {fillTemplate(text.readAs, { name: entity.name })}
+          {text.readAsShort}
         </Link>
         {mode === 'reading' ? (
           <Link
@@ -160,7 +160,7 @@ export function EventCast(props: EventCastProps) {
             {text.weaveIn}
           </Link>
         ) : null}
-      </>
+      </span>
     );
     return (
       <li key={`${item.entityId}-${item.role}-${String(index)}`} className={styles.person}>
