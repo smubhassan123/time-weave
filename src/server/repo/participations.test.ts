@@ -57,6 +57,31 @@ describe('participation identity', () => {
     ]);
   });
 
+  it('listByEntities reads the active participations of many entities a chunk at a time', async () => {
+    const ids = Array.from({ length: 151 }, (_, n) => `e${String(n)}`);
+    const { db, queries } = createMockClient(respond([{ id: 'p1' }]), respond([{ id: 'p2' }]));
+    expect(await createParticipationRepo(db).listByEntities(ids)).toEqual([
+      { id: 'p1' },
+      { id: 'p2' },
+    ]);
+    expect(queries).toEqual(
+      [ids.slice(0, 150), ids.slice(150)].map((chunk) =>
+        expectedQuery(
+          'participations',
+          ['select'],
+          ['in', 'entity_id', chunk],
+          ['is', 'archived_at', null],
+          ['order', 'created_at'],
+          ['order', 'id'],
+          ['range', 0, 999],
+        ),
+      ),
+    );
+    const none = createMockClient();
+    expect(await createParticipationRepo(none.db).listByEntities([])).toEqual([]);
+    expect(none.queries).toEqual([]);
+  });
+
   it('setArchived updates only archived_at', async () => {
     const { db, queries } = createMockClient(respond({ id: 'p1' }));
     await createParticipationRepo(db).setArchived('p1', '2026-02-01T00:00:00Z');

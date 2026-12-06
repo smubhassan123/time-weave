@@ -1,8 +1,9 @@
 import 'server-only';
 
+import { inChunks } from '@/server/helpers/in-chunks';
 import type { InsertStep, PlanInsertTable, PlanStep, TableInsert, TableRow } from '@/server/repo';
 import type { FeaturedComparisonVersion } from '@/server/repo/featured-comparisons';
-import { readinessSchema, readinessTypeSchema } from '@/shared/model';
+import { readinessSchema } from '@/shared/model';
 import type {
   ChangeKind,
   Citation,
@@ -74,65 +75,94 @@ interface RecordAccess {
   identity(id: string): Promise<IdentityRow | null>;
   current(id: string): Promise<VersionRow | null>;
   version(id: string, revision: number): Promise<VersionRow | null>;
+  /** Reads the identity rows of `ids` in bulk, so `identity` answers for them without a read. */
+  preloadIdentities(ids: readonly string[]): Promise<void>;
+  /** Reads the current versions of `ids` in bulk, so `current` answers for them without a read. */
+  preloadCurrents(ids: readonly string[]): Promise<void>;
 }
 
-/** `type:id` to the identity row read ahead by `preloadIdentities` (`null`: there is none). */
+/** `type:id` to the row read ahead in bulk (`null`: there is none). */
 type IdentityCache = Map<string, IdentityRow | null>;
+type CurrentCache = Map<string, VersionRow | null>;
 
-function accessOf(deps: WorkspaceDeps, cache: IdentityCache): Record<RecordType, RecordAccess> {
-  const { repos } = deps;
-  const cached =
-    (type: RecordType, read: (id: string) => Promise<IdentityRow | null>) =>
-    (id: string): Promise<IdentityRow | null> => {
-      const key = keyOf(type, id);
-      return cache.has(key) ? Promise.resolve(cache.get(key) ?? null) : read(id);
-    };
+/** What was read ahead for `key` when it was, else `read()`. */
+function readAhead<T>(cache: ReadonlyMap<string, T>, key: string, read: () => Promise<T>) {
+  const held = cache.get(key);
+  return held === undefined ? read() : Promise.resolve(held);
+}
+
+function accessOf<I extends IdentityRow, V extends VersionRow>(
+  type: RecordType,
+  repo: {
+    get(id: string): Promise<I | null>;
+    getMany(ids: readonly string[]): Promise<I[]>;
+    getCurrent(id: string): Promise<V | null>;
+    getCurrentMany(ids: readonly string[]): Promise<V[]>;
+    getVersion(id: string, revision: number): Promise<V | null>;
+  },
+  ownerOf: (version: V) => string,
+  { identities, currents }: { identities: IdentityCache; currents: CurrentCache },
+): RecordAccess {
+  const unread = (cache: ReadonlyMap<string, unknown>, ids: readonly string[]) =>
+    [...new Set(ids)].filter((id) => !cache.has(keyOf(type, id)));
   return {
-    entity: {
-      identity: cached('entity', (id) => repos.entities.get(id)),
-      current: (id) => repos.entities.getCurrent(id),
-      version: (id, revision) => repos.entities.getVersion(id, revision),
+    identity: (id) => readAhead(identities, keyOf(type, id), () => repo.get(id)),
+    current: (id) => readAhead(currents, keyOf(type, id), () => repo.getCurrent(id)),
+    version: (id, revision) => repo.getVersion(id, revision),
+    async preloadIdentities(ids) {
+      const wanted = unread(identities, ids);
+      if (wanted.length === 0) {
+        return;
+      }
+      const found = await repo.getMany(wanted);
+      for (const id of wanted) {
+        identities.set(keyOf(type, id), null);
+      }
+      for (const identity of found) {
+        identities.set(keyOf(type, identity.id), identity);
+      }
     },
-    event: {
-      identity: cached('event', (id) => repos.events.get(id)),
-      current: (id) => repos.events.getCurrent(id),
-      version: (id, revision) => repos.events.getVersion(id, revision),
+    async preloadCurrents(ids) {
+      const wanted = unread(currents, ids);
+      if (wanted.length === 0) {
+        return;
+      }
+      const found = await inChunks(wanted, (chunk) => repo.getCurrentMany(chunk));
+      for (const id of wanted) {
+        currents.set(keyOf(type, id), null);
+      }
+      for (const version of found) {
+        currents.set(keyOf(type, ownerOf(version)), version);
+      }
     },
-    participation: {
-      identity: cached('participation', (id) => repos.participations.get(id)),
-      current: (id) => repos.participations.getCurrent(id),
-      version: (id, revision) => repos.participations.getVersion(id, revision),
-    },
-    timing_rule: {
-      identity: cached('timing_rule', (id) => repos.timingRules.get(id)),
-      current: (id) => repos.timingRules.getCurrent(id),
-      version: (id, revision) => repos.timingRules.getVersion(id, revision),
-    },
-    source: {
-      identity: cached('source', (id) => repos.sources.get(id)),
-      current: (id) => repos.sources.getCurrent(id),
-      version: (id, revision) => repos.sources.getVersion(id, revision),
-    },
-    place: {
-      identity: cached('place', (id) => repos.places.get(id)),
-      current: (id) => repos.places.getCurrent(id),
-      version: (id, revision) => repos.places.getVersion(id, revision),
-    },
-    passage: {
-      identity: cached('passage', (id) => repos.passages.get(id)),
-      current: (id) => repos.passages.getCurrent(id),
-      version: (id, revision) => repos.passages.getVersion(id, revision),
-    },
-    reading_path: {
-      identity: cached('reading_path', (id) => repos.readingPaths.get(id)),
-      current: (id) => repos.readingPaths.getCurrent(id),
-      version: (id, revision) => repos.readingPaths.getVersion(id, revision),
-    },
-    featured_comparison: {
-      identity: cached('featured_comparison', (id) => repos.featuredComparisons.get(id)),
-      current: (id) => repos.featuredComparisons.getCurrent(id),
-      version: (id, revision) => repos.featuredComparisons.getVersion(id, revision),
-    },
+  };
+}
+
+function accessesOf(
+  deps: WorkspaceDeps,
+  loaded: { identities: IdentityCache; currents: CurrentCache },
+): Record<RecordType, RecordAccess> {
+  const { repos } = deps;
+  return {
+    entity: accessOf('entity', repos.entities, (v) => v.entity_id, loaded),
+    event: accessOf('event', repos.events, (v) => v.event_id, loaded),
+    participation: accessOf(
+      'participation',
+      repos.participations,
+      (v) => v.participation_id,
+      loaded,
+    ),
+    timing_rule: accessOf('timing_rule', repos.timingRules, (v) => v.rule_id, loaded),
+    source: accessOf('source', repos.sources, (v) => v.source_id, loaded),
+    place: accessOf('place', repos.places, (v) => v.place_id, loaded),
+    passage: accessOf('passage', repos.passages, (v) => v.passage_id, loaded),
+    reading_path: accessOf('reading_path', repos.readingPaths, (v) => v.path_id, loaded),
+    featured_comparison: accessOf(
+      'featured_comparison',
+      repos.featuredComparisons,
+      (v) => v.featured_comparison_id,
+      loaded,
+    ),
   };
 }
 
@@ -149,8 +179,19 @@ function accessOf(deps: WorkspaceDeps, cache: IdentityCache): Record<RecordType,
 export interface Draft {
   readonly deps: WorkspaceDeps;
   readonly access: Record<RecordType, RecordAccess>;
-  /** Identity rows read ahead in bulk; `access[type].identity` answers from here first. */
+  /**
+   * What `preloadEdit` read ahead in bulk, which the reads of the operations answer from before
+   * they ask the database: identity rows and current versions (`access[type]`), the holder of a
+   * slug (`slugHolder`), the active participations of an entity, and the attachments and links
+   * of a revision (`lookups.ts`). It is the database's state, never the edit's: what the edit
+   * itself creates or changes is in `created`, `touched` and the plan.
+   */
   readonly identities: IdentityCache;
+  readonly currents: CurrentCache;
+  readonly slugs: Map<string, IdentityRow | null>;
+  readonly activeParticipations: Map<string, TableRow<'participations'>[]>;
+  readonly eventAssets: Map<string, TableRow<'event_assets'>[]>;
+  readonly passageLinks: Map<string, TableRow<'passage_links'>[]>;
   readonly steps: PlanStep[];
   readonly changes: ChangedRecord[];
   readonly readiness: ReadinessChange[];
@@ -167,16 +208,27 @@ export interface Draft {
   readonly names: Map<string, { transliteration: string; aliases: string[] }>;
   /** `table:slug` of the slugs this edit claims, and `entity:event:role` of the participations it makes. */
   readonly claimed: Set<string>;
+  /** The roles and the hadith collections, tiny tables that `roleOf` and `hasCollection` read once. */
+  roles: Promise<ReadonlyMap<string, TableRow<'roles'>>> | null;
+  collections: Promise<ReadonlySet<string>> | null;
   /** The kind of the first problem recorded. */
   failure: WorkspaceEditErrorKind | null;
 }
 
 export function createDraft(deps: WorkspaceDeps): Draft {
   const identities: IdentityCache = new Map();
+  const currents: CurrentCache = new Map();
   return {
     deps,
-    access: accessOf(deps, identities),
+    access: accessesOf(deps, { identities, currents }),
     identities,
+    currents,
+    slugs: new Map(),
+    activeParticipations: new Map(),
+    eventAssets: new Map(),
+    passageLinks: new Map(),
+    roles: null,
+    collections: null,
     steps: [],
     changes: [],
     readiness: [],
@@ -340,31 +392,6 @@ export async function referAll(
   }
 }
 
-/** Claims a slug for a record created in this edit. A slug is unique among its kind. */
-export async function claimSlug(
-  draft: Draft,
-  type: 'entity' | 'event' | 'passage' | 'reading_path' | 'featured_comparison',
-  id: string,
-  slug: string,
-): Promise<void> {
-  const { entities, events, passages, readingPaths, featuredComparisons } = draft.deps.repos;
-  const claim = `${type}:slug:${slug}`;
-  const holder =
-    type === 'entity'
-      ? await entities.getBySlug(slug)
-      : type === 'event'
-        ? await events.getBySlug(slug)
-        : type === 'passage'
-          ? await passages.getBySlug(slug)
-          : type === 'reading_path'
-            ? await readingPaths.getBySlug(slug)
-            : await featuredComparisons.getBySlug(slug);
-  if (holder !== null || draft.claimed.has(claim)) {
-    reject(draft, 'conflict', type, id, `the slug "${slug}" is taken`);
-  }
-  draft.claimed.add(claim);
-}
-
 export interface VersionWrite {
   readonly type: RecordType;
   readonly id: string;
@@ -449,57 +476,4 @@ export function readinessStep(
 ): void {
   draft.steps.push({ op: 'update', table: IDENTITY_TABLE[type], id, set: { readiness: to } });
   draft.readiness.push({ type, id, from: readinessSchema.parse(from), to });
-}
-
-/**
- * Reads the identity rows of `ids` in bulk, so the operations that follow find them in
- * `draft.identities` instead of reading one by one. An id with no row is remembered as missing.
- * Only the records with a readiness flag can be read ahead.
- */
-export async function preloadIdentities(
-  draft: Draft,
-  type: ReadinessChange['type'],
-  ids: readonly string[],
-): Promise<void> {
-  const missing = [...new Set(ids)].filter((id) => !draft.identities.has(keyOf(type, id)));
-  if (missing.length === 0) {
-    return;
-  }
-  const { repos } = draft.deps;
-  const readMany = {
-    entity: (wanted: readonly string[]) => repos.entities.getMany(wanted),
-    event: (wanted: readonly string[]) => repos.events.getMany(wanted),
-    passage: (wanted: readonly string[]) => repos.passages.getMany(wanted),
-    reading_path: (wanted: readonly string[]) => repos.readingPaths.getMany(wanted),
-    featured_comparison: (wanted: readonly string[]) => repos.featuredComparisons.getMany(wanted),
-  }[type];
-  for (const id of missing) {
-    draft.identities.set(keyOf(type, id), null);
-  }
-  for (const found of await readMany(missing)) {
-    draft.identities.set(keyOf(type, found.id), found);
-  }
-}
-
-/**
- * Reads ahead everything a batch of readiness changes looks at: the identity rows of the items
- * and, for an entity, its lifespan event (which follows it). A change of N items then costs a
- * few bulk reads, not N or 2N single ones.
- */
-export async function preloadReadiness(
-  draft: Draft,
-  targets: readonly Pick<ReadinessChange, 'type' | 'id'>[],
-): Promise<void> {
-  const idsOf = (type: ReadinessChange['type']) =>
-    targets.filter((target) => target.type === type).map((target) => target.id);
-  for (const type of readinessTypeSchema.options) {
-    await preloadIdentities(draft, type, idsOf(type));
-  }
-  const lifespans = idsOf('entity').flatMap((id) => {
-    const found = draft.identities.get(keyOf('entity', id));
-    return found !== null && found !== undefined && 'lifespan_event_id' in found
-      ? [found.lifespan_event_id]
-      : [];
-  });
-  await preloadIdentities(draft, 'event', lifespans);
 }

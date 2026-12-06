@@ -79,6 +79,29 @@ describe('event attachments', () => {
     ]);
   });
 
+  it('listAssetsOf reads the attachments of many revisions, 50 revisions to a request', async () => {
+    const revisions = Array.from({ length: 51 }, (_, n) => ({
+      eventId: `v${String(n)}`,
+      revision: 2,
+    }));
+    const { db, queries } = createMockClient(respond([{ asset_id: 'a1' }]), respond([]));
+    expect(await createEventRepo(db).listAssetsOf(revisions)).toEqual([{ asset_id: 'a1' }]);
+    expect(queries.map((query) => query.calls.map((call) => call.method))).toEqual([
+      ['select', 'or', 'order', 'order', 'order', 'order', 'range'],
+      ['select', 'or', 'order', 'order', 'order', 'order', 'range'],
+    ]);
+    expect(queries[0]?.calls[1]?.args).toEqual([
+      revisions
+        .slice(0, 50)
+        .map((at) => `and(event_id.eq.${at.eventId},revision.eq.2)`)
+        .join(','),
+    ]);
+    expect(queries[1]?.calls[1]?.args).toEqual(['and(event_id.eq.v50,revision.eq.2)']);
+    const none = createMockClient();
+    expect(await createEventRepo(none.db).listAssetsOf([])).toEqual([]);
+    expect(none.queries).toEqual([]);
+  });
+
   it('appendAssets inserts the rows, and nothing for an empty list', async () => {
     const asset = { event_id: 'v1', revision: 2, asset_id: 'a1', caption: 'A map' };
     const { db, queries } = createMockClient(respond(null));
