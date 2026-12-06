@@ -18,6 +18,9 @@ const readLives = unstable_cache(
   ['lives', 'v2'],
 );
 
+/** Every life of the release with that number; a release that is not published is `not_found`. */
+export const getReleaseLives = (releaseNumber: number): Promise<Lives> => readLives(releaseNumber);
+
 /** The lives of the live release, or `null` before the first release is published. */
 export const getCurrentLives = (): Promise<Lives | null> =>
   orNull(async () => readLives((await getCurrentReleaseNumber()).release));

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RepoError } from '@/server/repo';
 
-import { getCurrentHome } from './current-home';
+import { getCurrentHome, getReleaseHome } from './current-home';
 
 const mocks = vi.hoisted(() => ({
   currentNumber: vi.fn(),
@@ -39,6 +39,13 @@ describe('the current home', () => {
     expect(mocks.pinned).toHaveBeenCalledWith(4);
     expect(mocks.home).toHaveBeenCalledWith('deps', 'release-4');
     expect(mocks.keys).toContainEqual(['home']);
+  });
+
+  it('reads the home of the numbered release, in the same cache entry', async () => {
+    mocks.pinned.mockResolvedValue({ deps: 'deps', release: 'release-2' });
+    mocks.home.mockResolvedValue({ release: 2 });
+    expect(await getReleaseHome(2)).toEqual({ release: 2 });
+    expect(mocks.pinned).toHaveBeenCalledWith(2);
   });
 
   it('is null before the first release is published', async () => {

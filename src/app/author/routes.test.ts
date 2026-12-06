@@ -64,6 +64,7 @@ const state = vi.hoisted(() => {
 const saveEdit = vi.hoisted(() => vi.fn());
 const deleteEntity = vi.hoisted(() => vi.fn());
 const revalidateTag = vi.hoisted(() => vi.fn());
+const warmRelease = vi.hoisted(() => vi.fn());
 
 vi.mock('@/server/supabase/session-client', () => ({
   createSessionClient: () => Promise.resolve(state.db),
@@ -84,6 +85,9 @@ vi.mock('@/server/workspace', async (importOriginal) => ({
 }));
 vi.mock('@/server/env', () => ({
   serverEnv: () => ({ supabaseUrl: 'http://x', supabaseAnonKey: 'a', supabaseServiceRoleKey: 's' }),
+}));
+vi.mock('@/server/public/warm-release', () => ({
+  warmRelease: (...args: unknown[]) => warmRelease(...args) as unknown,
 }));
 vi.mock('next/cache', () => ({
   revalidateTag: (...args: unknown[]) => revalidateTag(...args) as unknown,
@@ -161,6 +165,7 @@ beforeEach(() => {
   saveEdit.mockReset();
   deleteEntity.mockReset();
   revalidateTag.mockReset();
+  warmRelease.mockReset();
 });
 
 describe('every author route', () => {
@@ -637,6 +642,8 @@ describe('publishing and its history', () => {
     expect(outcome.number).toBe(1);
     expect(world.siteState.current_release_id).toBe(outcome.releaseId);
     expect(revalidateTag).toHaveBeenCalledWith('current-release', { expire: 0 });
+    // The pages of the new release are warmed once it is live, in the same request.
+    expect(warmRelease).toHaveBeenCalledExactlyOnceWith(1);
 
     const operation = publishOperationResponseSchema.parse(
       await json(await getOperation(request('GET'), withId(outcome.operationId))),
@@ -682,6 +689,7 @@ describe('publishing and its history', () => {
     expect(operation).toMatchObject({ status: 'blocked', failureReason: 'validation' });
     expect(operation.report).toHaveProperty('problems');
     expect(revalidateTag).not.toHaveBeenCalled();
+    expect(warmRelease).not.toHaveBeenCalled();
   });
 
   it('answers a contradiction as a blocked publish with the contradictions', async () => {

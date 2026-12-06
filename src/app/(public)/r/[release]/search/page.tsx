@@ -4,8 +4,7 @@ import { ArchivedLink } from '@/client/components/archived-link';
 import { LinkNotices } from '@/client/components/link-notices';
 import { titled } from '@/client/components/page-title';
 import { SearchResults } from '@/client/components/search-results';
-import { pinnedRelease } from '@/server/public/deps';
-import { getSearch } from '@/server/public/search';
+import { getPinnedSearch } from '@/server/public/pinned-search';
 import { hrefs, searchQuerySchema } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -45,11 +44,10 @@ export default async function SearchPage({
   if (link.kind === 'archived') {
     return <ArchivedLink title={link.title} />;
   }
-  const { deps, release } = await pinnedRelease(link.release);
   return (
     <>
       <LinkNotices notice={link.notice} />
-      <SearchResults results={await getSearch(deps, release, request.data.q)} />
+      <SearchResults results={await getPinnedSearch(link.release, request.data.q)} />
     </>
   );
 }
