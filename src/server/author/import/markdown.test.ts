@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { RICH_TEXT_SCHEMA_VERSION, accountFieldSchema, storyFieldSchema } from '@/shared/model';
 
 import { markdownToAccount, markdownToStory } from './markdown';
-import type { NameLookup } from './markdown';
+import type { NameLookup, PassageLookup } from './markdown';
 
 const ALI = '00000000-0000-4000-8000-0000000000a1';
 
@@ -19,8 +19,13 @@ const lookup: NameLookup = (name) => {
   }
 };
 
+const PASSAGE = '00000000-0000-4000-8000-0000000000b1';
+
+/** "Qur'an 33:10" names one passage; any other reference names none. */
+const passages: PassageLookup = (reference) => (reference === "Qur'an 33:10" ? PASSAGE : undefined);
+
 const story = (markdown: string) => {
-  const converted = markdownToStory(markdown, lookup);
+  const converted = markdownToStory(markdown, lookup, passages);
   // Whatever is made is a story the model accepts.
   expect(converted.value === null || storyFieldSchema.safeParse(converted.value).success).toBe(
     true,
@@ -28,7 +33,7 @@ const story = (markdown: string) => {
   return converted;
 };
 const account = (markdown: string) => {
-  const converted = markdownToAccount(markdown, lookup);
+  const converted = markdownToAccount(markdown, lookup, passages);
   expect(converted.value === null || accountFieldSchema.safeParse(converted.value).success).toBe(
     true,
   );
@@ -95,6 +100,57 @@ describe('Markdown to a story', () => {
       { type: 'quotation', attrs: { translation: 'Peace be upon ʿAlī and all of them.' } },
     ]);
     expect(unresolved).toEqual([]);
+  });
+
+  it('keeps a quotation’s Arabic and reference, and points it at the passage the reference names', () => {
+    const { value } = story(
+      [
+        '> Remember what God gave you, **when** armies came.',
+        '>',
+        '> اذْكُرُوا نِعْمَةَ اللَّهِ عَلَيْكُمْ',
+        '>',
+        "> — Qur'an 33:10",
+      ].join('\n'),
+    );
+    expect(value?.doc.content).toEqual([
+      {
+        type: 'quotation',
+        attrs: {
+          translation: 'Remember what God gave you, when armies came.',
+          original: 'اذْكُرُوا نِعْمَةَ اللَّهِ عَلَيْكُمْ',
+          reference: { text: "Qur'an 33:10" },
+          passageId: PASSAGE,
+        },
+      },
+    ]);
+  });
+
+  it('reads the lines of one blockquote, and a reference that names no passage stays text', () => {
+    const { value } = story('> They came.\n> جَاءُوكُمْ\n> -- Bukhari 3041');
+    expect(value?.doc.content).toEqual([
+      {
+        type: 'quotation',
+        attrs: {
+          translation: 'They came.',
+          original: 'جَاءُوكُمْ',
+          reference: { text: 'Bukhari 3041' },
+        },
+      },
+    ]);
+  });
+
+  it('keeps the translation only of a quotation with no Arabic, and a dash line of its own is words', () => {
+    const { value } = story('> A line\n> – and then another\n> – the source');
+    expect(value?.doc.content).toEqual([
+      {
+        type: 'quotation',
+        attrs: { translation: 'A line – and then another', reference: { text: 'the source' } },
+      },
+    ]);
+  });
+
+  it('drops a quotation that has Arabic but no translation', () => {
+    expect(story('> جَاءُوكُمْ').value).toBeNull();
   });
 
   it('keeps the words of what a story has no tool for, as pasting does', () => {

@@ -29,7 +29,7 @@ describe('the starter dataset', () => {
     expect(response.errors).toEqual([]);
     expect(response).toMatchObject({
       status: 'imported',
-      added: { person: 11, polity: 4, group: 3, event: 18, source: 2 },
+      added: { person: 11, polity: 4, group: 3, event: 18, passage: 3, source: 2 },
       flagged: [],
     });
     expect(workspace.applied).toHaveLength(1);
@@ -40,6 +40,9 @@ describe('the starter dataset', () => {
     });
     // Everything is a draft until the author marks it ready.
     expect(workspace.rows('entities').every((row) => row.readiness === 'draft')).toBe(true);
+    expect(workspace.rows('passages')).toHaveLength(3);
+    expect(workspace.rows('passages').every((row) => row.readiness === 'draft')).toBe(true);
+    expect(workspace.rows('passage_links')).toHaveLength(3);
   });
 
   it('imports unchanged a second time', async () => {

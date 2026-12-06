@@ -14,6 +14,7 @@ import type {
   EntityRecord,
   EventRecord,
   ParticipationRecord,
+  PassageRecord,
   PathRecord,
   RuleRecord,
   SourceRecord,
@@ -31,6 +32,7 @@ export interface ImportRecords {
   readonly sources: readonly Row<SourceRecord>[];
   readonly entities: readonly Row<EntityRecord>[];
   readonly events: readonly Row<EventRecord>[];
+  readonly passages: readonly Row<PassageRecord>[];
   readonly participations: readonly Row<ParticipationRecord>[];
   readonly rules: readonly Row<RuleRecord>[];
   readonly paths: readonly Row<PathRecord>[];
@@ -46,6 +48,7 @@ const NO_RECORDS: ImportRecords = {
   sources: [],
   entities: [],
   events: [],
+  passages: [],
   participations: [],
   rules: [],
   paths: [],
@@ -86,12 +89,21 @@ const CLEARABLE_COLUMNS = new Set([
   'narrative',
   'roleLabel',
   'honorificKey',
+  'transliteration',
+  'era',
 ]);
 const NAME_PREFIX = 'names.';
 
-/** Which records a CSV file holds, from the column that only that kind has. */
+/**
+ * Which records a CSV file holds, from the column that only that kind has. A passage file is
+ * read first: it may have a `sourceId` column of its own, and no other kind has `passageId` or
+ * `reference`.
+ */
 function sectionOfHeader(header: readonly string[]): ImportSection | null {
   const has = (column: string) => header.includes(column);
+  if (has('passageId') || has('reference')) {
+    return 'passages';
+  }
   if (has('ruleId')) {
     return 'rules';
   }
@@ -109,8 +121,27 @@ function sectionOfHeader(header: readonly string[]): ImportSection | null {
 
 type Cell = { readonly value: unknown } | { readonly error: string } | null;
 
-function readCell(column: string, cell: string): Cell {
+/** The cell of a `links` column: `event-slug:relation` items separated by `;`. */
+function readLinks(trimmed: string): Cell {
+  const links: { event: string; relation: string }[] = [];
+  for (const item of trimmed.split(';').map((part) => part.trim())) {
+    if (item === '') {
+      continue;
+    }
+    const at = item.lastIndexOf(':');
+    if (at < 1 || at === item.length - 1) {
+      return { error: fillTemplate(text.badLink, { item }) };
+    }
+    links.push({ event: item.slice(0, at).trim(), relation: item.slice(at + 1).trim() });
+  }
+  return { value: links };
+}
+
+function readCell(section: ImportSection, column: string, cell: string): Cell {
   const trimmed = cell.trim();
+  if (column === 'links') {
+    return readLinks(trimmed);
+  }
   if (JSON_COLUMNS.has(column)) {
     if (trimmed === '') {
       return null;
@@ -134,7 +165,10 @@ function readCell(column: string, cell: string): Cell {
     };
   }
   if (trimmed === '') {
-    return CLEARABLE_COLUMNS.has(column) ? { value: null } : null;
+    // A passage's `sourceId` is its one source, which an empty cell clears; a source's is its key.
+    const clears =
+      CLEARABLE_COLUMNS.has(column) || (section === 'passages' && column === 'sourceId');
+    return clears ? { value: null } : null;
   }
   if (BOOLEAN_COLUMNS.has(column)) {
     return { value: trimmed === 'true' ? true : trimmed === 'false' ? false : trimmed };
@@ -170,7 +204,7 @@ function csvRows(request: ImportRequest): { rows: Raw[]; errors: ImportRowError[
     const row = index + 2;
     const value: Record<string, unknown> = {};
     columns.forEach((column, at) => {
-      const read = readCell(column, cells[at] ?? '');
+      const read = readCell(section, column, cells[at] ?? '');
       if (read === null) {
         return;
       }
@@ -278,6 +312,7 @@ export function readImportFile(request: ImportRequest): ReadFile {
     sources: readSection('sources', recordSchemas.sources, rows, errors),
     entities: readSection('entities', recordSchemas.entities, rows, errors),
     events: readSection('events', recordSchemas.events, rows, errors),
+    passages: readSection('passages', recordSchemas.passages, rows, errors),
     participations: readSection('participations', recordSchemas.participations, rows, errors),
     rules: readSection('rules', recordSchemas.rules, rows, errors),
     paths: readSection('paths', recordSchemas.paths, rows, errors),

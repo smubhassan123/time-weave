@@ -11,6 +11,8 @@ import {
   idSchema,
   identifierSchema,
   nonBlankSchema,
+  passageEraKeySchema,
+  passageRelationSchema,
   displayClassSchema,
   slugSchema,
   sourceCalendarSchema,
@@ -83,6 +85,36 @@ export const eventRecordSchema = z
   .refine((record) => record.eventId !== undefined || record.slug !== undefined, {
     error: 'An event needs an eventId or a slug, to be matched on',
     path: ['slug'],
+  });
+
+/** An event (an id or a slug) a passage is tied to, how, and optionally why. */
+export const passageLinkRecordSchema = z.strictObject({
+  event: nonBlankSchema,
+  relation: passageRelationSchema,
+  note: z.string().optional(),
+});
+export type PassageLinkRecord = z.infer<typeof passageLinkRecordSchema>;
+
+/**
+ * A passage is matched on `passageId`, else its `reference` as text ("33:9-10", "Bukhari 3041").
+ * `links` replaces all the links of an existing passage; `era` is the placement of a passage with
+ * none (`null` clears it). `note` is Markdown with the account's tools.
+ */
+export const passageRecordSchema = z
+  .strictObject({
+    passageId: idSchema.optional(),
+    reference: nonBlankSchema.optional(),
+    arabic: nonBlankSchema.optional(),
+    transliteration: z.string().nullish(),
+    translation: nonBlankSchema.optional(),
+    sourceId: idSchema.nullish(),
+    note: z.string().nullish(),
+    links: z.array(passageLinkRecordSchema).optional(),
+    era: passageEraKeySchema.nullish(),
+  })
+  .refine((record) => record.passageId !== undefined || record.reference !== undefined, {
+    error: 'A passage needs a passageId or a reference, to be matched on',
+    path: ['reference'],
   });
 
 /** `entity` and `event` are an id or a slug, of a record in the file or in the workspace. */
@@ -181,6 +213,7 @@ export const importFileSchema = z.strictObject({
   sources: z.array(z.unknown()).optional(),
   entities: z.array(z.unknown()).optional(),
   events: z.array(z.unknown()).optional(),
+  passages: z.array(z.unknown()).optional(),
   participations: z.array(z.unknown()).optional(),
   rules: z.array(z.unknown()).optional(),
   paths: z.array(z.unknown()).optional(),
@@ -191,6 +224,7 @@ export const recordSchemas = {
   sources: sourceRecordSchema,
   entities: entityRecordSchema,
   events: eventRecordSchema,
+  passages: passageRecordSchema,
   participations: participationRecordSchema,
   rules: ruleRecordSchema,
   paths: pathRecordSchema,
@@ -200,6 +234,7 @@ export const recordSchemas = {
 export type SourceRecord = z.infer<typeof sourceRecordSchema>;
 export type EntityRecord = z.infer<typeof entityRecordSchema>;
 export type EventRecord = z.infer<typeof eventRecordSchema>;
+export type PassageRecord = z.infer<typeof passageRecordSchema>;
 export type ParticipationRecord = z.infer<typeof participationRecordSchema>;
 export type RuleRecord = z.infer<typeof ruleRecordSchema>;
 export type PathRecord = z.infer<typeof pathRecordSchema>;

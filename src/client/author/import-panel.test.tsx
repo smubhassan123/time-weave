@@ -21,6 +21,7 @@ const none = {
   polity: 0,
   group: 0,
   event: 0,
+  passage: 0,
   participation: 0,
   rule: 0,
   source: 0,
