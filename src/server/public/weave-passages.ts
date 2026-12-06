@@ -41,12 +41,13 @@ export async function getWeavePassages(
     eraEventsOf(deps, release, eraKeys),
   ]);
 
+  const linksOf = Map.groupBy(links, (link) => link.passage_id);
   const placedAt = (passage: (typeof found)[number]): string[] => {
     const relation = PLACING[passageKindSchema.parse(passage.kind)];
     return [
       ...new Set(
-        links
-          .filter((link) => link.passage_id === passage.passage_id && link.relation === relation)
+        (linksOf.get(passage.passage_id) ?? [])
+          .filter((link) => link.relation === relation)
           .map((link) => link.event_id),
       ),
     ].sort(compareText);
