@@ -80,7 +80,7 @@ export const referenceText = (
   );
 
 /** The era events the release has, by era key: the period event whose slug is the key. */
-async function eraEventsOf(
+export async function eraEventsOf(
   deps: PublicDeps,
   release: PublishedRelease,
   keys: readonly string[],

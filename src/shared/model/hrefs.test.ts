@@ -122,6 +122,35 @@ describe('hrefs: weave view state', () => {
     );
   });
 
+  it('carries the bands that are on, and leaves them out when none is', () => {
+    const parse = (link: string) =>
+      weaveQuerySchema.parse(
+        Object.fromEntries(new URL(link, 'https://example.test').searchParams),
+      );
+    const base = { entities: [A], mode: 'lanes' } as const;
+
+    const both = hrefs.comparison(7, { ...base, bands: ['revelation', 'hadith'] });
+    expect(both).toBe(`/r/7/weave?entities=${A}&mode=lanes&bands=revelation,hadith`);
+    expect(parse(both).bands).toEqual(['revelation', 'hadith']);
+    expect(parse(hrefs.comparison(7, { ...base, bands: ['hadith'] })).bands).toEqual(['hadith']);
+
+    // Off is the default: no band, no parameter, and a link without one opens with both off.
+    expect(hrefs.comparison(7, { ...base, bands: [] })).toBe(`/r/7/weave?entities=${A}&mode=lanes`);
+    expect(parse(hrefs.comparison(7, base)).bands).toBeUndefined();
+  });
+
+  it('reads only the bands it knows, once each and in order; anything else is off', () => {
+    const read = (bands: string) => weaveQuerySchema.parse({ entities: A, bands }).bands;
+    expect(read('hadith,revelation,hadith')).toEqual(['revelation', 'hadith']);
+    expect(read('revelation,poetry')).toEqual(['revelation']);
+    expect(read('poetry')).toEqual([]);
+    expect(read('')).toEqual([]);
+    // A repeated parameter is not a value of it, so the bands are off and the weave still opens.
+    expect(weaveQuerySchema.parse({ entities: A, bands: ['hadith', 'revelation'] }).bands).toBe(
+      undefined,
+    );
+  });
+
   it('carries the open event and who it is read as, and only when it is open', () => {
     const base = { entities: [A, B], mode: 'lanes', zoom: 40, eventId: B } as const;
     const href = hrefs.comparison(7, { ...base, open: B, as: A });

@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 
 import type { comparisonModeSchema } from './primitives';
-import type { ContentsOrder } from './public-api';
+import type { ContentsOrder, WeaveBand } from './public-api';
 import type { DisplayOverrides } from './reader-cookie';
 
 /**
@@ -13,7 +13,8 @@ import type { DisplayOverrides } from './reader-cookie';
  * What a weave link carries (plan 9.6): the lives in lane order and the display mode, and
  * optionally where the view is: the window it first shows, the zoom level, the event the weave
  * opens at (`cursor=event:{id}`, or `cursor=date:{seconds}` / `date:{from}..{to}` from `date`
- * when no event is the cursor), whether only shared moments are drawn, the event open in the
+ * when no event is the cursor), whether only shared moments are drawn, the bands of passages
+ * that are on, the event open in the
  * pane (`open={id}`) with the entity it is read as (`as=`, an id or `everyone`), and the
  * display choices (`dates`, `ages`) the link was shared with.
  */
@@ -27,6 +28,8 @@ export interface ComparisonState extends DisplayOverrides {
   /** The moment at the reading line, as `cursor=date:` writes it; an event cursor wins over it. */
   readonly date?: string;
   readonly sharedOnly?: boolean;
+  /** The bands of passages that are on (`bands=revelation,hadith`); none when it is left out. */
+  readonly bands?: readonly WeaveBand[];
   /** `list` shows the same lives as a table in time order (W10, M12); the default is the weave. */
   readonly view?: 'list';
   readonly open?: string;
@@ -110,6 +113,9 @@ export const hrefs = {
           ? []
           : [`cursor=date:${state.date}`]),
       ...(state.sharedOnly === true ? ['shared=1'] : []),
+      ...(state.bands === undefined || state.bands.length === 0
+        ? []
+        : [`bands=${state.bands.join(',')}`]),
       ...(state.view === undefined ? [] : [`view=${state.view}`]),
       ...(state.open === undefined ? [] : [`open=${state.open}`]),
       ...(state.as === undefined ? [] : [`as=${state.as}`]),

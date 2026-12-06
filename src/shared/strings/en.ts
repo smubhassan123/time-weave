@@ -147,6 +147,9 @@ export const en = {
       lanes: 'Lanes',
       merged: 'Merged',
       sharedOnly: 'Shared moments only',
+      bands: 'Passages on the weave',
+      revelation: 'Revelation',
+      hadith: 'Hadith',
       zoom: {
         label: 'Zoom',
         out: 'Zoom out',
@@ -171,6 +174,30 @@ export const en = {
         other:
           '{count} events could fall in this period, from {from} to {to}. Zoom in to see them.',
       },
+    },
+    // The Revelation and Hadith bands: passages at the time of the event they are tied to (M56).
+    bands: {
+      column: { revelation: 'Revelation', hadith: 'Hadith' },
+      placed: {
+        revelation: 'Revealed during {event}.',
+        hadith: 'Said during {event}.',
+      },
+      era: {
+        text: { one: '{count} passage in the {era}', other: '{count} passages in the {era}' },
+        label: 'Passages placed only in the {era}, not at a time within it',
+      },
+      group: {
+        text: {
+          one: '{count} passage could fall in this period',
+          other: '{count} passages could fall in this period',
+        },
+        label: {
+          one: '{count} passage could fall in this period, from {from} to {to}. Zoom in to see it.',
+          other:
+            '{count} passages could fall in this period, from {from} to {to}. Zoom in to see them.',
+        },
+      },
+      marker: 'Passages are tied to this event.',
     },
     omitted: {
       labels: {
@@ -212,6 +239,12 @@ export const en = {
       possiblyOnLine: 'Possibly on the line',
       nothingOnLine: 'Nothing on the line · nearest',
       nothingDrawn: 'Nothing on the line',
+      passages: {
+        heading: 'Passages revealed or said',
+        row: '{reference} · {place}',
+        open: 'Open the passage {reference}',
+        more: 'And {count} more. Turn on the Revelation or Hadith column to see them all.',
+      },
       above: 'Above the line',
       below: 'Below the line',
       hint: 'Scroll to move through time; whatever crosses the red line lights up. Hover a dot for a preview, or click it to read here.',
@@ -339,6 +372,18 @@ export const en = {
         pending: {
           name: 'Date being worked out.',
           text: 'The source’s wording is shown until it becomes a rule.',
+        },
+        passage: {
+          name: 'Passages.',
+          text: 'A small mark by an event that verses or hadith are tied to. Open the event to read them.',
+        },
+        'band-mark': {
+          name: 'A passage.',
+          text: 'In the Revelation and Hadith columns, at the time of its event and as uncertain as the event is. A passage tied to two events is shown at both.',
+        },
+        'band-era': {
+          name: 'A passage placed in an era.',
+          text: 'A faint span across the era. It is not a point in time.',
         },
       },
     },
@@ -2478,6 +2523,10 @@ export const en = {
     weave: {
       and: ' and ',
       view: '{span}, with your calendar and age choices',
+      bands: {
+        one: 'With the {names} band of passages',
+        other: 'With the {names} bands of passages',
+      },
       line: 'The reading line at {when}',
     },
   },

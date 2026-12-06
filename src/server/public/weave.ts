@@ -2,7 +2,12 @@ import 'server-only';
 
 import type { PublishedRelease } from '@/server/repo/public-release';
 import { compareText } from '@/shared/helpers';
-import type { ComparisonResponse, EventSummary, ParticipationSummary } from '@/shared/model';
+import type {
+  ComparisonResponse,
+  EventSummary,
+  ParticipationSummary,
+  WeavePassages,
+} from '@/shared/model';
 
 import { COMPARISON_PAGE_SIZE, getComparison } from './comparison';
 import type { ComparisonRequest } from './comparison';
@@ -10,6 +15,7 @@ import type { PublicDeps } from './deps';
 import { getUnplaced } from './unplaced';
 import { lifespanOf, namesOf, summariesOfParticipations } from './views';
 import type { Lifespan } from './views';
+import { getWeavePassages } from './weave-passages';
 
 /** The weave page's request: a comparison without a cursor, because the page reads every event. */
 export type WeaveRequest = Omit<ComparisonRequest, 'cursor'>;
@@ -39,6 +45,11 @@ export interface Weave {
     readonly events: readonly EventSummary[];
     readonly participations: readonly ParticipationSummary[];
   };
+  /**
+   * The passages of the whole release and where they are placed, for the passage marker on
+   * events and the bands (M56). They are the release's, whichever lives are selected.
+   */
+  readonly passages: WeavePassages;
 }
 
 /**
@@ -85,11 +96,12 @@ export async function getWeave(
   pageSize = COMPARISON_PAGE_SIZE,
 ): Promise<Weave> {
   const { content } = deps.repos;
-  const [comparison, entities, participations, unplaced] = await Promise.all([
+  const [comparison, entities, participations, unplaced, passages] = await Promise.all([
     wholeComparison(deps, release, request, pageSize),
     content.entities(release, request.entities),
     content.participations(release, request.entities),
     getUnplaced(deps, release, request.entities),
+    getWeavePassages(deps, release),
   ]);
   const undatedIds = new Set(unplaced.groups.flatMap((group) => group.events.map((e) => e.id)));
   const lifespans = new Set(comparison.lanes.map((lane) => lane.lifespanEventId));
@@ -133,5 +145,6 @@ export async function getWeave(
         participations.filter((row) => shown.has(row.event_id)),
       ),
     },
+    passages,
   };
 }

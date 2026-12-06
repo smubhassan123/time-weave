@@ -1,5 +1,6 @@
 import type { Group } from './aggregate';
 import type {
+  BandLayout,
   PlacedLabel,
   PlacedMark,
   PlacedTick,
@@ -25,6 +26,7 @@ export interface Slice {
   readonly washes: readonly Wash[];
   readonly ticks: readonly PlacedTick[];
   readonly groups: readonly Group[];
+  readonly bands: readonly BandLayout[];
 }
 
 /**
@@ -56,5 +58,12 @@ export function visibleSlice(
     washes: layout.washes.filter(near),
     ticks: layout.ticks.filter((tick) => near({ y0: tick.y, y1: tick.y })),
     groups: layout.groups.filter(near),
+    bands: layout.bands.map((band) => ({
+      ...band,
+      marks: band.marks.filter(near),
+      spans: band.spans.filter(near),
+      groups: band.groups.filter(near),
+      labels: band.labels.filter((label) => near(labelBox(label))),
+    })),
   };
 }

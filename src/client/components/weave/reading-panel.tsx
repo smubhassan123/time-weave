@@ -1,11 +1,16 @@
 'use client';
 
+import Link from 'next/link';
+
 import { fillTemplate } from '@/shared/helpers';
+import { hrefs } from '@/shared/model';
 import type { ComparisonResponse, CrossSectionAt } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { DateLabel } from '../date-label';
+import { IsolatedText } from '../isolated-text';
 
+import type { MomentPassage } from './bands';
 import { PIGMENTS } from './layout';
 import type { PlacedMark } from './layout';
 import type { Nearest, OnTheLine } from './reading-line';
@@ -17,7 +22,13 @@ import type { WeaveLifeView } from './weave-names';
 
 const text = strings.weave.reading;
 
+/** How many passages the panel lists before it says how many more there are. */
+const PASSAGES_SHOWN = 6;
+
 export interface ReadingPanelProps {
+  readonly release: number;
+  /** The passages revealed or said at the moment: those whose event, or era, could fall in it. */
+  readonly passages: readonly MomentPassage[];
   readonly lives: readonly WeaveLifeView[];
   readonly comparison: ComparisonResponse;
   /** Where the line is, as the cross-section is asked it; `null` before the line is measured. */
@@ -117,6 +128,37 @@ function Lives({
   }
 }
 
+/** The verses revealed and hadith said at the moment, each linking to its page. */
+function Passages({ release, passages }: Pick<ReadingPanelProps, 'release' | 'passages'>) {
+  if (passages.length === 0) {
+    return null;
+  }
+  const shown = passages.slice(0, PASSAGES_SHOWN);
+  return (
+    <section className={styles.near} aria-label={text.passages.heading}>
+      <h3 className={styles.label}>{text.passages.heading}</h3>
+      <ul className={styles.passages}>
+        {shown.map((passage) => (
+          <li key={passage.id}>
+            <Link
+              href={hrefs.passage(release, passage.id)}
+              aria-label={fillTemplate(text.passages.open, { reference: passage.referenceText })}
+            >
+              <IsolatedText>{passage.referenceText}</IsolatedText>
+            </Link>
+            <span className={styles.itemDate}> · {passage.placedAt}</span>
+          </li>
+        ))}
+      </ul>
+      {passages.length > shown.length ? (
+        <p className={styles.quiet}>
+          {fillTemplate(text.passages.more, { count: passages.length - shown.length })}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 /** What crosses the line, or with nothing on it the nearest events above and below. */
 function Crossing({
   onLine,
@@ -177,14 +219,27 @@ function Crossing({
  * stands, and gives way to it.
  */
 export function ReadingPanel(props: ReadingPanelProps) {
-  const { lives, comparison, at, answer, cursorMark, onLine, nearest, onPick, canStep, onStep } =
-    props;
+  const {
+    release,
+    passages,
+    lives,
+    comparison,
+    at,
+    answer,
+    cursorMark,
+    onLine,
+    nearest,
+    onPick,
+    canStep,
+    onStep,
+  } = props;
   const era = answer.status === 'ready' ? eraWords(answer.data) : null;
   return (
     <div className={styles.panel} role="region" aria-label={text.heading} aria-live="polite">
       <Moment at={at} cursorMark={cursorMark} era={era} />
       <Lives lives={lives} comparison={comparison} at={at} answer={answer} />
       <Crossing onLine={onLine} nearest={nearest} onPick={onPick} />
+      <Passages release={release} passages={passages} />
       <p className={styles.hint}>{text.hint}</p>
       <div className={styles.steps}>
         <button

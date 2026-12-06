@@ -322,6 +322,33 @@ describe('the weave page', () => {
     await expect(render({ ...query, as: 'nobody' })).rejects.toThrow('NEXT_NOT_FOUND');
   });
 
+  it('opens with the bands of passages the link names, and with both off when it names none', async () => {
+    const on = (html: string, name: string) =>
+      new RegExp(`aria-pressed="(true|false)"[^>]*><span[^>]*></span>${name}<`).exec(html)?.[1];
+    const plain = await render();
+    expect([on(plain, 'Revelation'), on(plain, 'Hadith')]).toEqual(['false', 'false']);
+    const both = await render({ ...query, bands: 'hadith,revelation' });
+    expect([on(both, 'Revelation'), on(both, 'Hadith')]).toEqual(['true', 'true']);
+    const one = await render({ ...query, bands: 'hadith' });
+    expect([on(one, 'Revelation'), on(one, 'Hadith')]).toEqual(['false', 'true']);
+    // A band the link does not know is off, and a link that repeats the parameter still opens.
+    const unknown = await render({ ...query, bands: 'poetry' });
+    expect([on(unknown, 'Revelation'), on(unknown, 'Hadith')]).toEqual(['false', 'false']);
+    const repeated = await render({ ...query, bands: ['hadith', 'revelation'] });
+    expect([on(repeated, 'Revelation'), on(repeated, 'Hadith')]).toEqual(['false', 'false']);
+    // The Revelation column is drawn when it is on, and not before.
+    expect(plain).not.toContain('aria-label="Revelation"');
+    expect(both).toContain('aria-label="Revelation"');
+  });
+
+  it('keeps the bands in the links to the list and back', async () => {
+    const html = await render({ ...query, bands: 'revelation' });
+    expect(html).toContain('view=list');
+    expect(html).toMatch(/href="[^"]*bands=revelation[^"]*view=list/);
+    const list = await render({ ...query, bands: 'revelation', view: 'list' });
+    expect(list).toMatch(/href="[^"]*bands=revelation[^"]*"/);
+  });
+
   it('asks for the release of the path and the lives of the query', async () => {
     await render({ ...query, mode: 'lanes' });
     expect(weave.get).toHaveBeenCalledWith(1, {

@@ -5,6 +5,8 @@ import type {
   EventSummary,
   EventTiming,
   NumrangeBounds,
+  WeavePassage,
+  WeavePassages,
 } from '@/shared/model';
 
 /** Test support: weave responses written by hand, in days from 1 Muharram 1 AH (axis seconds). */
@@ -120,5 +122,47 @@ export function comparison(options: {
     ),
     orderSummary: {},
     nextCursor: null,
+  };
+}
+
+/**
+ * A passage as the weave's bands place it: revealed (Quran) or said (hadith) during the events
+ * numbered `eventNs`, or, with `eraN`, placed across the Medinan phase whose period event is numbered `eraN`.
+ */
+export function passage(
+  n: number,
+  referenceText: string,
+  options: {
+    readonly kind?: WeavePassage['kind'];
+    readonly eventNs?: readonly number[];
+    readonly eraN?: number;
+  } = {},
+): WeavePassage {
+  return {
+    id: id(n),
+    kind: options.kind ?? 'quran',
+    referenceText,
+    eventIds: (options.eventNs ?? []).map(id),
+    era:
+      options.eraN === undefined
+        ? null
+        : { key: 'medinan-phase', name: 'Medinan phase', eventId: id(options.eraN) },
+  };
+}
+
+/** What the weave knows of passages: the passages, the events they are placed at, and the tagged events. */
+export function weavePassages(options: {
+  readonly passages: readonly WeavePassage[];
+  readonly events: readonly EventSummary[];
+  readonly tagged?: readonly number[];
+  readonly notes?: Readonly<Record<number, DateNote>>;
+}): WeavePassages {
+  return {
+    taggedEventIds: (options.tagged ?? []).map(id),
+    passages: options.passages,
+    events: options.events,
+    dateNotes: Object.fromEntries(
+      Object.entries(options.notes ?? {}).map(([n, value]) => [id(Number(n)), value]),
+    ),
   };
 }

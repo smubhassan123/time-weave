@@ -147,6 +147,7 @@ export default async function WeavePage({
           undated={weave.undated}
           mode={request.mode}
           sharedOnly={request.shared === '1'}
+          bands={request.bands ?? []}
           currentEventId={request.cursor?.kind === 'event' ? request.cursor.eventId : null}
         />
       ) : (
@@ -155,10 +156,12 @@ export default async function WeavePage({
           comparison={weave.comparison}
           lives={weave.lives}
           ongoing={weave.lives.filter((life) => life.isOngoing).map((life) => life.id)}
+          passages={weave.passages}
           initial={{
             mode: request.mode,
             ...opening,
             sharedOnly: request.shared === '1',
+            bands: request.bands ?? [],
             eventId: drawnEvent(
               weave,
               request.cursor?.kind === 'event' ? request.cursor.eventId : null,

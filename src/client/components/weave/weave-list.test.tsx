@@ -110,6 +110,7 @@ const props: WeaveListProps = {
   undated,
   mode: 'lanes',
   sharedOnly: false,
+  bands: [],
   currentEventId: id(BADR),
 };
 

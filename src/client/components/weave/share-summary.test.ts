@@ -36,6 +36,25 @@ describe('what a link to the weave shows', () => {
   });
 });
 
+describe('the bands of passages in what a link shows', () => {
+  it('names the bands that are on, and says nothing when there are none', () => {
+    expect(summary(['A'], `?entities=${A}`)).toHaveLength(2);
+    expect(summary(['A'], `?entities=${A}&bands=poetry`)).toHaveLength(2);
+    expect(summary(['A'], `?entities=${A}&bands=hadith`)[2]).toBe(
+      'With the Hadith band of passages',
+    );
+    expect(summary(['A'], `?entities=${A}&bands=hadith,revelation`)[2]).toBe(
+      'With the Revelation and Hadith bands of passages',
+    );
+  });
+
+  it('comes before the reading line', () => {
+    const lines = summary(['A'], `?entities=${A}&bands=revelation&cursor=event:${A}`);
+    expect(lines[2]).toBe('With the Revelation band of passages');
+    expect(lines[3]).toBe('The reading line at Uḥud');
+  });
+});
+
 describe('the reading line in what a link shows', () => {
   const lines = (cursor: string, dates?: 'ah-ce' | 'ce-ah' | 'ah' | 'ce') =>
     summary(['A'], `?entities=${A}&cursor=${cursor}`, 50, dates);

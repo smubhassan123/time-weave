@@ -45,9 +45,17 @@ export function weaveSummary(view: {
       : words === null
         ? null
         : words[firstEra(view.dates)];
+  const bands = (parsed.success ? parsed.data.bands : undefined) ?? [];
   return [
     namesList(view.names),
     fillTemplate(text.view, { span: plural(span.count, strings.weave.controls.zoom[span.unit]) }),
+    ...(bands.length === 0
+      ? []
+      : [
+          fillTemplate(plural(bands.length, text.bands), {
+            names: namesList(bands.map((band) => strings.weave.controls[band])),
+          }),
+        ]),
     ...(when === null ? [] : [fillTemplate(text.line, { when })]),
   ];
 }

@@ -35,6 +35,7 @@ function readState(address: string): ComparisonState {
       ? { date: `${parsed.cursor.from}..${parsed.cursor.to}` }
       : {}),
     ...(parsed.shared === '1' ? { sharedOnly: true } : {}),
+    ...(parsed.bands === undefined ? {} : { bands: parsed.bands }),
     ...(parsed.dates === undefined ? {} : { dates: parsed.dates }),
     ...(parsed.ages === undefined ? {} : { ages: parsed.ages }),
   };
@@ -65,6 +66,12 @@ const stateArbitrary: fc.Arbitrary<ComparisonState> = fc
           .map(([from, length]) => `${String(from)}..${String(from + length)}`),
       ),
       sharedOnly: fc.constant(true as const),
+      // The bands that are on, in the order the link writes them; none is a link with no parameter.
+      bands: fc.constantFrom(
+        ['revelation'] as const,
+        ['hadith'] as const,
+        ['revelation', 'hadith'] as const,
+      ),
       dates: fc.constantFrom(...displaySettingValues.dates),
       ages: fc.constantFrom(...displaySettingValues.ages),
     },
