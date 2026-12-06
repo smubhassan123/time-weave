@@ -211,6 +211,21 @@ The decision records in [`docs/adr`](../adr/README.md) give the detail, and take
 | M47 | [Density and performance](m47-density-performance.md) | cross-cutting | M41 | Benchmarks, dense weaves, optional "one possible arrangement", and layout stability (four PRs). |
 | M48 | [Launch readiness (MVP 1)](m48-launch-readiness.md) | operations | M47 | Backups and restore check, retention, monitoring, rate limits, and final reviews. |
 
+### Narration and passages (after M48; Mubashir, 2026-12-06)
+
+Quran verses and hadith become their own records, **passages**, linked to events (not entities). The first two milestones come from the people and events to-do list.
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M50 | [Sources editor and citing anywhere](m50-sources-editor.md) | author | M24, M25, M27 | Create sources in the app and cite them on people, births, deaths and dates. |
+| M51 | [A person's "About", and adding their events](m51-person-about-and-events.md) | author, public UI | M24, M42 | Rename Story to About, show it on the person page, and add an "Add events" button. |
+| M52 | [Passages: model and schema](m52-passage-model.md) | model, database | M50 | Passage tables, links to events, seeded surahs and hadith collections, edit operations. |
+| M53 | [Passages in releases and the public read API](m53-passage-releases-api.md) | server, public API | M52 | Publish passages and serve surahs, collections, passages, and passages per event. |
+| M54 | [Passage editor and linking from events](m54-passage-editor.md) | author | M52, M50, M27 | Passage editor, a Passages section in the event editor, quotations that point at a passage. |
+| M55 | [Quran and hadith pages for readers](m55-passage-reader-pages.md) | public UI | M53 | Browse by surah or collection, see when each passage was revealed or said; search. |
+| M56 | [Passages on the weave](m56-passages-on-the-weave.md) | public UI | M55, M39, M41 | Passage markers on events and a "Revelation" band on the timeline. |
+| M57 | [Importing passages](m57-passage-import.md) | author | M54, M30 | Passages in the JSON/CSV import, and markdown quotations that keep Arabic and reference. |
+
 ### Testing
 
 | # | Milestone | Module | Depends on | What it does |
