@@ -132,47 +132,99 @@ export function timingRuleOfVersion(
         .join('; ');
 }
 
+/** The kinds of item whose pinned revision cites sources. */
+const SOURCE_LINK_TARGETS = ['entity', 'event', 'participation', 'timing_rule'] as const;
+
+/**
+ * Every participation with its current version, in any state: whether its entity and its event
+ * are in is decided once they are read. One without a version is left out, as it never counts.
+ */
+async function readParticipations(repos: ReleaseRepos): Promise<ParticipationEntry[]> {
+  const rows = await repos.participations.list();
+  const versions = new Map(
+    (
+      await inChunks(
+        rows.map((row) => row.id),
+        (ids) => repos.participations.getCurrentMany(ids),
+      )
+    ).map((version) => [version.participation_id, version]),
+  );
+  return rows.flatMap((row) => {
+    const version = versions.get(row.id);
+    return version === undefined ? [] : [{ row, version }];
+  });
+}
+
 export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
   const problems: ValidationProblem[] = [];
 
-  // Every record in any state: the releasable ones are chosen from these.
-  const entities = await readEntries(
-    'entities',
-    () => repos.entities.list({ includeArchived: true }),
-    (ids) => repos.entities.getCurrentMany(ids),
-    (version) => version.entity_id,
-  );
-  const events = await readEntries(
-    'events',
-    () => repos.events.list({ includeArchived: true }),
-    (ids) => repos.events.getCurrentMany(ids),
-    (version) => version.event_id,
-  );
-  const paths = await readEntries(
-    'reading_paths',
-    () => repos.readingPaths.list({ includeArchived: true }),
-    (ids) => repos.readingPaths.getCurrentMany(ids),
-    (version) => version.path_id,
-  );
-  const comparisons = await readEntries(
-    'featured_comparisons',
-    () => repos.featuredComparisons.list({ includeArchived: true }),
-    (ids) => repos.featuredComparisons.getCurrentMany(ids),
-    (version) => version.featured_comparison_id,
-  );
-  const sources = await readEntries(
-    'sources',
-    () => repos.sources.list({ includeArchived: true }),
-    (ids) => repos.sources.getCurrentMany(ids),
-    (version) => version.source_id,
-  );
-  const places = await readEntries(
-    'places',
-    () => repos.places.list({ includeArchived: true }),
-    (ids) => repos.places.getCurrentMany(ids),
-    (version) => version.place_id,
-  );
-  const { passages, collections } = await readPassages(repos, problems);
+  // The reads do not depend on each other, so they go out together (a request takes a few tens
+  // of milliseconds, and one after another they add up). What is in and what is not is decided
+  // afterwards, from what they answered. Every record is read in any state: the releasable ones
+  // are chosen from these.
+  const [
+    entities,
+    events,
+    paths,
+    comparisons,
+    sources,
+    places,
+    { passages, collections },
+    participationEntries,
+    ruleEntries,
+    allEventAssets,
+    linksByType,
+    roleRows,
+  ] = await Promise.all([
+    readEntries(
+      'entities',
+      () => repos.entities.list({ includeArchived: true }),
+      (ids) => repos.entities.getCurrentMany(ids),
+      (version) => version.entity_id,
+    ),
+    readEntries(
+      'events',
+      () => repos.events.list({ includeArchived: true }),
+      (ids) => repos.events.getCurrentMany(ids),
+      (version) => version.event_id,
+    ),
+    readEntries(
+      'reading_paths',
+      () => repos.readingPaths.list({ includeArchived: true }),
+      (ids) => repos.readingPaths.getCurrentMany(ids),
+      (version) => version.path_id,
+    ),
+    readEntries(
+      'featured_comparisons',
+      () => repos.featuredComparisons.list({ includeArchived: true }),
+      (ids) => repos.featuredComparisons.getCurrentMany(ids),
+      (version) => version.featured_comparison_id,
+    ),
+    readEntries(
+      'sources',
+      () => repos.sources.list({ includeArchived: true }),
+      (ids) => repos.sources.getCurrentMany(ids),
+      (version) => version.source_id,
+    ),
+    readEntries(
+      'places',
+      () => repos.places.list({ includeArchived: true }),
+      (ids) => repos.places.getCurrentMany(ids),
+      (version) => version.place_id,
+    ),
+    readPassages(repos, problems),
+    readParticipations(repos),
+    // A rule is in when its event A is. One that does not read as a rule is a problem, not an item.
+    readEntries(
+      'timing_rules',
+      () => repos.timingRules.list(),
+      (ids) => repos.timingRules.getCurrentMany(ids),
+      (version) => version.rule_id,
+    ),
+    repos.events.listAllAssets(),
+    Promise.all(SOURCE_LINK_TARGETS.map((type) => repos.sources.listLinksForTargetType(type))),
+    repos.roles.list({ includeArchived: true }),
+  ]);
 
   const liveEntities = new Map(
     [...entities].filter(([, { row }]) => row.archived_at === null && row.readiness === 'ready'),
@@ -233,29 +285,10 @@ export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
   problems.push(...lifespanProblems(entities, events, references));
 
   // Participations join an entity to an event that are both in.
-  const participationRows = (await repos.participations.list()).filter(
-    (row) => liveEntities.has(row.entity_id) && liveEvents.has(row.event_id),
+  const participations = participationEntries.filter(
+    ({ row }) => liveEntities.has(row.entity_id) && liveEvents.has(row.event_id),
   );
-  const participationVersions = new Map(
-    (
-      await inChunks(
-        participationRows.map((row) => row.id),
-        (ids) => repos.participations.getCurrentMany(ids),
-      )
-    ).map((version) => [version.participation_id, version]),
-  );
-  const participations = participationRows.flatMap((row) => {
-    const version = participationVersions.get(row.id);
-    return version === undefined ? [] : [{ row, version }];
-  });
 
-  // A rule is in when its event A is. One that does not read as a rule is a problem, not an item.
-  const ruleEntries = await readEntries(
-    'timing_rules',
-    () => repos.timingRules.list(),
-    (ids) => repos.timingRules.getCurrentMany(ids),
-    (version) => version.rule_id,
-  );
   const rules: RuleEntry[] = [];
   for (const entry of ruleEntries.values()) {
     if (!liveEvents.has(entry.version.event_a_id)) {
@@ -274,11 +307,12 @@ export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
     }
   }
 
-  const readingPaths: PathEntry[] = [];
-  for (const entry of livePaths.values()) {
-    const items = await repos.readingPaths.listItems(entry.row.id, entry.version.revision);
-    readingPaths.push({ ...entry, items });
-  }
+  const readingPaths: PathEntry[] = await Promise.all(
+    [...livePaths.values()].map(async (entry) => ({
+      ...entry,
+      items: await repos.readingPaths.listItems(entry.row.id, entry.version.revision),
+    })),
+  );
 
   const pinned = {
     event: new Map([...liveEvents].map(([id, { version }]) => [id, version.revision])),
@@ -286,17 +320,16 @@ export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
     participation: new Map(participations.map(({ row, version }) => [row.id, version.revision])),
     timing_rule: new Map(rules.map(({ row, version }) => [row.id, version.revision])),
   };
-  const eventAssets = (await repos.events.listAllAssets()).filter(
+  const eventAssets = allEventAssets.filter(
     (asset) => pinned.event.get(asset.event_id) === asset.revision,
   );
-  const sourceLinks: { target: ItemRef; sourceId: string }[] = [];
-  for (const type of ['entity', 'event', 'participation', 'timing_rule'] as const) {
-    for (const link of await repos.sources.listLinksForTargetType(type)) {
-      if (pinned[type].get(link.target_id) === link.target_revision) {
-        sourceLinks.push({ target: { type, id: link.target_id }, sourceId: link.source_id });
-      }
-    }
-  }
+  const sourceLinks = SOURCE_LINK_TARGETS.flatMap((type, index) =>
+    (linksByType[index] ?? []).flatMap((link) =>
+      pinned[type].get(link.target_id) === link.target_revision
+        ? [{ target: { type, id: link.target_id }, sourceId: link.source_id }]
+        : [],
+    ),
+  );
 
   // Rich text, from every item that is in, read with every entity's names (any state) so that
   // a mention of a draft entity can be named in the problem rather than failing to read.
@@ -360,10 +393,7 @@ export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
   );
 
   const roles = new Map(
-    (await repos.roles.list({ includeArchived: true })).map((role) => [
-      role.key,
-      roleTimingPropertySchema.parse(role.timing_property),
-    ]),
+    roleRows.map((role) => [role.key, roleTimingPropertySchema.parse(role.timing_property)]),
   );
 
   const referenced = <V>(all: ReadonlyMap<string, V>, ids: ReadonlySet<string>) =>

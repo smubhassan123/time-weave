@@ -17,19 +17,19 @@ const repos = [
 
 describe.each(repos)('%s: getMany', (table, create) => {
   it('reads the identity rows with these ids a chunk at a time', async () => {
-    const ids = Array.from({ length: 120 }, (_, n) => `i${String(n)}`);
+    const ids = Array.from({ length: 320 }, (_, n) => `i${String(n)}`);
     const { db, queries } = createMockClient(
       respond([{ id: 'i1' }]),
-      respond([{ id: 'i51' }]),
+      respond([{ id: 'i151' }]),
       respond([]),
     );
-    expect(await create(db).getMany(ids)).toEqual([{ id: 'i1' }, { id: 'i51' }]);
+    expect(await create(db).getMany(ids)).toEqual([{ id: 'i1' }, { id: 'i151' }]);
     expect(queries.map((query) => [query.table, query.calls])).toEqual(
-      [0, 50, 100].map((from) => [
+      [0, 150, 300].map((from) => [
         table,
         [
           { method: 'select', args: [] },
-          { method: 'in', args: ['id', ids.slice(from, from + 50)] },
+          { method: 'in', args: ['id', ids.slice(from, from + 150)] },
         ],
       ]),
     );

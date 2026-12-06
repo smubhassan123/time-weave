@@ -71,8 +71,11 @@ export interface VerifyDeps {
 type Mismatch = ReleaseVerification['mismatches'][number];
 type MissingAsset = ReleaseVerification['missingAssets'][number];
 
-/** How many files and graphs are asked of Storage at once. */
-const PARALLEL = 10;
+/**
+ * How many files and graphs go in one chunk. `inChunks` reads four chunks at once, so Storage is
+ * asked about at most twelve at a time.
+ */
+const PARALLEL = 3;
 
 const short = (hash: string) => hash.slice(0, 12);
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));

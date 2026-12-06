@@ -8,7 +8,7 @@ import { AuthorCheckProvider } from './author-check';
 import { entityRoute, eventRoute } from './author-routes';
 import { ImportPanel, ImportReport } from './import-panel';
 import { describeRowError, importFormatOf, summaryParts } from './import-report';
-import { CONSISTENT, EVENT_ID, PERSON_ID, overview } from './testing/overview';
+import { EVENT_ID, PERSON_ID, overview } from './testing/overview';
 import { WorkspaceOverview } from './workspace-overview';
 
 vi.mock('next/navigation', () => ({
@@ -42,7 +42,6 @@ const response = (patch: Partial<ImportResponse>): ImportResponse =>
     events: [],
     draft: null,
     editId: PERSON_ID,
-    check: CONSISTENT,
     ...patch,
   });
 
@@ -122,7 +121,6 @@ describe('the import report', () => {
           added: none,
           updated: none,
           editId: null,
-          check: null,
           errors: [
             { section: 'entities', row: 4, column: 'names.english', message: 'A name is needed.' },
             { section: null, row: null, column: null, message: 'The file is not valid JSON.' },

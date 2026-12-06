@@ -50,6 +50,8 @@ describe('marking every draft ready', () => {
     const response = await markAllReadyFrom(repos, {});
 
     expect(lastEdit()?.summary).toBe('Marked 7 items ready');
+    // The workspace screen reads its own check when it refreshes, so none is made here.
+    expect(response).not.toHaveProperty('check');
     expect(workspace.applied).toHaveLength(2);
     // One flag per item, plus the lifespan event of each entity that follows it.
     expect(

@@ -55,7 +55,6 @@ const response = (patch: Partial<ImportResponse>): { ok: true; data: ImportRespo
     events: [],
     draft: null,
     editId: null,
-    check: null,
     ...patch,
   }),
 });

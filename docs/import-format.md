@@ -4,7 +4,7 @@ Import a spreadsheet, JSON, or markdown file from **Workspace → Import from a 
 
 **What an import does**
 
-- Everything arrives as **drafts** and goes through the same validation and checks as a manual edit: the import builds one workspace edit (`create_*` and `save_*` operations) and saves it the way every other edit is saved. The workspace check after it is part of the report.
+- Everything arrives as **drafts** and goes through the same validation and checks as a manual edit: the import builds one workspace edit (`create_*` and `save_*` operations) and saves it the way every other edit is saved. The report does not carry the workspace check: the workspace screen reads one when it refreshes.
 - **All or nothing.** If any row has an error, nothing is written, and the report lists every error with its section, row, and column. Fix the file and choose it again.
 - **Re-importing the same file changes nothing.** Each record in the file is compared with the current version of the record it matches. Only records that differ get a new version; if none differ, no edit is written and the report says "Nothing changed".
 - **Records the file does not mention are left alone.** An import never archives, removes, or un-readies anything, and an existing record keeps its readiness (`ready` stays ready, `draft` stays draft). New records are drafts; mark them ready on their pages or in "Changed since release".

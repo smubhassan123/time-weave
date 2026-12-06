@@ -111,15 +111,18 @@ export const authorSessionResponseSchema = z.strictObject({ author: z.literal(tr
 
 // Edits -----------------------------------------------------------------------------------------
 
-/** `POST /author/edits`: what the save wrote, and the workspace check after it. */
-export const editResponseSchema = z.strictObject({
+/** What a save wrote. */
+export const editSavedSchema = z.strictObject({
   edit: z.strictObject({
     editId: idSchema,
     changedRecords: z.array(changedRecordSchema),
     readinessChanges: z.array(readinessChangeSchema),
   }),
-  check: checkResponseSchema,
 });
+export type EditSaved = z.infer<typeof editSavedSchema>;
+
+/** `POST /author/edits`: what the save wrote, and the workspace check after it. */
+export const editResponseSchema = editSavedSchema.extend({ check: checkResponseSchema });
 export type EditResponse = z.infer<typeof editResponseSchema>;
 
 /**

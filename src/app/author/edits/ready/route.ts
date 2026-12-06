@@ -8,7 +8,8 @@ export const maxDuration = 60;
 
 /**
  * Marks every draft ready, or every draft of one type, as one edit that Undo reverses whole.
- * Answers with the saved edit and the workspace check, like `POST /author/edits`.
+ * Answers with the saved edit and no check: the workspace screen that asks reads one when it
+ * refreshes.
  */
 export const POST = authorRoute({ body: markAllReadyRequestSchema }, ({ author, body }) =>
   markAllAuthorReady(author.db, body),

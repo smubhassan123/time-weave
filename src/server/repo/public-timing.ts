@@ -3,7 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 
 import { parseNonEmptyNumrange } from '@/server/codec/numrange';
-import { inChunks } from '@/server/helpers/in-chunks';
+import { FILTERS_PER_REQUEST, inChunks } from '@/server/helpers/in-chunks';
 import { boundKindSchema, endpointSchema } from '@/shared/model';
 import type { BoundKind, Endpoint, NumrangeBounds } from '@/shared/model';
 import type { Json } from '@/shared/types';
@@ -107,25 +107,28 @@ export function createPublicTimingRepo(db: Db) {
       release: PublishedRelease,
       events: readonly Pick<PublicResolvedEvent, 'componentResultId' | 'eventId'>[],
     ): Promise<PublicExplanation[]> {
-      const found = await inChunks([...events], async (chunk) =>
-        rows(
-          await db
-            .from('bound_explanations')
-            .select(
-              'id, event_id, endpoint, side, chain, resolved_events!inner (component_results!inner (release_components!inner (release_id)))',
-            )
-            .eq('resolved_events.component_results.release_components.release_id', release.id)
-            .or(
-              chunk
-                .map(
-                  (event) =>
-                    `and(component_result_id.eq.${event.componentResultId},event_id.eq.${event.eventId})`,
-                )
-                .join(','),
-            )
-            .limit(chunk.length * 4),
-          at('bound_explanations', 'explanations'),
-        ),
+      const found = await inChunks(
+        [...events],
+        async (chunk) =>
+          rows(
+            await db
+              .from('bound_explanations')
+              .select(
+                'id, event_id, endpoint, side, chain, resolved_events!inner (component_results!inner (release_components!inner (release_id)))',
+              )
+              .eq('resolved_events.component_results.release_components.release_id', release.id)
+              .or(
+                chunk
+                  .map(
+                    (event) =>
+                      `and(component_result_id.eq.${event.componentResultId},event_id.eq.${event.eventId})`,
+                  )
+                  .join(','),
+              )
+              .limit(chunk.length * 4),
+            at('bound_explanations', 'explanations'),
+          ),
+        FILTERS_PER_REQUEST,
       );
       return found.map((explanation) => ({
         id: explanation.id,

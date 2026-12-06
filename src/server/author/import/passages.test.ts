@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { checkWorkspace } from '@/server/release';
 import { passageVersion } from '@/server/workspace/testing/builders';
 import { PLACEMENT_MESSAGE } from '@/shared/model';
 import type { ImportResponse } from '@/shared/model';
@@ -62,7 +63,7 @@ function quotationsOf(workspace: ReturnType<typeof createImportWorld>['workspace
 
 describe('importing passages', () => {
   it('adds events and the verses revealed in them as drafts, in one edit', async () => {
-    const { workspace, run } = setup();
+    const { repos, workspace, run } = setup();
     const response = await run(json({ events, passages: [revelation, trench] }));
 
     expect(response).toMatchObject({
@@ -70,7 +71,7 @@ describe('importing passages', () => {
       errors: [],
       added: { event: 2, passage: 2 },
     });
-    expect(response.check?.status).toBe('consistent');
+    expect((await checkWorkspace(repos)).status).toBe('consistent');
     expect(workspace.applied).toHaveLength(1);
 
     const passages = workspace.rows('passages');

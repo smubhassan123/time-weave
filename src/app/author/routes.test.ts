@@ -17,6 +17,7 @@ import {
   checkResponseSchema,
   deleteEntityResponseSchema,
   editResponseSchema,
+  editSavedSchema,
   importResponseSchema,
   pathTimingResponseSchema,
   publishOperationResponseSchema,
@@ -345,13 +346,13 @@ describe('POST /author/edits/ready', () => {
     return signIn('author', world);
   }
 
-  it('saves one edit that marks every draft ready, and answers like an edit', async () => {
+  it('saves one edit that marks every draft ready, and answers with it and no check', async () => {
     withDrafts();
     saveEdit.mockResolvedValue(SAVED);
     const response = await postReady(request('POST', {}), none);
 
     expect(response.status).toBe(200);
-    expect(editResponseSchema.parse(await json(response)).edit).toEqual(SAVED);
+    expect(editSavedSchema.parse(await json(response)).edit).toEqual(SAVED);
     expect(saveEdit).toHaveBeenCalledOnce();
     const [, saved] = saveEdit.mock.calls[0] as [unknown, WorkspaceEdit];
     expect(saved).toEqual({
@@ -394,8 +395,8 @@ describe('POST /author/imports', () => {
       status: 'imported',
       added: { source: 1 },
       editId: EDIT_ID,
-      check: { status: 'consistent' },
     });
+    expect(body).not.toHaveProperty('check');
     expect(saveEdit).toHaveBeenCalledOnce();
     const [, saved] = saveEdit.mock.calls[0] as [unknown, WorkspaceEdit];
     expect(saved.summary).toBe('Import sources.json');

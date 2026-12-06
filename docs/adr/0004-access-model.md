@@ -31,8 +31,10 @@ Time Weave has one author who edits a private workspace, and anonymous readers w
    alter table entities enable row level security;
    create policy author_all on entities
      for all to authenticated
-     using (is_author()) with check (is_author());
+     using ((select public.is_author())) with check ((select public.is_author()));
    ```
+
+   The call is wrapped in `(select ...)` so that Postgres runs it once per query (an InitPlan) and not once per row. A bare `is_author()` in a policy looks up `authors` for every row it reads, which cost 263,000 lookups on `authors` between 2026-12-02 and 2026-12-06 for a database of under a thousand records. Migration `20261206230000_rls_initplan.sql` rewrote the policies written before this, and every new policy uses the wrapped form, in `using` and in `with check`, and also when the policy adds a row test (`(select public.is_author()) and not is_builtin`).
 
    Every authored and workspace table (M5 and M6) gets this policy, with these exceptions:
 
