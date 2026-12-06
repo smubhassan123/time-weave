@@ -10,6 +10,7 @@ import type { EventResponse, ParticipantEntity } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { ArabicText } from '../arabic-text';
+import { DateLabel } from '../date-label';
 import { IsolatedText } from '../isolated-text';
 import { PersonName } from '../person-name';
 import { Passages } from '../reading-article';
@@ -18,7 +19,7 @@ import { RichText } from '../rich-text';
 import { PIGMENTS } from './layout';
 import type { PlacedMark } from './layout';
 import { usePaneEvent } from './use-pane-event';
-import { Dates, Name } from './weave-names';
+import { Name } from './weave-names';
 import type { WeaveLifeView } from './weave-names';
 import styles from './weave-pane.module.css';
 
@@ -364,7 +365,7 @@ export function WeavePane(props: WeavePaneProps) {
           <IsolatedText>{mark.title}</IsolatedText>
         </h2>
         <span className={styles.date}>
-          <Dates {...mark.words} />
+          <DateLabel {...mark.words} />
         </span>
       </div>
       <div className={styles.body}>

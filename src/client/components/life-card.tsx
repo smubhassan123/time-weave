@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import type { DateWords } from '@/shared/calendar';
 import { plural } from '@/shared/helpers';
 import { strings } from '@/shared/strings';
 
@@ -18,7 +19,7 @@ export interface LifeCardProps {
   readonly honorific: Parameters<typeof Honorific>[0]['forms'] | undefined;
   readonly summary: string | null;
   readonly events: number;
-  readonly lifespan: { readonly ah: string; readonly ce: string } | null;
+  readonly lifespan: DateWords | null;
   /** The first card may be wider than the rest. */
   readonly feature?: boolean;
 }

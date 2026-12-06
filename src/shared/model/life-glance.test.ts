@@ -53,7 +53,7 @@ describe('a life at a glance', () => {
     // A date known to the day is a day, even where the calendar words the day's window.
     const [born, died] = life();
     expect(born).toMatchObject({ kind: 'born', range: false });
-    expect(died).toMatchObject({ kind: 'died', range: false, when: { ah: 'In 13 Rabīʿ I 11 AH' } });
+    expect(died).toMatchObject({ kind: 'died', range: false, when: { ah: 'in 13 Rabīʿ I 11 AH' } });
   });
 
   it('carries the author’s wordings of the birth and the death', () => {
@@ -68,9 +68,15 @@ describe('a life at a glance', () => {
     const [born, died] = life({ born: years(572, 574) });
     expect(born).toMatchObject({ kind: 'born', range: true });
     expect(born?.kind === 'born' ? born.when?.ce : '').toMatch(
-      /^Sometime between 572 CE and 57[34] CE$/,
+      /^sometime between 572 CE and 57[34] CE$/,
     );
     expect(died).toMatchObject({ kind: 'died', range: false });
+  });
+
+  it('words a birth in one year to read after the verb: "Born in 570 CE", with no capital "In"', () => {
+    const [born, died] = life({ born: years(570, 570), died: years(632, 632) });
+    expect(born).toMatchObject({ kind: 'born', when: { ce: 'in 570 CE', ah: null } });
+    expect(died).toMatchObject({ kind: 'died', when: { ce: 'in 632 CE' } });
   });
 
   it('says nothing is known about a date the release does not have, and invents no bound', () => {

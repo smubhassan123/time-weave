@@ -1,4 +1,4 @@
-# Time Weave
+# Siyar
 
 A reading app for historical lives with honest, uncertain dates, starting with Islamic history.
 

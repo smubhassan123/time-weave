@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Fragment } from 'react';
 import type { CSSProperties, MouseEvent, Ref, UIEvent } from 'react';
 
+import type { DateWords } from '@/shared/calendar';
 import { fillTemplate, plural } from '@/shared/helpers';
 import { hrefs } from '@/shared/model';
 import { strings } from '@/shared/strings';
@@ -13,7 +14,6 @@ import { IsolatedText } from '../isolated-text';
 
 import type { Group } from './aggregate';
 import { noteWords } from './date-words';
-import type { Words } from './date-words';
 import { xAt } from './drift';
 import { focusOrder } from './focus-order';
 import { LANE_UNITS, PIGMENTS } from './layout';
@@ -32,7 +32,7 @@ import { visibleSlice } from './virtual';
 import type { View } from './virtual';
 import styles from './weave-canvas.module.css';
 import { WeaveLegend } from './weave-legend';
-import { Dates, Name } from './weave-names';
+import { Name } from './weave-names';
 import type { WeaveLifeView } from './weave-names';
 
 const text = strings.weave;
@@ -104,7 +104,7 @@ function MarkWords({
           <Name life={life} />:{' '}
         </>
       )}
-      {placed.title}. <Dates {...placed.words} />. {sentences.join(' ')}
+      {placed.title}. <DateLabel {...placed.words} />. {sentences.join(' ')}
     </span>
   );
 }
@@ -339,7 +339,7 @@ function Preview({
     >
       <span className={styles.previewTitle}>{anchor.title}</span>
       <span className={styles.previewDate}>
-        <Dates {...anchor.words} />
+        <DateLabel {...anchor.words} />
       </span>
       {anchor.parts.map(({ laneIndex, role, headline }) => {
         const life = lives[laneIndex];
@@ -369,7 +369,7 @@ function BandMarkWords({ mark, band }: { mark: BandMark; band: BandLayout['band'
   ];
   return (
     <span className="visually-hidden">
-      <IsolatedText>{mark.reference}</IsolatedText>. <Dates {...mark.words} />.{' '}
+      <IsolatedText>{mark.reference}</IsolatedText>. <DateLabel {...mark.words} />.{' '}
       {sentences.join(' ')}
     </span>
   );
@@ -457,7 +457,7 @@ function BandSpanItem({
           })}
           <span className="visually-hidden">
             {' '}
-            <Dates {...span.words} />
+            <DateLabel {...span.words} />
           </span>
         </summary>
         <ul>
@@ -490,7 +490,7 @@ export interface WeaveCanvasProps {
   /** The events on the reading line, which light up, and how they cross it. */
   readonly crossing: ReadonlyMap<string, Crossing>;
   /** The year the reading line is on, for its label. */
-  readonly lineYear: Words | null;
+  readonly lineYear: DateWords | null;
   /** The drawing of the weave and the reading line over it, for the weave to measure where the line is. */
   readonly planeRef: Ref<HTMLDivElement>;
   readonly lineRef: Ref<HTMLDivElement>;
@@ -679,7 +679,7 @@ export function WeaveCanvas({
                       ))}
                       <span className={styles.washName}>{wash.title}</span>
                       <span className="visually-hidden">
-                        {wash.title}. <Dates {...wash.words} />.
+                        {wash.title}. <DateLabel {...wash.words} />.
                         {wash.openTop ? ` ${text.open.earlier}` : ''}
                         {wash.openBottom ? ` ${text.open.later}` : ''}
                       </span>

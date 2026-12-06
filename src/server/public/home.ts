@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { EntityRecord, ReleasedParticipation } from '@/server/repo/public-content';
 import type { PublishedRelease } from '@/server/repo/public-release';
+import type { DateWords } from '@/shared/calendar';
 import { compareText } from '@/shared/helpers';
 import {
   MAX_SELECTED_ENTITIES,
@@ -14,7 +15,6 @@ import type { ContinueIndex, EntityType, NumrangeBounds } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
 import { lifespanOf, namesOf } from './views';
-import type { Lifespan } from './views';
 
 /** The lives shown under each tab of "Start with a life". */
 export const HOME_LIVES_PER_TAB = 8;
@@ -31,7 +31,7 @@ export interface HomeLife {
   /** The events to read in the life: those it takes part in, apart from its chapters and its own lifespan (the count of its contents). */
   readonly events: number;
   /** The years of the life in both calendars, or `null` when the release has no date for it. */
-  readonly lifespan: Lifespan | null;
+  readonly lifespan: DateWords | null;
 }
 
 export interface HomeTab {

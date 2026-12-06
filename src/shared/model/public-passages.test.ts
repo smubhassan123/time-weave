@@ -10,6 +10,7 @@ import {
   surahResponseSchema,
 } from './public-passages';
 import { QURAN_SURAHS } from './quran-surahs';
+import type { QuranSurah } from './quran-surahs';
 
 const ID = '00000000-0000-4000-8000-000000000001';
 const bounds = { lower: '1', lowerInclusive: true, upper: '2', upperInclusive: false };
@@ -39,6 +40,15 @@ const entry = {
   era: null,
 } as const;
 
+/** A surah as the public API words it: the name a reader sees is its `nameEn`. */
+const summary = (surah: QuranSurah) => ({
+  number: surah.number,
+  nameAr: surah.nameAr,
+  nameEn: surah.readingName,
+  ayahCount: surah.ayahCount,
+  revelation: surah.revelation,
+});
+
 describe('the Quran and hadith responses', () => {
   it('parse what the service builds, and refuse a field they do not name', () => {
     expect(passageEntrySchema.parse(entry)).toEqual(entry);
@@ -49,8 +59,10 @@ describe('the Quran and hadith responses', () => {
     };
     expect(passageResponseSchema.parse(detail)).toEqual(detail);
     const anfal = QURAN_SURAHS.find((candidate) => candidate.number === 8);
-    expect(anfal).toBeDefined();
-    const surah = { ...anfal, passageCount: 1 };
+    if (anfal === undefined) {
+      throw new Error('surah 8 is missing');
+    }
+    const surah = { ...summary(anfal), passageCount: 1 };
     expect(surahResponseSchema.parse({ release: 1, surah, passages: [entry] }).surah.number).toBe(
       8,
     );
@@ -71,7 +83,7 @@ describe('the Quran and hadith responses', () => {
   });
 
   it('list exactly the 114 surahs', () => {
-    const surahs = QURAN_SURAHS.map((surah) => ({ ...surah, passageCount: 0 }));
+    const surahs = QURAN_SURAHS.map((surah) => ({ ...summary(surah), passageCount: 0 }));
     expect(quranResponseSchema.safeParse({ release: 1, surahs }).success).toBe(true);
     expect(quranResponseSchema.safeParse({ release: 1, surahs: surahs.slice(1) }).success).toBe(
       false,

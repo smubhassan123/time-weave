@@ -67,7 +67,7 @@ describe('parseServerEnv', () => {
       ...valid,
       SUPABASE_URL: 'https://lwwzlnnbntvktfxqrlcj.supabase.co',
       NODE_ENV: 'test',
-      NEXT_PUBLIC_SITE_NAME: 'Time Weave',
+      NEXT_PUBLIC_SITE_NAME: 'Siyar',
     });
     expect(env.supabaseUrl).toBe('https://lwwzlnnbntvktfxqrlcj.supabase.co');
   });

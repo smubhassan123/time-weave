@@ -64,8 +64,8 @@ describe('a surah as a reader sees it', () => {
 describe('a hadith collection as a reader sees it', () => {
   it('lists its hadith with the events they were said during', async () => {
     const view = await getHadithView(scenario.deps, scenario.release, 'bukhari');
-    expect(view.collection).toMatchObject({ key: 'bukhari', nameEn: 'Bukhari' });
-    expect(view.passages.map((passage) => passage.referenceText)).toEqual(['Bukhari 1']);
+    expect(view.collection).toMatchObject({ key: 'bukhari', nameEn: 'Bukhārī' });
+    expect(view.passages.map((passage) => passage.referenceText)).toEqual(['Bukhārī 1']);
     expect(view.passages[0]?.events[0]).toMatchObject({
       relation: 'said_during',
       event: { id: HIJRA, title: 'The Hijra' },
@@ -85,6 +85,6 @@ describe('one passage as a reader sees it', () => {
   it('names the collection of a hadith, to go back to it', async () => {
     const [intentions] = (await getHadithView(scenario.deps, scenario.release, 'bukhari')).passages;
     const view = await getPassageView(scenario.deps, scenario.release, intentions?.id ?? '');
-    expect(view.collection).toMatchObject({ key: 'bukhari', nameEn: 'Bukhari' });
+    expect(view.collection).toMatchObject({ key: 'bukhari', nameEn: 'Bukhārī' });
   });
 });

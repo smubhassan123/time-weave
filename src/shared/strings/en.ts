@@ -10,7 +10,7 @@ const prophetHonorific = {
 };
 
 export const en = {
-  appName: 'Time Weave',
+  appName: 'Siyar',
   nav: {
     label: 'Main',
     skip: 'Skip to the page',
@@ -26,7 +26,7 @@ export const en = {
   },
   footer: {
     disclaimer:
-      "Dates and roles are the author's curation, and every event cites its sources. Where the sources are vague, Time Weave shows the uncertainty instead of choosing a date.",
+      "Dates and roles are the author's curation, and every event cites its sources. Where the sources are vague, Siyar shows the uncertainty instead of choosing a date.",
     sourcesAndMethod: 'Sources and method',
     privacy: 'Privacy',
     displaySettings: 'Display settings',
@@ -72,7 +72,7 @@ export const en = {
       },
     },
     how: {
-      heading: 'How Time Weave works',
+      heading: 'How Siyar works',
       steps: [
         {
           title: 'Read one life',
@@ -2129,12 +2129,12 @@ export const en = {
   howDates: {
     title: 'How dates work',
     intro:
-      'The sources for early Islamic history disagree, round their numbers, or say nothing. Time Weave shows what the sources allow, and never pretends to know more.',
+      'The sources for early Islamic history disagree, round their numbers, or say nothing. Siyar shows what the sources allow, and never pretends to know more.',
     sections: [
       {
         heading: 'A date is a range of possible dates',
         blocks: [
-          'A source may say a battle took place “in Ramaḍān of the second year”. It could then have happened on any day of that month. Time Weave keeps the whole range of days that are possible and draws it as a range.',
+          'A source may say a battle took place “in Ramaḍān of the second year”. It could then have happened on any day of that month. Siyar keeps the whole range of days that are possible and draws it as a range.',
           'A range says which days are possible. It does not say which are likely: no day inside it is more probable than another. For an event that happened at one moment, the range is the time it could have happened, not how long it lasted.',
         ],
       },
@@ -2152,7 +2152,7 @@ export const en = {
       {
         heading: 'Dates given only in relation to others',
         blocks: [
-          'Many sources say “after Badr” or “two years before the Hijra”. Time Weave works out what such statements allow and shows the range that results, marked as worked out. Under “How we know” on each event, you can see which sources and which statements a date rests on.',
+          'Many sources say “after Badr” or “two years before the Hijra”. Siyar works out what such statements allow and shows the range that results, marked as worked out. Under “How we know” on each event, you can see which sources and which statements a date rests on.',
         ],
       },
       {
@@ -2165,9 +2165,9 @@ export const en = {
       {
         heading: 'How Hijri dates are converted',
         blocks: [
-          'In the early centuries, a month began when the new crescent was sighted, which can differ from a calendar worked out by arithmetic by a day or two. Time Weave uses the arithmetic civil calendar, which counts in a fixed cycle of 30 years and begins on Friday 16 July 622 (Julian). Modern Umm al-Qura tables, made for present-day use, are not applied to historical dates.',
+          'In the early centuries, a month began when the new crescent was sighted, which can differ from a calendar worked out by arithmetic by a day or two. Siyar uses the arithmetic civil calendar, which counts in a fixed cycle of 30 years and begins on Friday 16 July 622 (Julian). Modern Umm al-Qura tables, made for present-day use, are not applied to historical dates.',
           'Then it widens every Hijri day, month and year by two days at each end, so the range never leaves out a day on which the event could have happened. The date is still shown as the source gave it. Where a source settles a date more closely, for instance by naming the weekday, the author can narrow it.',
-          'Some historians hold that before 10 AH, months were sometimes shifted by intercalation (nasīʾ). Time Weave does not adjust dates for it by itself. Where the author marks a date as uncertain for this reason, its range is widened further, or the date is left unplaced with the source’s own words, and it is never changed quietly.',
+          'Some historians hold that before 10 AH, months were sometimes shifted by intercalation (nasīʾ). Siyar does not adjust dates for it by itself. Where the author marks a date as uncertain for this reason, its range is widened further, or the date is left unplaced with the source’s own words, and it is never changed quietly.',
         ],
       },
       {
@@ -2187,12 +2187,12 @@ export const en = {
   },
   sourcesMethod: {
     title: 'Sources and method',
-    intro: 'How Time Weave knows what it says, and how it shows where it does not know.',
+    intro: 'How Siyar knows what it says, and how it shows where it does not know.',
     sections: [
       {
         heading: 'Who decides',
         blocks: [
-          'The dates and roles are the author’s curation of the classical sources. Time Weave does not settle disputes between sources: where they disagree or are vague, it shows the uncertainty.',
+          'The dates and roles are the author’s curation of the classical sources. Siyar does not settle disputes between sources: where they disagree or are vague, it shows the uncertainty.',
         ],
       },
       {
@@ -2226,14 +2226,14 @@ export const en = {
       {
         heading: 'Images',
         blocks: [
-          'Time Weave shows no figurative picture of a prophet. Images of other historical figures are off unless the author deliberately turns them on for that person. Calligraphy, maps, places, manuscripts and objects are shown, each with a caption that describes it.',
+          'Siyar shows no figurative picture of a prophet. Images of other historical figures are off unless the author deliberately turns them on for that person. Calligraphy, maps, places, manuscripts and objects are shown, each with a caption that describes it.',
         ],
       },
     ],
   },
   privacy: {
     title: 'Privacy',
-    intro: 'Time Weave is a reading site. It does not track you, and you need no account to read.',
+    intro: 'Siyar is a reading site. It does not track you, and you need no account to read.',
     sections: [
       {
         heading: 'No analytics, no third-party scripts',

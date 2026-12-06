@@ -6,13 +6,15 @@ import { hrefs } from '@/shared/model';
 import type { ComparisonResponse, ComparisonState, WeaveBand } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { DateLabel } from '../date-label';
+
 import { PIGMENTS } from './layout';
 import { listOfWeave } from './list-rows';
 import type { ListRow, UndatedEvents } from './list-rows';
 import { namesList } from './share-summary';
 import { ViewSwitch } from './view-switch';
 import styles from './weave-list.module.css';
-import { Dates, Name } from './weave-names';
+import { Name } from './weave-names';
 import type { WeaveLifeView } from './weave-names';
 
 const text = strings.weave.list;
@@ -49,7 +51,7 @@ function Row({
   return (
     <tr className={current ? styles.current : ''} {...(current ? { 'aria-current': 'true' } : {})}>
       <td className={styles.when}>
-        {row.words === null ? text.undatedHeading : <Dates {...row.words} />}
+        {row.words === null ? text.undatedHeading : <DateLabel {...row.words} />}
         <span className={styles.dots} aria-hidden="true">
           {row.parts.map(({ laneIndex }) => (
             <span key={laneIndex} className={[styles.dot, pigmentClass(laneIndex)].join(' ')} />
@@ -168,7 +170,7 @@ export function WeaveList({
                           {heading}
                           {section.period === null ? null : (
                             <span className={styles.sectionWhen}>
-                              <Dates {...section.period.words} />
+                              <DateLabel {...section.period.words} />
                             </span>
                           )}
                         </th>

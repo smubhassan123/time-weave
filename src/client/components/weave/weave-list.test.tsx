@@ -164,12 +164,13 @@ describe('the list view', () => {
     const rows = [...root.querySelectorAll('tbody tr:not(:has(th)):has(a)')];
     marks.forEach((mark, index) => {
       const when = rows[index]?.querySelector('td');
-      expect(when?.querySelector('.date-ah')?.textContent ?? when?.textContent).toContain(
-        mark.words.ah,
-      );
-      if (mark.words.ah !== mark.words.ce) {
-        expect(when?.querySelector('.date-ce')?.textContent).toBe(mark.words.ce);
+      if (mark.words.ah === null) {
+        expect(when?.querySelector('.date-ah')).toBeNull();
+        expect(when?.textContent).toContain(mark.words.ce);
+        return;
       }
+      expect(when?.querySelector('.date-ah')?.textContent).toContain(mark.words.ah);
+      expect(when?.querySelector('.date-ce')?.textContent).toBe(mark.words.ce);
     });
   });
 

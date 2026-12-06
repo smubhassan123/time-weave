@@ -13,11 +13,14 @@ import { starterEras } from '@/shared/conventions';
 import { compareText } from '@/shared/helpers';
 import {
   QURAN_SURAHS,
+  collectionReadingName,
   comparePassageReferences,
   formatReference,
   passageEraKeySchema,
   passageKindSchema,
   passageRelationSchema,
+  readingCollections,
+  readingReference,
   surahOf,
 } from '@/shared/model';
 import type {
@@ -70,14 +73,20 @@ export async function collectionsOf(
   );
 }
 
+const namedCollections = (collections: readonly CollectionNames[]) =>
+  collections.map((collection) => ({ key: collection.key, nameEn: collection.name_en }));
+
+/** A reference as the weave and the passage lists write it: "33:9-10", "Bukhārī 3041". */
 export const referenceText = (
   reference: PassageReference,
   collections: readonly CollectionNames[],
-) =>
-  formatReference(
-    reference,
-    collections.map((collection) => ({ key: collection.key, nameEn: collection.name_en })),
-  );
+) => formatReference(reference, readingCollections(namedCollections(collections)));
+
+/** A reference as an event page and a search result write it: "Qurʾān 8:9 · al-Anfāl", "Bukhārī 3992". */
+export const readingReferenceText = (
+  reference: PassageReference,
+  collections: readonly CollectionNames[],
+) => readingReference(reference, namedCollections(collections));
 
 /** The era events the release has, by era key: the period event whose slug is the key. */
 export async function eraEventsOf(
@@ -183,7 +192,8 @@ const surahSummary = (surah: number, passageCount: number): SurahSummary => {
   if (found === undefined) {
     throw new RangeError(`${String(surah)} is not a surah`);
   }
-  return { ...found, passageCount };
+  const { number, nameAr, readingName, ayahCount, revelation } = found;
+  return { number, nameAr, nameEn: readingName, ayahCount, revelation, passageCount };
 };
 
 /** `GET /r/{release}/quran`: the 114 surahs, each with the number of passages the release has of it. */
@@ -240,7 +250,11 @@ export async function getHadithCollection(
   }
   return {
     release: release.number,
-    collection: { key, nameEn: collection.name_en, nameAr: collection.name_ar },
+    collection: {
+      key,
+      nameEn: collectionReadingName({ key, nameEn: collection.name_en }),
+      nameAr: collection.name_ar,
+    },
     passages: (await entriesOf(deps, release, found)).sort(byReference),
   };
 }
@@ -318,7 +332,7 @@ export async function passagesOfEvent(
           item: {
             id: passage.passage_id,
             kind: passageKindSchema.parse(passage.kind),
-            reference: referenceText(reference, collections),
+            reference: readingReferenceText(reference, collections),
             relation: passageRelationSchema.parse(link.relation),
             translation: cutAtWord(passage.translation, SHORT_TRANSLATION_LENGTH),
           },

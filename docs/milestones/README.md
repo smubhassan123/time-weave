@@ -1,4 +1,4 @@
-# Time Weave implementation milestones
+# Siyar implementation milestones
 
 **Source plan:** [`time-weave-plan.md`](../../time-weave-plan.md) (§ numbers refer to it). **Designs:** [`docs/design`](../design/README.md) (v2, "Read first, then weave"; W = web board, M = mobile board).
 

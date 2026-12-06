@@ -1,5 +1,5 @@
 import { ageLabel, ageYears, exactInstant, labelDateYears, labelDates } from '@/shared/calendar';
-import type { AxisWindow, BareEra } from '@/shared/calendar';
+import type { AxisWindow, BareEra, DateWords } from '@/shared/calendar';
 import { assertNever, fillTemplate } from '@/shared/helpers';
 import type {
   ComparisonResponse,
@@ -10,8 +10,6 @@ import type {
 } from '@/shared/model';
 import { strings } from '@/shared/strings';
 import { addRational, formatRational, negateRational, parseRational } from '@/shared/timing';
-
-import type { Words } from './date-words';
 
 const text = strings.weave.reading.status;
 
@@ -208,7 +206,7 @@ export function eraWords(response: CrossSectionResponse): string | null {
  * The moment of a date or span cursor in both calendars: the day for a date ("17 Ramaḍān 2 AH"),
  * the years the span covers for a span. An event cursor has the event's own words, so it is `null`.
  */
-export function cursorWords(at: CrossSectionAt): Words | null {
+export function cursorWords(at: CrossSectionAt): DateWords | null {
   switch (at.kind) {
     case 'event':
       return null;

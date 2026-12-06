@@ -50,13 +50,9 @@
   order: 2;
 }
 
-.position::before,
-.title::before {
-  content: '· ';
-}
-
-.position::after {
-  content: ' ·';
+/* Each part but the last ends with its separator, so no line of a wrapped heading starts with one. */
+.separator {
+  color: var(--rule);
 }
 
 .bar {
@@ -104,9 +100,8 @@
     font-size: 15px;
   }
 
-  .position::before,
-  .position::after {
-    content: none;
+  .separator {
+    display: none;
   }
 
   .bar {

@@ -1,17 +1,11 @@
 import { labelHijriWindow, labelWindow, labelYears } from '@/shared/calendar';
-import type { Precision } from '@/shared/calendar';
+import type { DateWords, Precision } from '@/shared/calendar';
 import { fillTemplate } from '@/shared/helpers';
 import type { DateNote, DateWording, EventSummary, NumrangeBounds } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { extentOf } from './marks';
 import type { Mark } from './marks';
-
-/** A date in both calendars, as `DateLabel` takes it. */
-export interface Words {
-  readonly ah: string;
-  readonly ce: string;
-}
 
 const words = strings.weave.words;
 
@@ -39,12 +33,12 @@ function spanIn(
   return until === null ? null : fillTemplate(words.until, { when: until });
 }
 
-/** A duration in both calendars; a calendar with no label for it shows the CE words instead. */
-function span(start: NumrangeBounds, end: NumrangeBounds, ongoing: boolean): Words {
+/** A duration in both calendars; `ah` is `null` where the Hijri calendar has no label for it. */
+function span(start: NumrangeBounds, end: NumrangeBounds, ongoing: boolean): DateWords {
   const ce =
     spanIn(start, end, ongoing, 'ce') ??
     labelWindow({ ...start, upper: end.upper, upperInclusive: end.upperInclusive }, 'year');
-  return { ce, ah: spanIn(start, end, ongoing, 'hijri') ?? ce };
+  return { ce, ah: spanIn(start, end, ongoing, 'hijri') };
 }
 
 /**
@@ -52,9 +46,14 @@ function span(start: NumrangeBounds, end: NumrangeBounds, ongoing: boolean): Wor
  * least as wide as the window and never names a midpoint, because the calendar module words
  * them, in Hijri by the same rule as in CE ("Sometime between Ṣafar 2 AH and Rabīʿ I 2 AH").
  * A one-sided window reads "After …" or "Before …" and never names the edge of the canvas. Where
- * there is no Hijri label (a day before 1 AH) the Hijri words are the CE words.
+ * there is no Hijri label (a day before 1 AH, or a window across it) the Hijri words are `null`.
  */
-export function wordsOf(event: EventSummary, mark: Mark, note: DateNote, ongoing: boolean): Words {
+export function wordsOf(
+  event: EventSummary,
+  mark: Mark,
+  note: DateNote,
+  ongoing: boolean,
+): DateWords {
   const { timing } = event;
   if (event.kind === 'duration') {
     return span(timing.start, timing.end, ongoing);
@@ -65,7 +64,7 @@ export function wordsOf(event: EventSummary, mark: Mark, note: DateNote, ongoing
       ? note.precision
       : 'day';
   const ce = labelWindow(window, precision);
-  return { ce, ah: labelHijriWindow(window, precision) ?? ce };
+  return { ce, ah: labelHijriWindow(window, precision) };
 }
 
 const wordings = (items: readonly DateWording[], bare: string, template: string) =>

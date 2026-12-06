@@ -21,7 +21,7 @@ const ICONS: readonly ReactNode[] = [
   </>,
 ];
 
-/** "How Time Weave works": the three steps of W1, or their names alone on narrow screens (M1). */
+/** "How Siyar works": the three steps of W1, or their names alone on narrow screens (M1). */
 export function HowItWorks() {
   const { heading, steps } = strings.home.how;
   return (

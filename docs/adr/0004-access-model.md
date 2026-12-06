@@ -4,7 +4,7 @@
 
 ## Context
 
-Time Weave has one author who edits a private workspace, and anonymous readers who see only immutable, fully checked releases (plan §1.2, §4.1). The plan says the author needs multi-factor sign-in (§13.4; relaxed to password-only by [ADR 0006](0006-password-only-authoring.md)) and that author routes are unreachable without the author role. The M1 scope adds two rules: the database denies anonymous access to every table, and the service-role key exists only in server code and the local cleanup script. What the docs do not say is how the server reads released data (with the service role, or with a restricted role), and how the author's requests reach the database. The Supabase client also has to stay out of browser code (AGENTS.md, rule 4). This ADR settles all of it.
+Siyar has one author who edits a private workspace, and anonymous readers who see only immutable, fully checked releases (plan §1.2, §4.1). The plan says the author needs multi-factor sign-in (§13.4; relaxed to password-only by [ADR 0006](0006-password-only-authoring.md)) and that author routes are unreachable without the author role. The M1 scope adds two rules: the database denies anonymous access to every table, and the service-role key exists only in server code and the local cleanup script. What the docs do not say is how the server reads released data (with the service role, or with a restricted role), and how the author's requests reach the database. The Supabase client also has to stay out of browser code (AGENTS.md, rule 4). This ADR settles all of it.
 
 ## Decision
 

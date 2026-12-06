@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { PublishedRelease } from '@/server/repo/public-release';
+import type { DateWords } from '@/shared/calendar';
 import { compareText } from '@/shared/helpers';
 import type {
   ComparisonResponse,
@@ -14,7 +15,6 @@ import type { ComparisonRequest } from './comparison';
 import type { PublicDeps } from './deps';
 import { getUnplaced } from './unplaced';
 import { lifespanOf, namesOf, summariesOfParticipations } from './views';
-import type { Lifespan } from './views';
 import { getWeavePassages } from './weave-passages';
 
 /** The weave page's request: a comparison without a cursor, because the page reads every event. */
@@ -26,7 +26,7 @@ export interface WeaveLife extends ReturnType<typeof namesOf> {
   /** An ongoing life (a group or polity that still exists) has no end to draw. */
   readonly isOngoing: boolean;
   /** Its years in both calendars, or `null` when the release has no date for the life. */
-  readonly lifespan: Lifespan | null;
+  readonly lifespan: DateWords | null;
   /** The events of the life that have no calendar bound at all, so no place on the canvas. */
   readonly undated: number;
 }

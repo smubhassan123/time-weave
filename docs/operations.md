@@ -1,6 +1,6 @@
 # Operations runbook
 
-How the author backs up Time Weave, proves a backup restores, prunes old releases, limits abusive
+How the author backs up Siyar, proves a backup restores, prunes old releases, limits abusive
 traffic, and reads the numbers that say the site is healthy (plan §13.3, §13.1 to §13.4; [M48](milestones/m48-launch-readiness.md)).
 Everything here is run by hand, on the author's own machine, with keys from their own `.env`. Nothing
 is scheduled or deployed ([ADR 0004](adr/0004-access-model.md)). Deploying and the environment

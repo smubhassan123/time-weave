@@ -267,7 +267,7 @@ export type {
   Citation,
 } from './content';
 
-export { STARTER_HADITH_COLLECTIONS } from './hadith-collections';
+export { collectionReadingName, STARTER_HADITH_COLLECTIONS } from './hadith-collections';
 export type { HadithCollection } from './hadith-collections';
 
 export { QURAN_SURAHS, REVELATION_PLACES, surahOf } from './quran-surahs';
@@ -276,6 +276,8 @@ export type { QuranSurah } from './quran-surahs';
 export {
   ayahRangeProblem,
   formatReference,
+  readingCollections,
+  readingReference,
   collectionKeySchema,
   comparePassageReferences,
   findSameReference,

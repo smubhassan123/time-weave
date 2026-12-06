@@ -84,7 +84,7 @@ export default async function PassagePageRoute({
       ? collection === null
         ? null
         : { href: hrefs.hadithCollection(release, collection.key), name: collection.nameEn }
-      : { href: hrefs.surah(release, surah.number), name: surah.nameEn };
+      : { href: hrefs.surah(release, surah.number), name: surah.readingName };
   const sources = [...(passage.source === null ? [] : [passage.source]), ...passage.noteSources];
   return (
     <>

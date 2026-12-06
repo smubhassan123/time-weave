@@ -14,13 +14,31 @@ export interface HadithCollection {
   readonly nameAr: string | null;
 }
 
+/** A starter row also has the form a reader sees; it is not in the migration's seed. */
+interface StarterHadithCollection extends HadithCollection {
+  readonly readingName: string;
+}
+
 export const STARTER_HADITH_COLLECTIONS = [
-  { key: 'bukhari', nameEn: 'Bukhari', nameAr: 'صحيح البخاري' },
-  { key: 'muslim', nameEn: 'Muslim', nameAr: 'صحيح مسلم' },
-  { key: 'abu-dawud', nameEn: 'Abu Dawud', nameAr: 'سنن أبي داود' },
-  { key: 'tirmidhi', nameEn: 'Tirmidhi', nameAr: 'جامع الترمذي' },
-  { key: 'nasai', nameEn: "Nasa'i", nameAr: 'سنن النسائي' },
-  { key: 'ibn-majah', nameEn: 'Ibn Majah', nameAr: 'سنن ابن ماجه' },
-  { key: 'muwatta', nameEn: 'Muwatta', nameAr: 'موطأ مالك' },
-  { key: 'ahmad', nameEn: 'Musnad Ahmad', nameAr: 'مسند أحمد' },
-] as const satisfies readonly HadithCollection[];
+  { key: 'bukhari', nameEn: 'Bukhari', nameAr: 'صحيح البخاري', readingName: 'Bukhārī' },
+  { key: 'muslim', nameEn: 'Muslim', nameAr: 'صحيح مسلم', readingName: 'Muslim' },
+  { key: 'abu-dawud', nameEn: 'Abu Dawud', nameAr: 'سنن أبي داود', readingName: 'Abū Dāwūd' },
+  { key: 'tirmidhi', nameEn: 'Tirmidhi', nameAr: 'جامع الترمذي', readingName: 'Tirmidhī' },
+  { key: 'nasai', nameEn: "Nasa'i", nameAr: 'سنن النسائي', readingName: 'Nasāʾī' },
+  { key: 'ibn-majah', nameEn: 'Ibn Majah', nameAr: 'سنن ابن ماجه', readingName: 'Ibn Mājah' },
+  { key: 'muwatta', nameEn: 'Muwatta', nameAr: 'موطأ مالك', readingName: 'Muwaṭṭaʾ' },
+  { key: 'ahmad', nameEn: 'Musnad Ahmad', nameAr: 'مسند أحمد', readingName: 'Musnad Aḥmad' },
+] as const satisfies readonly StarterHadithCollection[];
+
+/**
+ * The name a reader sees for a collection: the scholarly spelling for a starter ("Bukhārī"),
+ * else the name the author gave it.
+ */
+export function collectionReadingName(
+  collection: Pick<HadithCollection, 'key' | 'nameEn'>,
+): string {
+  const starter: StarterHadithCollection | undefined = STARTER_HADITH_COLLECTIONS.find(
+    ({ key }) => key === collection.key,
+  );
+  return starter?.readingName ?? collection.nameEn;
+}

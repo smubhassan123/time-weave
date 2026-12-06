@@ -5,6 +5,7 @@ import { getCalendar } from './calendars';
 import { CE_LEGEND, ceLabelOfDay } from './ce-display';
 import { CalendarError } from './errors';
 import {
+  afterVerb,
   isOneDay,
   labelDateYears,
   labelDates,
@@ -319,9 +320,23 @@ describe('labelDates and labelDateYears', () => {
   it('word a wide window at its years, and a one-sided window at its year', () => {
     const wide = julianSpan(yearOf(605), yearOf(615));
     expect(labelDates(wide)?.ce).toBe('Sometime between 605 CE and 615 CE');
-    expect(labelDateYears(wide)).toEqual({ ce: '605–615 CE', ah: '605–615 CE' });
+    expect(labelDateYears(wide)).toEqual({ ce: '605–615 CE', ah: null });
     const after = window(julianStart(570, 1, 1), true, null, false);
-    expect(labelDates(after)).toEqual({ ce: 'On or after 570 CE', ah: 'On or after 570 CE' });
+    expect(labelDates(after)).toEqual({ ce: 'On or after 570 CE', ah: null });
+  });
+
+  it('give no Hijri words before 1 AH, so the CE words stand alone', () => {
+    const birth = julianSpan(yearOf(570), yearOf(570));
+    expect(labelDates(birth)).toEqual({ ce: 'In 570 CE', ah: null });
+    expect(labelDateYears(birth)).toEqual({ ce: '570 CE', ah: null });
+  });
+
+  it('give no Hijri words for a window that crosses 1 AH, not a mixed label', () => {
+    const across = julianSpan(yearOf(608), yearOf(623));
+    expect(labelDates(across)).toEqual({ ce: 'Sometime between 608 CE and 623 CE', ah: null });
+    expect(labelDateYears(across)).toEqual({ ce: '608–623 CE', ah: null });
+    expect(labelHijriWindow(across, 'year')).toBeNull();
+    expect(labelYears(across, 'hijri')).toBeNull();
   });
 
   it('never invent a date: no bound at all is null, and an open side has no short form', () => {
@@ -369,5 +384,24 @@ describe('labelHijriWindow', () => {
   it('has no words for a window that reaches back before 1 AH', () => {
     expect(labelHijriWindow(window('-42521672000', true, '-42521500800', false), 'day')).toBeNull();
     expect(() => labelHijriWindow(window('5', true, '1', true), 'day')).toThrow(CalendarError);
+  });
+});
+
+describe('afterVerb', () => {
+  it('lowers the lead-in of a window so it reads after a verb: "Born in 570 CE"', () => {
+    expect(afterVerb({ ce: 'In 570 CE', ah: null })).toEqual({ ce: 'in 570 CE', ah: null });
+    expect(afterVerb({ ce: 'Sometime between 1 CE and 3 CE', ah: 'In Ṣafar 2 AH' })).toEqual({
+      ce: 'sometime between 1 CE and 3 CE',
+      ah: 'in Ṣafar 2 AH',
+    });
+    expect(afterVerb({ ce: 'On or after 570 CE', ah: null }).ce).toBe('on or after 570 CE');
+  });
+
+  it('leaves a date, a month name and an unrelated word as they are', () => {
+    expect(afterVerb({ ce: '12 March 570 CE', ah: 'Ramaḍān 2 AH' })).toEqual({
+      ce: '12 March 570 CE',
+      ah: 'Ramaḍān 2 AH',
+    });
+    expect(afterVerb({ ce: 'Inkwell', ah: null }).ce).toBe('Inkwell');
   });
 });

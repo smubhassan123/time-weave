@@ -1,4 +1,4 @@
-# Time Weave: locked screen designs
+# Siyar: locked screen designs
 
 **Status:** locked for implementation, 2 December 2026.
 **Source of truth:** the Design canvas "Time Weave Screens" (https://claude.ai/artifact/UTArjR8XAtnHnd1CeVL4yV), page **v2 · Read first, then weave**. The files in [`canvas/`](canvas/) are an exact export of that canvas at lock time.

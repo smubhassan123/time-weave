@@ -52,7 +52,8 @@ describe('reading the timing', () => {
 
   it('words the dates of a step in both calendars, and says nothing for an unsolved event', () => {
     expect(datesOfStep(timing, step(HIJRA_ID))).toEqual({
-      ah: expect.any(String) as string,
+      // The Hijra falls before 1 AH, which has no Hijri words.
+      ah: null,
       ce: expect.stringContaining('CE') as string,
     });
     expect(datesOfStep(timing, step(ALI_LIFE_ID, 'start'))).toBeNull();

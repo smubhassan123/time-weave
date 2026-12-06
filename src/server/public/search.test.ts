@@ -255,14 +255,17 @@ describe('searching a release', () => {
   });
 
   it('finds a passage by its reference, the name of its surah, or its words, and opens its page', async () => {
-    expect(labels((await search('8:9')).passages)).toEqual(['8:9']);
-    expect(labels((await search('Bukhari 1')).passages)).toEqual(['Bukhari 1']);
-    expect(labels((await search('الأنفال')).passages)).toEqual(['8:1-4', '8:9']);
+    expect(labels((await search('8:9')).passages)).toEqual(['Qurʾān 8:9 · al-Anfāl']);
+    expect(labels((await search('Bukhari 1')).passages)).toEqual(['Bukhārī 1']);
+    expect(labels((await search('الأنفال')).passages)).toEqual([
+      'Qurʾān 8:1-4 · al-Anfāl',
+      'Qurʾān 8:9 · al-Anfāl',
+    ]);
     const found = await search('anfal');
-    // In ayah order for the same match, and the surah's name says why they matched.
+    // In ayah order for the same match; the label has the surah's name, so nothing more is said.
     expect(found.passages.map((result) => [result.label, result.matchedName])).toEqual([
-      ['8:1-4', 'Al-Anfal'],
-      ['8:9', 'Al-Anfal'],
+      ['Qurʾān 8:1-4 · al-Anfāl', null],
+      ['Qurʾān 8:9 · al-Anfāl', null],
     ]);
     expect(found.passages[1]?.steps).toEqual([
       { kind: 'open', href: `/r/1/passages/${PASSAGE_BADR}?hl=anfal` },
@@ -271,7 +274,7 @@ describe('searching a release', () => {
 
   it('shows the words of the translation that matched, marked, and the start of it when none did', async () => {
     const help = (await search('help')).passages[0];
-    expect(help).toMatchObject({ label: '8:9', matchedName: null });
+    expect(help).toMatchObject({ label: 'Qurʾān 8:9 · al-Anfāl', matchedName: null });
     expect(marked(help)).toEqual(['help']);
     expect(help?.snippet.map((segment) => segment.text).join('')).toBe('When you sought help');
     const byReference = (await search('8:9')).passages[0];

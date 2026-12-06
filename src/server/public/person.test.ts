@@ -194,10 +194,10 @@ describe('a person page over dated lives', () => {
     expect(born).toMatchObject({
       kind: 'born',
       range: true,
-      when: { ce: 'Sometime between 572 CE and 574 CE' },
+      when: { ce: 'sometime between 572 CE and 574 CE' },
     });
     // The office began in 632 CE, so the life lasted at least until then and nothing says more.
-    expect(died).toMatchObject({ kind: 'died', range: true, when: { ce: 'On or after 632 CE' } });
+    expect(died).toMatchObject({ kind: 'died', range: true, when: { ce: 'on or after 632 CE' } });
   });
 
   it('shows the author’s wording of a birth beside its date, and none where there is none', async () => {

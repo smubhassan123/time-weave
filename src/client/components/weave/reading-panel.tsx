@@ -17,7 +17,7 @@ import type { Nearest, OnTheLine } from './reading-line';
 import styles from './reading-panel.module.css';
 import { cursorWords, eraWords, lifeLines } from './reading-words';
 import type { CrossSectionState } from './use-cross-section';
-import { Dates, Name } from './weave-names';
+import { Name } from './weave-names';
 import type { WeaveLifeView } from './weave-names';
 
 const text = strings.weave.reading;
@@ -62,7 +62,7 @@ function Moment({
             {fillTemplate(text.atEvent, { title: cursorMark.title })}
           </span>
           <span className={styles.sub}>
-            <Dates {...cursorMark.words} />
+            <DateLabel {...cursorMark.words} />
           </span>
         </>
       ) : words === null ? null : (
@@ -202,7 +202,7 @@ function Crossing({
           <span className={styles.itemText}>
             <span className={styles.itemTitle}>{mark.title}</span>
             <span className={styles.itemDate}>
-              <Dates {...mark.words} />
+              <DateLabel {...mark.words} />
               {note === null ? null : ` · ${note}`}
             </span>
           </span>

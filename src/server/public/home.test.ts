@@ -181,7 +181,7 @@ describe('the home page data', () => {
       },
     );
     const ali = (await home(deps)).tabs[0]?.lives.find((life) => life.id === ALI);
-    expect(ali?.lifespan).toEqual({ ce: 'b. 570 CE', ah: 'b. 570 CE' });
+    expect(ali?.lifespan).toEqual({ ce: 'b. 570 CE', ah: null });
   });
 
   it('shows an ongoing life as since its start, without an end', async () => {

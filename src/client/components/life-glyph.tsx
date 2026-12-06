@@ -1,3 +1,5 @@
+import { initialOf } from '@/shared/helpers';
+
 import { ArabicText } from './arabic-text';
 import styles from './life-glyph.module.css';
 
@@ -13,8 +15,8 @@ function toneOf(id: string): string {
 }
 
 /**
- * The round mark of a life: its first Arabic letter, or the first letter of its name, on the
- * pigment its id picks. Decoration only, so it is hidden from readers of the page.
+ * The round mark of a life: its first Arabic letter, or the first letter of its name in upper
+ * case (`initialOf`), on the pigment its id picks. Decoration only, so it is hidden from readers of the page.
  */
 export function LifeGlyph({
   id,
@@ -25,7 +27,7 @@ export function LifeGlyph({
   readonly name: string;
   readonly arabic: string | undefined;
 }) {
-  const glyph = Array.from(arabic ?? name)[0] ?? '';
+  const glyph = initialOf(arabic ?? name);
   return (
     <span className={[styles.glyph, toneOf(id)].join(' ')} aria-hidden="true">
       {arabic === undefined ? glyph : <ArabicText>{glyph}</ArabicText>}

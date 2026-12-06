@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { ContinueReading } from './continue-reading';
+import { ContinueLine, ContinueReading } from './continue-reading';
 import { HowItWorks } from './how-it-works';
 import { LifeCard } from './life-card';
+import { LifeGlyph } from './life-glyph';
 import { LifeTabs } from './life-tabs';
 import { LinkList } from './link-list';
 
@@ -31,6 +32,17 @@ describe('LifeCard', () => {
     expect(html).toContain('38 events');
     expect(html).toContain('<span class="date-ah">23 BH – 40 AH</span>');
     expect(html).toContain('Raised in the Prophet’s house; the fourth caliph.');
+  });
+
+  it('starts the glyph with the first letter of the name in upper case, skipping ʿ and ʾ', () => {
+    const glyphOf = (name: string) =>
+      /<span class="[^"]*" aria-hidden="true">([^<]*)<\/span>/.exec(
+        renderToStaticMarkup(<LifeGlyph id={ALI} name={name} arabic={undefined} />),
+      )?.[1];
+    expect(glyphOf('ʿUmayr')).toBe('U');
+    expect(glyphOf('al-ʿAbbās')).toBe('A');
+    expect(glyphOf('ʾUbayy')).toBe('U');
+    expect(glyphOf('khālid')).toBe('K');
   });
 
   it('isolates every Arabic string, and starts the glyph with the first Arabic letter', () => {
@@ -115,6 +127,44 @@ describe('HowItWorks', () => {
       expect(html).toContain(step);
     }
     expect(html.match(/<li /g)).toHaveLength(3);
+  });
+});
+
+describe('the line of Continue reading', () => {
+  const target = {
+    scope: 'life',
+    id: ALI,
+    name: 'Muhammed',
+    arabic: undefined,
+    honorific: undefined,
+    title: 'Marriages',
+    position: 1,
+    total: 119,
+    href: '/r/3/lives/x/read',
+  } as const;
+  /** The words of the line with the markup taken out (the space round a separator is the line's gap). */
+  const words = (html: string) =>
+    html
+      .replaceAll(/<[^>]+>/g, '')
+      .replaceAll('\u00a0', ' ')
+      .replaceAll(/\s*·\s*/g, ' · ');
+
+  it('puts one separator between the parts, and none at an end', () => {
+    expect(words(renderToStaticMarkup(<ContinueLine target={target} />))).toBe(
+      'Muhammed · 1 of 119 · Marriages',
+    );
+  });
+
+  it('leaves out an empty part and its separator', () => {
+    expect(words(renderToStaticMarkup(<ContinueLine target={{ ...target, title: '' }} />))).toBe(
+      'Muhammed · 1 of 119',
+    );
+  });
+
+  it('puts each separator at the end of the part before it, so a wrapped line never starts with one', () => {
+    const html = renderToStaticMarkup(<ContinueLine target={target} />);
+    expect(html).toMatch(/Muhammed[^]*?<span[^>]*aria-hidden="true">[^<]*·<\/span><\/span><span/);
+    expect(html.match(/·/g)).toHaveLength(2);
   });
 });
 

@@ -1,4 +1,5 @@
-import { DateLabel } from '../date-label';
+import type { DateWords } from '@/shared/calendar';
+
 import { EntityName } from '../entity-name';
 import { Honorific } from '../honorific';
 
@@ -8,17 +9,12 @@ export interface WeaveLifeView {
   readonly name: string;
   readonly arabic: string | undefined;
   readonly honorific: Parameters<typeof Honorific>[0]['forms'] | undefined;
-  readonly lifespan: { readonly ah: string; readonly ce: string } | null;
+  readonly lifespan: DateWords | null;
   readonly undated: number;
   /** Where reading this life on its own is (the name is a link to it). */
   readonly readHref: string;
   /** The weave without this life, or `null` when it is the only one. */
   readonly removeHref: string | null;
-}
-
-/** Both calendars, or the one text when they say the same thing. */
-export function Dates({ ah, ce }: { ah: string; ce: string }) {
-  return ah === ce ? <span>{ce}</span> : <DateLabel ah={ah} ce={ce} />;
 }
 
 /** A life's name in both scripts, with its honorific. */
