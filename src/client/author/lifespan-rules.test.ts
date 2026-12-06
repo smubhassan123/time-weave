@@ -5,7 +5,7 @@ import { AXIS_POLICY_ID } from '@/shared/calendar';
 import { normalizeProductRule, timingRuleSchema } from '@/shared/model';
 import type { DateRuleFields, TimingRule } from '@/shared/model';
 
-import { draftOfRule, newRuleDraft, ruleOfDraft } from './lifespan-rules';
+import { draftOfRule, newRuleDraft, ownRuleIds, ruleOfDraft } from './lifespan-rules';
 import type { LifespanRuleDraft } from './lifespan-rules';
 import {
   AGE_RULE_ID,
@@ -243,5 +243,22 @@ describe('draftOfRule', () => {
         rule,
       });
     }
+  });
+});
+
+describe('ownRuleIds', () => {
+  const OTHER_EVENT = '00000000-0000-4000-8000-0000000000e9';
+
+  it('lists the rules that name only the lifespan, and leaves out one tied to another event', () => {
+    const tied = normalizeProductRule({
+      kind: 'before',
+      x: LIFESPAN_ID,
+      y: OTHER_EVENT,
+    });
+    const drafts: LifespanRuleDraft[] = [
+      ...storedRules.map((stored) => draftOfRule(stored, LIFESPAN_ID)),
+      { kind: 'kept', id: ID, citations: [], rule: tied },
+    ];
+    expect(ownRuleIds(drafts, LIFESPAN_ID)).toEqual(storedRules.map((stored) => stored.ruleId));
   });
 });

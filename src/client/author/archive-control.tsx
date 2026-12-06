@@ -12,7 +12,7 @@ import { strings } from '@/shared/strings';
 import styles from './aside.module.css';
 import { useAuthorCheck } from './author-check';
 import { authorRoutes } from './author-routes';
-import { archiveEntityEdit } from './entity-archive';
+import { archiveBlockers, archiveEntityEdit } from './entity-archive';
 import controls from './form-controls.module.css';
 
 const text = strings.author.entity.editor.aside.archive;
@@ -26,10 +26,13 @@ export function ArchiveControl({
   entityId,
   name,
   others,
+  ownRules,
   canArchive,
 }: {
   readonly entityId: string;
   readonly name: string;
+  /** The entity's own lifespan rules, removed with it. */
+  readonly ownRules: readonly string[];
   readonly others: readonly SimilarEntityCandidate[];
   readonly canArchive: boolean;
 }) {
@@ -40,13 +43,14 @@ export function ArchiveControl({
   const [state, save] = useApiAction(authorApi.saveEdit);
   const target = others.find((other) => other.id === into) ?? null;
   const pending = state.status === 'pending';
-  const failed = state.status === 'done' && !state.result.ok ? state.result.error.message : null;
+  const failed = state.status === 'done' && !state.result.ok ? state.result.error : null;
 
   async function archive() {
     const result = await save(
       archiveEntityEdit(
         { id: entityId, name },
         target === null ? null : { id: target.id, name: target.displayName },
+        ownRules,
       ),
     );
     if (result.ok) {
@@ -100,9 +104,16 @@ export function ArchiveControl({
               : fillTemplate(text.merge, { name: target.displayName })}
           </button>
           {failed !== null && (
-            <p className={styles.note} role="alert">
-              {fillTemplate(text.error, { message: failed })}
-            </p>
+            <div role="alert">
+              <p className={styles.note}>{fillTemplate(text.error, { message: failed.message })}</p>
+              {failed.details.length > 0 && (
+                <ul className={styles.note}>
+                  {archiveBlockers(failed.details).map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
         </>
       )}
