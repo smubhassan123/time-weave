@@ -36,6 +36,22 @@ export function eventsOnLine(order: readonly PlacedMark[], y: number): OnTheLine
   });
 }
 
+/**
+ * The events on the line as the panel lists them: those that cross it for certain, then those
+ * that only possibly do, each with the narrowest window first (so a bead on its day comes before
+ * an event dated to a decade), and events of one width in the order they came in.
+ */
+export function orderOnLine(items: readonly OnTheLine[]): {
+  readonly certain: readonly OnTheLine[];
+  readonly possible: readonly OnTheLine[];
+} {
+  const byWidth = (a: OnTheLine, b: OnTheLine) => a.mark.y1 - a.mark.y0 - (b.mark.y1 - b.mark.y0);
+  return {
+    certain: items.filter(({ crossing }) => crossing === 'definitely').sort(byWidth),
+    possible: items.filter(({ crossing }) => crossing === 'possibly').sort(byWidth),
+  };
+}
+
 /** The closest event wholly above the line and the closest wholly below it. */
 export interface Nearest {
   readonly above: PlacedMark | null;

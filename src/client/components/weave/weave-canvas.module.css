@@ -294,7 +294,7 @@
 .washName {
   position: absolute;
   top: 6px;
-  right: calc(6px + var(--depth) * 14px);
+  right: calc(6px + var(--column) * 14px);
   color: var(--muted);
   font-size: 9.5px;
   font-weight: 600;
@@ -545,6 +545,19 @@
     0 0 0 3.5px var(--gilt);
 }
 
+/*
+ * A wide window (M65): not a pill on the thread but a faint bracket beside it, open to the right
+ * where its title stands at the start. It is even, never shaded, and has no middle.
+ */
+.mark.bracket {
+  width: 8px;
+  border: 1.5px solid color-mix(in srgb, var(--pigment) 45%, transparent);
+  border-right: none;
+  border-radius: 4px 0 0 4px;
+  background: transparent;
+  box-shadow: none;
+}
+
 /* An open side runs off the canvas: a chevron at that edge says so. */
 .openBottom::after,
 .openTop::before {
@@ -680,18 +693,27 @@
   outline-offset: 1px;
 }
 
-/* What the weave leaves out at this zoom and the legend of its marks, in the page under the screen. */
-.notes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--space-4) var(--space-6);
-}
-
+/* What the weave leaves out at this zoom: a small note floating over the canvas, above the zoom controls and clear of the date gutter. */
 .omitted {
+  --gutter: 112px;
+  /* The height of the zoom controls under it (44px buttons and their frame). */
+  --zoom-row: 56px;
+
+  position: absolute;
+  inset-block-end: calc(var(--space-4) + var(--zoom-row));
+  inset-inline-start: calc(var(--gutter) + var(--space-4));
+  z-index: 4;
+  box-sizing: border-box;
+  max-width: min(360px, calc(100% - var(--gutter) - 2 * var(--space-4)));
   margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 6px 18px rgb(42 36 32 / 10%);
   color: var(--faded-ink);
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .preview {
@@ -756,21 +778,21 @@
   color: var(--faded-ink);
 }
 
-/* The legend of the marks that are on this canvas. */
+/* The legend of the marks that are on this canvas, a disclosure in the View menu. */
 .legend {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  display: block;
 }
 
-.legend h2 {
-  margin: 0;
-  font-size: 18px;
+.legend summary {
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
 }
 
 .legendList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 0 var(--space-5);
   margin: 0;
   padding: 0;

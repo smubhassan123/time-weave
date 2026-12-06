@@ -119,6 +119,7 @@ export const en = {
     axisLabel: 'Time',
     empty: 'None of these lives has an event with a date yet.',
     noDates: 'No dates are known for this life.',
+    birthDeathUnknown: 'Dates of birth and death not known.',
     undated: '{count} undated',
     undatedLabel:
       '{count} events with no date. They are not placed on the calendar. Open them to see how they fit.',
@@ -257,7 +258,7 @@ export const en = {
       era: '{era}',
       eraPossibly: 'Possibly {era}',
       onLine: 'On the line',
-      possiblyOnLine: 'Possibly on the line',
+      possiblyGroup: 'Possibly on the line ({count})',
       nothingOnLine: 'Nothing on the line · nearest',
       nothingDrawn: 'Nothing on the line',
       passages: {
@@ -372,7 +373,14 @@ export const en = {
           name: 'Span with uncertain ends.',
           text: 'Solid where it is certain, hatched where it might be.',
         },
-        life: { name: 'A life.', text: 'The thread frays where birth or death is uncertain.' },
+        life: {
+          name: 'A life.',
+          text: 'The thread frays where birth or death is uncertain. Where neither is known it frays at both ends and runs only as far as the life’s events.',
+        },
+        wide: {
+          name: 'A wide window.',
+          text: 'A faint bracket beside the thread, titled at its start: the event could fall anywhere in it.',
+        },
         continues: { name: 'Continues.', text: 'A tribe or group that still exists today.' },
         shared: {
           name: 'A shared moment.',

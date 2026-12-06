@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { findCrowd } from './crowd';
-import { layoutWeave } from './layout';
+import { clearOf, crowdBox, findCrowd } from './crowd';
+import { labelBox, layoutWeave } from './layout';
 import type { PlacedMark } from './layout';
 import { between, comparison, event, exact } from './testing/builders';
 
@@ -47,5 +47,68 @@ describe('a crowd of events', () => {
     const same = marksOn([100, 100, 100, 100], 40);
     expect(new Set(same.map((mark) => mark.y0)).size).toBe(1);
     expect(findCrowd(same, 40, everything)).toBeNull();
+  });
+});
+
+describe('a crowd and wide windows', () => {
+  it('leaves wide windows out of the count', () => {
+    const world = comparison({
+      lives: [{ n: 1, born: between(-50, -49), died: between(2900, 2901) }],
+      events: [
+        event({ n: 10, start: exact(100) }),
+        event({ n: 11, start: exact(101) }),
+        event({ n: 12, start: exact(102) }),
+        event({ n: 13, start: between(90, 2000) }),
+        event({ n: 14, start: between(95, 2100) }),
+      ],
+      parts: [10, 11, 12, 13, 14].map((n) => [1, n] as const),
+    });
+    const { marks } = layoutWeave(world, new Set(), { zoom: 60 });
+    expect(marks.filter(({ wide }) => wide)).toHaveLength(2);
+    expect(findCrowd(marks, 60, everything)?.count).toBe(3);
+  });
+});
+
+describe('what the pill covers', () => {
+  const items = [
+    { name: 'above', y0: 0, y1: 100 },
+    { name: 'across', y0: 150, y1: 200 },
+    { name: 'inside', y0: 1100, y1: 1124 },
+    { name: 'below', y0: 1500, y1: 1530 },
+  ];
+  const range = (item: { y0: number; y1: number }) => item;
+
+  it('is a stretch of the canvas that moves with the scroll', () => {
+    const near = crowdBox({ top: 0 });
+    const scrolled = crowdBox({ top: 1000 });
+    expect(scrolled.y0 - near.y0).toBe(1000);
+    expect(scrolled.y1 - near.y1).toBe(1000);
+  });
+
+  it('takes out whatever lies under it, and keeps what only touches it or is clear', () => {
+    const box = crowdBox({ top: 1000 });
+    expect(clearOf(items, range, box).map(({ name }) => name)).toEqual([
+      'above',
+      'across',
+      'below',
+    ]);
+    expect(clearOf(items, range, { y0: 100, y1: 150 })).toEqual(items.slice(0, 4));
+    expect(clearOf(items, range, null)).toEqual(items);
+  });
+
+  it('leaves no label of a layout under it', () => {
+    const world = comparison({
+      lives: [{ n: 1, born: between(-50, -49), died: between(900, 901) }],
+      events: Array.from({ length: 12 }, (_, at) => event({ n: 10 + at, start: exact(at * 70) })),
+      parts: Array.from({ length: 12 }, (_, at) => [1, 10 + at] as const),
+    });
+    const { labels } = layoutWeave(world, new Set(), { zoom: 90 });
+    const box = crowdBox({ top: 300 });
+    const kept = clearOf(labels, labelBox, box);
+    expect(kept.length).toBeLessThan(labels.length);
+    for (const label of kept) {
+      const { y0, y1 } = labelBox(label);
+      expect(y1 <= box.y0 || y0 >= box.y1).toBe(true);
+    }
   });
 });

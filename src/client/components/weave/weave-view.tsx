@@ -25,7 +25,7 @@ import { strings } from '@/shared/strings';
 import { DateLabel } from '../date-label';
 
 import { momentWindow, passagesInWindow } from './bands';
-import { findCrowd } from './crowd';
+import { crowdBox, findCrowd } from './crowd';
 import { focusOrder, eventMarks, neighbourMark } from './focus-order';
 import { parseJump } from './jump';
 import { PIGMENTS, initialZoom, layoutWeave } from './layout';
@@ -39,8 +39,9 @@ import { firstEra, lifeLines } from './reading-words';
 import { WINDOW_HEIGHT, viewSpan } from './scale';
 import { useCrossSection } from './use-cross-section';
 import { ViewOptions } from './view-menu';
-import { WeaveCanvas, WeaveNotes } from './weave-canvas';
+import { WeaveCanvas, ZoomNote } from './weave-canvas';
 import type { MarkKey } from './weave-canvas';
+import { WeaveLegend } from './weave-legend';
 import type { WeaveLifeView } from './weave-names';
 import { WeavePane } from './weave-pane';
 import { WeaveToolbar } from './weave-toolbar';
@@ -582,7 +583,19 @@ export function WeaveView({
           share={share}
           viewOptions={
             <>
-              <ViewOptions mode={mode} bands={bands} onMode={setMode} onBand={toggleBand} />
+              <ViewOptions
+                mode={mode}
+                bands={bands}
+                legend={
+                  <WeaveLegend
+                    layout={layout}
+                    lives={lifeViews}
+                    tagged={layout.marks.some((mark) => passageEvents.has(mark.eventId))}
+                  />
+                }
+                onMode={setMode}
+                onBand={toggleBand}
+              />
               {docked ? jumpForm : null}
             </>
           }
@@ -611,7 +624,9 @@ export function WeaveView({
                 changeZoom(group.zoom, (group.y0 + group.y1) / 2);
               }}
               newEventHref={isAuthor ? newEventWithRoute : null}
+              underCrowd={crowd === null ? null : crowdBox(view)}
             />
+            <ZoomNote layout={layout} listHref={listHref} />
             <WeaveZoom
               zoom={zoom}
               zoomName={zoomName}
@@ -728,12 +743,6 @@ export function WeaveView({
           </button>
         </section>
       </div>
-      <WeaveNotes
-        layout={layout}
-        lives={lifeViews}
-        passageEvents={passageEvents}
-        listHref={listHref}
-      />
     </div>
   );
 }

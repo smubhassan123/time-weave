@@ -13,6 +13,7 @@ import { IsolatedText } from '../isolated-text';
 import type { MomentPassage } from './bands';
 import { PIGMENTS } from './layout';
 import type { PlacedMark } from './layout';
+import { orderOnLine } from './reading-line';
 import type { Nearest, OnTheLine } from './reading-line';
 import styles from './reading-panel.module.css';
 import { cursorWords, eraWords, lifeLines } from './reading-words';
@@ -159,19 +160,52 @@ function Passages({ release, passages }: Pick<ReadingPanelProps, 'release' | 'pa
   );
 }
 
-/** What crosses the line, or with nothing on it the nearest events above and below. */
+/** One event of the lists under the line: its title and date, and a button that moves the line to it. */
+function EventItem({
+  mark,
+  arrow,
+  note,
+  onPick,
+}: {
+  mark: PlacedMark;
+  arrow: string;
+  note: string | null;
+  onPick: (mark: PlacedMark) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={styles.item}
+      onClick={() => {
+        onPick(mark);
+      }}
+    >
+      <span className={styles.arrow} aria-hidden="true">
+        {arrow}
+      </span>
+      <span className={styles.itemText}>
+        <span className={styles.itemTitle}>{mark.title}</span>
+        <span className={styles.itemDate}>
+          <DateLabel {...mark.words} />
+          {note === null ? null : ` · ${note}`}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/**
+ * What crosses the line, narrowest window first, with the events that only possibly cross it
+ * folded under their own count; with nothing certain on it, the nearest events above and below.
+ */
 function Crossing({
   onLine,
   nearest,
   onPick,
 }: Pick<ReadingPanelProps, 'onLine' | 'nearest' | 'onPick'>) {
-  const items = [
-    ...onLine.map(({ mark, crossing }) => ({
-      mark,
-      arrow: '•',
-      note: crossing === 'possibly' ? text.possiblyOnLine : null,
-    })),
-    ...(onLine.length > 0
+  const { certain, possible } = orderOnLine(onLine);
+  const around =
+    certain.length > 0
       ? []
       : [
           ...(nearest.above === null
@@ -180,33 +214,29 @@ function Crossing({
           ...(nearest.below === null
             ? []
             : [{ mark: nearest.below, arrow: '↓', note: text.below }]),
-        ]),
-  ];
+        ];
   const heading =
-    onLine.length > 0 ? text.onLine : items.length > 0 ? text.nothingOnLine : text.nothingDrawn;
+    certain.length > 0 || possible.length > 0
+      ? text.onLine
+      : around.length > 0
+        ? text.nothingOnLine
+        : text.nothingDrawn;
   return (
     <section className={styles.near} aria-label={heading}>
       <h3 className={styles.label}>{heading}</h3>
-      {items.map(({ mark, arrow, note }) => (
-        <button
-          key={mark.eventId}
-          type="button"
-          className={styles.item}
-          onClick={() => {
-            onPick(mark);
-          }}
-        >
-          <span className={styles.arrow} aria-hidden="true">
-            {arrow}
-          </span>
-          <span className={styles.itemText}>
-            <span className={styles.itemTitle}>{mark.title}</span>
-            <span className={styles.itemDate}>
-              <DateLabel {...mark.words} />
-              {note === null ? null : ` · ${note}`}
-            </span>
-          </span>
-        </button>
+      {certain.map(({ mark }) => (
+        <EventItem key={mark.eventId} mark={mark} arrow="•" note={null} onPick={onPick} />
+      ))}
+      {possible.length === 0 ? null : (
+        <details className={styles.possibly}>
+          <summary>{fillTemplate(text.possiblyGroup, { count: possible.length })}</summary>
+          {possible.map(({ mark }) => (
+            <EventItem key={mark.eventId} mark={mark} arrow="•" note={null} onPick={onPick} />
+          ))}
+        </details>
+      )}
+      {around.map(({ mark, arrow, note }) => (
+        <EventItem key={mark.eventId} mark={mark} arrow={arrow} note={note} onPick={onPick} />
       ))}
     </section>
   );

@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { focusOrder } from './focus-order';
 import { layoutWeave } from './layout';
-import { crossingOf, eventAtLine, eventsOnLine, nearestEvents, stepTarget } from './reading-line';
+import {
+  crossingOf,
+  eventAtLine,
+  eventsOnLine,
+  nearestEvents,
+  orderOnLine,
+  stepTarget,
+} from './reading-line';
 import { between, comparison, day, event, exact, id } from './testing/builders';
 
 const MEETING = 10;
@@ -195,5 +202,62 @@ describe('stepTarget: Earlier and Later walk one event at a time', () => {
 
   it('ignores an event that is no longer on the line', () => {
     expect(stepTarget(order, at(250), 1, id(MEETING))?.title).toBe('The treaty');
+  });
+});
+
+describe('orderOnLine', () => {
+  // At the battle, the line is on a known day, a month, a year, and a decade-wide window.
+  const battle = comparison({
+    lives: [{ n: 1, born: between(-50, -49), died: between(3900, 3901) }],
+    events: [
+      event({ n: 30, title: 'Decade-wide', start: between(0, 3650) }),
+      event({ n: 31, title: 'A year', start: between(60, 420) }),
+      event({ n: 32, title: 'Badr', start: exact(200) }),
+      event({ n: 33, title: 'A month', start: between(190, 220) }),
+      event({
+        n: 34,
+        title: 'A tenure',
+        kind: 'duration',
+        displayClass: 'tenure',
+        start: between(0, 10),
+        end: between(3000, 3010),
+      }),
+    ],
+    parts: [30, 31, 32, 33, 34].map((n) => [1, n] as const),
+  });
+  const marks = focusOrder(layoutWeave(battle, new Set(), { zoom: 90 }).marks);
+  const y = layoutWeave(battle, new Set(), { zoom: 90 }).scale.toPx(day(200));
+  const listed = orderOnLine(eventsOnLine(marks, y));
+
+  it('lists the events that are there for certain, narrowest window first, and Badr before a decade-wide event', () => {
+    // A tenure whose solid core crosses the line is there for certain, however wide: last.
+    expect(titles(listed.certain.map(({ mark }) => mark))).toEqual(['Badr', 'A tenure']);
+  });
+
+  it('folds the events that are only possibly there, narrowest first', () => {
+    expect(titles(listed.possible.map(({ mark }) => mark))).toEqual([
+      'A month',
+      'A year',
+      'Decade-wide',
+    ]);
+  });
+
+  it('keeps the order the events came in for windows of one width', () => {
+    const twins = comparison({
+      lives: [{ n: 1, born: between(-50, -49), died: between(900, 901) }],
+      events: [
+        event({ n: 40, title: 'Second', start: exact(100) }),
+        event({ n: 41, title: 'First', start: exact(100) }),
+      ],
+      parts: [
+        [1, 40],
+        [1, 41],
+      ],
+    });
+    const twinLayout = layoutWeave(twins, new Set(), { zoom: 90 });
+    const items = eventsOnLine(focusOrder(twinLayout.marks), twinLayout.scale.toPx(day(100)));
+    expect(titles(orderOnLine(items).certain.map(({ mark }) => mark))).toEqual(
+      titles(items.map(({ mark }) => mark)),
+    );
   });
 });

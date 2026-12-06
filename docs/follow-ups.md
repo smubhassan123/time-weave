@@ -7,10 +7,6 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## M45
 
-## M65
-
-- **FU-215** (from M64) The weave's notes (what the zoom leaves out, the legend) sit in the page under the window-high screen, so the full-screen weave scrolls the page to reach them. Move them into the canvas (a floating note or the View menu) while reworking readability. → M65
-
 ## M47a
 
 - **FU-157** (from M47b) Label packing (`placeLabels`, `src/client/components/weave/layout.ts`) checks each label against every mark and every placed label, and aggregation and virtualization filter every mark on each render, so a weave of tens of thousands of events costs a quadratic layout and a linear filter per scroll frame. Measure at the §8.4 sizes; index marks by position (sorted, or a grid) if it shows. → M47a
@@ -129,3 +125,6 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 - **FU-212** (from the permanent delete of an entity) `tw_delete_entity` deletes the cached component results that hold the lifespan, but their graph files in Storage (`graphs/`, `component_results.graph_artifact_key`) stay, and the cleanup script does not remove them. List the `graphs/` objects that no `component_results` row names and delete them in `npm run cleanup`. Also, the delete does not lock out a publish that is building a candidate from the same workspace at that moment (one author, so the window is small): a candidate that pins the entity would then name a row that is gone. → next change to the cleanup script
 - **FU-213** (from M63) The suggested weaves on /weaves are pairs only, and the top six are not spread across lives, so one life (the Prophet ﷺ) can lead most of them (`src/server/public/suggested-weaves.ts`). Add groups of three or more, or cap how often one life appears, if the suggestions read as repetitive with real data. → next change to the Weaves page
 - **FU-214** (from M63) `rankSharedPairs` (`src/server/public/shared-most.ts`) makes every pair of the people in each event, so an event with n people costs n² / 2 pairs. It runs once per release and is cached, and the starter data is well inside that; count from the lives' own events instead if a release has events with thousands of people. → the milestone that first measures real release sizes
+- **FU-216** (from M65) The "Spread them out" pill hides every label and period name in the stretch of canvas under it across the whole width (`crowdBox`, `src/client/components/weave/crowd.ts`), because the layout does not know how wide the window is in lane units. Measure the pill's box in the browser and hide only what it covers. → next change to the weave canvas
+- **FU-217** (from M65) In one stream (merged) a life with no birth or death still says "No dates are known for this life" in its header and has no thread, as every life has none there; the frayed thread from its events is drawn in lanes only. Say "Dates of birth and death not known" there too when the life has dated events. → next change to the merged stream
+- **FU-218** (from M65) A window drawn taller than `BRACKET_MIN_PX` (260 pixels, `src/client/components/weave/layout.ts`) is a bracket whatever its shape, so a span known to the day at both ends also loses its solid bar once zoomed in far enough. Keep a solid span as a bar if readers miss it. → when it shows
