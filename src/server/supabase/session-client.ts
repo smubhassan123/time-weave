@@ -19,6 +19,13 @@ export async function createSessionClient(): Promise<SessionClient> {
   const cookieStore = await cookies();
 
   return createServerClient<Database>(env.supabaseUrl, env.supabaseAnonKey, {
+    // Only the server reads the session (there is no browser client), so page scripts never need
+    // the cookie: `httpOnly` keeps it out of their reach. `secure` outside local development.
+    cookieOptions: {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+    },
     cookies: {
       getAll() {
         return cookieStore.getAll();

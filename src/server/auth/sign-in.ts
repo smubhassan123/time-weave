@@ -3,6 +3,7 @@ import 'server-only';
 import { isAuthApiError } from '@supabase/supabase-js';
 import { z } from 'zod';
 
+import { createRateLimiter } from '@/server/helpers/rate-limit';
 import { createAuthorRepo } from '@/server/repo';
 import { createSessionClient } from '@/server/supabase/session-client';
 import type { SessionClient } from '@/server/supabase/session-client';
@@ -13,12 +14,27 @@ const credentialsSchema = z.strictObject({
   password: z.string().min(1),
 });
 
-/** The two ways a sign-in ends without a session, as the sign-in page's `?error=` codes. */
-export const signInErrorSchema = z.enum(['input', 'refused']);
+/** The ways a sign-in ends without a session, as the sign-in page's `?error=` codes. */
+export const signInErrorSchema = z.enum(['input', 'refused', 'too_many']);
 export type SignInError = z.infer<typeof signInErrorSchema>;
 
 export type SignInResult =
   { readonly ok: true } | { readonly ok: false; readonly error: SignInError };
+
+/** Sign-in attempts allowed per client address per minute. */
+export const SIGN_IN_ATTEMPTS_PER_MINUTE = 5;
+
+const attempts = createRateLimiter({ limit: SIGN_IN_ATTEMPTS_PER_MINUTE, windowMs: 60_000 });
+
+/**
+ * Counts one sign-in attempt from `ip` and says whether it may go ahead. Supabase Auth's own limit
+ * sees the server's address, not the client's, so this is what stops one client guessing
+ * passwords. Like the public limits, it is per server instance and in memory; the platform's
+ * firewall rule on `POST /author/sign-in` holds across instances (docs/operations.md).
+ */
+export function signInAllowed(ip: string, now: number = Date.now()): boolean {
+  return attempts.check(ip, now).allowed;
+}
 
 /**
  * Signs in with a password (ADR 0004, ADR 0006), through the session client, which sets the
