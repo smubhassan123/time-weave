@@ -7,6 +7,10 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## M45
 
+## M65
+
+- **FU-215** (from M64) The weave's notes (what the zoom leaves out, the legend) sit in the page under the window-high screen, so the full-screen weave scrolls the page to reach them. Move them into the canvas (a floating note or the View menu) while reworking readability. → M65
+
 ## M47a
 
 - **FU-157** (from M47b) Label packing (`placeLabels`, `src/client/components/weave/layout.ts`) checks each label against every mark and every placed label, and aggregation and virtualization filter every mark on each render, so a weave of tens of thousands of events costs a quadratic layout and a linear filter per scroll frame. Measure at the §8.4 sizes; index marks by position (sorted, or a grid) if it shows. → M47a
