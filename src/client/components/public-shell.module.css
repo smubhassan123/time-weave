@@ -8,11 +8,27 @@
   padding: var(--space-block) 0 var(--space-footer);
 }
 
-/* Room for the fixed bottom tab bar on narrow screens. */
+/*
+ * Room for the fixed bottom tab bar on narrow screens. A page that fills the window (the weave)
+ * takes the same room off its height, through --screen-bottom.
+ */
 @media (max-width: 719px) {
   .shell {
-    padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom));
+    --screen-bottom: calc(var(--space-8) + env(safe-area-inset-bottom));
+
+    padding-bottom: var(--screen-bottom);
   }
+}
+
+/* The weave (M64): no header, footer, width limit, or padding; the page sizes itself to the window. */
+.full {
+  max-width: none;
+  margin: 0;
+  padding-inline: 0;
+}
+
+.full .main {
+  padding: 0;
 }
 
 /* The first link on every page: visible only while the keyboard is on it (WCAG 2.4.1). */

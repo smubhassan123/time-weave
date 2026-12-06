@@ -5,7 +5,7 @@ import { strings } from '@/shared/strings';
 import { publicRoutes } from './public-routes';
 import styles from './site-header.module.css';
 
-function Logo() {
+export function Logo() {
   return (
     <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true" className={styles.mark}>
       <path d="M1 5 H25 M1 15 H25" className={styles.markRule} />

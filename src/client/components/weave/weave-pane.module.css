@@ -17,14 +17,11 @@
 }
 
 .pane {
-  position: sticky;
-  top: 16px;
   flex: none;
-  width: 400px;
-  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  width: clamp(300px, 28vw, 360px);
   overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border-left: 1px solid var(--border);
 }
 
 .scrim {

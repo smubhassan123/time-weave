@@ -1,15 +1,23 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { publicRoutes } from '@/client/components/public-routes';
 
 import PublicLayout from './layout';
 
-const html = renderToStaticMarkup(
-  <PublicLayout>
-    <p>Page content</p>
-  </PublicLayout>,
-);
+const route = vi.hoisted((): { pathname: string | null } => ({ pathname: '/lives' }));
+vi.mock('next/navigation', () => ({ usePathname: () => route.pathname }));
+
+const shellAt = (pathname: string | null) => {
+  route.pathname = pathname;
+  return renderToStaticMarkup(
+    <PublicLayout>
+      <p>Page content</p>
+    </PublicLayout>,
+  );
+};
+
+const html = shellAt('/lives');
 
 describe('public shell', () => {
   it('has a header, the page, a footer, and both navigations', () => {
@@ -35,5 +43,33 @@ describe('public shell', () => {
 
   it('never shows a sign-in prompt or links to the author area (no reader signs in)', () => {
     expect(html).not.toMatch(/sign[ -]?in|log[ -]?in|sign[ -]?up|\/author/i);
+  });
+
+  it('hides the site header and footer on the weave route only, and keeps the rest', () => {
+    for (const pathname of ['/r/7/weave', '/r/7/weave/', '/r/7/weave?view=list']) {
+      const weave = shellAt(pathname);
+      expect(weave).not.toContain('<header');
+      expect(weave).not.toContain('<footer');
+      expect(weave).not.toMatch(/<form[^>]* action="\/search"/);
+      // The skip link, the page, and the tab bar stay.
+      expect(weave).toContain('<a href="#main"');
+      expect(weave).toContain('<p>Page content</p>');
+      expect(weave.match(/<nav aria-label="Main"/g)).toHaveLength(1);
+    }
+    for (const pathname of [
+      '/',
+      '/lives',
+      '/weaves',
+      '/r/7/compare',
+      '/r/7/weaves',
+      '/r/7/lives/abc/read',
+      '/r/7/weave/extra',
+      '/author/weave',
+      null,
+    ]) {
+      const other = shellAt(pathname);
+      expect(other).toContain('<header');
+      expect(other).toContain('<footer');
+    }
   });
 });

@@ -1,30 +1,5 @@
+/* The weave fills the window under its own toolbar (M64), so the page adds no spacing of its own. */
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-}
-
-.top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-}
-
-.top h1 {
-  margin: 0;
-  font-size: 26px;
-}
-
-.top button {
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--rule);
-  border-radius: 22px;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
 }

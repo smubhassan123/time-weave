@@ -5,7 +5,7 @@ import { ArchivedLink } from '@/client/components/archived-link';
 import { LinkNotices } from '@/client/components/link-notices';
 import { initialZoom } from '@/client/components/weave/layout';
 import { WeaveList } from '@/client/components/weave/weave-list';
-import { WeaveSettings } from '@/client/components/weave/weave-settings';
+import { WeaveShare } from '@/client/components/weave/weave-share';
 import { WeaveView } from '@/client/components/weave/weave-view';
 import { toAppError } from '@/server/http';
 import { getPinnedWeave } from '@/server/public/pinned-weave';
@@ -124,24 +124,24 @@ export default async function WeavePage({
     from: request.from ?? null,
     to: request.to ?? null,
   };
+  const title = plural(weave.lives.length, strings.weave.title);
+  const share = (
+    <WeaveShare
+      names={weave.lives.map((life) => life.name)}
+      openedAt={initialZoom(opening, weave.comparison)}
+      eventTitles={Object.fromEntries(
+        weave.comparison.events.map((event) => [event.id, event.title]),
+      )}
+    />
+  );
   return (
     <div className={styles.page}>
       <LinkNotices notice={link.notice} />
-      <div className={styles.top}>
-        <h1>{plural(weave.lives.length, strings.weave.title)}</h1>
-        <WeaveSettings
-          names={weave.lives.map((life) => life.name)}
-          openedAt={initialZoom(opening, weave.comparison)}
-          eventTitles={Object.fromEntries(
-            weave.comparison.events.map((event) => [event.id, event.title]),
-          )}
-        >
-          {strings.footer.displaySettings}
-        </WeaveSettings>
-      </div>
       {request.view === 'list' ? (
         <WeaveList
           release={weave.release}
+          title={title}
+          share={share}
           comparison={weave.comparison}
           lives={weave.lives}
           undated={weave.undated}
@@ -153,6 +153,8 @@ export default async function WeavePage({
       ) : (
         <WeaveView
           release={weave.release}
+          title={title}
+          share={share}
           comparison={weave.comparison}
           lives={weave.lives}
           ongoing={weave.lives.filter((life) => life.isOngoing).map((life) => life.id)}

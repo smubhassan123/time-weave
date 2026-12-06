@@ -1,0 +1,130 @@
+'use client';
+
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+
+import { WEAVE_BANDS } from '@/shared/model';
+import type { ComparisonState, WeaveBand } from '@/shared/model';
+import { strings } from '@/shared/strings';
+
+import { ToggleSwitch } from './toggle-switch';
+import styles from './view-menu.module.css';
+
+const text = strings.weave;
+
+/**
+ * The "View" menu of the toolbar (W3): a button that opens a panel of choices over the weave.
+ * Escape and a click anywhere else close it. The panel is always in the page (hidden while
+ * closed), so the choices in it are there for a reader who has not opened it, and a dialog opened
+ * from inside it (Display settings) stays where it is while it is open.
+ */
+export function ViewMenu({ children }: { readonly children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
+        setOpen(false);
+        button.current?.focus();
+      }
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [open]);
+
+  return (
+    <div ref={root} className={styles.menu}>
+      <button
+        ref={button}
+        type="button"
+        className={styles.button}
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-haspopup="true"
+        onClick={() => {
+          setOpen(!open);
+        }}
+      >
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" className={styles.icon}>
+          <path d="M2 5 H16 M2 13 H16" />
+          <circle cx="6" cy="5" r="2" />
+          <circle cx="12" cy="13" r="2" />
+        </svg>
+        <span className={styles.label}>{text.toolbar.view}</span>
+      </button>
+      <div
+        id={panelId}
+        className={styles.panel}
+        role="group"
+        aria-label={text.toolbar.viewLabel}
+        hidden={!open}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * What the weave lets the reader change about how it is drawn, as the View menu lists it: lanes
+ * or one merged stream, and the Revelation and Hadith bands. Each calls the same function the
+ * weave's state changes through, so the address says the same whichever way it was chosen.
+ */
+export function ViewOptions({
+  mode,
+  bands,
+  onMode,
+  onBand,
+}: {
+  readonly mode: ComparisonState['mode'];
+  readonly bands: readonly WeaveBand[];
+  readonly onMode: (mode: ComparisonState['mode']) => void;
+  readonly onBand: (band: WeaveBand) => void;
+}) {
+  return (
+    <>
+      <div className={styles.segmented} role="group" aria-label={text.controls.layout}>
+        {(['lanes', 'merged'] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={mode === option}
+            onClick={() => {
+              onMode(option);
+            }}
+          >
+            {text.controls[option]}
+          </button>
+        ))}
+      </div>
+      <div className={styles.bands} role="group" aria-label={text.controls.bands}>
+        {WEAVE_BANDS.map((band) => (
+          <ToggleSwitch
+            key={band}
+            pressed={bands.includes(band)}
+            onToggle={() => {
+              onBand(band);
+            }}
+          >
+            {text.controls[band]}
+          </ToggleSwitch>
+        ))}
+      </div>
+    </>
+  );
+}

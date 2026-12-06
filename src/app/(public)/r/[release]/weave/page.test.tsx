@@ -204,6 +204,19 @@ beforeEach(() => {
 });
 
 describe('the weave page', () => {
+  it('has one heading and one toolbar, with Share, the View menu and Display settings, as a weave and as a list', async () => {
+    for (const view of [undefined, 'list']) {
+      const html = await render({ ...query, ...(view === undefined ? {} : { view }) });
+      expect(html.match(/<h1/g)).toHaveLength(1);
+      expect(html.match(/aria-label="Weave controls"/g)).toHaveLength(1);
+      expect(html).toContain('>Share</button>');
+      expect(html).toContain('aria-label="View options"');
+      expect(html).toContain('>Display settings</button>');
+      // The toolbar replaces the page's own row of buttons and the site header.
+      expect(html).not.toContain('<header');
+    }
+  });
+
   it('draws every mark of the Main board from what the engine answers', async () => {
     const html = await render();
     const canvas = html.slice(0, html.indexOf('Marks in this weave'));

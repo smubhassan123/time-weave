@@ -1,38 +1,21 @@
-/* The weave as a table (W10, M12): wide screens a real table, narrow screens a stack of rows. */
+/*
+ * The weave as a table (W10, M12): wide screens a real table, narrow screens a stack of rows.
+ * It fills the window under the toolbar like the canvas does, and the table scrolls inside it.
+ */
 .list {
   display: flex;
   flex-direction: column;
+  height: calc(100dvh - var(--screen-bottom, 0px));
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: var(--space-4);
-}
-
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-}
-
-.lives {
-  display: flex;
-  flex-wrap: wrap;
-  flex: 1 1 400px;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lives li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 34px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: 17px;
-  background: var(--paper);
-  font-size: 13.5px;
+  min-height: 0;
+  padding: var(--space-4);
+  overflow-y: auto;
 }
 
 .dot {

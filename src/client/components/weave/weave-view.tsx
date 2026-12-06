@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { MouseEvent, UIEvent } from 'react';
+import type { MouseEvent, ReactNode, UIEvent } from 'react';
 
 import { useIsAuthor } from '@/client/api/use-is-author';
 import { newEventWithRoute } from '@/client/author/author-routes';
@@ -38,17 +38,17 @@ import { ReadingPanel } from './reading-panel';
 import { firstEra, lifeLines } from './reading-words';
 import { WINDOW_HEIGHT, viewSpan } from './scale';
 import { useCrossSection } from './use-cross-section';
-import { ViewSwitch } from './view-switch';
-import { WeaveCanvas } from './weave-canvas';
+import { ViewOptions } from './view-menu';
+import { WeaveCanvas, WeaveNotes } from './weave-canvas';
 import type { MarkKey } from './weave-canvas';
 import type { WeaveLifeView } from './weave-names';
 import { WeavePane } from './weave-pane';
+import { WeaveToolbar } from './weave-toolbar';
 import styles from './weave-view.module.css';
+import { WeaveZoom } from './weave-zoom';
 
 const text = strings.weave;
 
-/** How many zoom levels the − and + buttons move: about 1.6 times closer, as in W3. */
-const ZOOM_STEP = 10;
 /** The space left above the start of a link's window, so it is not under the lane headers. */
 const WINDOW_MARGIN = 96;
 /** How long the reading line stays still before the panel reads it (and the address is written). */
@@ -61,6 +61,10 @@ type WeaveLifeData = Omit<WeaveLifeView, 'readHref' | 'removeHref'>;
 
 export interface WeaveViewProps {
   readonly release: number;
+  /** "4 lives": the page's heading, in the toolbar. */
+  readonly title: string;
+  /** The Share button of the toolbar. */
+  readonly share: ReactNode;
   readonly comparison: ComparisonResponse;
   readonly lives: readonly WeaveLifeData[];
   /** The lives whose lifespan has no end. */
@@ -110,6 +114,8 @@ const sameMark = (a: MarkKey | null, b: MarkKey | null) =>
  */
 export function WeaveView({
   release,
+  title,
+  share,
   comparison,
   lives,
   ongoing,
@@ -533,254 +539,201 @@ export function WeaveView({
           below: text.dock.below,
         }[atLine.place];
 
+  const jumpForm = (
+    <form
+      className={styles.jump}
+      onSubmit={(event) => {
+        event.preventDefault();
+        jump();
+      }}
+    >
+      <label>
+        <span className="visually-hidden">{text.jump.label}</span>
+        <input
+          type="search"
+          value={jumpText}
+          placeholder={text.jump.placeholder}
+          onChange={(event) => {
+            setJumpText(event.currentTarget.value);
+            setJumpNote(null);
+          }}
+        />
+      </label>
+      <button type="submit" disabled={jumpText.trim() === ''}>
+        {text.jump.button}
+      </button>
+      <span className={styles.jumpNote} role="status">
+        {jumpNote}
+      </span>
+    </form>
+  );
+
   return (
     <div className={styles.view}>
-      <div className={styles.controls} role="group" aria-label={text.controls.label}>
-        <ViewSwitch
+      <div className={styles.screen}>
+        <WeaveToolbar
+          title={title}
+          lives={lifeViews}
+          addHref={addHref}
           current="weave"
           weaveHref={hrefs.comparison(release, { entities: ids, mode, sharedOnly, bands })}
           listHref={listHref}
+          jump={docked ? null : jumpForm}
+          share={share}
+          viewOptions={
+            <>
+              <ViewOptions mode={mode} bands={bands} onMode={setMode} onBand={toggleBand} />
+              {docked ? jumpForm : null}
+            </>
+          }
         />
-        <Link href={addHref} className={styles.add} aria-label={text.controls.addLifeLabel}>
-          {text.controls.addLife}
-        </Link>
-        <form
-          className={styles.jump}
-          onSubmit={(event) => {
-            event.preventDefault();
-            jump();
-          }}
-        >
-          <label>
-            <span className="visually-hidden">{text.jump.label}</span>
-            <input
-              type="search"
-              value={jumpText}
-              placeholder={text.jump.placeholder}
-              onChange={(event) => {
-                setJumpText(event.currentTarget.value);
-                setJumpNote(null);
+        <div className={styles.workspace}>
+          <div className={styles.stage}>
+            <WeaveCanvas
+              release={release}
+              layout={layout}
+              lives={lifeViews}
+              hrefOf={hrefOf}
+              focus={focus}
+              currentEventId={cursor}
+              passageEvents={passageEvents}
+              crossing={crossing}
+              lineYear={live === null ? null : lineYear(layout.scale, live)}
+              planeRef={plane}
+              lineRef={lineEl}
+              onFocus={setFocus}
+              onActivate={onActivate}
+              scrollerRef={scroller}
+              onScroll={onScroll}
+              view={view.measured ? view : null}
+              keep={keptIds}
+              onGroup={(group) => {
+                changeZoom(group.zoom, (group.y0 + group.y1) / 2);
+              }}
+              newEventHref={isAuthor ? newEventWithRoute : null}
+            />
+            <WeaveZoom
+              zoom={zoom}
+              zoomName={zoomName}
+              sharedOnly={sharedOnly}
+              onZoom={changeZoom}
+              onSharedOnly={() => {
+                setSharedOnly(!sharedOnly);
               }}
             />
-          </label>
-          <button type="submit" disabled={jumpText.trim() === ''}>
-            {text.jump.button}
-          </button>
-          <span className={styles.jumpNote} role="status">
-            {jumpNote}
-          </span>
-        </form>
-        <div className={styles.segmented} role="group" aria-label={text.controls.layout}>
-          {(['lanes', 'merged'] as const).map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={mode === option}
-              onClick={() => {
-                setMode(option);
+            {crowd === null ? null : (
+              <div className={styles.crowd}>
+                <span>{fillTemplate(text.crowd.text, { count: crowd.count })}</span>
+                <button type="button" onClick={spread}>
+                  {text.crowd.spread}
+                </button>
+              </div>
+            )}
+          </div>
+          {openMark === undefined ? (
+            <ReadingPanel
+              release={release}
+              passages={momentPassages}
+              lives={lifeViews}
+              comparison={comparison}
+              at={settledAt}
+              answer={lineAnswer}
+              cursorMark={cursorMark}
+              onLine={settledLine === null ? [] : eventsOnLine(order, settledLine)}
+              nearest={
+                settledLine === null
+                  ? { above: null, below: null }
+                  : nearestEvents(order, settledLine)
+              }
+              onPick={goTo}
+              canStep={{ earlier: previous !== null, later: next !== null }}
+              onStep={step}
+            />
+          ) : (
+            <WeavePane
+              release={release}
+              mark={openMark}
+              lives={lifeViews}
+              perspective={perspective}
+              absent={absent}
+              sheet={docked}
+              previous={neighbourMark(order, openMark.eventId, -1)}
+              next={neighbourMark(order, openMark.eventId, 1)}
+              onPerspective={(lane) => {
+                setReadAs(lane === null ? EVERYONE : (lives[lane]?.id ?? EVERYONE));
               }}
-            >
-              {text.controls[option]}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          className={styles.toggle}
-          aria-pressed={sharedOnly}
-          onClick={() => {
-            setSharedOnly(!sharedOnly);
-          }}
-        >
-          <span className={styles.track} aria-hidden="true" />
-          {text.controls.sharedOnly}
-        </button>
-        <div className={styles.bands} role="group" aria-label={text.controls.bands}>
-          {WEAVE_BANDS.map((band) => (
-            <button
-              key={band}
-              type="button"
-              className={styles.toggle}
-              aria-pressed={bands.includes(band)}
-              onClick={() => {
-                toggleBand(band);
-              }}
-            >
-              <span className={styles.track} aria-hidden="true" />
-              {text.controls[band]}
-            </button>
-          ))}
-        </div>
-        <div className={styles.zoom} role="group" aria-label={text.controls.zoom.label}>
-          <button
-            type="button"
-            aria-label={text.controls.zoom.out}
-            disabled={zoom === 0}
-            onClick={() => {
-              changeZoom(zoom - ZOOM_STEP);
-            }}
-          >
-            −
-          </button>
-          <input
-            type="range"
-            min={0}
-            max={ZOOM_MAX}
-            step={1}
-            value={zoom}
-            aria-label={text.controls.zoom.level}
-            aria-valuetext={zoomName}
-            onChange={(event) => {
-              changeZoom(Number(event.currentTarget.value));
-            }}
-          />
-          <button
-            type="button"
-            aria-label={text.controls.zoom.in}
-            disabled={zoom === ZOOM_MAX}
-            onClick={() => {
-              changeZoom(zoom + ZOOM_STEP);
-            }}
-          >
-            +
-          </button>
-          <span className={styles.zoomName} aria-live="polite">
-            {zoomName}
-          </span>
-        </div>
-      </div>
-      <div className={styles.workspace}>
-        <div className={styles.stage}>
-          <WeaveCanvas
-            release={release}
-            layout={layout}
-            lives={lifeViews}
-            hrefOf={hrefOf}
-            focus={focus}
-            currentEventId={cursor}
-            passageEvents={passageEvents}
-            crossing={crossing}
-            lineYear={live === null ? null : lineYear(layout.scale, live)}
-            planeRef={plane}
-            lineRef={lineEl}
-            onFocus={setFocus}
-            onActivate={onActivate}
-            scrollerRef={scroller}
-            onScroll={onScroll}
-            view={view.measured ? view : null}
-            keep={keptIds}
-            listHref={listHref}
-            onGroup={(group) => {
-              changeZoom(group.zoom, (group.y0 + group.y1) / 2);
-            }}
-            newEventHref={isAuthor ? newEventWithRoute : null}
-          />
-          {crowd === null ? null : (
-            <div className={styles.crowd}>
-              <span>{fillTemplate(text.crowd.text, { count: crowd.count })}</span>
-              <button type="button" onClick={spread}>
-                {text.crowd.spread}
-              </button>
-            </div>
+              onStep={step}
+              onClose={closePane}
+            />
           )}
         </div>
-        {openMark === undefined ? (
-          <ReadingPanel
-            release={release}
-            passages={momentPassages}
-            lives={lifeViews}
-            comparison={comparison}
-            at={settledAt}
-            answer={lineAnswer}
-            cursorMark={cursorMark}
-            onLine={settledLine === null ? [] : eventsOnLine(order, settledLine)}
-            nearest={
-              settledLine === null
-                ? { above: null, below: null }
-                : nearestEvents(order, settledLine)
-            }
-            onPick={goTo}
-            canStep={{ earlier: previous !== null, later: next !== null }}
-            onStep={step}
-          />
-        ) : (
-          <WeavePane
-            release={release}
-            mark={openMark}
-            lives={lifeViews}
-            perspective={perspective}
-            absent={absent}
-            sheet={docked}
-            previous={neighbourMark(order, openMark.eventId, -1)}
-            next={neighbourMark(order, openMark.eventId, 1)}
-            onPerspective={(lane) => {
-              setReadAs(lane === null ? EVERYONE : (lives[lane]?.id ?? EVERYONE));
+        <section className={styles.dock} aria-label={text.dock.label} aria-live="polite">
+          <button
+            type="button"
+            aria-label={text.dock.previous}
+            disabled={previous === null}
+            onClick={() => {
+              step(-1);
             }}
-            onStep={step}
-            onClose={closePane}
-          />
-        )}
-      </div>
-      <section className={styles.dock} aria-label={text.dock.label} aria-live="polite">
-        <button
-          type="button"
-          aria-label={text.dock.previous}
-          disabled={previous === null}
-          onClick={() => {
-            step(-1);
-          }}
-        >
-          ‹
-        </button>
-        {shownMark === undefined || shownLife === undefined ? (
-          <p className={styles.dockEmpty}>{text.dock.empty}</p>
-        ) : (
-          <Link
-            href={hrefOf({ eventId: shownMark.eventId, laneIndex: shownMark.laneIndex })}
-            className={styles.dockBody}
-            onClick={(event) => {
-              if (isPlainClick(event)) {
-                event.preventDefault();
-                openEvent(
-                  { eventId: shownMark.eventId, laneIndex: shownMark.laneIndex },
-                  event.currentTarget,
-                );
-              }
-            }}
-            aria-label={fillTemplate(text.dock.read, {
-              title: shownMark.title,
-              name: shownLife.name,
-            })}
           >
-            <span className={styles.dockKicker}>{lineKicker}</span>
-            <span className={styles.dockTitle}>{shownMark.title}</span>
-            <span className={styles.dockMeta}>
-              <span className={styles.dockWho} aria-hidden="true">
-                {shownMark.parts.map(({ laneIndex }) => (
-                  <span
-                    key={laneIndex}
-                    className={[
-                      styles.dot,
-                      styles[`p${String((laneIndex % PIGMENTS) + 1)}`] ?? '',
-                    ].join(' ')}
-                  />
-                ))}
+            ‹
+          </button>
+          {shownMark === undefined || shownLife === undefined ? (
+            <p className={styles.dockEmpty}>{text.dock.empty}</p>
+          ) : (
+            <Link
+              href={hrefOf({ eventId: shownMark.eventId, laneIndex: shownMark.laneIndex })}
+              className={styles.dockBody}
+              onClick={(event) => {
+                if (isPlainClick(event)) {
+                  event.preventDefault();
+                  openEvent(
+                    { eventId: shownMark.eventId, laneIndex: shownMark.laneIndex },
+                    event.currentTarget,
+                  );
+                }
+              }}
+              aria-label={fillTemplate(text.dock.read, {
+                title: shownMark.title,
+                name: shownLife.name,
+              })}
+            >
+              <span className={styles.dockKicker}>{lineKicker}</span>
+              <span className={styles.dockTitle}>{shownMark.title}</span>
+              <span className={styles.dockMeta}>
+                <span className={styles.dockWho} aria-hidden="true">
+                  {shownMark.parts.map(({ laneIndex }) => (
+                    <span
+                      key={laneIndex}
+                      className={[
+                        styles.dot,
+                        styles[`p${String((laneIndex % PIGMENTS) + 1)}`] ?? '',
+                      ].join(' ')}
+                    />
+                  ))}
+                </span>
+                <DateLabel {...shownMark.words} />
               </span>
-              <DateLabel {...shownMark.words} />
-            </span>
-          </Link>
-        )}
-        <button
-          type="button"
-          aria-label={text.dock.next}
-          disabled={next === null}
-          onClick={() => {
-            step(1);
-          }}
-        >
-          ›
-        </button>
-      </section>
+            </Link>
+          )}
+          <button
+            type="button"
+            aria-label={text.dock.next}
+            disabled={next === null}
+            onClick={() => {
+              step(1);
+            }}
+          >
+            ›
+          </button>
+        </section>
+      </div>
+      <WeaveNotes
+        layout={layout}
+        lives={lifeViews}
+        passageEvents={passageEvents}
+        listHref={listHref}
+      />
     </div>
   );
 }

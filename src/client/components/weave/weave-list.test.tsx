@@ -105,6 +105,8 @@ const undated = {
 
 const props: WeaveListProps = {
   release: 7,
+  title: '4 lives',
+  share: <button type="button">Share</button>,
   comparison: world,
   lives,
   undated,
@@ -248,5 +250,33 @@ describe('the list view', () => {
       `/r/7/weave?entities=${entities}&mode=lanes&cursor=event:${id(BADR)}&shared=1&view=list`,
     );
     expect(links).toContain(`/r/7/events/${id(HIJRA)}`);
+  });
+
+  it('keeps the weave’s toolbar: the title, the lives with ×, add a life, Weave | List, Share, View', () => {
+    const root = render();
+    const bar = root.querySelector('[aria-label="Weave controls"]');
+    expect(bar?.querySelector('h1')?.textContent).toBe('4 lives');
+    const chips = [...(bar?.querySelectorAll('ul[aria-label="Lives in this view"] > li') ?? [])];
+    expect(chips).toHaveLength(lives.length + 1);
+    expect(chips[0]?.textContent).toContain('Khadījah');
+    expect(
+      chips[0]?.querySelector('a[aria-label="Remove Khadījah from this weave"]'),
+    ).not.toBeNull();
+    expect(chips[lives.length]?.textContent).toBe('+ Add a life');
+    expect(bar?.querySelector('[aria-label="View"] [aria-current="page"]')?.textContent).toBe(
+      'List',
+    );
+    expect(bar?.textContent).toContain('Share');
+    expect(bar?.querySelector('button[aria-haspopup="true"]')?.textContent).toBe('View');
+    // Display settings moved into the View menu, from the page's own row of buttons.
+    expect(bar?.querySelector('[aria-label="View options"]')?.textContent).toContain(
+      'Display settings',
+    );
+  });
+
+  it('cannot remove the last life from the toolbar', () => {
+    const [only] = lives;
+    const root = render({ lives: only === undefined ? [] : [only] });
+    expect(root.querySelector('a[aria-label^="Remove"]')).toBeNull();
   });
 });

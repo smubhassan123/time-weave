@@ -12,3 +12,11 @@ export const publicRoutes = {
   sourcesAndMethod: '/sources-and-method',
   privacy: '/privacy',
 } as const;
+
+/**
+ * The pages that fill the window under their own toolbar, with no site header or footer: the
+ * weave canvas and its list (`/r/{n}/weave`, W3 and M5). Every other page keeps the shell.
+ */
+export function isFullScreenRoute(pathname: string | null): boolean {
+  return pathname !== null && /^\/r\/[^/?#]+\/weave\/?(?:[?#].*)?$/.test(pathname);
+}

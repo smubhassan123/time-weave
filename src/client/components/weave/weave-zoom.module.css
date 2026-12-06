@@ -1,0 +1,93 @@
+/* Over the canvas, clear of its date gutter (--gutter in weave-canvas.module.css, 64px on a phone). */
+.floating {
+  --gutter: 112px;
+
+  position: absolute;
+  inset-block-end: var(--space-4);
+  inset-inline-start: calc(var(--gutter) + var(--space-4));
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  pointer-events: none;
+}
+
+.floating > * {
+  pointer-events: auto;
+}
+
+.zoom,
+.floating > button {
+  background: var(--paper);
+  box-shadow: 0 6px 18px rgb(42 36 32 / 10%);
+}
+
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: 25px;
+}
+
+.zoom button {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.zoom button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.zoom input {
+  width: 120px;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+.zoomName {
+  padding: 0 var(--space-3) 0 var(--space-1);
+  color: var(--faded-ink);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Phones: the buttons on the right edge, the slider and the words of the zoom left to the screen reader. */
+@media (max-width: 719px) {
+  .floating {
+    inset-block-end: var(--space-3);
+    inset-inline: var(--space-3);
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  .zoom {
+    flex-direction: column-reverse;
+    order: 1;
+    padding: 0;
+  }
+
+  .zoom input {
+    display: none;
+  }
+
+  .zoomName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    padding: 0;
+  }
+}

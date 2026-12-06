@@ -1,6 +1,7 @@
 /*
  * "At the reading line" (W3): the moment the red line marks and every life at it, in a panel
- * where the open event's pane stands (beside the weave from 720px, below it on a phone).
+ * where the open event's pane stands: a column beside the weave, as tall as the window, from
+ * 720px. A phone has the docked card instead (M5), so the panel is left out there.
  */
 
 .panel {
@@ -9,17 +10,17 @@
   flex-direction: column;
   gap: var(--space-4);
   box-sizing: border-box;
-  width: 400px;
-  padding: var(--space-5) var(--space-5) var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  width: clamp(300px, 28vw, 360px);
+  padding: var(--space-5);
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
   background: var(--paper);
   color: var(--ink);
 }
 
 @media (max-width: 719px) {
   .panel {
-    width: 100%;
+    display: none;
   }
 }
 

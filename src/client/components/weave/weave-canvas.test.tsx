@@ -16,7 +16,7 @@ import {
   passage,
   weavePassages,
 } from './testing/builders';
-import { WeaveCanvas } from './weave-canvas';
+import { WeaveCanvas, WeaveNotes } from './weave-canvas';
 import type { WeaveCanvasProps } from './weave-canvas';
 import { LEGEND_KEYS, legendKeysOf } from './weave-legend';
 import type { WeaveLifeView } from './weave-names';
@@ -125,29 +125,36 @@ const canvasOf = (
   extra: Partial<WeaveCanvasProps> = {},
 ) =>
   renderToStaticMarkup(
-    <WeaveCanvas
-      release={3}
-      layout={weave}
-      lives={people}
-      hrefOf={({ eventId }) => `/r/1/lives/x/read/${eventId}`}
-      focus={null}
-      currentEventId={null}
-      passageEvents={new Set()}
-      crossing={new Map()}
-      lineYear={null}
-      planeRef={null}
-      lineRef={null}
-      onFocus={none}
-      onActivate={none}
-      scrollerRef={null}
-      onScroll={none}
-      view={null}
-      keep={new Set()}
-      listHref="/r/3/weave?view=list"
-      onGroup={none}
-      newEventHref={null}
-      {...extra}
-    />,
+    <>
+      <WeaveCanvas
+        release={3}
+        layout={weave}
+        lives={people}
+        hrefOf={({ eventId }) => `/r/1/lives/x/read/${eventId}`}
+        focus={null}
+        currentEventId={null}
+        passageEvents={new Set()}
+        crossing={new Map()}
+        lineYear={null}
+        planeRef={null}
+        lineRef={null}
+        onFocus={none}
+        onActivate={none}
+        scrollerRef={null}
+        onScroll={none}
+        view={null}
+        keep={new Set()}
+        onGroup={none}
+        newEventHref={null}
+        {...extra}
+      />
+      <WeaveNotes
+        layout={weave}
+        lives={people}
+        passageEvents={extra.passageEvents ?? new Set()}
+        listHref="/r/3/weave?view=list"
+      />
+    </>,
   );
 
 const layout = layoutWeave(world, new Set([id(C)]));

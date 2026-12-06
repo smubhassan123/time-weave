@@ -23,6 +23,7 @@ import { getWeave } from '@/server/public/weave';
 import type { Weave } from '@/server/public/weave';
 import { id } from '@/server/workspace/testing/builders';
 import { EVERYONE, crossSectionAtSchema, hrefs, weaveQuerySchema } from '@/shared/model';
+import type { ComparisonState } from '@/shared/model';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -134,6 +135,8 @@ async function mount(extra: Partial<WeaveViewProps['initial']> = {}) {
     root.render(
       <WeaveView
         release={1}
+        title="2 lives"
+        share={null}
         comparison={weave.comparison}
         lives={weave.lives}
         ongoing={[]}
@@ -180,6 +183,18 @@ const click = async (element: HTMLElement) => {
 };
 
 const pane = () => container.querySelector('aside, [role="dialog"]');
+
+/** A button of the open pane: the Close of the pane, not the Close of a dialog elsewhere on the page. */
+const paneButton = (label: string) => {
+  const found = [...(pane()?.querySelectorAll('button') ?? [])].find(
+    (candidate) =>
+      candidate.getAttribute('aria-label') === label || candidate.textContent === label,
+  );
+  if (found === undefined) {
+    throw new Error(`no pane button ${label}`);
+  }
+  return found;
+};
 const pressed = () =>
   [...(pane()?.querySelectorAll('button[aria-pressed="true"]') ?? [])].map(
     (chip) => chip.textContent,
@@ -332,7 +347,7 @@ describe('the pane state in the address', () => {
     await click(button('Later ›'));
     expect(at()).toBe(expected(DUELS, ABU_BAKR, DUELS));
 
-    await click(button('Close'));
+    await click(paneButton('Close'));
     expect(at()).toBe(expected(undefined, undefined, DUELS));
     expect(pane()).toBeNull();
   });
@@ -409,6 +424,93 @@ describe('stepping through the weave with the pane open', () => {
   });
 });
 
+describe('the View menu and the floating controls', () => {
+  // The address a view is kept at, as the weave writes it for the lives of the mount.
+  const expectedAt = (view: Omit<ComparisonState, 'entities'>) =>
+    hrefs.comparison(1, { entities: [ALI, ABU_BAKR], ...view });
+  const at = () => address().pathname + address().search;
+  const openMenu = () => click(button('View'));
+
+  it('is closed until it is opened, and Escape and a click elsewhere close it', async () => {
+    await mount();
+    const panel = () => container.querySelector<HTMLElement>('[aria-label="View options"]');
+    expect(button('View').getAttribute('aria-expanded')).toBe('false');
+    expect(panel()?.hidden).toBe(true);
+
+    await openMenu();
+    expect(button('View').getAttribute('aria-expanded')).toBe('true');
+    expect(panel()?.hidden).toBe(false);
+
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(panel()?.hidden).toBe(true);
+
+    await openMenu();
+    act(() => {
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    });
+    expect(panel()?.hidden).toBe(true);
+  });
+
+  it('writes the same address as before for lanes or merged, and for each band', async () => {
+    await mount();
+    await openMenu();
+    // The address is written from the first change on.
+    await click(button('Merged'));
+    const zoom = state().zoom ?? 0;
+    const view = (more: { mode?: 'lanes' | 'merged'; bands?: ('revelation' | 'hadith')[] }) =>
+      expectedAt({ mode: 'lanes', zoom, bands: [], sharedOnly: false, ...more });
+
+    expect(at()).toBe(view({ mode: 'merged' }));
+    await click(button('Lanes'));
+    expect(at()).toBe(view({ mode: 'lanes' }));
+
+    await click(button('Revelation'));
+    expect(at()).toBe(view({ bands: ['revelation'] }));
+    await click(button('Hadith'));
+    expect(state().bands).toEqual(['revelation', 'hadith']);
+    await click(button('Revelation'));
+    expect(at()).toBe(view({ bands: ['hadith'] }));
+    await click(button('Hadith'));
+    expect(at()).toBe(view({ bands: [] }));
+  });
+
+  it('writes shared=1 from the filter that floats over the canvas, and takes it off again', async () => {
+    await mount();
+    await click(button('Shared moments only'));
+    const zoom = state().zoom ?? 0;
+    expect(state().shared).toBe('1');
+    expect(at()).toBe(expectedAt({ mode: 'lanes', zoom, sharedOnly: true, bands: [] }));
+    await click(button('Shared moments only'));
+    expect(at()).toBe(expectedAt({ mode: 'lanes', zoom, sharedOnly: false, bands: [] }));
+  });
+
+  it('moves the zoom from the buttons that float over the canvas', async () => {
+    await mount();
+    await click(button('Zoom out'));
+    const out = state().zoom ?? 0;
+    await click(button('Zoom in'));
+    expect(state().zoom).toBe(out + 10);
+  });
+
+  it('keeps Jump in the toolbar on the web, and in the View menu on a phone', async () => {
+    await mount();
+    expect(container.querySelector('[aria-label="View options"] input[type="search"]')).toBeNull();
+    expect(container.querySelector('[role="group"] > div input[type="search"]')).not.toBeNull();
+
+    act(() => {
+      root.unmount();
+    });
+    phone = true;
+    root = createRoot(container);
+    await mount();
+    expect(
+      container.querySelector('[aria-label="View options"] input[type="search"]'),
+    ).not.toBeNull();
+  });
+});
+
 describe('closing the pane', () => {
   it('closes with Escape, keeps where the reader is, and gives focus back to the mark', async () => {
     await mount();
@@ -431,7 +533,7 @@ describe('closing the pane', () => {
   it('closes with its button', async () => {
     await mount();
     await click(dot(ALI, BADR));
-    await click(button('Close'));
+    await click(paneButton('Close'));
     expect(pane()).toBeNull();
   });
 });
@@ -606,7 +708,7 @@ describe('the reading line and life at a moment', () => {
     await mount();
     await click(dot(ALI, BADR));
     expect(panel()).toBeNull();
-    await click(button('Close'));
+    await click(paneButton('Close'));
     expect(panel()).not.toBeNull();
   });
 
