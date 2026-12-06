@@ -47,6 +47,7 @@ export interface Plan {
   readonly updated: ImportCounts;
   readonly unchanged: ImportCounts;
   readonly errors: readonly ImportRowError[];
+  readonly warnings: readonly ImportRowError[];
   readonly flagged: readonly ImportFlag[];
   /** The row each written record came from, by `type:id` (the keys of a refused edit's problems). */
   readonly origins: ReadonlyMap<string, Where>;
@@ -104,6 +105,7 @@ interface State {
   readonly world: World;
   readonly newId: () => string;
   readonly errors: ImportRowError[];
+  readonly warnings: ImportRowError[];
   readonly flagged: ImportFlag[];
   readonly added: ImportCounts;
   readonly updated: ImportCounts;
@@ -485,16 +487,43 @@ function nameLookupOf(state: State): NameLookup {
   };
 }
 
+/**
+ * The Markdown an entity record gives for its About, and the column it was in. `body` was the
+ * column's name until M51 and is read for one version more: it is the About, with a warning.
+ * Giving both is a mistake the file must fix.
+ */
+function aboutOfRecord(
+  state: State,
+  row: number,
+  record: EntityDraft['record'],
+): { markdown: string | null | undefined; column: string } {
+  if (record.body === undefined) {
+    return { markdown: record.about, column: 'about' };
+  }
+  if (record.about !== undefined) {
+    fail(state, 'entities', row, 'body', text.bodyAndAbout);
+    return { markdown: record.about, column: 'about' };
+  }
+  state.warnings.push({
+    section: 'entities',
+    row,
+    column: 'body',
+    message: text.bodyIsAbout,
+  });
+  return { markdown: record.body, column: 'body' };
+}
+
 function finishEntity(state: State, draft: EntityDraft, nameLookup: NameLookup): void {
   const { row, record, id, existing, names } = draft;
   const current = existing?.version;
   const title = names.english;
-  const body = richText(
+  const { markdown, column } = aboutOfRecord(state, row, record);
+  const about = richText(
     state,
     { section: 'entities', row, title, target: { type: 'entity', id } },
-    'body',
-    record.body,
-    current?.body ?? null,
+    column,
+    markdown,
+    current?.about ?? null,
     markdownToStory,
     nameLookup,
   );
@@ -505,7 +534,7 @@ function finishEntity(state: State, draft: EntityDraft, nameLookup: NameLookup):
     names,
     aliases: given(record.aliases, current?.aliases ?? []),
     summary: given(record.summary, current?.summary ?? null),
-    body,
+    about,
     isOngoing: given(record.isOngoing, current?.isOngoing ?? false),
     honorificKey: given(record.honorificKey, current?.honorificKey ?? null),
     imageryPolicy: given(record.imageryPolicy, current?.imageryPolicy ?? 'default'),
@@ -1156,6 +1185,7 @@ export function planImport(records: ImportRecords, world: World, newId: () => st
     world,
     newId,
     errors: [],
+    warnings: [],
     flagged: [],
     added: emptyCounts(),
     updated: emptyCounts(),
@@ -1201,6 +1231,7 @@ export function planImport(records: ImportRecords, world: World, newId: () => st
     updated: state.updated,
     unchanged: state.unchanged,
     errors: state.errors,
+    warnings: state.warnings,
     flagged: state.flagged,
     origins: state.origins,
   };

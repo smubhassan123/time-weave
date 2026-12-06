@@ -5,8 +5,9 @@ import { roleSchema } from '@/shared/model';
 export type StarterRole = Pick<Role, 'key' | 'label' | 'timingProperty'>;
 
 /**
- * The 28 starter roles and the timing property each carries (plan 11.5). They are seeded into
- * the `roles` table by the M5 migration, in this order; a test keeps the two lists equal.
+ * The 29 starter roles and the timing property each carries (plan 11.5). They are seeded into
+ * the `roles` table by the M5 migration (and `central-figure` by M51's), in this order; a test
+ * keeps the two lists equal.
  */
 export const starterRoles = [
   { key: 'leader', label: 'Leader', timingProperty: 'exists_during' },
@@ -37,7 +38,26 @@ export const starterRoles = [
   { key: 'buried', label: 'Buried', timingProperty: 'after_end' },
   { key: 'commemorated', label: 'Commemorated', timingProperty: 'after_end' },
   { key: 'mentioned', label: 'Mentioned', timingProperty: 'none' },
+  { key: 'central-figure', label: 'Central figure', timingProperty: 'exists_during' },
 ] as const satisfies readonly StarterRole[];
+
+/** The role of the person an event is mainly or only about (M51). */
+export const CENTRAL_FIGURE_ROLE = 'central-figure';
+
+/**
+ * The person an event opens read as when the reader chose no one (plan 2.9): the one who is its
+ * central figure. An event with no central figure, or with two, has no default and opens read
+ * as everyone. The same person may hold other roles as well; each part is checked on its own.
+ */
+export function centralFigureOf(
+  parts: readonly { readonly entityId: string; readonly roleKey: string }[],
+): string | null {
+  const central = new Set(
+    parts.filter((part) => part.roleKey === CENTRAL_FIGURE_ROLE).map((part) => part.entityId),
+  );
+  const [only] = central;
+  return central.size === 1 && only !== undefined ? only : null;
+}
 
 /**
  * A role the author adds (plan 11.5: "each new role must declare its property"). The model's

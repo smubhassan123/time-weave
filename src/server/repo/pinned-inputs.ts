@@ -16,7 +16,7 @@ import type { ReleaseItemType } from './releases';
  */
 
 export type PinnedEntity = Pick<TableRow<'entities'>, 'id' | 'lifespan_event_id'> &
-  Pick<TableRow<'entity_versions'>, 'is_ongoing' | 'body_refs'>;
+  Pick<TableRow<'entity_versions'>, 'is_ongoing' | 'about_refs'>;
 export type PinnedEvent = Pick<TableRow<'event_versions'>, 'kind' | 'body_refs'> & {
   readonly id: string;
 };
@@ -51,7 +51,7 @@ export function createPinnedInputRepo(db: Db) {
         rows(
           await db
             .from('entity_versions')
-            .select('entity_id, is_ongoing, body_refs')
+            .select('entity_id, is_ongoing, about_refs')
             .or(orPinned('entity_id', chunk))
             .limit(chunk.length),
           at('entity_versions', 'pinnedEntities'),
@@ -62,7 +62,7 @@ export function createPinnedInputRepo(db: Db) {
         const version = byId.get(identity.id);
         return version === undefined
           ? []
-          : [{ ...identity, is_ongoing: version.is_ongoing, body_refs: version.body_refs }];
+          : [{ ...identity, is_ongoing: version.is_ongoing, about_refs: version.about_refs }];
       });
     },
 

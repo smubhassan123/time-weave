@@ -215,6 +215,15 @@ describe('the reading page', () => {
     expect(html.indexOf('Ibn Hishām')).toBeLessThan(html.indexOf('Others at Battle of Badr'));
   });
 
+  it('links a chapter heading to the chapter’s own page, read as this life', async () => {
+    const html = await render({ event: [BADR] });
+    expect(html).toMatch(
+      new RegExp(
+        `<h3[^>]*><a[^>]*href="/r/4/events/${PHASE}\\?as=${LIFE}"[^>]*>The Medinan years</a>`,
+      ),
+    );
+  });
+
   it('shows the dates in both calendars, and the age in both year types for CSS to choose', async () => {
     const html = await render({ event: [BADR] });
     expect(html).toContain('<span class="date-ah">Ramaḍān 2 AH</span>');

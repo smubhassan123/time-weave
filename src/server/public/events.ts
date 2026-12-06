@@ -10,6 +10,7 @@ import type {
 } from '@/server/repo/public-content';
 import type { PublishedRelease } from '@/server/repo/public-release';
 import { searchTextOf } from '@/server/rich-text-lookup';
+import { CENTRAL_FIGURE_ROLE, centralFigureOf } from '@/shared/conventions';
 import {
   PARTICIPANT_PAGE_SIZE,
   derivationSchema,
@@ -92,6 +93,22 @@ async function participantsPage(
           })
         : null,
   };
+}
+
+/**
+ * The person the event opens read as when the reader chose no one: its one central figure
+ * (M51, plan 2.9), or `null` when it has none or two. Only participations the release pins are read.
+ */
+export async function getDefaultPerspective(
+  deps: PublicDeps,
+  release: PublishedRelease,
+  eventId: string,
+): Promise<string | null> {
+  const { items } = await deps.repos.content.participants(release, eventId, {
+    limit: 2,
+    filters: { role: CENTRAL_FIGURE_ROLE },
+  });
+  return centralFigureOf(items.map((row) => ({ entityId: row.entity_id, roleKey: row.role_key })));
 }
 
 /**

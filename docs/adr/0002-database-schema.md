@@ -126,7 +126,7 @@ create table entity_versions (
   aliases         text[]  not null default '{}',
   name_search     text    not null default '',     -- normalized names and aliases, for pickers
   summary         text,
-  /* rt(body) */
+  /* rt(about) */       -- named `about` since M51; it was `body`, and the rename kept every revision
   is_ongoing      boolean not null default false,
   honorific_key   text    check (honorific_key ~ '^[a-z][a-z0-9_-]*$'),
   imagery_policy  text    not null default 'default' check (imagery_policy ~ '^[a-z][a-z0-9_-]*$'),
@@ -367,7 +367,7 @@ create table rich_text_working_copies (
   target_type    text    not null check (target_type in
                    ('entity','event','participation','reading_path_item')),
   target_id      uuid    not null,
-  field          text    not null check (field in ('body','narrative')),
+  field          text    not null check (field in ('body','narrative','about')),
   doc            jsonb   not null check (jsonb_typeof(doc) = 'object'),
   schema_version smallint not null,
   base_revision  integer check (base_revision >= 1),   -- null for a brand-new record
@@ -699,7 +699,7 @@ There is no outbox, queue, job, or schedule table anywhere in MVP 1 (rule 8 in [
 
 ### Custom roles and the conventions version
 
-**Decision: author-added roles are stored in the `roles` table.** The table is seeded with 28 starter roles (the 26 in plan §11.5, plus `subject` and `resident`, which §2.3 uses), and an author-added role is one more row with `is_builtin = false`. A participation refers to its role by foreign key (`participations.role_key`), so a role cannot be misspelled, cannot lose its timing property, and cannot be deleted while in use.
+**Decision: author-added roles are stored in the `roles` table.** The table is seeded with 29 starter roles (the 27 in plan §11.5, which has `central-figure` since M51, plus `subject` and `resident`, which §2.3 uses; M51 added `central-figure` to a database that already had the other 28 with its own migration), and an author-added role is one more row with `is_builtin = false`. A participation refers to its role by foreign key (`participations.role_key`), so a role cannot be misspelled, cannot lose its timing property, and cannot be deleted while in use.
 
 **Where the definitions live.**
 
@@ -709,7 +709,7 @@ There is no outbox, queue, job, or schedule table anywhere in MVP 1 (rule 8 in [
 
 | Property | Starter role keys |
 |---|---|
-| `exists_during` (19) | `leader`, `commander`, `combatant`, `participant`, `companion`, `witness`, `emigrant`, `host`, `stayed-behind`, `negotiator`, `signatory`, `caliph`, `governor`, `commander-of-a-front`, `polity`, `victor`, `defeated`, `subject`, `resident` |
+| `exists_during` (20) | `leader`, `commander`, `combatant`, `participant`, `companion`, `witness`, `emigrant`, `host`, `stayed-behind`, `negotiator`, `signatory`, `caliph`, `governor`, `commander-of-a-front`, `polity`, `victor`, `defeated`, `subject`, `resident`, `central-figure` |
 | `ends_in_event` (4) | `martyred`, `killed`, `died`, `fell` |
 | `begins_in_event` (2) | `born`, `founded` |
 | `after_end` (2) | `buried`, `commemorated` |

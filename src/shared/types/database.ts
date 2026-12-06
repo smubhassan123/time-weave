@@ -95,14 +95,14 @@ isOneToOne: false
                   ]
                 },"entity_versions": {
                   Row: {
-                    "aliases": (string)[],"body": Json | null,"body_refs": Json | null,"body_schema_version": number | null,"body_search": string | null,"body_text": string | null,"created_at": string,"display_name": string,"entity_id": string,"honorific_key": string | null,"imagery_policy": string,"is_ongoing": boolean,"name_search": string,"names": NonNullable<Json>,"revision": number,"summary": string | null
+                    "about": Json | null,"about_refs": Json | null,"about_schema_version": number | null,"about_search": string | null,"about_text": string | null,"aliases": (string)[],"created_at": string,"display_name": string,"entity_id": string,"honorific_key": string | null,"imagery_policy": string,"is_ongoing": boolean,"name_search": string,"names": NonNullable<Json>,"revision": number,"summary": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "aliases"?: (string)[],"body"?: Json | null,"body_refs"?: Json | null,"body_schema_version"?: number | null,"body_search"?: string | null,"body_text"?: string | null,"created_at"?: string,"display_name": string,"entity_id": string,"honorific_key"?: string | null,"imagery_policy"?: string,"is_ongoing"?: boolean,"name_search"?: string,"names"?: NonNullable<Json>,"revision": number,"summary"?: string | null
+                    "about"?: Json | null,"about_refs"?: Json | null,"about_schema_version"?: number | null,"about_search"?: string | null,"about_text"?: string | null,"aliases"?: (string)[],"created_at"?: string,"display_name": string,"entity_id": string,"honorific_key"?: string | null,"imagery_policy"?: string,"is_ongoing"?: boolean,"name_search"?: string,"names"?: NonNullable<Json>,"revision": number,"summary"?: string | null
                   }
                   Update: {
-                    "aliases"?: (string)[],"body"?: Json | null,"body_refs"?: Json | null,"body_schema_version"?: number | null,"body_search"?: string | null,"body_text"?: string | null,"created_at"?: string,"display_name"?: string,"entity_id"?: string,"honorific_key"?: string | null,"imagery_policy"?: string,"is_ongoing"?: boolean,"name_search"?: string,"names"?: NonNullable<Json>,"revision"?: number,"summary"?: string | null
+                    "about"?: Json | null,"about_refs"?: Json | null,"about_schema_version"?: number | null,"about_search"?: string | null,"about_text"?: string | null,"aliases"?: (string)[],"created_at"?: string,"display_name"?: string,"entity_id"?: string,"honorific_key"?: string | null,"imagery_policy"?: string,"is_ongoing"?: boolean,"name_search"?: string,"names"?: NonNullable<Json>,"revision"?: number,"summary"?: string | null
                   }
                   Relationships: [
                     {

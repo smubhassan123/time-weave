@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { roleKeySchema, roleTimingPropertySchema } from '@/shared/model';
 
-import { customRoleSchema, starterRoles } from './roles';
+import { CENTRAL_FIGURE_ROLE, centralFigureOf, customRoleSchema, starterRoles } from './roles';
 
 const MIGRATIONS = fileURLToPath(new URL('../../../supabase/migrations/', import.meta.url));
 
@@ -50,6 +50,54 @@ describe('starter roles', () => {
 
   it('match the seed rows in the migrations', () => {
     expect(seededRoles()).toEqual(starterRoles.map((role) => ({ ...role, isBuiltin: 'true' })));
+  });
+});
+
+describe('the central figure role', () => {
+  it('is a starter role with the key, label and timing the migration seeds', () => {
+    expect(starterRoles).toContainEqual({
+      key: CENTRAL_FIGURE_ROLE,
+      label: 'Central figure',
+      timingProperty: 'exists_during',
+    });
+    expect(CENTRAL_FIGURE_ROLE).toBe('central-figure');
+    expect(seededRoles()).toContainEqual({
+      key: CENTRAL_FIGURE_ROLE,
+      label: 'Central figure',
+      timingProperty: 'exists_during',
+      isBuiltin: 'true',
+    });
+  });
+});
+
+describe('centralFigureOf', () => {
+  const part = (entityId: string, roleKey: string) => ({ entityId, roleKey });
+
+  it('picks the person who is the one central figure of an event', () => {
+    expect(centralFigureOf([part('ali', 'combatant'), part('muhammad', CENTRAL_FIGURE_ROLE)])).toBe(
+      'muhammad',
+    );
+  });
+
+  it('still picks them when they hold another role too', () => {
+    expect(
+      centralFigureOf([
+        part('muhammad', 'commander'),
+        part('muhammad', CENTRAL_FIGURE_ROLE),
+        part('ali', 'combatant'),
+      ]),
+    ).toBe('muhammad');
+  });
+
+  it('picks neither of two central figures', () => {
+    expect(
+      centralFigureOf([part('muhammad', CENTRAL_FIGURE_ROLE), part('ali', CENTRAL_FIGURE_ROLE)]),
+    ).toBeNull();
+  });
+
+  it('picks no one when there is no central figure', () => {
+    expect(centralFigureOf([])).toBeNull();
+    expect(centralFigureOf([part('ali', 'combatant')])).toBeNull();
   });
 });
 

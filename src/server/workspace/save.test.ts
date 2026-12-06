@@ -226,7 +226,7 @@ describe('saving an edit', () => {
       ...entityVersion(PERSON),
       aliases: ['Atiq'],
       names: { version: 1 as const, english: 'Abu Bakr', transliteration: 'Abū Bakr' },
-      body: storyOf(
+      about: storyOf(
         textNode('Here is '),
         mentionNode(PERSON),
         honorificNode('companion'),
@@ -238,10 +238,10 @@ describe('saving an edit', () => {
     expect(ws.rows('entity_versions')).toMatchObject([
       {
         name_search: normalizeSearchText('Abu Bakr Atiq Abū Bakr'),
-        body_schema_version: 1,
-        body_text: 'Here is Abū Bakr may God be pleased with him of Mecca.',
-        body_search: expect.stringContaining('here is abu bakr may god be pleased') as string,
-        body_refs: { entities: [PERSON], events: [], sources: [], assets: [] },
+        about_schema_version: 1,
+        about_text: 'Here is Abū Bakr may God be pleased with him of Mecca.',
+        about_search: expect.stringContaining('here is abu bakr may god be pleased') as string,
+        about_refs: { entities: [PERSON], events: [], sources: [], assets: [] },
       },
     ]);
     expect(ws.rows('event_versions')).toMatchObject([

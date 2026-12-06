@@ -258,7 +258,7 @@ export const entityResponseSchema = z.strictObject({
     names: entityNamesSchema,
     aliases: z.array(z.string()),
     summary: z.string().nullable(),
-    bodyHtml: z.string().nullable(),
+    aboutHtml: z.string().nullable(),
     isOngoing: z.boolean(),
     honorificKey: z.string().nullable(),
   }),

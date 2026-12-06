@@ -29,8 +29,9 @@ import type { PublicDeps } from './deps';
 /** The lives an event's "Show in weave" puts side by side: the first ones of its cast. */
 const WEAVE_LIVES = 4;
 
-/** A stored story: what `deriveRichText` reads, and the ids it says it mentions. */
+/** A stored story or About: what `deriveRichText` reads, and the ids it says it mentions. */
 interface Story {
+  readonly field: 'story' | 'about';
   readonly summary: string | null;
   readonly body: Json | null;
   readonly schemaVersion: number | null;
@@ -55,7 +56,7 @@ function textOf(story: Story, mentioned: ReadonlyMap<string, Mentioned>): string
   const parsed =
     story.body === null
       ? null
-      : parseRichTextField('story', { schemaVersion: story.schemaVersion, doc: story.body });
+      : parseRichTextField(story.field, { schemaVersion: story.schemaVersion, doc: story.body });
   if (parsed !== null && !parsed.ok) {
     throw new RangeError(
       `A stored story cannot be read: ${parsed.issues.map((issue) => issue.message).join('; ')}`,
@@ -250,13 +251,15 @@ export async function getSearch(
 }
 
 const storyOfEntity = ({ version }: EntityRecord): Story => ({
+  field: 'about',
   summary: version.summary,
-  body: version.body,
-  schemaVersion: version.body_schema_version,
-  refs: version.body_refs,
+  body: version.about,
+  schemaVersion: version.about_schema_version,
+  refs: version.about_refs,
 });
 
 const storyOfEvent = (event: EventDetail): Story => ({
+  field: 'story',
   summary: event.summary,
   body: event.body,
   schemaVersion: event.body_schema_version,

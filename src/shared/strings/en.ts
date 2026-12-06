@@ -561,6 +561,7 @@ export const en = {
         },
         flaggedHeading: 'Imported, but these names need you:',
         errorsHeading: 'Fix these rows and choose the file again:',
+        warningsHeading: 'Imported, but read in a new way:',
         moreErrors: { one: 'and 1 more', other: 'and {count} more' },
         row: '{section}, row {row}',
         rowColumn: '{section}, row {row}, {column}',
@@ -614,6 +615,9 @@ export const en = {
           typeChanged: 'It is a {was} in the workspace, and a type cannot change.',
           slugTaken: 'The slug “{slug}” is already used by another record.',
           lifespanOwned: 'It is the lifespan event of an entity; change it through the entity.',
+          bodyIsAbout:
+            'An entity’s body is now its about. It was read as the about this time; rename the column to about.',
+          bodyAndAbout: 'An entity has an about, not a body. Remove body, or remove about.',
           nameRequired: 'A new entity needs a name in names.english.',
           namePart: 'A {type} has no “{part}” name part.',
           titleRequired: 'A new event needs a title.',
@@ -954,8 +958,23 @@ export const en = {
           type: '2 · Type, honorific and images',
           lifespan: '3 · {start} and {end}',
           summary: '4 · Summary',
-          story: '5 · The story',
+          about: '5 · About',
           sources: '6 · Sources',
+          events: '7 · Their events',
+        },
+        events: {
+          empty: 'Not in any event yet.',
+          add: 'Add events',
+          addNote: 'Opens a new event with this {kind} already in it. Pick their role there.',
+          noDate: 'No date yet',
+          noDates: 'Dates appear once the problems in the check are fixed.',
+          draft: 'Draft',
+          archived: 'Archived (no longer edited)',
+          missing: {
+            headline: 'No headline',
+            narrative: 'No narrative',
+            source: 'No source',
+          },
         },
         sources: {
           entity: 'Sources for this {kind}',
@@ -1330,6 +1349,7 @@ export const en = {
           entity: 'Person, polity or group',
           entityChoose: 'Choose…',
           role: 'Role',
+          roleChoose: 'Choose a role…',
           roleLabel: 'Own wording for the role',
           roleLabelNote: 'Optional. Readers see this instead of the role’s name.',
           headline: 'Headline',
@@ -1918,6 +1938,7 @@ export const en = {
       short: '+ Weave',
     },
     actionsLabel: 'Read or weave this life',
+    about: { heading: 'About', readInFull: 'Read in full' },
     names: {
       label: 'Names',
       parts: {
@@ -2013,6 +2034,7 @@ export const en = {
     modes: { label: 'Editor mode', edit: 'Edit', preview: 'Preview as a reader' },
     toolbar: {
       story: 'Story formatting',
+      about: 'About formatting',
       account: 'Account formatting',
       pathNote: 'Note formatting',
       textStyle: 'Text style',

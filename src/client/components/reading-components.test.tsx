@@ -133,6 +133,39 @@ describe('ReadingChrome', () => {
     expect(html).not.toContain('<h3');
   });
 
+  it('makes a chapter heading a link to the chapter’s page, and keeps it a heading', () => {
+    const html = renderToStaticMarkup(
+      <ReadingChrome
+        {...props}
+        chapters={[
+          {
+            id: A,
+            title: 'The Medinan years',
+            years: null,
+            href: `/r/2/events/${A}?as=${LIFE}`,
+          },
+        ]}
+        items={[{ ...row(B, 'Second'), chapterId: A }]}
+      />,
+    );
+    expect(html).toMatch(
+      new RegExp(
+        `<h3[^>]*><a[^>]*href="/r/2/events/${A}\\?as=${LIFE}"[^>]*>The Medinan years</a></h3>`,
+      ),
+    );
+  });
+
+  it('leaves a chapter heading with no page as plain text', () => {
+    const html = renderToStaticMarkup(
+      <ReadingChrome
+        {...props}
+        chapters={[{ id: A, title: 'The Medinan years', years: null }]}
+        items={[{ ...row(B, 'Second'), chapterId: A }]}
+      />,
+    );
+    expect(html).toMatch(/<h3[^>]*>The Medinan years<\/h3>/);
+  });
+
   it('lists no chapter heading for a life with no chapters', () => {
     expect(renderToStaticMarkup(<ReadingChrome {...props} />)).not.toContain('<h3');
   });

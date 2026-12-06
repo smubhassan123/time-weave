@@ -4,7 +4,12 @@ import type { JSONContent } from '@tiptap/core';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useEffect, useMemo, useState } from 'react';
 
-import { createMentionIndex, fieldOfEditorDoc, parseYouTubeLink } from '@/shared/editor';
+import {
+  createMentionIndex,
+  fieldOfEditorDoc,
+  isLongField,
+  parseYouTubeLink,
+} from '@/shared/editor';
 import type { RichTextField, RichTextValue, TextRange } from '@/shared/editor';
 import { fillTemplate } from '@/shared/helpers';
 import type { EventListItem, SimilarEntityCandidate, SourceOption } from '@/shared/model';
@@ -198,7 +203,7 @@ export function RichTextFieldEditor<F extends RichTextField>(props: RichTextFiel
     },
   });
 
-  const story = field === 'story';
+  const story = isLongField(field);
   const tools = useMediaTools(editor, story ? props.media : undefined);
   useEffect(() => {
     toolsLatest.set(story && props.media !== undefined ? tools : null);

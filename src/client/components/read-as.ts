@@ -7,16 +7,23 @@ export interface EventPlace {
   /** The life whose reading page this is; `null` on the event's own page. */
   readonly lifeId: string | null;
   readonly order: ContentsOrder;
+  /**
+   * The entity the event's own page opens read as when the address has no `as` (the event's one
+   * central figure); absent or `null` for everyone. Only the event's own page has one.
+   */
+  readonly defaultAs?: string | null;
 }
 
 /**
  * The link that reads `eventId` as the entity `as` (an id, or `everyone`): on the life's reading
  * page when a life is in view, else on the event's own page. The life itself is the default of
- * its own page and everyone the default of the event's page, so neither needs a query.
+ * its own page, and the event's page is read as everyone unless it has a central figure, so the
+ * default needs no query; everyone on a page that has a central figure must say `everyone`.
  */
 export function readAsHref(place: EventPlace, eventId: string, as: string): string {
   if (place.lifeId === null) {
-    return hrefs.event(place.release, eventId, as === EVERYONE ? undefined : as);
+    const bare = as === EVERYONE && (place.defaultAs ?? null) === null;
+    return hrefs.event(place.release, eventId, bare ? undefined : as);
   }
   return hrefs.lifeReading(
     place.release,

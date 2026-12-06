@@ -68,7 +68,7 @@ Cells:
 - **Booleans** (`isOngoing`, `impliedRulesEnabled`) are `true` or `false`; **numbers** (`editorialOrder`) are whole numbers.
 - **`rule`** holds the rule as JSON (quote the cell and double its quotes).
 - **Name parts** are columns `names.english`, `names.arabic`, `names.transliteration`, `names.ism`, `names.nasab`, `names.kunya`, `names.laqab`, `names.nisba`.
-- An empty cell clears a text field (`summary`, `body`, `titleAr`, `author`, `locator`, `url`, `note`, `headline`, `narrative`, `roleLabel`, `honorificKey`) and clears a list; for every other column it is the same as leaving the column out.
+- An empty cell clears a text field (`summary`, `about`, `body`, `titleAr`, `author`, `locator`, `url`, `note`, `headline`, `narrative`, `roleLabel`, `honorificKey`) and clears a list; for every other column it is the same as leaving the column out.
 - Row numbers in the report are spreadsheet rows (the header is row 1).
 
 ## Records
@@ -92,7 +92,7 @@ Cells:
 | `names` | An object of name parts: `english` (required for a new entity; it is the display name), `arabic` (Arabic script), `transliteration`, and, for a person only, `ism`, `nasab`, `kunya`, `laqab`, `nisba`. A name never contains an honorific. When `names` is given it replaces all the name parts. |
 | `aliases` | List of other names. |
 | `summary` | Plain text. |
-| `body` | Markdown (see below). |
+| `about` | Markdown (see below): the person's About, which readers see on their page. `body` is the old name of this column: a file that has it is still read, as `about`, with a warning in the result (and an error if it gives both). |
 | `isOngoing` | Only for entity types that can be ongoing (not a person). |
 | `honorificKey` | `the-prophet`, `prophet`, `companion`, `companion-female`, or empty. |
 | `imageryPolicy` | `default` or `allowed` (never `allowed` for a prophet). |
@@ -201,9 +201,9 @@ In an `endpoint_date` rule, and in a comparison's `window`, **`date` is written 
 
 ## Markdown in rich-text columns
 
-`body` (entities and events), `narrative` (participations), and a step's `note` (reading paths) are written in Markdown and stored as schema JSON, with the same tools the editor offers the field (plan §7.9):
+`about` (entities), `body` (events), `narrative` (participations), and a step's `note` (reading paths) are written in Markdown and stored as schema JSON, with the same tools the editor offers the field (plan §7.9):
 
-| Markdown | Story (`body`) | Account (`narrative`) and step `note` |
+| Markdown | Story (`about`, `body`) | Account (`narrative`) and step `note` |
 |---|---|---|
 | `**bold**`, `*italic*` | yes | yes |
 | `[[Name]]` | a mention when it resolves | a mention when it resolves |

@@ -40,7 +40,7 @@ describe('an entity page', () => {
       displayName: 'Ali',
       isOngoing: false,
     });
-    expect(response.entity.bodyHtml).toBe('<p dir="auto">A cousin of the Prophet.</p>');
+    expect(response.entity.aboutHtml).toBe('<p dir="auto">A cousin of the Prophet.</p>');
     expect(response.lifespan.id).toBe(ALI_LIFE);
     expect(response.phases.map((phase) => phase.id)).toEqual([PHASE]);
     expect(response.tenures).toEqual([]);
@@ -49,9 +49,9 @@ describe('an entity page', () => {
     );
   });
 
-  it('has no body when the author wrote none', async () => {
+  it('has no About when the author wrote none', async () => {
     const { entity: abuBakr } = await entity(ABU_BAKR);
-    expect(abuBakr.bodyHtml).toBeNull();
+    expect(abuBakr.aboutHtml).toBeNull();
   });
 
   it('is not found for a life this release does not pin', async () => {

@@ -20,7 +20,7 @@ const text = strings.author.workspace.import;
 
 /** What the import just did: one line, then the rows to fix or the names left as plain text. */
 export function ImportReport({ response }: { readonly response: ImportResponse }) {
-  const { fileName, status, errors, flagged } = response;
+  const { fileName, status, errors, warnings, flagged } = response;
   const listed = errors.slice(0, MAX_LISTED_ERRORS);
   const more = errors.length - listed.length;
   const flaggedLabel = fillTemplate(plural(flagged.length, text.flagged), {
@@ -57,6 +57,16 @@ export function ImportReport({ response }: { readonly response: ImportResponse }
               {fillTemplate(plural(more, text.moreErrors), { count: more })}
             </span>
           )}
+        </>
+      )}
+      {warnings.length > 0 && status !== 'rejected' && (
+        <>
+          <span className={styles.note}>{text.warningsHeading}</span>
+          <ul className={styles.importList}>
+            {warnings.map((warning, index) => (
+              <li key={index}>{describeRowError(warning)}</li>
+            ))}
+          </ul>
         </>
       )}
       {flagged.length > 0 && (

@@ -112,12 +112,14 @@ export {
   authoredRuleSchema,
   entityEditorDataSchema,
   entityListItemSchema,
+  personEventSchema,
   similarEntityCandidateSchema,
 } from './author-entities';
 export type {
   AuthoredRule,
   EntityEditorData,
   EntityListItem,
+  PersonEvent,
   SimilarEntityCandidate,
 } from './author-entities';
 

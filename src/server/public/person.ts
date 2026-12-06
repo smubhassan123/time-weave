@@ -70,6 +70,8 @@ export interface Person extends Names {
   readonly id: string;
   readonly type: EntityType;
   readonly summary: string | null;
+  /** The person's About as the renderer wrote it, or `null` when the author wrote none. */
+  readonly aboutHtml: string | null;
   /** The name parts only a person has, in the order the editor shows them. */
   readonly parts: readonly { readonly part: PersonNamePart; readonly value: string }[];
   /** The other forms of the name: aliases, and the transliterated and English forms. */
@@ -210,6 +212,7 @@ export async function getPerson(
     type: entity.entity.type,
     ...namesOf(record),
     summary: entity.entity.summary,
+    aboutHtml: entity.entity.aboutHtml,
     parts: personNameParts.flatMap((part) => {
       const value = personNames?.[part];
       return value === undefined ? [] : [{ part, value }];

@@ -5,6 +5,7 @@ import { unstable_cache } from 'next/cache';
 import type { ContentsOrder, Endpoint, ReadingEvent } from '@/shared/model';
 
 import { pinnedRelease } from './deps';
+import { getDefaultPerspective } from './events';
 import { orNull } from './or-null';
 import { getEventPeople } from './people';
 import type { EventPeople } from './people';
@@ -51,6 +52,14 @@ const readEvent = unstable_cache(
   ['reading-event'],
 );
 
+const readDefaultPerspective = unstable_cache(
+  async (releaseNumber: number, eventId: string): Promise<string | null> => {
+    const { deps, release } = await pinnedRelease(releaseNumber);
+    return getDefaultPerspective(deps, release, eventId);
+  },
+  ['event-default-perspective'],
+);
+
 const readPeople = unstable_cache(
   async (releaseNumber: number, eventId: string, life: string | null): Promise<EventPeople> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
@@ -84,6 +93,15 @@ export const getEventReading = (
   endpoint: Endpoint | null = null,
 ): Promise<ReadingEvent | null> =>
   orNull(() => readEvent(release, eventId, perspective, life, endpoint));
+
+/**
+ * The person an event opens read as when the reader chose no one: its one central figure, else
+ * `null` (everyone), also for a release or an event that is not there.
+ */
+export const getEventDefaultPerspective = async (
+  release: number,
+  eventId: string,
+): Promise<string | null> => (await orNull(() => readDefaultPerspective(release, eventId))) ?? null;
 
 /** Everyone in an event, with `life` the life the reader came from; `null` for a 404. */
 export const getEventCast = (

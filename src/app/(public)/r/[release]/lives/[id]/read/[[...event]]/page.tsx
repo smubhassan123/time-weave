@@ -188,7 +188,11 @@ export default async function ReadLifePage({
                 },
               }
             : {})}
-          chapters={contents.chapters}
+          // A chapter heading opens the chapter's own page, read as this person.
+          chapters={contents.chapters.map((chapter) => ({
+            ...chapter,
+            href: hrefs.event(release, chapter.id, id),
+          }))}
           items={contents.items.map(rowOf)}
           unplaced={contents.unplaced.map(rowOf)}
           currentId={current.id}

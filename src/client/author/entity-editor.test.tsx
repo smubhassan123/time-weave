@@ -5,6 +5,7 @@ import type { SimilarEntityCandidate } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { AuthorCheckProvider } from './author-check';
+import { newEventWithRoute } from './author-routes';
 import { EntityEditor } from './entity-editor';
 import { savedPerson } from './testing/builders';
 
@@ -52,14 +53,19 @@ describe('the entity editor for a new entity', () => {
     expect(html).not.toContain(text.readiness.markReady);
   });
 
+  it('has no Their events section until the entity is saved', () => {
+    const html = render({ entityType: 'person', data: null, others: [] });
+    expect(html).not.toContain(text.sections.events);
+  });
+
   it('has no lifespan bounds to show until the entity is saved', () => {
     const html = render({ entityType: 'person', data: null, others: [] });
     expect(html).not.toContain(strings.author.bounds.lifespan);
   });
 
-  it('has a story section, with the editor’s modes', () => {
+  it('has an About section, with the editor’s modes', () => {
     const html = render({ entityType: 'person', data: null, others: [] });
-    expect(html).toContain(text.sections.story);
+    expect(html).toContain(text.sections.about);
     expect(html).toContain(strings.richTextEditor.modes.preview);
   });
 
@@ -135,5 +141,15 @@ describe('the entity editor for a saved person', () => {
 
   it('puts every Arabic string in a bidi isolate', () => {
     expect(html).toMatch(/<bdi lang="ar" dir="rtl"[^>]*>أبو بكر<\/bdi>/);
+  });
+});
+
+describe('the entity editor for a saved entity', () => {
+  it('ends with Their events and the Add events button', () => {
+    const data = savedPerson();
+    const html = render({ entityType: 'person', data, others: [] });
+    expect(html).toContain(text.sections.events);
+    expect(html).toContain(text.events.empty);
+    expect(html).toContain(`href="${newEventWithRoute(data.id)}"`);
   });
 });

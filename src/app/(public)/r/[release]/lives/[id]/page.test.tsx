@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { titled } from '@/client/components/page-title';
 import type { Person } from '@/server/public/person';
 import { honorifics } from '@/shared/conventions';
+import { strings } from '@/shared/strings';
 
 import { openAsWritten } from '../../testing/open-link';
 
@@ -33,6 +34,7 @@ const person: Person = {
   arabic: 'أبو بكر',
   honorific: honorifics.companion.forms,
   summary: 'A cloth merchant of Mecca.',
+  aboutHtml: null,
   parts: [{ part: 'kunya', value: 'Abū Bakr' }],
   alsoKnownAs: ['al-ʿAtīq'],
   events: 31,
@@ -169,10 +171,29 @@ describe('the person page', () => {
     expect(html.match(new RegExp(`href="/r/4/lives/${LIFE}/read"`, 'g'))).toHaveLength(1);
   });
 
+  it('has an About under the summary only when the author wrote one', async () => {
+    const without = await render();
+    expect(without).not.toContain(strings.person.about.heading);
+
+    mocks.person.mockResolvedValue({
+      ...person,
+      aboutHtml: '<p dir="auto">Tall and lean.</p><p dir="auto">Known for his patience.</p>',
+    });
+    const html = await render();
+    expect(html).toContain(strings.person.about.heading);
+    expect(html.indexOf('A cloth merchant of Mecca.')).toBeLessThan(
+      html.indexOf(strings.person.about.heading),
+    );
+    expect(html).toContain('Tall and lean.');
+    expect(html).toContain(strings.person.about.readInFull);
+    expect(html).toContain('Known for his patience.');
+  });
+
   it('leaves out the sections a life has nothing for', async () => {
     mocks.person.mockResolvedValue({
       ...person,
       summary: null,
+      aboutHtml: null,
       parts: [],
       alsoKnownAs: [],
       chapters: [],

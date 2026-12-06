@@ -97,8 +97,8 @@ language sql as $$
       'row', jsonb_build_object('entity_id', p_entity, 'revision', 1, 'display_name', 'Abu Bakr',
         'names', jsonb_build_object('version', 1), 'aliases', jsonb_build_array('Atiq', 'al-Siddiq'),
         'name_search', 'abu bakr atiq al-siddiq', 'summary', null,
-        'body', jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object('type', 'paragraph'))),
-        'body_schema_version', 1, 'body_text', '', 'body_search', '', 'body_refs', jsonb_build_object(),
+        'about', jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object('type', 'paragraph'))),
+        'about_schema_version', 1, 'about_text', '', 'about_search', '', 'about_refs', jsonb_build_object(),
         'is_ongoing', false, 'honorific_key', null, 'imagery_policy', 'default')),
     jsonb_build_object('op', 'insert', 'table', 'event_versions',
       'row', jsonb_build_object('event_id', p_life, 'revision', 1, 'title', 'Life of Abu Bakr',
@@ -168,7 +168,7 @@ select pg_temp.chk('...and the call left the entity, lifespan, versions, and one
       (select count(*) from entities where id = %1$L and lifespan_event_id = %2$L and readiness = 'draft' and archived_at is null),
       (select count(*) from events where id = %2$L and owner_entity_id = %1$L),
       (select count(*) from entity_versions where entity_id = %1$L and revision = 1 and aliases = array['Atiq','al-Siddiq']
-          and body ->> 'type' = 'doc' and names ->> 'version' = '1'),
+          and about ->> 'type' = 'doc' and names ->> 'version' = '1'),
       (select count(*) from event_versions where event_id = %2$L and revision = 1 and display_class = 'lifespan'),
       (select count(*) from workspace_edits where summary = 'Add Abu Bakr' and created_at = '2026-06-01T00:00:00Z'))$q$,
     (select ent1 from ids), (select life1 from ids))),
@@ -207,9 +207,9 @@ select pg_temp.chk('a failed call writes no log row either',
 insert into sources (id) select src1 from ids;
 insert into source_versions (source_id, revision, kind, title) select src1, 1, 'book', 'Sira' from ids;
 insert into rich_text_working_copies (target_type, target_id, field, doc, schema_version)
-  select 'entity', ent1, 'body', '{"type":"doc"}', 1 from ids;
+  select 'entity', ent1, 'about', '{"type":"doc"}', 1 from ids;
 insert into rich_text_working_copies (target_type, target_id, field, doc, schema_version)
-  select 'entity', ev1, 'body', '{"type":"doc"}', 1 from ids;
+  select 'entity', ev1, 'about', '{"type":"doc"}', 1 from ids;
 
 select pg_temp.chk('revision 2 of an entity, its source link, and the end of its working copy, in one call',
   pg_temp.run_as('authenticated', current_setting('app.author'),

@@ -5,6 +5,7 @@ import type { Editor } from '@tiptap/react';
 import { useState } from 'react';
 import type { MouseEvent } from 'react';
 
+import { isLongField } from '@/shared/editor';
 import type { MentionIndex, RichTextField } from '@/shared/editor';
 import type { SourceOption } from '@/shared/model';
 import { strings } from '@/shared/strings';
@@ -127,7 +128,7 @@ export function Toolbar({
 }) {
   const [panel, setPanel] = useState<'event' | 'cite' | 'video' | null>(null);
   const state = useEditorState({ editor, selector: ({ editor: current }) => stateOf(current) });
-  const story = field === 'story';
+  const story = isLongField(field);
   const close = () => {
     setPanel(null);
     editor.commands.focus();

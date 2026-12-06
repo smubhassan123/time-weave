@@ -39,8 +39,8 @@ export interface EntityForm {
   readonly rules: readonly LifespanRuleDraft[];
   /** The sources the entity itself cites ("Sources for this person"). */
   readonly citations: readonly Citation[];
-  /** The story (M27): written in the rich-text editor, which reports each text it can save. */
-  readonly body: EntityVersion['body'];
+  /** The About (M27, M51): written in the rich-text editor, which reports each text it can save. */
+  readonly about: EntityVersion['about'];
 }
 
 /** A new entity: empty, a draft, and with the conventions' default imagery policy. */
@@ -56,7 +56,7 @@ export function newEntityForm(entityType: EntityType): EntityForm {
     readiness: 'draft',
     rules: [],
     citations: [],
-    body: null,
+    about: null,
   };
 }
 
@@ -74,16 +74,16 @@ export function formOfEditor(data: EntityEditorData): EntityForm {
     readiness: data.readiness,
     rules: data.rules.map((rule) => draftOfRule(rule, data.lifespanEventId)),
     citations: data.citations,
-    body: version.body,
+    about: version.about,
   };
 }
 
-/** The form with the story as the author last left it, when that is newer than the saved one. */
-export function withBodyDraft(form: EntityForm, data: EntityEditorData): EntityForm {
-  const draft = data.bodyDraft;
+/** The form with the About as the author last left it, when that is newer than the saved one. */
+export function withAboutDraft(form: EntityForm, data: EntityEditorData): EntityForm {
+  const draft = data.aboutDraft;
   return draft === null
     ? form
-    : { ...form, body: { schemaVersion: draft.schemaVersion, doc: draft.doc } };
+    : { ...form, about: { schemaVersion: draft.schemaVersion, doc: draft.doc } };
 }
 
 /** The entity version a form stands for. */
@@ -95,7 +95,7 @@ export function entityVersionOfForm(form: EntityForm, entityId: string): EntityV
     names: namesPayload(form.names, form.entityType),
     aliases: form.aliases.map((alias) => alias.trim()).filter((alias) => alias !== ''),
     summary: summary === '' ? null : summary,
-    body: form.body,
+    about: form.about,
     isOngoing: entityTypeConventions[form.entityType].canBeOngoing && form.isOngoing,
     honorificKey: form.honorificKey === '' ? null : form.honorificKey,
     imageryPolicy: form.imageryPolicy,

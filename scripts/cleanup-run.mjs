@@ -41,7 +41,7 @@ async function unverifiedAssets(db) {
 
 /**
  * The ids among `ids` that anything refers to: an `event_assets` row of any revision, or the
- * `body_refs.assets` of any event or entity revision. Release pins point at those revisions, so
+ * `body_refs.assets` of any event revision, or the `about_refs.assets` of any entity revision. Release pins point at those revisions, so
  * a file a release holds is found here too.
  */
 async function referencedAmong(db, ids) {
@@ -59,12 +59,15 @@ async function referencedAmong(db, ids) {
     }
   }
   for (const id of ids) {
-    for (const table of ['event_versions', 'entity_versions']) {
+    for (const [table, column] of [
+      ['event_versions', 'body_refs'],
+      ['entity_versions', 'about_refs'],
+    ]) {
       const found = rowsOf(
         await db
           .from(table)
-          .select('body_refs')
-          .contains('body_refs', { assets: [id] })
+          .select(column)
+          .contains(column, { assets: [id] })
           .limit(1),
         `reading ${table}`,
       );

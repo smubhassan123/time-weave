@@ -58,7 +58,7 @@ export const entityVersionSchema = z.strictObject({
   names: entityNamesSchema,
   aliases: z.array(nonBlankSchema),
   summary: z.string().nullable(),
-  body: storyFieldSchema.nullable(),
+  about: storyFieldSchema.nullable(),
   isOngoing: z.boolean(),
   honorificKey: identifierSchema.nullable(),
   imageryPolicy: identifierSchema,

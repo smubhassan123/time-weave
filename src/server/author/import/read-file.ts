@@ -75,6 +75,7 @@ const JSON_COLUMNS = new Set(['rule']);
 /** An empty cell clears these; for any other column it is the same as leaving the cell out. */
 const CLEARABLE_COLUMNS = new Set([
   'summary',
+  'about',
   'body',
   'titleAr',
   'author',

@@ -319,7 +319,7 @@ export async function loadEventEditor(
   }
   const { row, version } = entry;
   const links = await repos.sources.listLinksForTarget('event', id, version.revision);
-  const bodyDraft = await loadBodyDraft(repos, 'event', id, version.revision);
+  const bodyDraft = await loadBodyDraft(repos, id, version.revision);
   const attached = await repos.events.listAssets(id, version.revision);
   const eventVersion = eventVersionOfRow(version);
   return eventEditorPageSchema.parse({

@@ -7,7 +7,7 @@ import {
 } from '@/shared/model';
 
 import { encodeCursor } from './cursor';
-import { getEvent, getParticipants, participantsScope } from './events';
+import { getDefaultPerspective, getEvent, getParticipants, participantsScope } from './events';
 import {
   ABU_BAKR,
   ALI,
@@ -347,5 +347,58 @@ describe('who is in an event, by role', () => {
 
   it('is empty for an event nobody took part in', async () => {
     expect(await composition(PERIOD)).toEqual({ people: 0, groups: 0, roles: [] });
+  });
+});
+
+describe('the perspective an event opens read as', () => {
+  /** The participants query of the release, answering as if these were the central figures. */
+  const withCentral = (central: readonly string[]) => {
+    const { content } = scenario.deps.repos;
+    const asked: unknown[] = [];
+    return {
+      asked,
+      deps: {
+        ...scenario.deps,
+        repos: {
+          ...scenario.deps.repos,
+          content: {
+            ...content,
+            participants: (...args: Parameters<typeof content.participants>) => {
+              asked.push(args[2].filters);
+              return Promise.resolve({
+                items: central.map((entityId, order) => ({
+                  participation_id: entityId,
+                  revision: 1,
+                  entity_id: entityId,
+                  event_id: BADR,
+                  role_key: 'central-figure',
+                  role_label: null,
+                  headline: null,
+                  editorial_order: order,
+                })),
+                total: central.length,
+              });
+            },
+          },
+        },
+      },
+    };
+  };
+
+  it('is the one central figure of the event, asking the release only for that role', async () => {
+    const { deps, asked } = withCentral([ALI]);
+    expect(await getDefaultPerspective(deps, scenario.release, BADR)).toBe(ALI);
+    expect(asked).toEqual([{ role: 'central-figure' }]);
+  });
+
+  it('is no one when the event has two central figures, or none', async () => {
+    expect(
+      await getDefaultPerspective(withCentral([ALI, ABU_BAKR]).deps, scenario.release, BADR),
+    ).toBeNull();
+    expect(await getDefaultPerspective(withCentral([]).deps, scenario.release, BADR)).toBeNull();
+  });
+
+  it('is no one for an event whose parts are all of other roles', async () => {
+    expect(await getDefaultPerspective(scenario.deps, scenario.release, BADR)).toBeNull();
   });
 });

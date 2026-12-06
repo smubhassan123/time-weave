@@ -78,7 +78,7 @@ insert into assets (id, storage_key, content_hash, media_type, byte_size, status
 insert into assets (id, storage_key, media_type, byte_size, status)
   values (pg_temp.u('x6'), 'tmp/' || pg_temp.u('x6'), 'image/png', 10, 'pending');
 
-insert into entity_versions (entity_id, revision, display_name, body, body_schema_version, body_text, body_search, body_refs)
+insert into entity_versions (entity_id, revision, display_name, about, about_schema_version, about_text, about_search, about_refs)
   values (pg_temp.u('e1'), 1, 'Person 1', '{"type":"doc","content":[]}'::jsonb, 1, '', '',
           jsonb_build_object('assets', jsonb_build_array(pg_temp.u('x4'))));
 insert into event_versions (event_id, revision, title, kind, display_class)

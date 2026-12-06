@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { honorifics } from '@/shared/conventions';
 import { strings } from '@/shared/strings';
 
+import { PersonAbout } from './person-about';
 import { PersonGlance } from './person-glance';
 import { PersonHero } from './person-hero';
 import {
@@ -23,6 +24,31 @@ const [A, B, C, D, E] = [1, 2, 3, 4, 5].map(
 const count = (html: string, name: string) =>
   [...html.matchAll(new RegExp(`class="[^"]*\\b_${name}_[0-9a-f]+`, 'g'))].length;
 
+describe('the About of a person page', () => {
+  const html = (about: string) => renderToStaticMarkup(<PersonAbout html={about} />);
+
+  it('shows the opening paragraph, and the rest behind "Read in full"', () => {
+    const shown = html('<p dir="auto">Tall and lean.</p><p dir="auto">Known for patience.</p>');
+    expect(shown).toContain(strings.person.about.heading);
+    expect(shown).toContain('Tall and lean.');
+    expect(shown).toMatch(
+      new RegExp(
+        `<summary class="_summary_[0-9a-f]+">${strings.person.about.readInFull}</summary>`,
+      ),
+    );
+    // The rest is inside the disclosure; the opening is before it.
+    expect(shown.indexOf('Tall and lean.')).toBeLessThan(shown.indexOf('<details'));
+    expect(shown.indexOf('<details')).toBeLessThan(shown.indexOf('Known for patience.'));
+  });
+
+  it('offers no "Read in full" when the About is one paragraph', () => {
+    const shown = html('<p dir="auto">Tall and lean.</p>');
+    expect(shown).toContain('Tall and lean.');
+    expect(shown).not.toContain('<details');
+    expect(shown).not.toContain(strings.person.about.readInFull);
+  });
+});
+
 describe('the head of a person page', () => {
   const hero = renderToStaticMarkup(
     <PersonHero
@@ -33,6 +59,7 @@ describe('the head of a person page', () => {
       arabic="أبو بكر"
       honorific={honorifics.companion.forms}
       summary="A cloth merchant of Mecca."
+      aboutHtml={null}
       parts={[
         { part: 'kunya', value: 'Abū Bakr' },
         { part: 'nisba', value: 'التيمي' },
@@ -81,6 +108,7 @@ describe('the head of a person page', () => {
         arabic={undefined}
         honorific={undefined}
         summary={null}
+        aboutHtml={null}
         parts={[]}
         events={0}
       />,

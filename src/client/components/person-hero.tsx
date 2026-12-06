@@ -11,6 +11,7 @@ import { ArabicText } from './arabic-text';
 import { EntityName } from './entity-name';
 import { Honorific } from './honorific';
 import { LifeGlyph } from './life-glyph';
+import { PersonAbout } from './person-about';
 import styles from './person-hero.module.css';
 
 const text = strings.person;
@@ -23,6 +24,8 @@ export interface PersonHeroProps {
   readonly arabic: string | undefined;
   readonly honorific: Parameters<typeof Honorific>[0]['forms'] | undefined;
   readonly summary: string | null;
+  /** The About, as rendered; `null` when there is none, and then the page has no section. */
+  readonly aboutHtml: string | null;
   readonly parts: readonly { readonly part: PersonNamePart; readonly value: string }[];
   /** The events to read in the life; none means there is nothing to begin reading at. */
   readonly events: number;
@@ -41,6 +44,7 @@ export function PersonHero({
   arabic,
   honorific,
   summary,
+  aboutHtml,
   parts,
   events,
 }: PersonHeroProps) {
@@ -85,6 +89,8 @@ export function PersonHero({
       )}
 
       {summary === null ? null : <p className={styles.summary}>{summary}</p>}
+
+      {aboutHtml === null ? null : <PersonAbout html={aboutHtml} />}
 
       <nav className={styles.actions} aria-label={text.actionsLabel}>
         {events === 0 ? null : (

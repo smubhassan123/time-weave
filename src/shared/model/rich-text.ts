@@ -42,25 +42,31 @@ const SHORT_NODES = [
 ] as const;
 const SHORT_MARKS = [MARK.bold, MARK.italic, MARK.eventRef] as const;
 
+/** What the long fields allow: an event's story and a person's About. */
+const LONG_FIELD = {
+  nodes: [
+    ...SHORT_NODES,
+    NODE.heading,
+    NODE.bulletList,
+    NODE.orderedList,
+    NODE.listItem,
+    NODE.quotation,
+    NODE.image,
+    NODE.video,
+    NODE.citation,
+  ],
+  marks: SHORT_MARKS,
+} as const;
+
 /**
  * The nodes and marks each field allows. An account and a path note stay short: no headings,
  * lists, media, or quotations.
  */
 export const RICH_TEXT_FIELDS = {
-  story: {
-    nodes: [
-      ...SHORT_NODES,
-      NODE.heading,
-      NODE.bulletList,
-      NODE.orderedList,
-      NODE.listItem,
-      NODE.quotation,
-      NODE.image,
-      NODE.video,
-      NODE.citation,
-    ],
-    marks: SHORT_MARKS,
-  },
+  /** An event's story. */
+  story: LONG_FIELD,
+  /** A person's About: the same tools as a story, under its own key. */
+  about: LONG_FIELD,
   account: { nodes: SHORT_NODES, marks: SHORT_MARKS },
   pathNote: { nodes: SHORT_NODES, marks: SHORT_MARKS },
 } as const;
@@ -203,12 +209,12 @@ export const accountDocSchema = z.strictObject({
   content: z.array(shortParagraphSchema).min(1),
 });
 
-/** A document with the schema version it was validated against (`body` plus `body_schema_version`). */
+/** A document with the schema version it was validated against (`body` plus `body_schema_version`, or `about` plus `about_schema_version`). */
 function fieldSchema<Doc extends z.ZodType>(doc: Doc) {
   return z.strictObject({ schemaVersion: z.literal(RICH_TEXT_SCHEMA_VERSION), doc });
 }
 
-/** Event body and entity body. */
+/** An event's story and an entity's About. */
 export const storyFieldSchema = fieldSchema(storyDocSchema);
 /** A participation narrative. */
 export const accountFieldSchema = fieldSchema(accountDocSchema);

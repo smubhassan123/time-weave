@@ -99,6 +99,8 @@ export const importResponseSchema = z.strictObject({
   updated: countsSchema,
   unchanged: countsSchema,
   errors: z.array(importRowErrorSchema),
+  /** Things the import read in a way the author should know of, none of which stopped it. */
+  warnings: z.array(importRowErrorSchema),
   flagged: z.array(importFlagSchema),
   /** The edit that was saved, and the workspace check after it; `null` unless `imported`. */
   editId: idSchema.nullable(),

@@ -12,10 +12,11 @@ const PLAIN = {
   keepMonths: 24,
   keepRecent: 20,
 };
-const [FREE, ATTACHED, IN_TEXT, VERIFIED, REJECTED] = [
+const [FREE, ATTACHED, IN_TEXT, IN_ABOUT, VERIFIED, REJECTED] = [
   'free',
   'attached',
   'in-text',
+  'in-about',
   'verified',
   'rejected',
 ];
@@ -41,6 +42,7 @@ function fakeDb(options: { storageError?: boolean } = {}) {
     row(FREE, 'pending', `tmp/${FREE}`),
     row(ATTACHED, 'pending', `tmp/${ATTACHED}`),
     row(IN_TEXT, 'pending', `tmp/${IN_TEXT}`),
+    row(IN_ABOUT, 'pending', `tmp/${IN_ABOUT}`),
     row(REJECTED, 'rejected', `tmp/${REJECTED}`),
     // The query asks for unverified rows only; the selection holds even if one came back.
     row(VERIFIED, 'verified', `assets/${VERIFIED}`),
@@ -67,8 +69,9 @@ function fakeDb(options: { storageError?: boolean } = {}) {
       chain('in', (column, values) => {
         state.filters.push([String(column), values]);
       });
-      chain('contains', (_column, value) => {
+      chain('contains', (column, value) => {
         state.filters.push(['contains', value]);
+        state.column = String(column);
       });
       chain('delete', () => {
         state.deleting = true;
@@ -90,10 +93,11 @@ function fakeDb(options: { storageError?: boolean } = {}) {
         }
         const [, wanted] = state.filters.find(([name]) => name === 'contains') ?? [];
         const ids = (wanted as { assets: string[] } | undefined)?.assets ?? [];
-        return {
-          data: table === 'event_versions' && ids[0] === IN_TEXT ? [{ body_refs: {} }] : [],
-          error: null,
-        };
+        // An event's text keeps its files in `body_refs`, a person's About in `about_refs`.
+        const held =
+          (table === 'event_versions' && state.column === 'body_refs' && ids[0] === IN_TEXT) ||
+          (table === 'entity_versions' && state.column === 'about_refs' && ids[0] === IN_ABOUT);
+        return { data: held ? [{ [state.column ?? '']: {} }] : [], error: null };
       };
       builder.then = (resolve: (value: unknown) => void) => {
         resolve(answer());
@@ -141,12 +145,13 @@ describe('running cleanup', () => {
     expect(output.lines.join('\n')).toContain('Dry run: nothing was deleted');
   });
 
-  it('never selects a file an event attaches, or a text refers to', async () => {
+  it('never selects a file an event attaches, or an event’s text or a person’s About refers to', async () => {
     const { db } = fakeDb();
     const { doomed } = await runCleanup(db, PLAIN, io().io);
     const ids = doomed.map((asset) => asset.id);
     expect(ids).not.toContain(ATTACHED);
     expect(ids).not.toContain(IN_TEXT);
+    expect(ids).not.toContain(IN_ABOUT);
     expect(ids).not.toContain(VERIFIED);
   });
 

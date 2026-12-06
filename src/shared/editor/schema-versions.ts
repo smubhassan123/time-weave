@@ -7,7 +7,12 @@ import { accountDocSchema, storyDocSchema } from '@/shared/model';
  * Only version 1 exists.
  */
 export const RICH_TEXT_DOC_SCHEMAS = {
-  1: { story: storyDocSchema, account: accountDocSchema, pathNote: accountDocSchema },
+  1: {
+    story: storyDocSchema,
+    about: storyDocSchema,
+    account: accountDocSchema,
+    pathNote: accountDocSchema,
+  },
 } as const;
 
 export type RegisteredVersion = keyof typeof RICH_TEXT_DOC_SCHEMAS;

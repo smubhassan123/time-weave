@@ -32,7 +32,7 @@ const entity = {
   names: { version: 1, parts: [] },
   aliases: ['al-Siddiq'],
   summary: null,
-  body: story,
+  about: story,
   isOngoing: false,
   honorificKey: 'companion',
   imageryPolicy: 'default',
@@ -83,12 +83,12 @@ describe('entity version', () => {
     expect(entityVersionSchema.safeParse({ ...entity, extra: 1 }).success).toBe(false);
   });
 
-  it('checks the body against the story field', () => {
-    expect(entityVersionSchema.safeParse({ ...entity, body: heading }).success).toBe(true);
+  it('checks the About against the story field', () => {
+    expect(entityVersionSchema.safeParse({ ...entity, about: heading }).success).toBe(true);
     expect(
       entityVersionSchema.safeParse({
         ...entity,
-        body: { ...story, doc: { type: 'doc', content: [{ type: 'html' }] } },
+        about: { ...story, doc: { type: 'doc', content: [{ type: 'html' }] } },
       }).success,
     ).toBe(false);
   });

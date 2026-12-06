@@ -10,7 +10,7 @@ import type { RoleOption, SimilarEntityCandidate } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { AccountEditor } from './account-editor';
-import { moveParticipant, newParticipantDraft } from './event-participants';
+import { moveParticipant, newParticipantDraft, roleChoices } from './event-participants';
 import type { ParticipantDraft } from './event-participants';
 import styles from './form-controls.module.css';
 import { SelectField, TextField } from './form-fields';
@@ -130,10 +130,7 @@ function ParticipantRow({
         <SelectField
           label={text.role}
           value={draft.roleKey}
-          // An archived role is offered only to the one who already has it.
-          options={roles
-            .filter((option) => !option.archived || option.key === draft.roleKey)
-            .map((option) => ({ value: option.key, label: option.label }))}
+          options={roleChoices(roles, draft.roleKey)}
           onChange={(roleKey) => {
             onChange({ ...draft, roleKey });
           }}

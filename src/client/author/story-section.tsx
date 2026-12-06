@@ -7,17 +7,23 @@ import type { StoryField } from '@/shared/model';
 import controls from './form-controls.module.css';
 
 /**
- * The story of a record (W6t section 4): the story editor in a section of the form. The record
- * says what it is called and where its working copy is kept; the editor does the rest.
+ * The long text of a record (W6t section 4): an event's story or an entity's About, in the same
+ * editor in a section of the form. The record says what it is called and where its working copy
+ * is kept; the editor does the rest.
  */
 export function StorySection({
   id,
+  field,
   title,
   error,
   onChange,
   ...editor
-}: Omit<RichTextFieldEditorProps<'story'>, 'field' | 'label' | 'value' | 'saved' | 'onChange'> & {
+}: Omit<
+  RichTextFieldEditorProps<'story' | 'about'>,
+  'field' | 'label' | 'value' | 'saved' | 'onChange'
+> & {
   readonly id: string;
+  readonly field: 'story' | 'about';
   readonly value: StoryField | null;
   readonly saved: StoryField | null;
   readonly onChange: (value: StoryField | null) => void;
@@ -31,10 +37,10 @@ export function StorySection({
         {title}
       </h2>
       <RichTextFieldEditor
-        field="story"
+        field={field}
         label={title}
         {...editor}
-        // The editor writes the current schema version, which is what a stored story holds.
+        // The editor writes the current schema version, which is what a stored text holds.
         onChange={(next) => {
           onChange(next as StoryField | null);
         }}

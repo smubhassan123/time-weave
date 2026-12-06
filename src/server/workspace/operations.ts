@@ -57,7 +57,7 @@ export async function createEntity(draft: Draft, op: Op<'create_entity'>): Promi
   await referCitations(draft, op.citations);
   await referPlace(draft, eventId, lifespan.version.placeId);
   const names = checkEntity(draft, version, op.entityType);
-  const body = await deriveField(draft, 'story', version.body, { type: 'entity', id: entityId });
+  const about = await deriveField(draft, 'about', version.about, { type: 'entity', id: entityId });
   const lifespanBody = await deriveField(draft, 'story', lifespan.version.body, {
     type: 'event',
     id: eventId,
@@ -80,7 +80,7 @@ export async function createEntity(draft: Draft, op: Op<'create_entity'>): Promi
     id: entityId,
     revision: 1,
     change: 'created',
-    version: insert('entity_versions', entityVersionRow(1, version, names, body)),
+    version: insert('entity_versions', entityVersionRow(1, version, names, about)),
     citations: op.citations,
   });
   writeVersion(draft, {
@@ -101,7 +101,7 @@ export async function saveEntity(draft: Draft, op: Op<'save_entity'>): Promise<v
       ? (entityTypeSchema.safeParse(next.identity.entity_type).data ?? null)
       : null;
   const names = checkEntity(draft, op.version, entityType);
-  const body = await deriveField(draft, 'story', op.version.body, { type: 'entity', id });
+  const about = await deriveField(draft, 'about', op.version.about, { type: 'entity', id });
   if (next === null) {
     return;
   }
@@ -110,7 +110,7 @@ export async function saveEntity(draft: Draft, op: Op<'save_entity'>): Promise<v
     id,
     revision: next.revision,
     change: 'revised',
-    version: insert('entity_versions', entityVersionRow(next.revision, op.version, names, body)),
+    version: insert('entity_versions', entityVersionRow(next.revision, op.version, names, about)),
     citations: op.citations,
   });
 }

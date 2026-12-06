@@ -56,6 +56,17 @@ function bodyColumns(field: RichTextColumns | null) {
   };
 }
 
+function aboutColumns(field: RichTextColumns | null) {
+  const about = columnsOf(field);
+  return {
+    about: about.doc,
+    about_schema_version: about.schemaVersion,
+    about_text: about.text,
+    about_search: about.search,
+    about_refs: about.refs,
+  };
+}
+
 function narrativeColumns(field: RichTextColumns | null) {
   const narrative = columnsOf(field);
   return {
@@ -75,7 +86,7 @@ export function entityVersionRow(
   revision: number,
   version: EntityVersion,
   names: EntityNamesV1 | null,
-  body: RichTextColumns | null,
+  about: RichTextColumns | null,
 ): TableInsert<'entity_versions'> {
   return {
     entity_id: version.entityId,
@@ -85,7 +96,7 @@ export function entityVersionRow(
     aliases: version.aliases,
     name_search: searchTextOf(nameTexts(version.displayName, version.aliases, names)),
     summary: version.summary,
-    ...bodyColumns(body),
+    ...aboutColumns(about),
     is_ongoing: version.isOngoing,
     honorific_key: version.honorificKey,
     imagery_policy: version.imageryPolicy,

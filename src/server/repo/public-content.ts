@@ -28,7 +28,7 @@ import type { PublishedRelease } from './public-release';
 
 const ENTITY_IDENTITY = 'id, slug, entity_type, lifespan_event_id';
 const ENTITY_VERSION =
-  'entity_id, revision, display_name, names, aliases, summary, body, body_schema_version, body_refs, is_ongoing, honorific_key';
+  'entity_id, revision, display_name, names, aliases, summary, about, about_schema_version, about_refs, is_ongoing, honorific_key';
 const EVENT_IDENTITY = 'id, slug';
 const EVENT_SUMMARY = 'event_id, revision, title, kind, display_class';
 const EVENT_DETAIL =
@@ -71,9 +71,9 @@ export type EntityRecord = EntityIdentity & {
     | 'names'
     | 'aliases'
     | 'summary'
-    | 'body'
-    | 'body_schema_version'
-    | 'body_refs'
+    | 'about'
+    | 'about_schema_version'
+    | 'about_refs'
     | 'is_ongoing'
     | 'honorific_key'
   >;

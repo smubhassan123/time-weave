@@ -18,10 +18,10 @@ describe('what the restore check reads of a release', () => {
     const { db, queries } = createMockClient(
       pins([A, 2]),
       respond([{ id: A, lifespan_event_id: B }]),
-      respond([{ entity_id: A, is_ongoing: true, body_refs: { assets: [B] } }]),
+      respond([{ entity_id: A, is_ongoing: true, about_refs: { assets: [B] } }]),
     );
     expect(await createPinnedInputRepo(db).entities(release)).toEqual([
-      { id: A, lifespan_event_id: B, is_ongoing: true, body_refs: { assets: [B] } },
+      { id: A, lifespan_event_id: B, is_ongoing: true, about_refs: { assets: [B] } },
     ]);
     expect(queries.map((query) => query.table)).toEqual([
       'release_items',
@@ -31,7 +31,7 @@ describe('what the restore check reads of a release', () => {
     expect(queries[2]).toEqual(
       expectedQuery(
         'entity_versions',
-        ['select', 'entity_id, is_ongoing, body_refs'],
+        ['select', 'entity_id, is_ongoing, about_refs'],
         ['or', `and(entity_id.eq.${A},revision.eq.2)`],
         ['limit', 1],
       ),

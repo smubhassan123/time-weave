@@ -1,4 +1,10 @@
-import type { AuthoredParticipation, Citation, ParticipationVersion } from '@/shared/model';
+import { CENTRAL_FIGURE_ROLE } from '@/shared/conventions';
+import type {
+  AuthoredParticipation,
+  Citation,
+  ParticipationVersion,
+  RoleOption,
+} from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 const text = strings.author.event.editor.who;
@@ -44,6 +50,32 @@ export function newParticipantDraft(
     editorialOrder: Math.max(-1, ...others.map((other) => other.editorialOrder)) + 1,
     citations: [],
   };
+}
+
+/**
+ * A first row for a person the author opened a new event from: who is known, and the role is
+ * left for the author to pick (the part might be anything, the central figure most often).
+ */
+export function participantWithoutRole(id: string, entityId: string): ParticipantDraft {
+  return { ...newParticipantDraft(id, []), entityId, roleKey: '' };
+}
+
+/**
+ * The roles a row's picker offers: central figure first, since an event about one person is the
+ * one most often added, then the rest as listed. An archived role is offered only to the row
+ * that has it, and a row with no role yet starts on "Choose a role…".
+ */
+export function roleChoices(
+  roles: readonly RoleOption[],
+  current: string,
+): { value: string; label: string }[] {
+  const offered = roles.filter((role) => !role.archived || role.key === current);
+  const central = offered.filter((role) => role.key === CENTRAL_FIGURE_ROLE);
+  const others = offered.filter((role) => role.key !== CENTRAL_FIGURE_ROLE);
+  return [
+    ...(current === '' ? [{ value: '', label: text.roleChoose }] : []),
+    ...[...central, ...others].map((role) => ({ value: role.key, label: role.label })),
+  ];
 }
 
 export function participantDraftOf({
