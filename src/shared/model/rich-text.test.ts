@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   accountDocSchema,
   accountFieldSchema,
-  passageNoteFieldSchema,
   pathNoteFieldSchema,
   RICH_TEXT_FIELDS,
   RICH_TEXT_SCHEMA_VERSION,
@@ -186,6 +185,27 @@ describe('field wrapper', () => {
     expect(storyFieldSchema.safeParse({ ...field, schemaVersion: 99 }).success).toBe(false);
   });
 
+  it('reads every schema version it has had: version 1 stories stay valid', () => {
+    const quotation = STORY_EXAMPLES.quotation;
+    expect(storyFieldSchema.safeParse({ schemaVersion: 1, doc: quotation }).success).toBe(true);
+    expect(storyFieldSchema.safeParse({ schemaVersion: 2, doc: quotation }).success).toBe(true);
+    expect(
+      accountFieldSchema.safeParse({ schemaVersion: 1, doc: STORY_EXAMPLES.doc }).success,
+    ).toBe(true);
+  });
+
+  it('lets only version 2 quote a passage', () => {
+    const pointing = doc({
+      type: 'quotation',
+      attrs: { translation: 'Indeed', passageId: uuid(7) },
+    });
+    expect(storyFieldSchema.safeParse({ schemaVersion: 2, doc: pointing }).success).toBe(true);
+    expect(storyFieldSchema.safeParse({ schemaVersion: 1, doc: pointing }).success).toBe(false);
+    expect(storyDocSchema.safeParse(pointing).success).toBe(true);
+    const notAnId = doc({ type: 'quotation', attrs: { translation: 'Indeed', passageId: 'x' } });
+    expect(storyFieldSchema.safeParse({ schemaVersion: 2, doc: notAnId }).success).toBe(false);
+  });
+
   it('checks the document against the field it belongs to', () => {
     const story = { schemaVersion: RICH_TEXT_SCHEMA_VERSION, doc: STORY_EXAMPLES.heading };
     expect(storyFieldSchema.safeParse(story).success).toBe(true);
@@ -218,8 +238,8 @@ const FIELD_DOC_SCHEMAS = {
   story: storyDocSchema,
   about: storyDocSchema,
   account: accountDocSchema,
-  pathNote: pathNoteFieldSchema.shape.doc,
-  passage: passageNoteFieldSchema.shape.doc,
+  pathNote: accountDocSchema,
+  passage: accountDocSchema,
 };
 
 const MARK_EXAMPLES: Record<string, unknown> = {

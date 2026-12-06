@@ -2,7 +2,7 @@ import 'server-only';
 
 import { expect } from 'vitest';
 
-import { accountFieldSchema, storyFieldSchema } from '@/shared/model';
+import { RICH_TEXT_SCHEMA_VERSION, accountFieldSchema, storyFieldSchema } from '@/shared/model';
 import type {
   AccountField,
   EntityVersion,
@@ -56,7 +56,7 @@ export function eventVersion(
 
 /** A story or an account of one paragraph, made of the given inline nodes (valid, or it throws). */
 const paragraphDoc = (inline: readonly unknown[]) => ({
-  schemaVersion: 1,
+  schemaVersion: RICH_TEXT_SCHEMA_VERSION,
   doc: { type: 'doc', content: [{ type: 'paragraph', content: inline }] },
 });
 export const storyOf = (...inline: unknown[]): StoryField =>

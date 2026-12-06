@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { storyFieldSchema } from '@/shared/model';
+import { RICH_TEXT_SCHEMA_VERSION, storyFieldSchema } from '@/shared/model';
 import type { EventAsset, Operation } from '@/shared/model';
 
 import { WorkspaceEditError } from './errors';
@@ -19,7 +19,7 @@ const attachment = (assetId: string, patch: Partial<EventAsset> = {}): EventAsse
 });
 
 const withImage = storyFieldSchema.parse({
-  schemaVersion: 1,
+  schemaVersion: RICH_TEXT_SCHEMA_VERSION,
   doc: {
     type: 'doc',
     content: [

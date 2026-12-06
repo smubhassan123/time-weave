@@ -6,6 +6,7 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RichTextValue } from '@/shared/editor';
+import { RICH_TEXT_SCHEMA_VERSION } from '@/shared/model';
 import type { SimilarEntityCandidate } from '@/shared/model';
 
 import { RichTextFieldEditor } from './rich-text-field-editor';
@@ -36,7 +37,7 @@ const ali: SimilarEntityCandidate = {
 };
 
 const saved: RichTextValue<'story'> = {
-  schemaVersion: 1,
+  schemaVersion: RICH_TEXT_SCHEMA_VERSION,
   doc: {
     type: 'doc',
     content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] }],

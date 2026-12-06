@@ -465,6 +465,7 @@ export {
   RICH_TEXT_FIELDS,
   RICH_TEXT_SCHEMA_VERSION,
   storyDocSchema,
+  storyDocV1Schema,
   storyFieldSchema,
 } from './rich-text';
 export type {

@@ -63,7 +63,10 @@ describe('Markdown-style shortcuts of the story', () => {
     typeText(story, '> ');
     expect(jsonOf(story).content).toEqual([
       paragraph(text('Before.')),
-      { type: 'quotation', attrs: { translation: '', original: null, reference: null } },
+      {
+        type: 'quotation',
+        attrs: { translation: '', original: null, reference: null, passageId: null },
+      },
     ]);
   });
 

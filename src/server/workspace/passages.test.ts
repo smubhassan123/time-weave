@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { RICH_TEXT_SCHEMA_VERSION } from '@/shared/model';
 import type { Operation, PassageLink } from '@/shared/model';
 
 import { WorkspaceEditError } from './errors';
@@ -143,7 +144,7 @@ describe('creating a passage', () => {
     expect(ws.rows('passage_versions')).toMatchObject([
       {
         source_id: SOURCE,
-        note_schema_version: 1,
+        note_schema_version: RICH_TEXT_SCHEMA_VERSION,
         note_text: 'Revealed about the Confederates',
         note_refs: { entities: [], events: [], sources: [], assets: [] },
       },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { accountFieldSchema, storyFieldSchema } from '@/shared/model';
+import { RICH_TEXT_SCHEMA_VERSION, accountFieldSchema, storyFieldSchema } from '@/shared/model';
 
 import { markdownToAccount, markdownToStory } from './markdown';
 import type { NameLookup } from './markdown';
@@ -48,7 +48,7 @@ describe('Markdown to a story', () => {
       '## The road\n\nHe left **at night**, *quietly*, and ***fast***.\n\n### After',
     );
     expect(value).toEqual({
-      schemaVersion: 1,
+      schemaVersion: RICH_TEXT_SCHEMA_VERSION,
       doc: {
         type: 'doc',
         content: [

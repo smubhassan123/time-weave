@@ -1,7 +1,15 @@
 import { z } from 'zod';
 
 import { idSchema } from './primitives';
-import { accountFieldSchema, storyFieldSchema } from './rich-text';
+import {
+  accountDocSchema,
+  accountFieldSchema,
+  fieldSchema,
+  passageNoteFieldSchema,
+  storyDocSchema,
+  storyDocV1Schema,
+  storyFieldSchema,
+} from './rich-text';
 
 /**
  * What the rich-text editor (M27) needs from the workspace besides the people it mentions: the
@@ -19,18 +27,21 @@ export type SourceOption = z.infer<typeof sourceOptionSchema>;
  * only while its text is newer than the saved version: writing a version deletes it.
  * `baseRevision` is the revision the text was started from.
  */
-export const storyDraftSchema = storyFieldSchema.extend({
-  baseRevision: z.int().min(1).nullable(),
-});
+const baseRevision = { baseRevision: z.int().min(1).nullable() };
+export const storyDraftSchema = fieldSchema(storyDocV1Schema, storyDocSchema, baseRevision);
 export type StoryDraft = z.infer<typeof storyDraftSchema>;
 
 /** A participation narrative's working copy: the same, for an account. */
-export const accountDraftSchema = accountFieldSchema.extend({
-  baseRevision: z.int().min(1).nullable(),
-});
+export const accountDraftSchema = fieldSchema(accountDocSchema, accountDocSchema, baseRevision);
 export type AccountDraft = z.infer<typeof accountDraftSchema>;
 
-const workingCopyTargetSchema = z.enum(['entity', 'event', 'participation', 'reading_path_item']);
+const workingCopyTargetSchema = z.enum([
+  'entity',
+  'event',
+  'participation',
+  'reading_path_item',
+  'passage',
+]);
 const workingCopyBase = {
   targetType: workingCopyTargetSchema,
   targetId: idSchema,
@@ -39,12 +50,13 @@ const workingCopyBase = {
 
 /**
  * `PUT /author/working-copies`: the text of one field of one record. The field says which
- * schema the document must match: a body is an event's story, an about is a person's (the same schema), a narrative is an account.
+ * schema the document must match: a body is an event's story, an about is a person's (the same schema), a narrative is an account, a note is a passage's.
  */
 export const workingCopyRequestSchema = z.discriminatedUnion('field', [
   z.strictObject({ ...workingCopyBase, field: z.literal('body'), value: storyFieldSchema }),
   z.strictObject({ ...workingCopyBase, field: z.literal('about'), value: storyFieldSchema }),
   z.strictObject({ ...workingCopyBase, field: z.literal('narrative'), value: accountFieldSchema }),
+  z.strictObject({ ...workingCopyBase, field: z.literal('note'), value: passageNoteFieldSchema }),
 ]);
 export type WorkingCopyRequest = z.infer<typeof workingCopyRequestSchema>;
 

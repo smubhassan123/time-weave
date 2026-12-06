@@ -12,8 +12,12 @@ import { idSchema, identifierSchema, nonBlankSchema } from './primitives';
  * an unknown node, mark, or attribute is rejected.
  */
 
-/** Bump when a node or mark is added. A retained release may still use an older version. */
-export const RICH_TEXT_SCHEMA_VERSION = 1;
+/**
+ * Bump when a node or mark is added. A retained release may still use an older version, so the
+ * model reads every version it has had (`fieldSchema`), and new saves use this one.
+ * Version 2 (M54): a quotation may point at a passage (`passageId`).
+ */
+export const RICH_TEXT_SCHEMA_VERSION = 2;
 
 const NODE = {
   doc: 'doc',
@@ -144,15 +148,27 @@ const orderedListNodeSchema = z.strictObject({
   content: z.array(listItemNodeSchema).min(1),
 });
 
+const quotationAttributes = {
+  translation: nonBlankSchema,
+  original: nonBlankSchema.nullish(),
+  reference: z
+    .union([z.strictObject({ text: nonBlankSchema }), z.strictObject({ sourceId: idSchema })])
+    .nullish(),
+};
+
+/** Version 1: free text only. */
+const quotationNodeV1Schema = z.strictObject({
+  type: z.literal(NODE.quotation),
+  attrs: z.strictObject(quotationAttributes),
+});
+
+/**
+ * Version 2: a quotation may also say which passage it was taken from. The text, Arabic and
+ * reference are a snapshot of the passage when it was chosen; the renderer reads only them.
+ */
 const quotationNodeSchema = z.strictObject({
   type: z.literal(NODE.quotation),
-  attrs: z.strictObject({
-    translation: nonBlankSchema,
-    original: nonBlankSchema.nullish(),
-    reference: z
-      .union([z.strictObject({ text: nonBlankSchema }), z.strictObject({ sourceId: idSchema })])
-      .nullish(),
-  }),
+  attrs: z.strictObject({ ...quotationAttributes, passageId: idSchema.nullish() }),
 });
 
 /** Image classifications of plan 7.9; the same list is a database check on `event_assets`. */
@@ -192,34 +208,53 @@ const videoNodeSchema = z.strictObject({
     }),
 });
 
-const storyBlockSchema = z.discriminatedUnion('type', [
+const storyBlockSchemas = [
   storyParagraphSchema,
   headingNodeSchema,
   bulletListNodeSchema,
   orderedListNodeSchema,
-  quotationNodeSchema,
   imageNodeSchema,
   videoNodeSchema,
-]);
+] as const;
 
+export const storyDocV1Schema = z.strictObject({
+  type: z.literal(NODE.doc),
+  content: z
+    .array(z.discriminatedUnion('type', [...storyBlockSchemas, quotationNodeV1Schema]))
+    .min(1),
+});
+/** A story's document as new saves write it (the current schema version). */
 export const storyDocSchema = z.strictObject({
   type: z.literal(NODE.doc),
-  content: z.array(storyBlockSchema).min(1),
+  content: z
+    .array(z.discriminatedUnion('type', [...storyBlockSchemas, quotationNodeSchema]))
+    .min(1),
 });
 export const accountDocSchema = z.strictObject({
   type: z.literal(NODE.doc),
   content: z.array(shortParagraphSchema).min(1),
 });
 
-/** A document with the schema version it was validated against (`body` plus `body_schema_version`, or `about` plus `about_schema_version`). */
-function fieldSchema<Doc extends z.ZodType>(doc: Doc) {
-  return z.strictObject({ schemaVersion: z.literal(RICH_TEXT_SCHEMA_VERSION), doc });
+/**
+ * A document with the schema version it was validated against (`body` plus `body_schema_version`,
+ * or `about` plus `about_schema_version`). Every version the model has had is read; `v1` and `v2`
+ * are the document schemas of versions 1 and 2.
+ */
+export function fieldSchema<
+  V1 extends z.ZodType,
+  V2 extends z.ZodType,
+  Extra extends z.ZodRawShape,
+>(v1: V1, v2: V2, extra: Extra) {
+  return z.discriminatedUnion('schemaVersion', [
+    z.strictObject({ schemaVersion: z.literal(1), doc: v1, ...extra }),
+    z.strictObject({ schemaVersion: z.literal(2), doc: v2, ...extra }),
+  ]);
 }
 
 /** An event's story and an entity's About. */
-export const storyFieldSchema = fieldSchema(storyDocSchema);
+export const storyFieldSchema = fieldSchema(storyDocV1Schema, storyDocSchema, {});
 /** A participation narrative. */
-export const accountFieldSchema = fieldSchema(accountDocSchema);
+export const accountFieldSchema = fieldSchema(accountDocSchema, accountDocSchema, {});
 /** A reading-path item note: the same tools as an account. */
 export const pathNoteFieldSchema = accountFieldSchema;
 
