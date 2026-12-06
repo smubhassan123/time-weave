@@ -8,6 +8,7 @@ import {
   readingOrder,
   readingPlace,
   readStateOf,
+  runsByChapter,
 } from './reading-order';
 
 const eventId = (n: number) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
@@ -79,19 +80,39 @@ describe('where reading opens', () => {
 describe('the chapters of the contents', () => {
   const [a, b] = ['a', 'b'];
 
-  it('group consecutive events under the chapter they are entailed to lie in', () => {
-    const runs = groupByChapter([step(1, a), step(2, a), step(3, null), step(4, b)]);
-    expect(runs.map((run) => [run.chapterId, ids(run.steps)])).toEqual([
-      ['a', [eventId(1), eventId(2)]],
-      [null, [eventId(3)]],
+  it('group the events of time order once under each chapter, each group where its first event is read', () => {
+    const groups = groupByChapter(
+      [step(1, null), step(2, a), step(3, null), step(4, b), step(5, a), step(6, null)],
+      [a, b],
+    );
+    expect(groups.map((group) => [group.chapterId, ids(group.steps)])).toEqual([
+      [null, [eventId(1), eventId(3), eventId(6)]],
+      ['a', [eventId(2), eventId(5)]],
       ['b', [eventId(4)]],
     ]);
   });
 
-  it('start a new group when a chapter comes back, so reading order is kept', () => {
-    const runs = groupByChapter([step(1, a), step(2, b), step(3, a)]);
-    expect(runs.map((run) => run.chapterId)).toEqual(['a', 'b', 'a']);
-    expect(groupByChapter([])).toEqual([]);
+  it('leave out a chapter with no events, and the group of the rest when there are none', () => {
+    expect(groupByChapter([step(1, b)], [a, b]).map((group) => group.chapterId)).toEqual(['b']);
+    expect(groupByChapter([step(1), step(2)], [a])).toEqual([
+      { chapterId: null, steps: [step(1), step(2)] },
+    ]);
+    expect(groupByChapter([], [a])).toEqual([]);
+  });
+
+  it('put an event of a chapter the life does not list with the rest', () => {
+    expect(groupByChapter([step(1, 'gone')], [a]).map((group) => group.chapterId)).toEqual([null]);
+  });
+
+  it('keep the author’s sequence in a telling, starting a new group when the chapter changes', () => {
+    const runs = runsByChapter([step(1, a), step(2, a), step(3, null), step(4, b), step(5, a)]);
+    expect(runs.map((run) => [run.chapterId, ids(run.steps)])).toEqual([
+      ['a', [eventId(1), eventId(2)]],
+      [null, [eventId(3)]],
+      ['b', [eventId(4)]],
+      ['a', [eventId(5)]],
+    ]);
+    expect(runsByChapter([])).toEqual([]);
   });
 });
 

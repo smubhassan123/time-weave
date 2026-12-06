@@ -20,7 +20,7 @@ const [LIFE, EVENT, DUELS] = [0xa1, 0xe1, 0xe2].map(
 ) as [string, string, string];
 const person = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-const place: EventPlace = { release: 5, lifeId: LIFE, order: 'time' };
+const place: EventPlace = { release: 5, lifeId: LIFE };
 
 describe('readAsHref', () => {
   it('reads an event as someone on the life’s page, and as the life with no query', () => {
@@ -40,7 +40,7 @@ describe('readAsHref', () => {
   });
 
   it('reads an event as someone on its own page, and as everyone with no query', () => {
-    const own: EventPlace = { release: 5, lifeId: null, order: 'time' };
+    const own: EventPlace = { release: 5, lifeId: null };
     expect(readAsHref(own, EVENT, person(1))).toBe(`/r/5/events/${EVENT}?as=${person(1)}`);
     expect(readAsHref(own, EVENT, 'everyone')).toBe(`/r/5/events/${EVENT}`);
   });
@@ -190,7 +190,7 @@ describe('the cast under an article', () => {
 
   it('links to the page of everyone, for narrow screens, with the life in view', () => {
     expect(cast()).toContain(`href="/r/5/events/${EVENT}/people?life=${LIFE}"`);
-    expect(cast({ place: { release: 5, lifeId: null, order: 'time' } })).toContain(
+    expect(cast({ place: { release: 5, lifeId: null } })).toContain(
       `href="/r/5/events/${EVENT}/people"`,
     );
     expect(cast()).toContain('Others at Battle of Badr · 312 people and 1 group');

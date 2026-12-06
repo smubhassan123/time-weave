@@ -114,7 +114,7 @@ export default async function EventPeoplePage({
           </Link>
         </header>
         <EventCast
-          place={{ release, lifeId, order: 'time' }}
+          place={{ release, lifeId }}
           event={cast.event}
           mode="people"
           exclude={null}

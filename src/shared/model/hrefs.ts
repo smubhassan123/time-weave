@@ -70,19 +70,19 @@ export const hrefs = {
   sourceAnchor: (id: string) => `source-${id}`,
   asset: (release: number, id: string) => `${root(release)}/assets/${id}`,
   /**
-   * A life read event by event, opening at `eventId` when given, in the author's telling when
-   * `order` says so (time order is the default and has no query), and read as the entity `as`
-   * when given (an id, or `everyone`; the default is the life itself).
+   * A life read event by event, opening at `eventId` when given, and read as the entity `as`
+   * when given (an id, or `everyone`; the default is the life itself). Without `order` the page
+   * opens in the author's telling when the life has one, else in time order; `order` names one.
    */
   lifeReading: (
     release: number,
     lifeId: string,
     eventId?: string,
-    order: ContentsOrder = 'time',
+    order?: ContentsOrder,
     as?: string,
   ) =>
     `${root(release)}/lives/${lifeId}/read${eventId === undefined ? '' : `/${eventId}`}${query([
-      ['order', order === 'telling' ? order : undefined],
+      ['order', order],
       ['as', as],
     ])}`,
   /** The Quran: every surah, with how many of its verses are tied to events. */

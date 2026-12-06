@@ -156,7 +156,7 @@ export default async function ReadPathPage({
               ...(current.endpoint === null ? {} : { title: current.title, titleAr: null }),
             },
           }}
-          place={{ release, lifeId: null, order: 'time' }}
+          place={{ release, lifeId: null }}
           eyebrow={fillTemplate(strings.reading.path.eyebrow, {
             path: contents.title,
             position: place.position,

@@ -6,7 +6,8 @@ export interface EventPlace {
   readonly release: number;
   /** The life whose reading page this is; `null` on the event's own page. */
   readonly lifeId: string | null;
-  readonly order: ContentsOrder;
+  /** The order the reader chose; absent, the life opens as it does by default. */
+  readonly order?: ContentsOrder;
   /**
    * The entity the event's own page opens read as when the address has no `as` (the event's one
    * central figure); absent or `null` for everyone. Only the event's own page has one.

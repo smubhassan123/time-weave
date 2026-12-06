@@ -23,6 +23,7 @@ import {
   readingPlace,
   releaseParamSchema,
 } from '@/shared/model';
+import type { ContentsOrder } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { addressOf } from '../../../../link-address';
@@ -41,12 +42,34 @@ const paramsSchema = z.object({
   event: z.array(idSchema).max(1).optional(),
 });
 const querySchema = z.object({
-  order: contentsOrderSchema.catch('time'),
+  /** Without it, the author's telling when the life has one, else time order. */
+  order: contentsOrderSchema.optional().catch(undefined),
   /** Whose part leads: an entity, or everyone. Without it, the life being read. */
   as: readAsSchema.optional().catch(undefined),
 });
 
 type Search = Promise<Query>;
+
+/**
+ * The contents a reading page is read in. An address with no order opens the author's telling
+ * when the life has one (a life with none is read in time order). A link to an event the telling
+ * does not have, and no order, reads that event in time order: it is not sent to the telling's
+ * first event.
+ */
+async function contentsOf(
+  release: number,
+  lifeId: string,
+  order: ContentsOrder | undefined,
+  eventId: string | undefined,
+) {
+  const contents = await getLifeContents(release, lifeId, order ?? 'telling');
+  const tellingLacksEvent =
+    order === undefined &&
+    eventId !== undefined &&
+    contents?.order === 'telling' &&
+    readingPlace(readingOrder(contents), eventId) === null;
+  return tellingLacksEvent ? getLifeContents(release, lifeId, 'time') : contents;
+}
 
 /**
  * A page title is the event and the life it is read in; the event is the one the page opens at,
@@ -61,10 +84,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const parsed = paramsSchema.safeParse(await params);
   const contents = parsed.success
-    ? await getLifeContents(
+    ? await contentsOf(
         parsed.data.release,
         parsed.data.id,
         querySchema.parse(await searchParams).order,
+        parsed.data.event?.[0],
       )
     : null;
   if (!parsed.success || contents === null) {
@@ -118,7 +142,7 @@ export default async function ReadLifePage({
   } = link;
   const { order, as } = querySchema.parse(query);
 
-  const contents = await getLifeContents(release, id, order);
+  const contents = await contentsOf(release, id, order, requested);
   if (contents === null) {
     notFound();
   }

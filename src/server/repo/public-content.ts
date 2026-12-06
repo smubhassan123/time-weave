@@ -564,6 +564,21 @@ export function createPublicContentRepo(db: Db) {
       return found.map((event) => event.event_id);
     },
 
+    /**
+     * When each event was first created (`events.created_at`, UTC text that sorts as time), the
+     * order an import's file keeps. The events are ones a release read already named, so there
+     * is no pin to look up.
+     */
+    async eventCreation(ids: readonly string[]): Promise<Map<string, string>> {
+      const found = await inChunks([...new Set(ids)], async (chunk) =>
+        rows(
+          await db.from('events').select('id, created_at').in('id', chunk).limit(chunk.length),
+          at('events', 'eventCreation'),
+        ),
+      );
+      return new Map(found.map((event) => [event.id, event.created_at]));
+    },
+
     async places(release: PublishedRelease, ids: readonly string[]): Promise<PlaceRecord[]> {
       const pins = await pinsOf(db, release, 'place', ids);
       return inPinChunks(pins, async (chunk) =>
