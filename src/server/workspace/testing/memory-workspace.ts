@@ -77,7 +77,7 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
     (rows[0] ?? null) as TableRow<T> | null;
   const where = (table: string, test: (row: Row) => boolean) => rowsOf(table).filter(test);
 
-  /** get, getCurrent and getVersion over an identity table and its version table. */
+  /** get, getMany, getCurrent, getCurrentMany and getVersion over an identity table and its version table. */
   function versioned<I extends TableName, V extends TableName>(
     identity: I,
     versions: V,
@@ -103,6 +103,13 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
           ),
         ),
       getCurrent: (id: string) => Promise.resolve(one(versions, history(id).slice(0, 1))),
+      getCurrentMany: (ids: readonly string[]) =>
+        Promise.resolve(
+          typed(
+            versions,
+            ids.flatMap((id) => history(id).slice(0, 1)),
+          ),
+        ),
       getVersion: (id: string, revision: number) =>
         Promise.resolve(
           one(
@@ -113,15 +120,23 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
     };
   }
 
-  const bySlug = <T extends TableName>(table: T) => {
-    return (slug: string) =>
+  /** getBySlug and getManyBySlug over an identity table with slugs. */
+  const bySlug = <T extends TableName>(table: T) => ({
+    getBySlug: (slug: string) =>
       Promise.resolve(
         one(
           table,
           where(table, (row) => row.slug === slug),
         ),
-      );
-  };
+      ),
+    getManyBySlug: (slugs: readonly string[]) =>
+      Promise.resolve(
+        typed(
+          table,
+          where(table, (row) => slugs.includes(String(row.slug))),
+        ),
+      ),
+  });
 
   /** Rows of a table that match, as a resolved list: what a repository's list method returns. */
   const list = <T extends TableName>(table: T, test: (row: Row) => boolean) =>
@@ -148,19 +163,27 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
     },
     entities: {
       ...versioned('entities', 'entity_versions', 'entity_id'),
-      getBySlug: bySlug('entities'),
+      ...bySlug('entities'),
     },
     events: {
       ...versioned('events', 'event_versions', 'event_id'),
-      getBySlug: bySlug('events'),
+      ...bySlug('events'),
       listAssets: (eventId, revision) =>
         list('event_assets', (row) => row.event_id === eventId && row.revision === revision),
+      listAssetsOf: (revisions) =>
+        list('event_assets', (row) =>
+          revisions.some((at) => row.event_id === at.eventId && row.revision === at.revision),
+        ),
     },
     participations: {
       ...versioned('participations', 'participation_versions', 'participation_id'),
       listByEntity: (entityId, options) =>
         list('participations', (row) => row.entity_id === entityId).then((rows) =>
           rows.filter((row) => options?.includeArchived === true || row.archived_at === null),
+        ),
+      listByEntities: (entityIds) =>
+        list('participations', (row) => entityIds.includes(String(row.entity_id))).then((rows) =>
+          rows.filter((row) => row.archived_at === null),
         ),
       listByEvent: (eventId, options) =>
         list('participations', (row) => row.event_id === eventId).then((rows) =>
@@ -189,7 +212,7 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
     places: versioned('places', 'place_versions', 'place_id'),
     passages: {
       ...versioned('passages', 'passage_versions', 'passage_id'),
-      getBySlug: bySlug('passages'),
+      ...bySlug('passages'),
       listLinks: (passageId, revision) =>
         list(
           'passage_links',
@@ -197,12 +220,17 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
         ),
       listLinksReferencingEvent: (eventId) =>
         list('passage_links', (row) => row.event_id === eventId),
-      getCollection: (key) =>
-        list('hadith_collections', (row) => row.key === key).then((rows) => rows[0] ?? null),
+      listLinksOf: (revisions) =>
+        list('passage_links', (row) =>
+          revisions.some(
+            (at) => row.passage_id === at.passageId && row.passage_revision === at.revision,
+          ),
+        ),
+      listCollections: () => list('hadith_collections', () => true),
     },
     readingPaths: {
       ...versioned('reading_paths', 'reading_path_versions', 'path_id'),
-      getBySlug: bySlug('reading_paths'),
+      ...bySlug('reading_paths'),
       listItems: (pathId, revision) =>
         list('reading_path_items', (row) => row.path_id === pathId && row.revision === revision),
       listItemsReferencingEvent: (eventId) =>
@@ -216,8 +244,12 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
       get: comparisons.get,
       getMany: comparisons.getMany,
       getCurrent: (id) => comparisons.getCurrent(id).then(withWindow),
+      getCurrentMany: (ids) =>
+        comparisons
+          .getCurrentMany(ids)
+          .then((found) => found.flatMap((row) => withWindow(row) ?? [])),
       getVersion: (id, revision) => comparisons.getVersion(id, revision).then(withWindow),
-      getBySlug: bySlug('featured_comparisons'),
+      ...bySlug('featured_comparisons'),
       listVersionsWithEntity: (entityId) =>
         list('featured_comparison_versions', (row) =>
           (row.entity_ids as string[]).includes(entityId),
@@ -229,7 +261,8 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
         ),
     },
     roles: {
-      get: (key) => list('roles', (row) => row.key === key).then((rows) => rows[0] ?? null),
+      list: (options) =>
+        list('roles', (row) => options?.includeArchived === true || row.archived_at === null),
     },
     workspaceEdits: {
       get: (id) => list('workspace_edits', (row) => row.id === id).then((rows) => rows[0] ?? null),

@@ -8,7 +8,6 @@ import type { EventAsset, Operation, PassageLink, PassageVersion } from '@/share
 import { archiveEntity, archiveEvent, archiveItem } from './archive';
 import {
   archiveStep,
-  claimSlug,
   IDENTITY_TABLE,
   insert,
   keyOf,
@@ -24,6 +23,15 @@ import {
 import type { Draft, Revision } from './draft';
 import { checkEntity, deriveField } from './fields';
 import type { RichTextColumns } from './fields';
+import {
+  activeParticipationsOf,
+  eventAssetsAt,
+  hasCollection,
+  passageLinksAt,
+  roleOf,
+  slugHolder,
+} from './lookups';
+import type { Slugged } from './lookups';
 import {
   entityVersionRow,
   eventVersionRow,
@@ -229,7 +237,7 @@ export async function saveEvent(draft: Draft, op: Op<'save_event'>): Promise<voi
   const body = await deriveField(draft, 'story', version.body, { type: 'event', id });
   const assets =
     op.assets === undefined
-      ? (await draft.deps.repos.events.listAssets(id, next.revision - 1)).map((asset) => ({
+      ? (await eventAssetsAt(draft, id, next.revision - 1)).map((asset) => ({
           ...asset,
           revision: next.revision,
         }))
@@ -245,11 +253,21 @@ export async function saveEvent(draft: Draft, op: Op<'save_event'>): Promise<voi
   });
 }
 
+/** Claims a slug for a record created in this edit. A slug is unique among its kind. */
+async function claimSlug(draft: Draft, type: Slugged, id: string, slug: string): Promise<void> {
+  const claim = `${type}:slug:${slug}`;
+  const holder = await slugHolder(draft, type, slug);
+  if (holder !== null || draft.claimed.has(claim)) {
+    reject(draft, 'conflict', type, id, `the slug "${slug}" is taken`);
+  }
+  draft.claimed.add(claim);
+}
+
 // Participations ------------------------------------------------------------------------------
 
 /** A role that exists, and (for a new participation) is not archived. */
 async function referRole(draft: Draft, id: string, roleKey: string, isNew: boolean): Promise<void> {
-  const role = await draft.deps.repos.roles.get(roleKey);
+  const role = await roleOf(draft, roleKey);
   if (role === null) {
     reject(draft, 'invalid', 'role', roleKey, `does not exist (participation ${id})`);
   } else if (isNew && role.archived_at !== null) {
@@ -266,7 +284,7 @@ export async function claimTriple(
   roleKey: string,
 ): Promise<void> {
   const claim = `participation:${entityId}:${eventId}:${roleKey}`;
-  const active = await draft.deps.repos.participations.listByEntity(entityId);
+  const active = await activeParticipationsOf(draft, entityId);
   const clash = active.find(
     (other) =>
       other.event_id === eventId &&
@@ -534,8 +552,7 @@ async function checkPassage(
     reject(draft, 'invalid', 'passage', id, `is a ${kind} passage and keeps its kind`);
   }
   if (reference.kind === 'hadith') {
-    const collection = await draft.deps.repos.passages.getCollection(reference.collectionKey);
-    if (collection === null) {
+    if (!(await hasCollection(draft, reference.collectionKey))) {
       reject(
         draft,
         'invalid',
@@ -578,7 +595,7 @@ function passageKind(identity: Revision['identity']): string | null {
 
 /** The links of the revision a new one follows. */
 async function currentLinks(draft: Draft, id: string, next: Revision): Promise<PassageLink[]> {
-  return passageLinksOf(await draft.deps.repos.passages.listLinks(id, next.revision - 1));
+  return passageLinksOf(await passageLinksAt(draft, id, next.revision - 1));
 }
 
 /** Links are the ones the edit states, or, when it states none, copied into the new revision unchanged (ADR 0002). */

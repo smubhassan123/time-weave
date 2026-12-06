@@ -1,10 +1,11 @@
 import 'server-only';
 
+import { inChunks } from '@/server/helpers/in-chunks';
 import { latestBy } from '@/server/helpers/latest-by';
 
 import type { Db, TableInsert, TableRow } from './db';
 import { RepoError } from './errors';
-import { listAll, maybeRow, row } from './outcome';
+import { listAll, maybeRow, row, rows } from './outcome';
 
 export type TimingRuleRow = TableRow<'timing_rules'>;
 export type TimingRuleVersionRow = TableRow<'timing_rule_versions'>;
@@ -26,6 +27,13 @@ export function createTimingRuleRepo(db: Db) {
       return maybeRow(
         await db.from('timing_rules').select().eq('id', id).maybeSingle(),
         at('timing_rules', 'get'),
+      );
+    },
+
+    /** The identity rows with these ids that exist, in no particular order. */
+    async getMany(ids: readonly string[]): Promise<TimingRuleRow[]> {
+      return inChunks(ids, async (chunk) =>
+        rows(await db.from('timing_rules').select().in('id', chunk), at('timing_rules', 'getMany')),
       );
     },
 

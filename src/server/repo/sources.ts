@@ -1,10 +1,11 @@
 import 'server-only';
 
+import { inChunks } from '@/server/helpers/in-chunks';
 import { latestBy } from '@/server/helpers/latest-by';
 import type { Citation } from '@/shared/model';
 
 import type { Db, TableInsert, TableRow } from './db';
-import { done, listAll, maybeRow, row } from './outcome';
+import { done, listAll, maybeRow, row, rows } from './outcome';
 
 export type SourceRow = TableRow<'sources'>;
 export type SourceVersionRow = TableRow<'source_versions'>;
@@ -35,6 +36,13 @@ export function createSourceRepo(db: Db) {
       return maybeRow(
         await db.from('sources').select().eq('id', id).maybeSingle(),
         at('sources', 'get'),
+      );
+    },
+
+    /** The identity rows with these ids that exist, in no particular order. */
+    async getMany(ids: readonly string[]): Promise<SourceRow[]> {
+      return inChunks(ids, async (chunk) =>
+        rows(await db.from('sources').select().in('id', chunk), at('sources', 'getMany')),
       );
     },
 

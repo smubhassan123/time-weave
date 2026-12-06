@@ -125,6 +125,16 @@ export function createFeaturedComparisonRepo(db: Db) {
       );
     },
 
+    /** The identity rows with these slugs that exist, in no particular order. */
+    async getManyBySlug(slugs: readonly string[]): Promise<FeaturedComparisonRow[]> {
+      return inChunks(slugs, async (chunk) =>
+        rows(
+          await db.from('featured_comparisons').select().in('slug', chunk),
+          at('featured_comparisons', 'getManyBySlug'),
+        ),
+      );
+    },
+
     async list(options: { includeArchived?: boolean } = {}): Promise<FeaturedComparisonRow[]> {
       const withArchived = options.includeArchived === true;
       return listAll(

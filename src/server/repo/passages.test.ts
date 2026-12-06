@@ -83,6 +83,28 @@ describe('passage links', () => {
     ]);
   });
 
+  it('listLinksOf reads the links of many revisions, 50 revisions to a request', async () => {
+    const revisions = Array.from({ length: 51 }, (_, n) => ({
+      passageId: `p${String(n)}`,
+      revision: 3,
+    }));
+    const { db, queries } = createMockClient(respond([{ event_id: 'e1' }]), respond([]));
+    expect(await createPassageRepo(db).listLinksOf(revisions)).toEqual([{ event_id: 'e1' }]);
+    expect(queries.map((query) => query.calls.map((call) => call.method))).toEqual([
+      ['select', 'or', 'order', 'order', 'order', 'order', 'range'],
+      ['select', 'or', 'order', 'order', 'order', 'order', 'range'],
+    ]);
+    expect(queries[0]?.calls[1]?.args).toEqual([
+      revisions
+        .slice(0, 50)
+        .map((link) => `and(passage_id.eq.${link.passageId},passage_revision.eq.3)`)
+        .join(','),
+    ]);
+    const none = createMockClient();
+    expect(await createPassageRepo(none.db).listLinksOf([])).toEqual([]);
+    expect(none.queries).toEqual([]);
+  });
+
   it('listLinksReferencingEvent reads every revision that links an event', async () => {
     const { db, queries } = createMockClient(respond([]));
     await createPassageRepo(db).listLinksReferencingEvent('e1');
