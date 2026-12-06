@@ -39,6 +39,8 @@ const rejected = (request: ImportRequest, errors: readonly ImportRowError[]): Im
     errors,
     warnings: [],
     flagged: [],
+    events: [],
+    draft: null,
     editId: null,
     check: null,
   });
@@ -63,6 +65,11 @@ function refusedRows(plan: Plan, error: WorkspaceEditError): ImportRowError[] {
  * all and go through the checks every edit goes through. A file with any row error writes
  * nothing; so does an edit the workspace refuses, and its problems come back on their rows. A
  * file that says what the workspace already says writes nothing either. `newId` allocates the id of each new record.
+ *
+ * A preview (`request.preview`) does all of this but the save, and answers `previewed` with what
+ * the import would do. A preview of a markdown file with one event also answers that event as a
+ * draft for the new event form, with the names the workspace could not match left for the author
+ * (M58); a file of several events, or imported for real, holds them to the same rules as any other.
  */
 export async function importFrom(
   repos: Repositories,
@@ -73,11 +80,14 @@ export async function importFrom(
   if (file.errors.length > 0) {
     return rejected(request, file.errors);
   }
-  const plan = planImport(file.records, await loadWorld(repos), newId);
+  const preview = request.preview === true;
+  const asDraft = preview && request.format === 'markdown' && file.records.events.length === 1;
+  const plan = planImport(file.records, await loadWorld(repos), newId, { draft: asDraft });
   if (plan.errors.length > 0) {
     return rejected(request, plan.errors);
   }
-  const { added, updated, unchanged, warnings, flagged } = plan;
+  const { added, updated, unchanged, warnings, flagged, events } = plan;
+  const [only] = events;
   const response = {
     fileName: request.fileName,
     added,
@@ -86,11 +96,30 @@ export async function importFrom(
     errors: [],
     warnings,
     flagged,
+    events,
+    draft:
+      asDraft && only?.outcome === 'added'
+        ? {
+            eventId: only.eventId,
+            slug: only.slug,
+            operations: plan.operations,
+            people: plan.unmatched.people,
+            place: plan.unmatched.place,
+          }
+        : null,
   };
   if (plan.operations.length === 0) {
     return importResponseSchema.parse({
       ...response,
       status: 'unchanged',
+      editId: null,
+      check: null,
+    });
+  }
+  if (preview) {
+    return importResponseSchema.parse({
+      ...response,
+      status: 'previewed',
       editId: null,
       check: null,
     });

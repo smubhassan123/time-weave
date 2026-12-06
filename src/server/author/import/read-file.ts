@@ -3,11 +3,12 @@ import 'server-only';
 import Papa from 'papaparse';
 import type { z } from 'zod';
 
-import { fillTemplate } from '@/shared/helpers';
+import { assertNever, fillTemplate } from '@/shared/helpers';
 import { IMPORT_LIMITS, importSectionSchema } from '@/shared/model';
 import type { ImportRequest, ImportRowError, ImportSection } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { markdownRows } from './markdown-file';
 import { importFileSchema, recordSchemas } from './records';
 import type {
   ComparisonRecord,
@@ -19,6 +20,8 @@ import type {
   RuleRecord,
   SourceRecord,
 } from './records';
+import { fileError, issueError } from './row-error';
+import type { Raw } from './row-error';
 
 const text = strings.author.workspace.import.errors;
 
@@ -54,19 +57,6 @@ const NO_RECORDS: ImportRecords = {
   paths: [],
   comparisons: [],
 };
-
-interface Raw {
-  readonly section: ImportSection;
-  readonly row: number;
-  readonly value: unknown;
-}
-
-const fileError = (message: string): ImportRowError => ({
-  section: null,
-  row: null,
-  column: null,
-  message,
-});
 
 // CSV ------------------------------------------------------------------------------------------
 
@@ -257,25 +247,6 @@ function jsonRows(request: ImportRequest): { rows: Raw[]; errors: ImportRowError
 
 // Records --------------------------------------------------------------------------------------
 
-function issueError(section: ImportSection, row: number, issue: z.core.$ZodIssue): ImportRowError {
-  if (issue.code === 'unrecognized_keys') {
-    const [name = ''] = issue.keys;
-    return {
-      section,
-      row,
-      column: name,
-      message: fillTemplate(text.unknownColumn, { name }),
-    };
-  }
-  const [column] = issue.path;
-  return {
-    section,
-    row,
-    column: column === undefined ? null : issue.path.join('.'),
-    message: issue.message,
-  };
-}
-
 /** The rows of a section that its schema accepts, and an error for each issue of those it does not. */
 function readSection<T extends z.ZodType>(
   section: ImportSection,
@@ -295,12 +266,25 @@ function readSection<T extends z.ZodType>(
   return records;
 }
 
+function rowsOf(request: ImportRequest): { rows: Raw[]; errors: ImportRowError[] } {
+  switch (request.format) {
+    case 'csv':
+      return csvRows(request);
+    case 'json':
+      return jsonRows(request);
+    case 'markdown':
+      return markdownRows(request.text);
+    default:
+      return assertNever(request.format);
+  }
+}
+
 /**
  * Reads a file into its records, or says what is wrong with each row that cannot be read. The
  * caller imports nothing when there is any error.
  */
 export function readImportFile(request: ImportRequest): ReadFile {
-  const { rows, errors } = request.format === 'csv' ? csvRows(request) : jsonRows(request);
+  const { rows, errors } = rowsOf(request);
   if (rows.length > IMPORT_LIMITS.maxRecords) {
     const message = fillTemplate(text.tooManyRecords, {
       count: rows.length,

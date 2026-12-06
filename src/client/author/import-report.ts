@@ -11,7 +11,13 @@ export const MAX_LISTED_ERRORS = 20;
 /** What a file is, from its name: the formats the import reads. */
 export function importFormatOf(fileName: string): ImportFormat | null {
   const name = fileName.toLowerCase();
-  return name.endsWith('.json') ? 'json' : name.endsWith('.csv') ? 'csv' : null;
+  if (name.endsWith('.json')) {
+    return 'json';
+  }
+  if (name.endsWith('.csv')) {
+    return 'csv';
+  }
+  return name.endsWith('.md') ? 'markdown' : null;
 }
 
 /** "296 people added as drafts", "3 events updated": one phrase for each kind that has a count. */
@@ -26,12 +32,14 @@ export function summaryParts(response: ImportResponse): string[] {
   );
 }
 
-/** One row error, in words: where it is, then what is wrong. */
-export function describeRowError(error: ImportRowError): string {
+/** One row error, in words: where it is (a line, in a markdown file), then what is wrong. */
+export function describeRowError(error: ImportRowError, format: ImportFormat | null): string {
+  const lines = format === 'markdown';
+  const [plain, withColumn] = lines ? [text.line, text.lineColumn] : [text.row, text.rowColumn];
   const where =
     error.section === null || error.row === null
       ? text.fileWide
-      : fillTemplate(error.column === null ? text.row : text.rowColumn, {
+      : fillTemplate(error.column === null ? plain : withColumn, {
           section: text.sections[error.section],
           row: error.row,
           column: error.column ?? '',

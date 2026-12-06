@@ -596,7 +596,7 @@ export const en = {
       },
       import: {
         heading: 'Import from a spreadsheet or JSON',
-        body: 'Everything arrives as drafts and goes through the same checks. Re-importing a file updates the same records instead of duplicating them.',
+        body: 'A .json, .csv or .md file. Everything arrives as drafts and goes through the same checks. Re-importing a file updates the same records instead of duplicating them.',
         choose: 'Choose a file',
         summary: 'Import {file}',
         importing: 'Importing…',
@@ -627,7 +627,9 @@ export const en = {
         open: 'Open',
         tooLarge: 'That file is larger than 2 MB. Split it into smaller files.',
         unreadable: 'The file could not be read.',
-        wrongType: 'Choose a .json or .csv file.',
+        wrongType: 'Choose a .json, .csv or .md file.',
+        line: '{section}, line {row}',
+        lineColumn: '{section}, line {row}, {column}',
         failed: 'The import did not run. {message}',
         sections: {
           sources: 'Sources',
@@ -696,7 +698,30 @@ export const en = {
           passageArabicRequired: 'A new passage needs its Arabic text in arabic.',
           passageTranslationRequired: 'A new passage needs its translation.',
           badLink: '“{item}” is not an event and a relation written as event-slug:relation.',
-          unknownRole: 'The role “{role}” does not exist, or is archived.',
+          unknownRole: 'The role “{role}” is not the key or the label of a role that exists.',
+          unknownPlace:
+            'No place of the workspace is named “{name}”. An import does not make places.',
+          ambiguousPlace: 'More than one place is named “{name}”.',
+          ambiguousSource: 'More than one source has the title “{title}”.',
+          ambiguousPerson: '“{name}” names more than one entity; give the slug or the id instead.',
+          unknownPerson: '“{name}” is not the name of an entity of the file or the workspace.',
+          linksAndAddLinks: 'Give links or addLinks, not both.',
+          markdown: {
+            noFrontMatter:
+              'The file must begin with a --- line that opens the front matter of its first event.',
+            unclosedFrontMatter: 'The front matter that opens here is never closed by a --- line.',
+            badFrontMatter: 'The front matter is not valid YAML (line {line}: {message}).',
+            notFields: 'The front matter must be fields written as name: value.',
+            noTitle: 'This event has no title. Give it a title: in its front matter.',
+            badDate:
+              '“{text}” is not a date. Write it like 2 AH Ramadan 17, 624 CE or c. 570 CE, or give calendar, year, month and day.',
+            badMonth: 'There is no month “{month}” in the {calendar} calendar.',
+            endNeedsDuration:
+              'An end date is for an event of kind: duration. A moment has one date.',
+            badPerson: 'Write each person as Name: role.',
+            passageTwice:
+              'The passage {reference} is written differently in the event at line {row}.',
+          },
           lifespanDisplay: 'Only an entity’s own lifespan event has the display class “lifespan”.',
           ruleDate: 'The date: {message}',
           kindOf: { entity: 'an entity', event: 'an event' },
@@ -1497,6 +1522,52 @@ export const en = {
           look: '6 · The look of its page',
           sources: '7 · Sources',
           passages: '8 · Passages',
+        },
+        importFile: {
+          heading: 'Fill this event from a file',
+          drop: 'Drop a .md file to fill this event',
+          choose: 'Choose file',
+          note: 'One event fills this form and nothing is saved until you save. Several events are shown here first, then added as drafts.',
+          reading: 'Reading {file}…',
+          wrongType: 'Choose a .md file.',
+          failed: 'The file could not be read. {message}',
+          filled:
+            '{file} filled in this form. Nothing is saved until you press Save, and you can edit everything first.',
+          exists: '“{title}” is already in the workspace.',
+          open: 'Open',
+          fixLines: 'Fix these and drop the file again:',
+          eventsHeading: {
+            one: 'This file has 1 event:',
+            other: 'This file has {count} events:',
+          },
+          outcome: {
+            added: 'new draft',
+            updated: 'matches an event already here, which will be updated',
+            unchanged: 'matches an event already here, which says the same',
+          },
+          line: 'line {row}',
+          addEvents: { one: 'Add 1 event as a draft', other: 'Add {count} events as drafts' },
+          adding: 'Adding…',
+          nothingToAdd: 'Nothing would change: the workspace already says what the file says.',
+          added: {
+            one: 'Added 1 event as a draft. It can be undone from the workspace history.',
+            other: 'Added {count} events as drafts, in one edit that can be undone.',
+          },
+          warningsHeading: 'Read in a new way:',
+          flaggedHeading: 'These names stay plain text:',
+          passagesHeading: 'Saved with the event, from the file:',
+          passage: '{reference} ({relation})',
+          unmatchedPerson: {
+            unknown: 'The file names “{name}” as {role}, who is not in the workspace.',
+            ambiguous: 'The file names “{name}” as {role}, which more than one entity has.',
+          },
+          unmatchedRole:
+            'The file gives the role “{role}” for {name}, which is not a role. Choose one.',
+          unmatchedPlace: {
+            unknown: 'The file names the place “{name}”, which is not in the list. Choose one.',
+            ambiguous:
+              'The file names the place “{name}”, which more than one place has. Choose one.',
+          },
         },
         media: {
           drop: 'Drop images or PDFs',

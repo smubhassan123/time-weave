@@ -70,6 +70,15 @@ describe('the event editor for a new event', () => {
     expect(unknown).toContain(text.editor.who.empty);
   });
 
+  it('offers a drop zone and a Choose file button for a markdown file, on a new event only', () => {
+    expect(html).toContain(text.editor.importFile.drop);
+    expect(html).toContain(text.editor.importFile.choose);
+    expect(html).toMatch(/<input[^>]*type="file"[^>]*accept="\.md,text\/markdown"/);
+    expect(render({ data: savedEvent(), options: eventOptions() })).not.toContain(
+      text.editor.importFile.drop,
+    );
+  });
+
   it('asks for the title and the Arabic title, right to left', () => {
     expect(html).toContain(text.editor.what.title);
     expect(html).toMatch(/<input[^>]*dir="rtl"[^>]*lang="ar"/);

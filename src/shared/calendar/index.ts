@@ -7,6 +7,7 @@ export type { YearCountForm, YearRange } from './elapsed';
 export { CalendarError } from './errors';
 export { HIJRI_DAY_TOLERANCE, hijriDualLabel } from './hijri';
 export { exactInstantOnDay } from './instant';
+export { monthNames } from './month-names';
 export {
   aboutYearsLabel,
   isOneDay,

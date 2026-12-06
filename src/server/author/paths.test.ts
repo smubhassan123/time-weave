@@ -116,7 +116,7 @@ describe('the reading path editor', () => {
       {
         eventId: BADR,
         entityId: ALI,
-        roleLabel: 'leader',
+        roleLabel: 'Leader',
         headline: 'Opened the fighting',
         text: 'He stood in the front line.',
       },

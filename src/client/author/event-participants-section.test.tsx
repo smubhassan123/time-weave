@@ -8,6 +8,7 @@ import { installLayoutStubs } from '@/client/components/rich-text-editor/testing
 import { strings } from '@/shared/strings';
 
 import { formOfEvent } from './event-form';
+import type { ParticipantFlag } from './event-import';
 import type { ParticipantDraft } from './event-participants';
 import { EventParticipantsSection } from './event-participants-section';
 import type { PartsOfEvent } from './event-participants-section';
@@ -36,6 +37,8 @@ const account = (words: string): ParticipantDraft['narrative'] => ({
   doc: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: words }] }] },
 });
 
+type ParticipantSectionFlags = Readonly<Record<string, ParticipantFlag>>;
+
 let container: HTMLElement;
 let root: Root;
 
@@ -58,7 +61,14 @@ const nameOf = (index: number): string => {
   return person.displayName;
 };
 
-async function mount(patch: { participants?: ParticipantDraft[]; canMakeSubEvent?: boolean } = {}) {
+async function mount(
+  patch: {
+    participants?: ParticipantDraft[];
+    canMakeSubEvent?: boolean;
+    flags?: ParticipantSectionFlags;
+    addPerson?: (name: string) => Promise<string | null>;
+  } = {},
+) {
   const form = formOfEvent(savedEvent());
   const participants = patch.participants ?? [
     {
@@ -99,11 +109,12 @@ async function mount(patch: { participants?: ParticipantDraft[]; canMakeSubEvent
           events: options.events,
           sources: options.sources,
           catalog: { sources: options.sources, add: () => undefined },
-          addPerson: null,
+          addPerson: patch.addPerson ?? null,
           fullScreenContext: { back: 'Back', subtitle: 'Event' },
         }}
         event={event}
         errors={{}}
+        flags={patch.flags ?? {}}
         newParticipationId={() => 'new-id'}
         onChange={onChange}
       />,
@@ -298,5 +309,44 @@ describe('giving a part its own date', () => {
       title: 'The Prophet meets Salmān',
       range: null,
     });
+  });
+});
+
+describe('a row a dropped file could not fill in', () => {
+  const unknown: ParticipantDraft = {
+    ...part(0),
+    id: 'flagged-row',
+    entityId: '',
+    roleKey: 'commander',
+  };
+  const flags: ParticipantSectionFlags = {
+    'flagged-row': {
+      name: 'Nobody Known',
+      person: { name: 'Nobody Known', role: 'Commander', reason: 'unknown' },
+      role: null,
+    },
+  };
+
+  it('says who the file named, and "+ New person" makes them and chooses them', async () => {
+    const addPerson = vi.fn(() => Promise.resolve(options.entities[0]?.id ?? null));
+    const { onChange } = await mount({ participants: [unknown], flags, addPerson });
+    expect(container.textContent).toContain('The file names “Nobody Known” as Commander');
+    await click(button('+ New person “Nobody Known”'));
+    expect(addPerson).toHaveBeenCalledWith('Nobody Known');
+    expect(onChange).toHaveBeenCalledWith([{ ...unknown, entityId: options.entities[0]?.id }]);
+  });
+
+  it('says which role the file wrote when it is not one, until one is chosen', async () => {
+    const row: ParticipantDraft = { ...part(0), id: 'flagged-row', roleKey: '' };
+    await mount({
+      participants: [row],
+      flags: { 'flagged-row': { name: 'The Prophet', person: null, role: 'Astronaut' } },
+    });
+    expect(container.textContent).toContain('the role “Astronaut” for The Prophet');
+  });
+
+  it('shows nothing for a row that has been fixed', async () => {
+    await mount({ participants: [{ ...unknown, entityId: part(0).entityId }], flags });
+    expect(container.textContent).not.toContain('The file names');
   });
 });

@@ -30,7 +30,7 @@ const DAYS_IN_COMMON_YEAR = 354;
 /** Hijri leap years repeat every 30 years. */
 const HIJRI_CYCLE_YEARS = 30;
 
-const MONTH_NAMES = [
+export const HIJRI_MONTH_NAMES = [
   'Muḥarram',
   'Ṣafar',
   'Rabīʿ I',
@@ -115,7 +115,7 @@ export function hijriLabel(bucket: Bucket): string {
   if (bucket.precision === 'year') {
     return year;
   }
-  const month = MONTH_NAMES[bucket.month - 1] ?? 'Month ' + String(bucket.month);
+  const month = HIJRI_MONTH_NAMES[bucket.month - 1] ?? 'Month ' + String(bucket.month);
   return bucket.precision === 'month'
     ? `${month} ${year}`
     : `${String(bucket.day)} ${month} ${year}`;

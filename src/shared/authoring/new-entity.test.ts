@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chosenSlug, slugError, slugOf } from './new-entity';
+import { chosenSlug, slugError, slugOf, slugWords } from './new-entity';
 
 describe('slugOf', () => {
   it('makes lowercase words joined by hyphens, from any Latin name', () => {
@@ -25,5 +25,15 @@ describe('the address of a new record', () => {
     expect(slugError('')).toBeUndefined();
     expect(slugError(' ali-and-umar ')).toBeUndefined();
     expect(slugError('Not A Slug')).toBeDefined();
+  });
+});
+
+describe('slugWords', () => {
+  it('is the words of the name alone, so the same name always gives the same address', () => {
+    expect(slugWords('The Hijra', 'event')).toBe('the-hijra');
+    expect(slugWords('Meeting at the Saqīfah of Banū Sāʿidah', 'event')).toBe(
+      'meeting-at-the-saqifah-of-banu-saidah',
+    );
+    expect(slugWords('أبو بكر', 'event')).toBe('event');
   });
 });

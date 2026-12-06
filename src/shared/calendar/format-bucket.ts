@@ -1,6 +1,6 @@
 import type { Bucket } from './types';
 
-const MONTH_NAMES = [
+export const SOLAR_MONTH_NAMES = [
   'January',
   'February',
   'March',
@@ -28,7 +28,7 @@ export function formatBucket(bucket: Bucket): string {
   if (bucket.precision === 'year') {
     return yearLabel(bucket.year);
   }
-  const month = MONTH_NAMES[bucket.month - 1] ?? 'Month ' + String(bucket.month);
+  const month = SOLAR_MONTH_NAMES[bucket.month - 1] ?? 'Month ' + String(bucket.month);
   if (bucket.precision === 'month') {
     return `${month} ${yearLabel(bucket.year)}`;
   }
