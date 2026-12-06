@@ -52,6 +52,12 @@ describe('createSessionClient', () => {
     expect(key).toBe(ANON);
   });
 
+  it('keeps the session cookie away from page scripts', async () => {
+    await createSessionClient();
+    const options = createServerClient.mock.calls[0]?.[2] as { cookieOptions: unknown };
+    expect(options.cookieOptions).toMatchObject({ httpOnly: true, sameSite: 'lax' });
+  });
+
   it('reads the request cookies', async () => {
     cookieStore.getAll.mockReturnValue([{ name: 'sb-token', value: 'abc' }]);
     await createSessionClient();

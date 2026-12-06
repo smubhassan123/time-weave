@@ -48,6 +48,7 @@ describe('the sign-in page', () => {
   it('shows the message for a known error code, and ignores any other text', async () => {
     expect(await signInMarkup('refused')).toContain(text.signIn.errors.refused);
     expect(await signInMarkup('input')).toContain(text.signIn.errors.input);
+    expect(await signInMarkup('too_many')).toContain(text.signIn.errors.too_many);
     const unknown = await signInMarkup('<script>alert(1)</script>');
     expect(unknown).not.toContain('alert(1)');
     expect(unknown).not.toContain('role="alert"');

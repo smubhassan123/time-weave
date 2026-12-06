@@ -15,8 +15,9 @@ import { AppError, errorResponse } from './errors';
  * What is limited: every public page and public API route, `per minute` per address, and the
  * search (`/search`, `/r/{n}/search`, `/api/r/{n}/search`), which does more work per request, at
  * a lower `search per minute` as well. The author's routes and pages (`/author`), the framework's
- * own files (`/_next`), static files, and the health check are never limited here: the author is
- * one signed-in person, and the health check is what monitors the app.
+ * own files (`/_next`) and static files are never limited here: the author is one signed-in person
+ * (the sign-in has its own limit, `signInAllowed`). The health check counts like any public route,
+ * which a monitor never comes near.
  */
 export interface PublicRateLimits {
   /** Requests per minute per address to any public page or API route. */
@@ -40,7 +41,7 @@ export function publicRateLimits(env: ServerEnv): PublicRateLimits {
 }
 
 const MINUTE_MS = 60_000;
-const UNLIMITED = /^\/(author|_next)(\/|$)|^\/api\/health\/?$|\.[a-z0-9]+$/iu;
+const UNLIMITED = /^\/(author|_next)(\/|$)|\.[a-z0-9]+$/iu;
 const SEARCH = /^(\/r\/\d+|\/api\/r\/\d+)?\/search\/?$/u;
 
 /** Which allowance a path counts against: the search one as well, or the general one only; `null` is not limited. */
