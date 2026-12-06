@@ -26,4 +26,11 @@ From the people and events to-do list (items 1, 2, 6 and 7, Mubashir, 2026-12-05
 - [ ] The person editor lists every event the person is in, and each row opens its event.
 - [ ] An event with the Prophet ﷺ as Central figure opens read as him.
 
+**Settled while building**
+- Their events is the same section for every saved entity (person, polity, group), and it lists the entity's active participations only (a part that was archived is not listed; an archived event is listed, named, with no link, since the event editor does not open archived events).
+- One row per event. A person with two parts in one event (Central figure and Commander) has one row with both roles, and a flag is raised when no part of theirs in that event has the headline, narrative, or source.
+- The dates and the time order come from the plan's solved windows (`GET /author/path-timing`, the same read the path editor uses), so an event the next release does not hold (a draft) and any event while the check has problems are undated and last; no date is guessed.
+- Central figure is offered first in every role picker; the chapter classes that become links are the ones the reading order already treats as chapters (phase and tenure; `residence` is not one yet).
+- An import with `body` on an entity reads it as `about` and answers with a `warnings` list beside its errors; a file with both fails.
+
 **Not included:** birth and death accounts in the person editor (dropped by Mubashir, 2026-12-06: a stand-alone event with the role "Born" or "Died" tells it); "Tell this life in your order" (undecided). Each waits for Mubashir's decision. Item 3 (the month of a date before 1 AH) is settled: it is written in the date's wording note (PR 57), with no new input.

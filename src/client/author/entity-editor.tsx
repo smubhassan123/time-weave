@@ -20,6 +20,7 @@ import type {
   EntityEditorData,
   EntityType,
   EventListItem,
+  PersonEvent,
   SimilarEntityCandidate,
   SourceOption,
 } from '@/shared/model';
@@ -30,12 +31,13 @@ import { authorRoutes, entityRoute } from './author-routes';
 import styles from './editor-layout.module.css';
 import { EntityAside } from './entity-aside';
 import { planEntityEdit } from './entity-edit';
-import { formOfEditor, hasErrors, newEntityForm, sameForm, withBodyDraft } from './entity-form';
+import { formOfEditor, hasErrors, newEntityForm, sameForm, withAboutDraft } from './entity-form';
 import type { EntityForm, FormErrors } from './entity-form';
 import controls from './form-controls.module.css';
 import { SelectField, TextField, choose, optionsOf } from './form-fields';
 import { LifespanSection } from './lifespan-section';
 import { useNewPeople } from './new-person';
+import { PersonEventsSection } from './person-events-section';
 import { SourceCitations } from './source-citations-field';
 import { StorySection } from './story-section';
 import { useSaveOnLeave } from './use-save-on-leave';
@@ -54,10 +56,10 @@ const imageryOptions = Object.entries(imageryPolicies).map(([value, { label }]) 
   label,
 }));
 
-const sameBody = (a: EntityForm['body'], b: EntityForm['body']): boolean =>
+const sameAbout = (a: EntityForm['about'], b: EntityForm['about']): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 
-/** A saved entity as the story's mention picker lists it. */
+/** A saved entity as the About's mention picker lists it. */
 function candidateOf(data: EntityEditorData): SimilarEntityCandidate {
   return {
     id: data.id,
@@ -185,13 +187,16 @@ export function EntityEditor({
   others,
   events,
   sources,
+  personEvents = [],
 }: {
   readonly entityType: EntityType;
   readonly data: EntityEditorData | null;
   readonly others: readonly SimilarEntityCandidate[];
-  /** What the story can link to and cite. */
+  /** What the About can link to and cite. */
   readonly events: readonly EventListItem[];
   readonly sources: readonly SourceOption[];
+  /** The events a saved entity takes part in, for "Their events". */
+  readonly personEvents?: readonly PersonEvent[];
 }) {
   const router = useRouter();
   const { check, report } = useAuthorCheck();
@@ -201,23 +206,23 @@ export function EntityEditor({
     lifespanEventId: data?.lifespanEventId ?? crypto.randomUUID(),
   }));
   const [form, setForm] = useState<EntityForm>(() =>
-    data === null ? newEntityForm(entityType) : withBodyDraft(formOfEditor(data), data),
+    data === null ? newEntityForm(entityType) : withAboutDraft(formOfEditor(data), data),
   );
   // The form as last saved: what the next save is measured against.
   const [baseline, setBaseline] = useState<EntityForm | null>(() =>
     data === null ? null : formOfEditor(data),
   );
   const [errors, setErrors] = useState<FormErrors | null>(null);
-  // The revision the saved version is at: the story's working copy starts from it.
+  // The revision the saved version is at: the About's working copy starts from it.
   const [revision, setRevision] = useState<number | null>(data?.revision ?? null);
-  const [bodyProblem, setBodyProblem] = useState<string | null>(null);
-  // The files the story shows: those it holds, and those just uploaded or drawn.
+  const [aboutProblem, setAboutProblem] = useState<string | null>(null);
+  // The files the About shows: those it holds, and those just uploaded or drawn.
   const [files, setFiles] = useState<ReadonlyMap<string, AssetSummary>>(
     () => new Map((data?.assetFiles ?? []).map((file) => [file.id, file])),
   );
   const { created, error: addPersonError, addPerson } = useNewPeople();
   const { catalog, withNew, saved: sourcesSaved } = useSourceCatalog(sources);
-  // Everyone the story can mention: the others, the entity itself, and the people just added.
+  // Everyone the About can mention: the others, the entity itself, and the people just added.
   const people = useMemo(
     () => [...(data === null ? [] : [candidateOf(data)]), ...others, ...created],
     [data, others, created],
@@ -241,19 +246,19 @@ export function EntityEditor({
     setForm({ ...form, ...change });
   }
 
-  // Leaving with a story that was never saved writes it as a version; the rest of the form
+  // Leaving with an About that was never saved writes it as a version; the rest of the form
   // stays as it was last saved.
   useSaveOnLeave(() => {
-    if (baseline === null || bodyProblem !== null || sameBody(form.body, baseline.body)) {
+    if (baseline === null || aboutProblem !== null || sameAbout(form.about, baseline.about)) {
       return null;
     }
-    const plan = planEntityEdit({ ...baseline, body: form.body }, baseline, ids);
+    const plan = planEntityEdit({ ...baseline, about: form.about }, baseline, ids);
     return plan.ok && plan.edit !== null ? withNew(plan.edit) : null;
   });
 
   async function submit(event: SyntheticEvent) {
     event.preventDefault();
-    if (bodyProblem !== null) {
+    if (aboutProblem !== null) {
       return;
     }
     const plan = planEntityEdit(form, baseline, ids);
@@ -449,14 +454,15 @@ export function EntityEditor({
         </section>
 
         <StorySection
-          id="story-title"
-          title={text.sections.story}
-          value={form.body}
-          saved={baseline?.body ?? null}
-          onChange={(body) => {
-            setForm((current) => ({ ...current, body }));
+          id="about-title"
+          field="about"
+          title={text.sections.about}
+          value={form.about}
+          saved={baseline?.about ?? null}
+          onChange={(about) => {
+            setForm((current) => ({ ...current, about }));
           }}
-          onProblem={setBodyProblem}
+          onProblem={setAboutProblem}
           people={people}
           events={events}
           sources={catalog.sources}
@@ -468,14 +474,14 @@ export function EntityEditor({
               : {
                   targetType: 'entity',
                   targetId: ids.entityId,
-                  field: 'body',
+                  field: 'about',
                   baseRevision: revision,
                 }
           }
-          restored={data !== null && data.bodyDraft !== null}
+          restored={data !== null && data.aboutDraft !== null}
           media={{
             files,
-            // An image in an entity's own story goes with that entity.
+            // An image in an entity's own About goes with that entity.
             involved: [
               {
                 displayName,
@@ -511,6 +517,15 @@ export function EntityEditor({
             }}
           />
         </section>
+
+        {data !== null && (
+          <PersonEventsSection
+            entityId={data.id}
+            kind={lowerKind}
+            events={personEvents}
+            check={check}
+          />
+        )}
 
         {errors !== null && hasErrors(errors) && (
           <div role="alert" className={styles.problems}>

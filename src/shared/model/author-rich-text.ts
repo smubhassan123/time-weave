@@ -39,10 +39,11 @@ const workingCopyBase = {
 
 /**
  * `PUT /author/working-copies`: the text of one field of one record. The field says which
- * schema the document must match: a body is a story, a narrative is an account.
+ * schema the document must match: a body is an event's story, an about is a person's (the same schema), a narrative is an account.
  */
 export const workingCopyRequestSchema = z.discriminatedUnion('field', [
   z.strictObject({ ...workingCopyBase, field: z.literal('body'), value: storyFieldSchema }),
+  z.strictObject({ ...workingCopyBase, field: z.literal('about'), value: storyFieldSchema }),
   z.strictObject({ ...workingCopyBase, field: z.literal('narrative'), value: accountFieldSchema }),
 ]);
 export type WorkingCopyRequest = z.infer<typeof workingCopyRequestSchema>;

@@ -77,7 +77,7 @@ const PARALLEL = 10;
 const short = (hash: string) => hash.slice(0, 12);
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** The ids of the files a stored `body_refs` names (`{ assets: [...] }`). */
+/** The ids of the files a stored `body_refs` or `about_refs` names (`{ assets: [...] }`). */
 function assetsOf(refs: Json | null): string[] {
   if (refs === null || typeof refs !== 'object' || Array.isArray(refs)) {
     return [];
@@ -150,7 +150,7 @@ async function readCompileInput(
     rules,
   };
   const assetIds = new Set([
-    ...entities.flatMap((entity) => assetsOf(entity.body_refs)),
+    ...entities.flatMap((entity) => assetsOf(entity.about_refs)),
     ...events.flatMap((event) => assetsOf(event.body_refs)),
     ...attachments.map((attachment) => attachment.asset_id),
   ]);

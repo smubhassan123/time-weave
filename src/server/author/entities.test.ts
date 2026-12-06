@@ -37,11 +37,11 @@ function versionRow(
     aliases: [],
     name_search: '',
     summary: null,
-    body: null,
-    body_schema_version: null,
-    body_search: null,
-    body_text: null,
-    body_refs: null,
+    about: null,
+    about_schema_version: null,
+    about_search: null,
+    about_text: null,
+    about_refs: null,
     is_ongoing: false,
     honorific_key: null,
     imagery_policy: 'default',
@@ -189,8 +189,8 @@ describe('entityVersionOfRow', () => {
     expect(
       entityVersionOfRow(
         versionRow(1, 'Abu Bakr', {
-          body: doc,
-          body_schema_version: 1,
+          about: doc,
+          about_schema_version: 1,
           honorific_key: 'companion',
           aliases: ['al-ʿAtīq'],
           summary: 'A merchant.',
@@ -202,7 +202,7 @@ describe('entityVersionOfRow', () => {
       aliases: ['al-ʿAtīq'],
       summary: 'A merchant.',
       honorificKey: 'companion',
-      body: { schemaVersion: 1, doc },
+      about: { schemaVersion: 1, doc },
     });
   });
 
@@ -285,7 +285,7 @@ describe('loadEntityEditor', () => {
     ]);
   });
 
-  describe('the story the editor kept', () => {
+  describe('the About the editor kept', () => {
     const storyDoc = {
       type: 'doc',
       content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Draft' }] }],
@@ -293,7 +293,7 @@ describe('loadEntityEditor', () => {
     const copy = (patch: Partial<TableRow<'rich_text_working_copies'>> = {}) => ({
       target_type: 'entity',
       target_id: id(1),
-      field: 'body',
+      field: 'about',
       doc: storyDoc,
       schema_version: 1,
       base_revision: 2,
@@ -304,7 +304,7 @@ describe('loadEntityEditor', () => {
     it('is restored when it was started from the current revision', async () => {
       const data = await loadEntityEditor(repos({ ...base, workingCopies: [copy()] }), id(1));
       expect(data?.revision).toBe(2);
-      expect(data?.bodyDraft).toEqual({ schemaVersion: 1, doc: storyDoc, baseRevision: 2 });
+      expect(data?.aboutDraft).toEqual({ schemaVersion: 1, doc: storyDoc, baseRevision: 2 });
     });
 
     it('is left out when there is none, it is from another revision, or it no longer reads', async () => {
@@ -314,9 +314,10 @@ describe('loadEntityEditor', () => {
         [copy({ base_revision: null })],
         [copy({ doc: { type: 'doc', content: [] } })],
         [copy({ field: 'narrative' })],
+        [copy({ field: 'body' })],
       ]) {
         const data = await loadEntityEditor(repos({ ...base, workingCopies: copies }), id(1));
-        expect(data?.bodyDraft).toBeNull();
+        expect(data?.aboutDraft).toBeNull();
       }
     });
   });

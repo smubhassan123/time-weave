@@ -77,7 +77,7 @@ describe('entityVersionOfForm', () => {
       },
       aliases: ['al-ʿAtīq'],
       summary: 'A cloth merchant of Mecca.',
-      body: null,
+      about: null,
       isOngoing: false,
       honorificKey: 'companion',
       imageryPolicy: 'default',
@@ -92,13 +92,13 @@ describe('entityVersionOfForm', () => {
     expect(version).toMatchObject({ honorificKey: null, summary: null, aliases: ['al-ʿAtīq'] });
   });
 
-  it('stores the story the form holds', () => {
-    const body = {
+  it('stores the About the form holds', () => {
+    const about = {
       schemaVersion: 1 as const,
       doc: { type: 'doc' as const, content: [{ type: 'paragraph' as const }] },
     };
-    expect(entityVersionOfForm(filled({ body }), ENTITY_ID).body).toBe(body);
-    expect(entityVersionOfForm(filled(), ENTITY_ID).body).toBeNull();
+    expect(entityVersionOfForm(filled({ about }), ENTITY_ID).about).toBe(about);
+    expect(entityVersionOfForm(filled(), ENTITY_ID).about).toBeNull();
   });
 
   it('lets only a polity or a group still exist today', () => {

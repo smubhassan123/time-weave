@@ -20,7 +20,7 @@ async function loadDraft<T extends { baseRevision: number | null }>(
   schema: { safeParse: (value: unknown) => { success: true; data: T } | { success: false } },
   target: {
     type: 'entity' | 'event' | 'participation' | 'reading_path_item';
-    field: 'body' | 'narrative';
+    field: 'body' | 'narrative' | 'about';
   },
   id: string,
   revision: number,
@@ -37,14 +37,22 @@ async function loadDraft<T extends { baseRevision: number | null }>(
   return draft.success && draft.data.baseRevision === revision ? draft.data : null;
 }
 
-/** The story an entity or event was last left with. */
+/** The story an event was last left with. */
 export function loadBodyDraft(
   repos: BodyDraftRepos,
-  targetType: 'entity' | 'event',
   id: string,
   revision: number,
 ): Promise<StoryDraft | null> {
-  return loadDraft(repos, storyDraftSchema, { type: targetType, field: 'body' }, id, revision);
+  return loadDraft(repos, storyDraftSchema, { type: 'event', field: 'body' }, id, revision);
+}
+
+/** The About a person (or polity, or group) was last left with. */
+export function loadAboutDraft(
+  repos: BodyDraftRepos,
+  id: string,
+  revision: number,
+): Promise<StoryDraft | null> {
+  return loadDraft(repos, storyDraftSchema, { type: 'entity', field: 'about' }, id, revision);
 }
 
 /** The account a participation was last left with (plan 7.9: the narrative of a part). */

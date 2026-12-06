@@ -103,7 +103,7 @@ export function entityWithLifespan(
       names: { version: 1, english, ...options.names },
       aliases: [],
       summary: null,
-      body: null,
+      about: null,
       isOngoing: options.ongoing ?? false,
       honorificKey: options.honorificKey ?? null,
       imageryPolicy: 'default',

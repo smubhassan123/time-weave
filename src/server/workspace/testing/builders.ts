@@ -27,7 +27,7 @@ export function entityVersion(entityId: string, displayName = 'Abu Bakr'): Entit
     names: { version: 1, english: displayName },
     aliases: [],
     summary: null,
-    body: null,
+    about: null,
     isOngoing: false,
     honorificKey: null,
     imageryPolicy: 'default',

@@ -112,11 +112,11 @@ describe('the imagery policy at publish (plan 11.7)', () => {
     });
   });
 
-  it('blocks a figurative image in the body of the prophet themself', async () => {
+  it('blocks a figurative image in the About of the prophet themself', async () => {
     const memory = world();
     memory.revise('entity_versions', PROPHET, {
-      body: image('photograph_of_person').doc,
-      body_schema_version: 1,
+      about: image('photograph_of_person').doc,
+      about_schema_version: 1,
     });
     expect(problems(await buildRelease(memory.deps, REQUEST))).toEqual([
       expect.objectContaining({ code: 'imagery_policy', item: { type: 'entity', id: PROPHET } }),

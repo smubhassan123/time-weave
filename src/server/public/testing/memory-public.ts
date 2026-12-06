@@ -531,6 +531,11 @@ function memoryContent(
     body_schema_version: field?.schemaVersion ?? null,
     body_refs: (field === null ? null : refs) as never,
   });
+  const about = (field: { doc: unknown; schemaVersion: number } | null, refs: Row) => ({
+    about: (field?.doc ?? null) as never,
+    about_schema_version: field?.schemaVersion ?? null,
+    about_refs: (field === null ? null : refs) as never,
+  });
   const entityParticipation = (row: Participation): EntityParticipation => ({
     ...released(row),
     implied_rules_enabled: true,
@@ -619,7 +624,7 @@ function memoryContent(
               names: (person.version?.names ?? { version: 1, english: person.name }) as never,
               aliases: person.version?.aliases ?? [],
               summary: person.version?.summary ?? null,
-              ...doc(person.id === ALI ? storyOf(textNode('A cousin of the Prophet.')) : null, {
+              ...about(person.id === ALI ? storyOf(textNode('A cousin of the Prophet.')) : null, {
                 entities: [],
                 events: [],
                 sources: [],

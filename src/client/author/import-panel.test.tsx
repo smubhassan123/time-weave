@@ -36,6 +36,7 @@ const response = (patch: Partial<ImportResponse>): ImportResponse =>
     updated: { ...none, person: 2 },
     unchanged: none,
     errors: [],
+    warnings: [],
     flagged: [],
     editId: PERSON_ID,
     check: CONSISTENT,

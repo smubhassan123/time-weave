@@ -15,7 +15,7 @@ const entity = {
   names: { version: 1 },
   aliases: [],
   summary: null,
-  body: null,
+  about: null,
   isOngoing: false,
   honorificKey: null,
   imageryPolicy: 'default',

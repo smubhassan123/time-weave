@@ -60,7 +60,7 @@ export function savedPerson(patch: Partial<EntityEditorData> = {}): EntityEditor
     readiness: 'draft',
     lifespanEventId: LIFESPAN_ID,
     revision: 1,
-    bodyDraft: null,
+    aboutDraft: null,
     assetFiles: [],
     version: {
       entityId: ENTITY_ID,
@@ -75,7 +75,7 @@ export function savedPerson(patch: Partial<EntityEditorData> = {}): EntityEditor
       },
       aliases: ['al-ʿAtīq'],
       summary: 'A cloth merchant of Mecca.',
-      body: null,
+      about: null,
       isOngoing: false,
       honorificKey: 'companion',
       imageryPolicy: 'default',

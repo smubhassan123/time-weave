@@ -54,6 +54,8 @@ export const entityRecordSchema = z
     names: nameParts.optional(),
     aliases: z.array(nonBlankSchema).optional(),
     summary: z.string().nullish(),
+    about: z.string().nullish(),
+    /** The old name of `about`, read for one version more (M51); `plan.ts` warns and maps it. */
     body: z.string().nullish(),
     isOngoing: z.boolean().optional(),
     honorificKey: identifierSchema.nullish(),

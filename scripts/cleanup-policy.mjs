@@ -80,7 +80,7 @@ export function parseCleanupArgs(argv) {
  *
  * - `assets`: rows of `assets` (`id`, `status`, `storage_key`, `created_at`).
  * - `referenced`: the ids of assets anything refers to: an `event_assets` row of any revision,
- *   the `body_refs.assets` of any event or entity revision (which includes every revision a
+ *   the `body_refs.assets` of any event revision or the `about_refs.assets` of any entity revision (which includes every revision a
  *   release pins), or a release.
  * - `now`: the time, in milliseconds since the epoch; a retention of N days keeps everything
  *   newer than N days.

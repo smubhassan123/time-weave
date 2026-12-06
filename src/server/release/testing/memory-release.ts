@@ -423,7 +423,7 @@ export function createMemoryRelease(): MemoryRelease {
                       identityOf('entities', pin.item_id).lifespan_event_id,
                     ),
                     is_ongoing: Boolean(version.is_ongoing),
-                    body_refs: (version.body_refs ?? null) as Json | null,
+                    about_refs: (version.about_refs ?? null) as Json | null,
                   }),
                 ),
               ),
@@ -604,7 +604,7 @@ export function createMemoryRelease(): MemoryRelease {
         names: { version: 1 },
         aliases: [],
         summary: null,
-        body: null,
+        about: null,
         isOngoing: false,
         honorificKey: null,
         imageryPolicy: 'default',
@@ -619,7 +619,7 @@ export function createMemoryRelease(): MemoryRelease {
         archived_at: archived ? TIME : null,
         redirect_to_entity_id: null,
       });
-      insert('entity_versions', entityVersionRow(1, version, null, columns(version.body)));
+      insert('entity_versions', entityVersionRow(1, version, null, columns(version.about)));
       const lifespan: EventVersion = options.lifespan ?? {
         eventId: lifespanId,
         title: `Life of ${version.displayName}`,

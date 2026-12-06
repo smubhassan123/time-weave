@@ -28,6 +28,8 @@ export interface ChromeChapter {
   readonly id: string;
   readonly title: string;
   readonly years: Years;
+  /** The chapter's own event page; a heading with none stays plain text. */
+  readonly href?: string;
 }
 
 export interface ReadingChromeProps {
@@ -242,7 +244,13 @@ export function ReadingChrome(props: ReadingChromeProps) {
               <section key={`${run.chapterId ?? 'none'}-${String(index)}`}>
                 {heading === null ? null : (
                   <h3 className={styles.chapter}>
-                    {heading}
+                    {chapter?.href === undefined ? (
+                      heading
+                    ) : (
+                      <Link href={chapter.href} prefetch={false} className={styles.chapterLink}>
+                        {heading}
+                      </Link>
+                    )}
                     {years === null ? null : (
                       <span className={styles.chapterYears}>
                         {' · '}

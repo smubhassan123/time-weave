@@ -1311,6 +1311,7 @@ The Hijri plug-in follows the policy in Section 5.3; Julian and Gregorian plug-i
 | Role | Role property | Typical use |
 |---|---|---|
 | Leader, commander | `exists_during` | Expeditions, battles, delegations |
+| Central figure | `exists_during` | An event that is mainly or only about one person; it can sit beside another role on the same person, and the public event page opens read as that person (Section 2.9) |
 | Combatant, participant, companion, witness | `exists_during` | Battles, journeys, pledges |
 | Emigrant, host | `exists_during` | Migrations |
 | Stayed behind | `exists_during` | The Hijra (ʿAlī) |

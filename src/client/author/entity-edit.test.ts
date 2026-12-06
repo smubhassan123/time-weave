@@ -85,7 +85,7 @@ describe('creating an entity', () => {
         honorificKey: 'companion',
         imageryPolicy: 'default',
         isOngoing: false,
-        body: null,
+        about: null,
       },
       lifespan: {
         version: {
@@ -160,7 +160,7 @@ describe('saving a saved entity', () => {
         version: expect.objectContaining({
           entityId: ENTITY_ID,
           summary: 'A cloth merchant of Mecca and a friend.',
-          body: null,
+          about: null,
         }) as unknown,
       },
     ]);

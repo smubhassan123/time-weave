@@ -36,6 +36,7 @@ const rejected = (request: ImportRequest, errors: readonly ImportRowError[]): Im
     updated: none,
     unchanged: none,
     errors,
+    warnings: [],
     flagged: [],
     editId: null,
     check: null,
@@ -75,8 +76,16 @@ export async function importFrom(
   if (plan.errors.length > 0) {
     return rejected(request, plan.errors);
   }
-  const { added, updated, unchanged, flagged } = plan;
-  const response = { fileName: request.fileName, added, updated, unchanged, errors: [], flagged };
+  const { added, updated, unchanged, warnings, flagged } = plan;
+  const response = {
+    fileName: request.fileName,
+    added,
+    updated,
+    unchanged,
+    errors: [],
+    warnings,
+    flagged,
+  };
   if (plan.operations.length === 0) {
     return importResponseSchema.parse({
       ...response,

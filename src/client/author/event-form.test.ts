@@ -207,10 +207,15 @@ describe('lookOptions', () => {
 describe('a new event started from the weave', () => {
   const options = eventOptions();
 
-  it('starts with that entity as a participant, in the role a new row gets', () => {
+  it('starts with that entity as a participant, with the role left for the author to pick', () => {
     const form = newEventFormWith(PERSON_ID, options.entities, 'p1');
-    expect(form.participants).toEqual([{ ...newParticipantDraft('p1', []), entityId: PERSON_ID }]);
-    expect(form.participants[0]?.roleKey).toBe('participant');
+    expect(form.participants).toEqual([
+      { ...newParticipantDraft('p1', []), entityId: PERSON_ID, roleKey: '' },
+    ]);
+    // Saving it as it is asks for a role.
+    expect(validateEventForm({ ...form, title: 'Badr' }, EVENT_ID, NO_FILES).participants).toEqual({
+      p1: who.role,
+    });
     expect({ ...form, participants: [] }).toEqual(newEventForm());
   });
 

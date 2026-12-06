@@ -16,6 +16,7 @@ export {
 export { readAuthorBounds, readAuthorPathTiming } from './bounds';
 export { checkAuthorWorkspace } from './check';
 export { listAuthorEntities, listAuthorEntityCandidates, loadAuthorEntityEditor } from './entities';
+export { loadAuthorEntityEvents } from './entity-events';
 export { listAuthorEvents, loadAuthorEventEditor } from './events';
 export { saveAuthorEdit } from './edit';
 export { listAuthorPaths, loadAuthorComparisonEditor, loadAuthorPathEditor } from './paths';

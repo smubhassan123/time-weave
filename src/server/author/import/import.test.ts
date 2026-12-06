@@ -16,7 +16,7 @@ const ali = {
   entityType: 'person',
   names: { english: 'ʿAlī ibn Abī Ṭālib', ism: 'ʿAlī' },
   sourceIds: [SOURCE],
-  body: 'He was **young** at the time.',
+  about: 'He was **young** at the time.',
 };
 const sufyanIbnHarb = {
   slug: 'abu-sufyan-ibn-harb',
@@ -120,8 +120,8 @@ describe('importing a JSON file', () => {
     const response = await run(json(file()));
     const aliId = workspace.rows('entities').find((row) => row.slug === 'ali')?.id;
 
-    const body = workspace.rows('entity_versions').find((row) => row.entity_id === aliId)?.body;
-    expect(body).toMatchObject({
+    const about = workspace.rows('entity_versions').find((row) => row.entity_id === aliId)?.about;
+    expect(about).toMatchObject({
       type: 'doc',
       content: [
         {
@@ -160,6 +160,65 @@ describe('importing a JSON file', () => {
         target: { type: 'event', id: badr?.event_id },
       },
     ]);
+  });
+
+  describe('the about of an entity, and the body it used to be called', () => {
+    const aboutOf = (workspace: ReturnType<typeof setup>['workspace']) =>
+      workspace.rows('entity_versions').find((row) => row.about !== null)?.about;
+
+    it('reads about without a warning', async () => {
+      const { workspace, run } = setup();
+      const response = await run(json(file()));
+      expect(response.warnings).toEqual([]);
+      expect(JSON.stringify(aboutOf(workspace))).toContain('young');
+    });
+
+    it('reads body as the about of an entity, once, and says so', async () => {
+      const { workspace, run } = setup();
+      const response = await run(
+        json(file({ ali: { about: undefined, body: 'He was **young** at the time.' } })),
+      );
+      expect(response.status).toBe('imported');
+      expect(response.warnings).toEqual([
+        {
+          section: 'entities',
+          row: 1,
+          column: 'body',
+          message: expect.stringContaining('now its about') as string,
+        },
+      ]);
+      expect(JSON.stringify(aboutOf(workspace))).toContain('young');
+      // The event's body is still a body, and says nothing.
+      expect(workspace.rows('event_versions').filter((row) => row.body !== null)).toHaveLength(1);
+    });
+
+    it('refuses a record that gives both', async () => {
+      const { workspace, run } = setup();
+      const response = await run(json(file({ ali: { body: 'Old.' } })));
+      expect(response.status).toBe('rejected');
+      expect(response.errors).toEqual([
+        {
+          section: 'entities',
+          row: 1,
+          column: 'body',
+          message: expect.stringContaining('about, not a body') as string,
+        },
+      ]);
+      expect(workspace.applied).toHaveLength(0);
+    });
+
+    it('reads an about column of a CSV file', async () => {
+      const { workspace, run } = setup();
+      const response = await run(
+        importRequest(
+          'people.csv',
+          'csv',
+          'slug,entityType,names.english,about\nali,person,Ali,He was **young**.\n',
+        ),
+      );
+      expect(response.status).toBe('imported');
+      expect(JSON.stringify(aboutOf(workspace))).toContain('young');
+    });
   });
 
   it('keeps a narrative to bold, italic, and mentions', async () => {
@@ -544,7 +603,7 @@ describe('importing reading paths and featured comparisons', () => {
   /** The people and event a path points at, with no sources. */
   const base = () => ({
     entities: [
-      { slug: ali.slug, entityType: ali.entityType, names: ali.names, body: ali.body },
+      { slug: ali.slug, entityType: ali.entityType, names: ali.names, about: ali.about },
       sufyanIbnHarb,
       sufyanIbnUmayya,
     ],

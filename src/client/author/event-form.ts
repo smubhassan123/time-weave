@@ -14,8 +14,8 @@ import { strings } from '@/shared/strings';
 
 import { lookImageOf } from './event-media';
 import {
-  newParticipantDraft,
   participantDraftOf,
+  participantWithoutRole,
   validateParticipants,
   withNarrativeDrafts,
 } from './event-participants';
@@ -82,7 +82,7 @@ export function newEventForm(): EventForm {
 }
 
 /**
- * A new event that starts with an entity as its first participant, in the role a new row gets,
+ * A new event that starts with an entity as its first participant, with the role still to pick,
  * when that entity is one the author can choose; an id that is not one is ignored.
  */
 export function newEventFormWith(
@@ -92,7 +92,7 @@ export function newEventFormWith(
 ): EventForm {
   const form = newEventForm();
   return entityId !== null && entities.some((entity) => entity.id === entityId)
-    ? { ...form, participants: [{ ...newParticipantDraft(participationId, []), entityId }] }
+    ? { ...form, participants: [participantWithoutRole(participationId, entityId)] }
     : form;
 }
 

@@ -301,8 +301,8 @@ export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
   };
   for (const { row, version } of liveEntities.values()) {
     const owner: ItemRef = { type: 'entity', id: row.id };
-    const stored = { doc: version.body, schemaVersion: version.body_schema_version };
-    add(readText('story', owner, 'story', stored, lookup, problems));
+    const stored = { doc: version.about, schemaVersion: version.about_schema_version };
+    add(readText('about', owner, 'about', stored, lookup, problems));
   }
   for (const { row, version } of liveEvents.values()) {
     const owner: ItemRef = { type: 'event', id: row.id };

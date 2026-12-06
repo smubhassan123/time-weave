@@ -176,6 +176,11 @@ const MARK_EXTENSIONS: Record<MarkName, AnyExtension> = {
   }),
 };
 
+/** True for the fields with the full set of tools: an event's story and a person's About. */
+export function isLongField(field: RichTextField): boolean {
+  return field === 'story' || field === 'about';
+}
+
 /** The extensions of one field: exactly the nodes and marks `RICH_TEXT_FIELDS` lists for it. */
 export function extensionsFor(field: RichTextField): AnyExtension[] {
   const { nodes, marks } = RICH_TEXT_FIELDS[field];

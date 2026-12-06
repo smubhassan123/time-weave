@@ -9,6 +9,7 @@ import { extensionsFor, type RichTextField } from './extensions';
  */
 export const richTextSchemas = {
   story: getSchema(extensionsFor('story')),
+  about: getSchema(extensionsFor('about')),
   account: getSchema(extensionsFor('account')),
   pathNote: getSchema(extensionsFor('pathNote')),
 } satisfies Record<RichTextField, Schema>;

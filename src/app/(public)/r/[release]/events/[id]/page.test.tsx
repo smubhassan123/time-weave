@@ -6,11 +6,14 @@ import type { ReadingEvent } from '@/shared/model';
 
 import EventPage, { generateMetadata } from './page';
 
-const mocks = vi.hoisted(() => ({ reading: vi.fn() }));
+const mocks = vi.hoisted(() => ({ reading: vi.fn(), central: vi.fn() }));
 vi.mock('../../open-link', async () => ({
   openLink: (await import('../../testing/open-link')).openAsWritten,
 }));
-vi.mock('@/server/public/read-life', () => ({ getEventReading: mocks.reading }));
+vi.mock('@/server/public/read-life', () => ({
+  getEventReading: mocks.reading,
+  getEventDefaultPerspective: mocks.central,
+}));
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
   notFound: () => {
@@ -95,6 +98,7 @@ const render = async (search: { as?: string } = {}, params: Record<string, strin
 describe('an event on its own', () => {
   beforeEach(() => {
     mocks.reading.mockReset().mockResolvedValue(reading);
+    mocks.central.mockReset().mockResolvedValue(null);
   });
 
   it('is read as everyone by default, with no life', async () => {
@@ -201,6 +205,29 @@ describe('an event on its own', () => {
     expect(html).toContain(`href="/r/4/events/${BADR}?as=${ALI}"`);
     expect(html).toContain(`href="/r/4/events/${BADR}/people"`);
     expect(html).toContain('Someone else…');
+  });
+
+  describe('with a central figure', () => {
+    beforeEach(() => {
+      mocks.central.mockResolvedValue(ALI);
+    });
+
+    it('opens read as that person when the address says no one', async () => {
+      await render();
+      expect(mocks.reading).toHaveBeenCalledWith(4, BADR, ALI, null);
+    });
+
+    it('is still read as the person the reader picks, and as everyone when they pick everyone', async () => {
+      await render({ as: ABU_BAKR });
+      expect(mocks.reading).toHaveBeenLastCalledWith(4, BADR, ABU_BAKR, null);
+      await render({ as: 'everyone' });
+      expect(mocks.reading).toHaveBeenLastCalledWith(4, BADR, null, null);
+    });
+
+    it('says `everyone` in the link to everyone, since no query now means the central figure', async () => {
+      const html = await render();
+      expect(html).toContain(`href="/r/4/events/${BADR}?as=everyone"`);
+    });
   });
 
   it('opens a sub-event as the event on its own', async () => {

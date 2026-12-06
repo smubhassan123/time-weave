@@ -83,13 +83,13 @@ export async function getEntity(
     );
   }
 
-  const [[bodyHtml], marks, sources] = await Promise.all([
+  const [[aboutHtml], marks, sources] = await Promise.all([
     renderStored(deps, release, [
       {
-        field: 'story',
-        doc: entity.version.body,
-        schemaVersion: entity.version.body_schema_version,
-        refs: entity.version.body_refs,
+        field: 'about',
+        doc: entity.version.about,
+        schemaVersion: entity.version.about_schema_version,
+        refs: entity.version.about_refs,
       },
     ]),
     summariesOfParticipations(deps, participations),
@@ -108,7 +108,7 @@ export async function getEntity(
       names: entityNamesSchema.parse(entity.version.names),
       aliases: entity.version.aliases,
       summary: entity.version.summary,
-      bodyHtml: bodyHtml ?? null,
+      aboutHtml: aboutHtml ?? null,
       isOngoing: entity.version.is_ongoing,
       honorificKey: entity.version.honorific_key,
     },
@@ -117,7 +117,7 @@ export async function getEntity(
     tenures: summaries.filter((summary) => summary.displayClass === 'tenure'),
     participations: marks,
     sources: await listedSources(deps, release, sources.get(`entity:${id}`) ?? [], [
-      entity.version.body_refs,
+      entity.version.about_refs,
     ]),
   };
 }

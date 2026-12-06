@@ -18,7 +18,7 @@ import { CONVENTIONS_VERSION } from './version';
 
 describe('conventions version', () => {
   it('is a non-empty string', () => {
-    expect(CONVENTIONS_VERSION).toBe('islamic-history-3');
+    expect(CONVENTIONS_VERSION).toBe('islamic-history-4');
   });
 });
 

@@ -1,9 +1,9 @@
 export { deriveRichText } from './derive';
 export type { DeriveLookup, DerivedRichText, RichTextRefs } from './derive';
 export { RichTextReferenceError } from './errors';
-export { extensionsFor } from './extensions';
+export { extensionsFor, isLongField } from './extensions';
 export type { RichTextField } from './extensions';
-export { pointSourcesAt, renderRichText } from './render';
+export { pointSourcesAt, renderRichText, splitOpening } from './render';
 export type { RenderContext } from './render';
 export { richTextSchemas } from './prosemirror-schemas';
 export { splitAccount } from './split-account';

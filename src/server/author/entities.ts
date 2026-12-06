@@ -25,7 +25,7 @@ import type {
 
 import { imageIdsOf, loadAssetFiles } from './asset-files';
 import type { AssetFileRepos } from './asset-files';
-import { loadBodyDraft } from './body-draft';
+import { loadAboutDraft } from './body-draft';
 import type { BodyDraftRepos } from './body-draft';
 
 /** The repository methods the entity pages read. A test can supply a smaller set. */
@@ -40,14 +40,15 @@ type EntityVersionRow = TableRow<'entity_versions'>;
 
 /** The model's version of a stored one. Rows are parsed, never trusted (AGENTS.md section 3). */
 export function entityVersionOfRow(row: EntityVersionRow): EntityVersion {
-  const body = row.body === null ? null : { schemaVersion: row.body_schema_version, doc: row.body };
+  const about =
+    row.about === null ? null : { schemaVersion: row.about_schema_version, doc: row.about };
   return entityVersionSchema.parse({
     entityId: row.entity_id,
     displayName: row.display_name,
     names: entityNamesV1Schema.parse(row.names),
     aliases: row.aliases,
     summary: row.summary,
-    body,
+    about,
     isOngoing: row.is_ongoing,
     honorificKey: row.honorific_key,
     imageryPolicy: row.imagery_policy,
@@ -168,7 +169,7 @@ export async function loadEntityEditor(
   }
 
   const links = await repos.sources.listLinksForTarget('entity', id, version.revision);
-  const bodyDraft = await loadBodyDraft(repos, 'entity', id, version.revision);
+  const aboutDraft = await loadAboutDraft(repos, id, version.revision);
   const entityVersion = entityVersionOfRow(version);
   return entityEditorDataSchema.parse({
     id,
@@ -177,13 +178,13 @@ export async function loadEntityEditor(
     lifespanEventId: row.lifespan_event_id,
     version: entityVersion,
     revision: version.revision,
-    bodyDraft,
+    aboutDraft,
     citations: citationsOf(links),
     rules,
     others: entries.filter((entry) => entry.row.id !== id).map(candidateOf),
     assetFiles: await loadAssetFiles(repos, [
-      ...imageIdsOf(entityVersion.body?.doc),
-      ...imageIdsOf(bodyDraft?.doc),
+      ...imageIdsOf(entityVersion.about?.doc),
+      ...imageIdsOf(aboutDraft?.doc),
     ]),
   });
 }

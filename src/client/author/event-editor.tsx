@@ -429,6 +429,7 @@ export function EventEditor({
 
         <StorySection
           id="story-title"
+          field="story"
           title={text.sections.story}
           value={form.body}
           saved={baseline?.body ?? null}

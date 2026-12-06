@@ -214,6 +214,7 @@ function typesIn(value: unknown): Set<string> {
 
 const FIELD_DOC_SCHEMAS = {
   story: storyDocSchema,
+  about: storyDocSchema,
   account: accountDocSchema,
   pathNote: pathNoteFieldSchema.shape.doc,
 };

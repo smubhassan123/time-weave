@@ -5,7 +5,7 @@ import type { RichTextField, RichTextValue } from '@/shared/editor';
 export interface WorkingCopyTarget {
   readonly targetType: 'entity' | 'event' | 'participation' | 'reading_path_item';
   readonly targetId: string;
-  readonly field: 'body' | 'narrative';
+  readonly field: 'body' | 'narrative' | 'about';
   readonly baseRevision: number | null;
 }
 

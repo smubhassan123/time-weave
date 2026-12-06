@@ -16,7 +16,7 @@ describe('"+ New person" in the mention picker', () => {
     expect(plan.edit.operations[0]).toMatchObject({
       op: 'create_entity',
       entityType: 'person',
-      version: { entityId: ids.entityId, displayName: 'Abū Sufyān', body: null },
+      version: { entityId: ids.entityId, displayName: 'Abū Sufyān', about: null },
     });
     expect(plan.edit.operations).toHaveLength(1);
     expect(plan.candidate).toMatchObject({

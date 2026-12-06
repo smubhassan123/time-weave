@@ -7,10 +7,12 @@ import {
   moveParticipant,
   newParticipantDraft,
   participantDraftOf,
+  participantWithoutRole,
   participationVersionOf,
+  roleChoices,
   withNarrativeDrafts,
 } from './event-participants';
-import { EVENT_ID, PERSON_ID, SOURCE_ID, savedEvent } from './testing/events';
+import { EVENT_ID, PERSON_ID, SOURCE_ID, eventOptions, savedEvent } from './testing/events';
 
 const [first, second] = savedEvent().participations;
 if (first === undefined || second === undefined) {
@@ -124,5 +126,44 @@ describe('the account a part was last left with', () => {
     );
     const rows = withNarrativeDrafts(parts.map(participantDraftOf), parts);
     expect(rows.map((row) => row.narrative)).toEqual([draft, null]);
+  });
+});
+
+describe('the roles a row offers', () => {
+  const { roles } = eventOptions();
+  const central = {
+    key: 'central-figure',
+    label: 'Central figure',
+    timingProperty: 'exists_during' as const,
+    archived: false,
+  };
+
+  it('offers central figure first, then the others as listed, and hides an archived role', () => {
+    expect(roleChoices([...roles, central], 'participant').map((role) => role.value)).toEqual([
+      'central-figure',
+      'commander',
+      'participant',
+      'died',
+    ]);
+  });
+
+  it('offers an archived role to the row that has it', () => {
+    expect(roleChoices(roles, 'adviser').map((role) => role.value)).toContain('adviser');
+  });
+
+  it('starts a row with no role on "Choose a role…", which is not a role', () => {
+    const [first, second] = roleChoices([...roles, central], '');
+    expect(first).toEqual({ value: '', label: 'Choose a role…' });
+    expect(second?.value).toBe('central-figure');
+    expect(roleChoices(roles, 'commander').map((role) => role.value)).not.toContain('');
+  });
+
+  it('has a first row for a person with no role yet', () => {
+    expect(participantWithoutRole('p1', PERSON_ID)).toMatchObject({
+      id: 'p1',
+      entityId: PERSON_ID,
+      roleKey: '',
+      headline: '',
+    });
   });
 });

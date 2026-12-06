@@ -51,8 +51,8 @@ export const entityEditorDataSchema = z.strictObject({
   /** The current version, as the editor starts from it. */
   version: entityVersionSchema,
   revision: z.int().min(1),
-  /** The story as the editor last kept it, when that is newer than the version. */
-  bodyDraft: storyDraftSchema.nullable(),
+  /** The About as the editor last kept it, when that is newer than the version. */
+  aboutDraft: storyDraftSchema.nullable(),
   /** The citations of the current version, as the editor starts from them. */
   citations: z.array(citationSchema),
   /** Every active rule that has the lifespan event as its first event. */
@@ -63,3 +63,23 @@ export const entityEditorDataSchema = z.strictObject({
   assetFiles: z.array(assetSummarySchema),
 });
 export type EntityEditorData = z.infer<typeof entityEditorDataSchema>;
+
+/**
+ * One event an entity takes part in, for the "Their events" section of its editor: the event
+ * as its latest version reads, the entity's role in it (one or more, as each part names it), the
+ * headlines of those parts, and what the parts are missing. The event may be a draft or archived;
+ * an archived event has no editor to open.
+ */
+export const personEventSchema = z.strictObject({
+  eventId: idSchema,
+  title: z.string(),
+  readiness: readinessSchema,
+  archived: z.boolean(),
+  /** One label for each of the entity's participations in the event, in the event's order. */
+  roles: z.array(z.string().min(1)),
+  /** The headlines the parts have, none of them blank. */
+  headlines: z.array(z.string().min(1)),
+  /** Whether no part of the entity in the event has a headline, a narrative, or a source. */
+  missing: z.strictObject({ headline: z.boolean(), narrative: z.boolean(), source: z.boolean() }),
+});
+export type PersonEvent = z.infer<typeof personEventSchema>;
