@@ -20,7 +20,6 @@ import {
   createDraft,
   IDENTITY_TABLE,
   keyOf,
-  preloadReadiness,
   readinessRow,
   readinessStep,
   refer,
@@ -32,6 +31,7 @@ import {
 import type { Draft, EditResult, VersionRow } from './draft';
 import { WorkspaceEditError } from './errors';
 import { claimTriple } from './operations';
+import { preloadChanges, preloadReadiness } from './preload';
 
 /**
  * Undo (plan 7.3): a new edit that puts back what an earlier edit changed, record by record.
@@ -344,6 +344,7 @@ export async function undoEdit(deps: WorkspaceDeps, input: unknown): Promise<Edi
   for (const change of changes) {
     draft.touched.add(keyOf(change.type, change.id));
   }
+  await preloadChanges(draft, changes);
   for (const change of changes) {
     await checkUnchanged(draft, change);
   }

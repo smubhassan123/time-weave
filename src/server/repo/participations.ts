@@ -1,9 +1,10 @@
 import 'server-only';
 
+import { inChunks } from '@/server/helpers/in-chunks';
 import { latestBy } from '@/server/helpers/latest-by';
 
 import type { Db, TableInsert, TableRow } from './db';
-import { maybeRow, row, listAll } from './outcome';
+import { maybeRow, row, listAll, rows } from './outcome';
 
 export type ParticipationRow = TableRow<'participations'>;
 export type ParticipationVersionRow = TableRow<'participation_versions'>;
@@ -23,6 +24,16 @@ export function createParticipationRepo(db: Db) {
       return maybeRow(
         await db.from('participations').select().eq('id', id).maybeSingle(),
         at('participations', 'get'),
+      );
+    },
+
+    /** The identity rows with these ids that exist, in no particular order. */
+    async getMany(ids: readonly string[]): Promise<ParticipationRow[]> {
+      return inChunks(ids, async (chunk) =>
+        rows(
+          await db.from('participations').select().in('id', chunk),
+          at('participations', 'getMany'),
+        ),
       );
     },
 
@@ -69,6 +80,23 @@ export function createParticipationRepo(db: Db) {
             .order('id');
         },
         at('participations', 'listByEntity'),
+      );
+    },
+
+    /** The active participations of these entities, which `listByEntity` reads for one. */
+    async listByEntities(entityIds: readonly string[]): Promise<ParticipationRow[]> {
+      return inChunks(entityIds, (chunk) =>
+        listAll(
+          () =>
+            db
+              .from('participations')
+              .select()
+              .in('entity_id', chunk)
+              .is('archived_at', null)
+              .order('created_at')
+              .order('id'),
+          at('participations', 'listByEntities'),
+        ),
       );
     },
 

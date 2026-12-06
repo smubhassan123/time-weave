@@ -8,9 +8,8 @@ type Methods<Name extends keyof Repositories, Method extends keyof Repositories[
   Method
 >;
 
-type Versioned = 'get' | 'getCurrent' | 'getVersion';
-/** The records that are ready or draft also read many identity rows at once (`preloadIdentities`). */
-type Readable = Versioned | 'getMany';
+/** What every record with versions reads, one at a time and (for the edit's reads ahead) in bulk. */
+type Versioned = 'get' | 'getMany' | 'getCurrent' | 'getCurrentMany' | 'getVersion';
 
 /**
  * Deliberately has no releases, results, site state, or operations repository: an edit cannot
@@ -18,20 +17,33 @@ type Readable = Versioned | 'getMany';
  */
 export interface WorkspaceRepos {
   readonly assets: Methods<'assets', 'get'>;
-  readonly entities: Methods<'entities', Readable | 'getBySlug'>;
-  readonly events: Methods<'events', Readable | 'getBySlug' | 'listAssets'>;
-  readonly participations: Methods<'participations', Versioned | 'listByEntity' | 'listByEvent'>;
+  readonly entities: Methods<'entities', Versioned | 'getBySlug' | 'getManyBySlug'>;
+  readonly events: Methods<
+    'events',
+    Versioned | 'getBySlug' | 'getManyBySlug' | 'listAssets' | 'listAssetsOf'
+  >;
+  readonly participations: Methods<
+    'participations',
+    Versioned | 'listByEntity' | 'listByEntities' | 'listByEvent'
+  >;
   readonly timingRules: Methods<'timingRules', Versioned | 'listVersionsReferencingEvent'>;
   readonly sources: Methods<'sources', Versioned | 'listLinksForTarget'>;
   readonly places: Methods<'places', Versioned>;
   readonly passages: Methods<
     'passages',
-    Readable | 'getBySlug' | 'listLinks' | 'listLinksReferencingEvent' | 'getCollection'
+    | Versioned
+    | 'getBySlug'
+    | 'getManyBySlug'
+    | 'listLinks'
+    | 'listLinksOf'
+    | 'listLinksReferencingEvent'
+    | 'listCollections'
   >;
   readonly readingPaths: Methods<
     'readingPaths',
-    | Readable
+    | Versioned
     | 'getBySlug'
+    | 'getManyBySlug'
     | 'listItems'
     | 'listItemsReferencingEvent'
     | 'listItemsWithPerspective'
@@ -39,9 +51,9 @@ export interface WorkspaceRepos {
   >;
   readonly featuredComparisons: Methods<
     'featuredComparisons',
-    Readable | 'getBySlug' | 'listVersionsWithEntity'
+    Versioned | 'getBySlug' | 'getManyBySlug' | 'listVersionsWithEntity'
   >;
-  readonly roles: Methods<'roles', 'get'>;
+  readonly roles: Methods<'roles', 'list'>;
   readonly workspaceEdits: Methods<'workspaceEdits', 'get' | 'findUndoOf' | 'apply'>;
 }
 

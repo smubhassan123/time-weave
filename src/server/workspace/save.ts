@@ -5,7 +5,7 @@ import { workspaceEditSchema } from '@/shared/model';
 import type { Operation } from '@/shared/model';
 
 import type { WorkspaceDeps } from './deps';
-import { applyDraft, createDraft, keyOf, preloadReadiness } from './draft';
+import { applyDraft, createDraft, keyOf } from './draft';
 import type { Draft, EditResult } from './draft';
 import { WorkspaceEditError } from './errors';
 import {
@@ -28,6 +28,7 @@ import {
   saveSource,
   setReadiness,
 } from './operations';
+import { preloadEdit } from './preload';
 
 async function run(draft: Draft, op: Operation): Promise<void> {
   switch (op.op) {
@@ -102,11 +103,8 @@ export async function saveEdit(deps: WorkspaceDeps, input: unknown): Promise<Edi
       draft.archiving.add(keyOf(op.type, op.id));
     }
   }
-  // An edit that sets many flags (mark everything ready) reads their rows in bulk, not one by one.
-  await preloadReadiness(
-    draft,
-    operations.filter((candidate) => candidate.op === 'set_readiness'),
-  );
+  // What the operations will read comes in bulk, not one request each (see `preload.ts`).
+  await preloadEdit(draft, operations);
   for (const op of operations.filter((candidate) => candidate.op !== 'archive')) {
     await run(draft, op);
   }
