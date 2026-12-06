@@ -34,7 +34,7 @@ const DEFAULTS: Readonly<Record<string, Row>> = {
   timing_rules: { archived_at: null },
   sources: { archived_at: null },
   places: { archived_at: null },
-  passages: { archived_at: null },
+  passages: { readiness: 'draft', archived_at: null },
 };
 
 /** A role that exists and is archived, to check that it cannot be given to a new participation. */

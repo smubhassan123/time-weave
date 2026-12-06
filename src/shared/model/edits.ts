@@ -205,9 +205,15 @@ const saveFeaturedComparisonSchema = z.strictObject({
 });
 
 /** The records that are ready or draft (plan 7.4). */
-const readinessTypeSchema = z.enum(['entity', 'event', 'reading_path', 'featured_comparison']);
+const readinessTypeSchema = z.enum([
+  'entity',
+  'event',
+  'reading_path',
+  'featured_comparison',
+  'passage',
+]);
 
-/** Entities, events, reading paths, and featured comparisons are ready or draft (plan 7.4). */
+/** Entities, events, reading paths, featured comparisons, and passages are ready or draft (plan 7.4). */
 const setReadinessSchema = z.strictObject({
   op: z.literal('set_readiness'),
   type: readinessTypeSchema,
@@ -223,7 +229,7 @@ const setReadinessSchema = z.strictObject({
  */
 const archiveSchema = z.strictObject({
   op: z.literal('archive'),
-  type: z.enum([...readinessTypeSchema.options, 'source', 'passage']),
+  type: z.enum([...readinessTypeSchema.options, 'source']),
   id: idSchema,
   redirectTo: idSchema.optional(),
 });

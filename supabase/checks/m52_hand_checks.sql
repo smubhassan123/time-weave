@@ -173,6 +173,16 @@ select pg_temp.chk('edit function: archives a passage (and nothing else of it ch
     $q$select pg_temp.edit(jsonb_build_array(
         jsonb_build_object('op', 'update', 'table', 'passages', 'id', %1$L,
           'set', jsonb_build_object('archived_at', now()))))$q$, (select hadith1 from ids))), 'OK');
+select pg_temp.chk('edit function: sets a passage ready',
+  pg_temp.run_as('authenticated', current_setting('app.author'), format(
+    $q$select pg_temp.edit(jsonb_build_array(
+        jsonb_build_object('op', 'update', 'table', 'passages', 'id', %1$L,
+          'set', jsonb_build_object('readiness', 'ready'))))$q$, (select quran1 from ids))), 'OK');
+select pg_temp.chk('edit function: refuses a readiness other than ready or draft',
+  pg_temp.run_as('authenticated', current_setting('app.author'), format(
+    $q$select pg_temp.edit(jsonb_build_array(
+        jsonb_build_object('op', 'update', 'table', 'passages', 'id', %1$L,
+          'set', jsonb_build_object('readiness', 'published'))))$q$, (select quran1 from ids))), 'ERR:23514');
 select pg_temp.chk('edit function: refuses to change a passage slug',
   pg_temp.run_as('authenticated', current_setting('app.author'), format(
     $q$select pg_temp.edit(jsonb_build_array(
@@ -312,6 +322,10 @@ select pg_temp.chk('a passage slug is unique',
   pg_temp.run_as('postgres', null, $q$insert into passages (slug, kind) values ('bukhari-3041', 'hadith')$q$), 'ERR:23505');
 select pg_temp.chk('a passage slug is a slug',
   pg_temp.run_as('postgres', null, $q$insert into passages (slug, kind) values ('Not A Slug', 'hadith')$q$), 'ERR:23514');
+select pg_temp.chk('a new passage is a draft',
+  pg_temp.run_as('postgres', null, format($q$select readiness from passages where id = %L$q$, (select hadith1 from ids))), 'OK:draft');
+select pg_temp.chk('a passage readiness is ready or draft',
+  pg_temp.run_as('postgres', null, $q$insert into passages (slug, kind, readiness) values ('maybe', 'hadith', 'maybe')$q$), 'ERR:23514');
 select pg_temp.chk('a passage kind is quran or hadith',
   pg_temp.run_as('postgres', null, $q$insert into passages (slug, kind) values ('sira', 'sira')$q$), 'ERR:23514');
 

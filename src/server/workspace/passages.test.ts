@@ -434,6 +434,67 @@ describe('undoing a passage edit', () => {
   });
 });
 
+describe('the readiness of a passage', () => {
+  it('starts as a draft, is set ready and back, and is logged', async () => {
+    const { ws, edit, refusal } = await setup();
+    await edit([createPassageOp(PASSAGE, [link(BADR)])]);
+    expect(ws.rows('passages')).toMatchObject([{ readiness: 'draft' }]);
+
+    const ready = await edit([
+      { op: 'set_readiness', type: 'passage', id: PASSAGE, readiness: 'ready' },
+    ]);
+    expect(ready.readinessChanges).toEqual([
+      { type: 'passage', id: PASSAGE, from: 'draft', to: 'ready' },
+    ]);
+    expect(ws.rows('passages')).toMatchObject([{ readiness: 'ready' }]);
+    expect(ws.rows('passage_versions')).toHaveLength(1);
+
+    await edit([{ op: 'set_readiness', type: 'passage', id: PASSAGE, readiness: 'draft' }]);
+    expect(ws.rows('passages')).toMatchObject([{ readiness: 'draft' }]);
+
+    await edit([{ op: 'archive', type: 'passage', id: PASSAGE }]);
+    const archived = await refusal([
+      { op: 'set_readiness', type: 'passage', id: PASSAGE, readiness: 'ready' },
+    ]);
+    expect(archived.kind).toBe('refused');
+  });
+
+  it('is refused for a passage that is not there', async () => {
+    const { refusal } = await setup();
+    const missing = await refusal([
+      { op: 'set_readiness', type: 'passage', id: PASSAGE, readiness: 'ready' },
+    ]);
+    expect(missing.kind).toBe('not_found');
+  });
+
+  it('is put back by undoing the edit, and set again by undoing that', async () => {
+    const { ws, edit, undo } = await setup();
+    await edit([createPassageOp(PASSAGE, [link(BADR)])]);
+    const ready = await edit([
+      { op: 'set_readiness', type: 'passage', id: PASSAGE, readiness: 'ready' },
+    ]);
+
+    const undone = await undo(ready.editId);
+    expect(undone.readinessChanges).toEqual([
+      { type: 'passage', id: PASSAGE, from: 'ready', to: 'draft' },
+    ]);
+    expect(ws.rows('passages')).toMatchObject([{ readiness: 'draft' }]);
+
+    await undo(undone.editId);
+    expect(ws.rows('passages')).toMatchObject([{ readiness: 'ready' }]);
+  });
+
+  it('cannot be undone after a later edit changed it', async () => {
+    const { edit, undo } = await setup();
+    await edit([createPassageOp(PASSAGE, [link(BADR)])]);
+    const ready = await edit([
+      { op: 'set_readiness', type: 'passage', id: PASSAGE, readiness: 'ready' },
+    ]);
+    await edit([{ op: 'set_readiness', type: 'passage', id: PASSAGE, readiness: 'draft' }]);
+    await expect(undo(ready.editId)).rejects.toBeInstanceOf(WorkspaceEditError);
+  });
+});
+
 describe('undoing the archive of a passage', () => {
   it('is refused while an event it links is archived', async () => {
     const { edit, undo } = await setup();

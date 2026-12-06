@@ -165,6 +165,7 @@ create table public.passages (
   id          uuid primary key default gen_random_uuid(),
   slug        text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   kind        text not null check (kind in ('quran','hadith')),
+  readiness   text not null default 'draft' check (readiness in ('ready','draft')),
   created_at  timestamptz not null default now(),
   archived_at timestamptz,
   unique (id, kind)                    -- target of the version's composite foreign key
@@ -325,7 +326,7 @@ $$;
 
 -- 5. The write function ---------------------------------------------------------------------------
 -- `tw_apply_workspace_edit` (20261204090000_featured_comparison_edits.sql) with the three new
--- tables allowed for insert and `passages` for the archive update. Nothing else changes: the
+-- tables allowed for insert and `passages` for the readiness and archive update. Nothing else changes: the
 -- signature, the security mode, and the grants are kept by `create or replace`.
 
 create or replace function public.tw_apply_workspace_edit(p_edit jsonb) returns uuid
@@ -384,7 +385,7 @@ begin
         when 'timing_rules'   then array['archived_at']
         when 'sources'        then array['archived_at']
         when 'places'         then array['archived_at']
-        when 'passages'       then array['archived_at']
+        when 'passages'       then array['readiness', 'archived_at']
         else null
       end;
       if v_allowed is null then

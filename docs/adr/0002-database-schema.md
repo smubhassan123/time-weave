@@ -34,7 +34,7 @@ The SQL below is a record of the decision, not the migration. The milestone that
   ```
 
   The server fills the derived columns when it writes the version (plan §7.10, M26b). Names, honorifics, and URLs are never stored inside the document. Because version rows are immutable, the copy that is rebuilt at publish time (so that a renamed entity is found under its new name) is kept in `release_search_documents`, not in the version.
-- **Readiness** is `readiness text not null default 'draft' check (readiness in ('ready','draft'))` on `entities`, `events`, `reading_paths`, and `featured_comparisons` (plan §7.4). It is workspace state, so it is on the identity row and changes are logged in `workspace_edits.readiness_changes`. New and imported items start as `draft`. A lifespan event's readiness always equals its owner's: M20 changes both in one edit, and the release validator (M21) rejects a manifest where they differ.
+- **Readiness** is `readiness text not null default 'draft' check (readiness in ('ready','draft'))` on `entities`, `events`, `reading_paths`, `featured_comparisons`, and `passages` (plan §7.4). It is workspace state, so it is on the identity row and changes are logged in `workspace_edits.readiness_changes`. New and imported items start as `draft`. A lifespan event's readiness always equals its owner's: M20 changes both in one edit, and the release validator (M21) rejects a manifest where they differ.
 - **Archive and redirect** are `archived_at timestamptz` and, on entities and events, `redirect_to_*_id`, which may be set only when `archived_at` is set and never to the row itself.
 - **Row-level security** is enabled on every table in the migration that creates it, and anonymous grants are revoked ([ADR 0004](0004-access-model.md)).
 - **Helper functions** start with `tw_`, except `is_author()` and `advance_site_state`, whose names M5 and M22 already use.
@@ -307,6 +307,7 @@ create table passages (
   id          uuid primary key default gen_random_uuid(),
   slug        text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   kind        text not null check (kind in ('quran','hadith')),
+  readiness   text not null default 'draft' check (readiness in ('ready','draft')),
   created_at  timestamptz not null default now(),
   archived_at timestamptz,
   unique (id, kind)
@@ -352,7 +353,8 @@ create index passage_links_event on passage_links (event_id);
 - **The reference is checked twice.** `passage_versions_reference_by_kind` checks the columns that belong to each kind, the composite foreign key `(passage_id, kind)` ties a version to its passage's kind (immutable, like an entity's type), and the trigger `passage_versions_ayah_range` (function `tw_check_passage_ayah_range`, security definer, revoked from every role) refuses a last ayah past the surah's `ayah_count`. A `check` cannot read another table, hence the trigger.
 - **Links have a real foreign key** to their version (the target is one table), unlike `source_links`.
 - **Triggers and access.** `passage_versions` and `passage_links` are append-only (update, delete, truncate); `passages` rejects a change to `kind` and `created_at`; the first-revision check applies as for the other identities. `quran_surahs` never changes. `hadith_collections` is never deleted and its key never changes, but the author may add and rename rows. RLS: the author owns the three passage tables, reads the surahs, and reads, adds, and renames collections; anonymous has nothing (ADR 0004).
-- `tw_apply_workspace_edit` may insert into the three passage tables and set `passages.archived_at`.
+- **Readiness.** A passage is `draft` or `ready` like a reading path (see Readiness above), set with `set_readiness` and logged in `readiness_changes`. A new passage is a draft. M53 leaves an unready passage out of a release.
+- `tw_apply_workspace_edit` may insert into the three passage tables and set `passages.readiness` and `passages.archived_at`.
 
 ### Reading paths
 

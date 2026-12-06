@@ -236,6 +236,19 @@ describe('passage operations', () => {
     expect(links(link, link).success).toBe(false);
   });
 
+  it('sets a passage ready or draft, and logs the change', () => {
+    expect(
+      operationSchema.safeParse({
+        op: 'set_readiness',
+        type: 'passage',
+        id: uuid(20),
+        readiness: 'ready',
+      }).success,
+    ).toBe(true);
+    const flag = { type: 'passage', id: uuid(20), from: 'draft', to: 'ready' };
+    expect(readinessChangeSchema.parse(flag)).toEqual(flag);
+  });
+
   it('archives a passage, and logs it as a passage', () => {
     expect(
       operationSchema.safeParse({ op: 'archive', type: 'passage', id: uuid(20) }).success,

@@ -67,13 +67,13 @@ export type UpdateStep =
     }
   | {
       readonly op: 'update';
-      readonly table: 'reading_paths' | 'featured_comparisons';
+      readonly table: 'reading_paths' | 'featured_comparisons' | 'passages';
       readonly id: string;
       readonly set: Pick<TableUpdate<'reading_paths'>, 'readiness' | 'archived_at'>;
     }
   | {
       readonly op: 'update';
-      readonly table: 'participations' | 'timing_rules' | 'sources' | 'places' | 'passages';
+      readonly table: 'participations' | 'timing_rules' | 'sources' | 'places';
       readonly id: string;
       readonly set: Pick<TableUpdate<'participations'>, 'archived_at'>;
     };

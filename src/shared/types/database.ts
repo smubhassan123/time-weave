@@ -383,14 +383,14 @@ isOneToOne: false
                   ]
                 },"passages": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"id": string,"kind": string,"slug": string
+                    "archived_at": string | null,"created_at": string,"id": string,"kind": string,"readiness": string,"slug": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"slug": string
+                    "archived_at"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"readiness"?: string,"slug": string
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"slug"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"readiness"?: string,"slug"?: string
                   }
                   Relationships: [
                     
