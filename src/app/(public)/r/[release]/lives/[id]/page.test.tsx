@@ -41,6 +41,7 @@ const person: Person = {
   glance: [
     {
       kind: 'born',
+      years: null,
       when: { ah: '572–574 CE', ce: 'Sometime between 572 CE and 574 CE' },
       range: true,
       wordings: [],
@@ -185,8 +186,11 @@ describe('the person page', () => {
       html.indexOf(strings.person.about.heading),
     );
     expect(html).toContain('Tall and lean.');
-    expect(html).toContain(strings.person.about.readInFull);
     expect(html).toContain('Known for his patience.');
+    // Under the two links, which a long About never pushes down.
+    expect(html.indexOf('Weave beside someone')).toBeLessThan(
+      html.indexOf(strings.person.about.heading),
+    );
   });
 
   it('leaves out the sections a life has nothing for', async () => {

@@ -27,6 +27,8 @@ export type GlanceRow =
       readonly kind: 'born' | 'died';
       /** The date in both calendars, or `null` when the release has no date for it. */
       readonly when: DateWords | null;
+      /** Its years alone, for the scale beside the marks; `null` when they are not known. */
+      readonly years: DateWords | null;
       /** The date is a range, not a day, so the row is drawn dashed. */
       readonly range: boolean;
       /** The author's own wordings of the date ("Rabīʿ al-Awwal, in the Year of the Elephant"). */
@@ -50,7 +52,14 @@ function bornOrDied(
 ): GlanceRow {
   const dates = labelDates(window);
   const when = dates === null ? null : afterVerb(dates);
-  return { kind, when, range: when !== null && !isOneDay(window), wordings, sources };
+  return {
+    kind,
+    when,
+    years: labelDateYears(window),
+    range: when !== null && !isOneDay(window),
+    wordings,
+    sources,
+  };
 }
 
 /**

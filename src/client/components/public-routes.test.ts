@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isFullScreenRoute } from './public-routes';
+import { isFullScreenRoute, isReadingRoute } from './public-routes';
 
 describe('isFullScreenRoute', () => {
   it('is true for the weave of a release, with or without a trailing slash or a query', () => {
@@ -25,5 +25,32 @@ describe('isFullScreenRoute', () => {
       expect(isFullScreenRoute(pathname)).toBe(false);
     }
     expect(isFullScreenRoute(null)).toBe(false);
+  });
+});
+
+describe('isReadingRoute', () => {
+  it('is true for a life being read, at its start or at an event, with or without a query', () => {
+    expect(isReadingRoute('/r/7/lives/abc/read')).toBe(true);
+    expect(isReadingRoute('/r/7/lives/abc/read/')).toBe(true);
+    expect(isReadingRoute('/r/7/lives/abc/read/def')).toBe(true);
+    expect(isReadingRoute('/r/7/lives/abc/read/def?order=time&as=everyone')).toBe(true);
+  });
+
+  it('is false for every other page, including the life’s own page and the weave', () => {
+    for (const pathname of [
+      '/',
+      '/lives',
+      '/r/7/lives/abc',
+      '/r/7/lives/abc/undated',
+      '/r/7/lives/abc/read/def/more',
+      '/r/7/paths/abc',
+      '/r/7/events/abc',
+      '/r/7/weave',
+      '/lives/abc/read',
+      '/author/r/7/lives/abc/read',
+    ]) {
+      expect(isReadingRoute(pathname)).toBe(false);
+    }
+    expect(isReadingRoute(null)).toBe(false);
   });
 });

@@ -31,6 +31,11 @@
   padding: 0;
 }
 
+/* A life being read (M66): its own bar sits flush at the top, in place of the site header. */
+.reading .main {
+  padding-top: 0;
+}
+
 /* The first link on every page: visible only while the keyboard is on it (WCAG 2.4.1). */
 .skip {
   position: absolute;

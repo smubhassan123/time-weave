@@ -27,25 +27,14 @@ const count = (html: string, name: string) =>
 describe('the About of a person page', () => {
   const html = (about: string) => renderToStaticMarkup(<PersonAbout html={about} />);
 
-  it('shows the opening paragraph, and the rest behind "Read in full"', () => {
+  it('shows all of it before the page runs, so no text is hidden from a reader without script', () => {
     const shown = html('<p dir="auto">Tall and lean.</p><p dir="auto">Known for patience.</p>');
     expect(shown).toContain(strings.person.about.heading);
     expect(shown).toContain('Tall and lean.');
-    expect(shown).toMatch(
-      new RegExp(
-        `<summary class="_summary_[0-9a-f]+">${strings.person.about.readInFull}</summary>`,
-      ),
-    );
-    // The rest is inside the disclosure; the opening is before it.
-    expect(shown.indexOf('Tall and lean.')).toBeLessThan(shown.indexOf('<details'));
-    expect(shown.indexOf('<details')).toBeLessThan(shown.indexOf('Known for patience.'));
-  });
-
-  it('offers no "Read in full" when the About is one paragraph', () => {
-    const shown = html('<p dir="auto">Tall and lean.</p>');
-    expect(shown).toContain('Tall and lean.');
-    expect(shown).not.toContain('<details');
+    expect(shown).toContain('Known for patience.');
+    // Folding needs a measure of the lines, which only the browser has.
     expect(shown).not.toContain(strings.person.about.readInFull);
+    expect(shown).not.toContain('max-height');
   });
 });
 
@@ -98,6 +87,32 @@ describe('the head of a person page', () => {
     expect(hero).toContain(strings.person.weave.short);
   });
 
+  it('puts the two links above the About, so a long About never pushes them down', () => {
+    const withAbout = renderToStaticMarkup(
+      <PersonHero
+        release={4}
+        id={LIFE}
+        type="person"
+        name="Abu Bakr"
+        arabic="أبو بكر"
+        honorific={undefined}
+        summary="A cloth merchant of Mecca."
+        aboutHtml={'<p dir="auto">Tall and lean.</p>'}
+        parts={[]}
+        events={31}
+      />,
+    );
+    const at = (text: string) => withAbout.indexOf(text);
+    expect(at('A cloth merchant of Mecca.')).toBeLessThan(at('Read this life'));
+    expect(at('Weave beside someone')).toBeLessThan(at(strings.person.about.heading));
+    expect(at(strings.person.about.heading)).toBeLessThan(at('Tall and lean.'));
+  });
+
+  it('puts the Arabic name under the title', () => {
+    expect(hero.indexOf('</h1>')).toBeLessThan(hero.lastIndexOf('أبو بكر'));
+    expect(hero).toMatch(/<span class="_arabic_[0-9a-f]+"><bdi lang="ar"[^>]*>أبو بكر<\/bdi>/);
+  });
+
   it('has nothing to read for a life with no events, and shows no names section for no parts', () => {
     const bare = renderToStaticMarkup(
       <PersonHero
@@ -130,6 +145,7 @@ describe('life at a glance', () => {
         rows={[
           {
             kind: 'born',
+            years: null,
             when: when('Sometime between 572 CE and 574 CE'),
             range: true,
             wordings: [],
@@ -137,7 +153,14 @@ describe('life at a glance', () => {
           },
           { kind: 'chapter', id: A, title: 'The Meccan years', when: when('610–622 CE') },
           { kind: 'office', id: B, title: 'Caliph', when: when('11–13 AH') },
-          { kind: 'died', when: when('1 January 634 CE'), range: false, wordings: [], sources: [] },
+          {
+            kind: 'died',
+            years: null,
+            when: when('1 January 634 CE'),
+            range: false,
+            wordings: [],
+            sources: [],
+          },
         ]}
         lived={null}
       />,
@@ -154,13 +177,49 @@ describe('life at a glance', () => {
     expect(order).not.toContain(-1);
   });
 
+  it('puts the years beside the marks, in the order of the rows, and none where there are none', () => {
+    const html = renderToStaticMarkup(
+      <PersonGlance
+        type="person"
+        rows={[
+          {
+            kind: 'born',
+            years: when('572–574 CE'),
+            when: when('Sometime between 572 CE and 574 CE'),
+            range: true,
+            wordings: [],
+            sources: [],
+          },
+          { kind: 'chapter', id: A, title: 'The Meccan years', when: when('610–622 CE') },
+          { kind: 'died', years: null, when: null, range: false, wordings: [], sources: [] },
+        ]}
+        lived={null}
+      />,
+    );
+    const years = [
+      ...html.matchAll(
+        /<span class="_year_[0-9a-f]+"([^>]*)>(.*?)<\/span>(?=<span class="_marker_)/g,
+      ),
+    ];
+    expect(years).toHaveLength(3);
+    expect(years[0]?.[2]).toContain('572–574 CE');
+    // The born row says the date in words already, so a screen reader skips the scale there.
+    expect(years[0]?.[1]).toContain('aria-hidden="true"');
+    // A chapter has its years only here, so they are read.
+    expect(years[1]?.[2]).toContain('610–622 CE');
+    expect(years[1]?.[1]).toBe('');
+    // A chapter's words are its title; its years are not said twice.
+    expect(html.match(/610–622 CE/g)).toHaveLength(2);
+    expect(years[2]?.[2]).toBe('');
+  });
+
   it('says the date is unknown where the release has none, and never a made-up one', () => {
     const html = renderToStaticMarkup(
       <PersonGlance
         type="person"
         rows={[
-          { kind: 'born', when: null, range: false, wordings: [], sources: [] },
-          { kind: 'died', when: null, range: false, wordings: [], sources: [] },
+          { kind: 'born', years: null, when: null, range: false, wordings: [], sources: [] },
+          { kind: 'died', years: null, when: null, range: false, wordings: [], sources: [] },
         ]}
         lived={null}
       />,
@@ -175,7 +234,14 @@ describe('life at a glance', () => {
       <PersonGlance
         type="person"
         rows={[
-          { kind: 'born', when: when('570 CE'), range: false, wordings: [], sources: [] },
+          {
+            kind: 'born',
+            years: null,
+            when: when('570 CE'),
+            range: false,
+            wordings: [],
+            sources: [],
+          },
           { kind: 'continues' },
         ]}
         lived={null}
@@ -210,8 +276,22 @@ describe('life at a glance for each kind of entity', () => {
       <PersonGlance
         type="polity"
         rows={[
-          { kind: 'born', when: when('661 CE'), range: false, wordings: [], sources: [] },
-          { kind: 'died', when: when('750 CE'), range: false, wordings: [], sources: [] },
+          {
+            kind: 'born',
+            years: null,
+            when: when('661 CE'),
+            range: false,
+            wordings: [],
+            sources: [],
+          },
+          {
+            kind: 'died',
+            years: null,
+            when: when('750 CE'),
+            range: false,
+            wordings: [],
+            sources: [],
+          },
         ]}
         lived={null}
       />,
@@ -226,7 +306,14 @@ describe('life at a glance for each kind of entity', () => {
       <PersonGlance
         type="group"
         rows={[
-          { kind: 'born', when: when('610 CE'), range: false, wordings: [], sources: [] },
+          {
+            kind: 'born',
+            years: null,
+            when: when('610 CE'),
+            range: false,
+            wordings: [],
+            sources: [],
+          },
           { kind: 'continues' },
         ]}
         lived={null}
@@ -241,8 +328,22 @@ describe('life at a glance for each kind of entity', () => {
       <PersonGlance
         type="person"
         rows={[
-          { kind: 'born', when: when('570 CE'), range: false, wordings: [], sources: [] },
-          { kind: 'died', when: when('632 CE'), range: false, wordings: [], sources: [] },
+          {
+            kind: 'born',
+            years: null,
+            when: when('570 CE'),
+            range: false,
+            wordings: [],
+            sources: [],
+          },
+          {
+            kind: 'died',
+            years: null,
+            when: when('632 CE'),
+            range: false,
+            wordings: [],
+            sources: [],
+          },
         ]}
         lived={null}
       />,

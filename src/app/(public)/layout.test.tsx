@@ -62,7 +62,8 @@ describe('public shell', () => {
       '/weaves',
       '/r/7/compare',
       '/r/7/weaves',
-      '/r/7/lives/abc/read',
+      '/r/7/lives/abc',
+      '/r/7/lives/abc/undated',
       '/r/7/weave/extra',
       '/author/weave',
       null,
@@ -70,6 +71,19 @@ describe('public shell', () => {
       const other = shellAt(pathname);
       expect(other).toContain('<header');
       expect(other).toContain('<footer');
+    }
+  });
+
+  it('leaves out the site header and the tab bar on a life being read, which has a bar of its own', () => {
+    for (const pathname of ['/r/7/lives/abc/read', '/r/7/lives/abc/read/def?order=time']) {
+      const reading = shellAt(pathname);
+      expect(reading).not.toContain('<header');
+      expect(reading).not.toMatch(/<nav aria-label="Main"/);
+      expect(reading).not.toMatch(/<form[^>]* action="\/search"/);
+      // The skip link, the page, and the footer stay.
+      expect(reading).toContain('<a href="#main"');
+      expect(reading).toContain('<p>Page content</p>');
+      expect(reading).toContain('<footer');
     }
   });
 });

@@ -83,6 +83,72 @@
   cursor: pointer;
 }
 
+/*
+ * A life's bar (W2, M2) holds two forms of itself, and the width shows one: the web's row (the
+ * mark, the switcher, the page turner, Compare with someone, Aa) and the phone's compact row (back,
+ * the life's name, + Compare, a menu) with a thin slider under it and, at the foot of the screen
+ * in place of the tab bar, ‹ Contents ›.
+ */
+.lifeBar {
+  display: block;
+  padding: 0;
+}
+
+.web {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) 0;
+}
+
+.home {
+  display: flex;
+  align-items: center;
+}
+
+.compare {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--ground);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.compare:hover {
+  color: var(--ground);
+}
+
+.phone,
+.phoneSlider,
+.bottom {
+  display: none;
+}
+
+.fold {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 0 0 var(--space-5);
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fold:hover,
+.fold:focus-visible {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
 /* The contents: a sheet on narrow screens, opened by the button above. */
 .rail {
   position: fixed;
@@ -277,5 +343,157 @@
 
   .life {
     flex-basis: 40px;
+  }
+}
+
+@media (max-width: 719px) {
+  .web {
+    display: none;
+  }
+
+  .phone {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 48px;
+  }
+
+  .phoneSlider {
+    display: block;
+  }
+
+  .back,
+  .menuButton {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: var(--ink);
+    font-size: 22px;
+    text-decoration: none;
+  }
+
+  .phoneName {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--font-serif);
+    font-size: 17px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .compareShort {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 36px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--rule);
+    border-radius: 18px;
+    color: var(--ink);
+    font-size: 13px;
+    text-decoration: none;
+  }
+
+  .menu {
+    position: relative;
+  }
+
+  .menuButton {
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .menuButton::-webkit-details-marker {
+    display: none;
+  }
+
+  .menuBody {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 200px;
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--paper);
+    box-shadow: 0 8px 24px rgb(42 36 32 / 16%);
+  }
+
+  /* The settings and share buttons of the menu. */
+  .menuBody > button {
+    height: 44px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  /* In place of the tab bar, which the reading page leaves out. */
+  .bottom {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: var(--paper);
+  }
+
+  .bottomArrow,
+  .bottomNext {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--rule);
+    border-radius: 24px;
+    color: var(--ink);
+    font-size: 20px;
+    text-decoration: none;
+  }
+
+  .bottomNext {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--ground);
+  }
+
+  .bottomNext:hover {
+    color: var(--ground);
+  }
+
+  .bottomArrow[aria-disabled='true'],
+  .bottomNext[aria-disabled='true'] {
+    opacity: 0.4;
+  }
+
+  .bottomContents {
+    flex: 1;
+    height: 48px;
+    border: none;
+    border-radius: 24px;
+    background: var(--chip);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13.5px;
+    cursor: pointer;
   }
 }

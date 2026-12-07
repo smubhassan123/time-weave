@@ -1989,6 +1989,18 @@ export const en = {
       next: 'Next event',
       settings: 'Aa',
       settingsLabel: 'Reading settings',
+      // The bar above a life being read, with no site menu over it (W2), and its phone form (M2).
+      compare: 'Compare with someone',
+      compareShort: '+ Compare',
+      menuLabel: 'Reading menu',
+      controls: 'Reading controls',
+      progress: 'Event {position} of {total}, in {chapter}',
+      progressNoChapter: 'Event {position} of {total}',
+      switch: {
+        open: 'Read another life',
+        title: 'Read another life',
+        empty: 'No life matches.',
+      },
     },
     contents: {
       label: 'Contents of this life',
@@ -2000,6 +2012,9 @@ export const en = {
       progress: '{read} of {total} read · progress kept on this device',
       undated: 'Undated · order only',
       otherEvents: 'Not placed in a chapter',
+      // What stands for the events a chapter's list folds away (W2).
+      moreRead: '+ {count} more read',
+      more: '+ {count} more',
       current: 'Reading now',
       read: 'Read',
       unread: 'Not read yet',
@@ -2032,6 +2047,18 @@ export const en = {
       heading: 'Their part · {role}',
       label: 'Their part in this event',
     },
+    // The aside of a life being read: where the event sits in the life, and who else was alive (W2).
+    timeline: {
+      heading: 'Where this sits in the life',
+      here: 'You are here',
+      // The chapters are in order and as long as their events, not as long as their years.
+      note: 'Chapters in order, each as long as the events in it.',
+    },
+    alsoAlive: {
+      heading: 'Also alive then',
+      weave: '+ Weave',
+      weaveLabel: 'Weave {name} beside {life}',
+    },
     // The switcher that picks whose part leads the event; the date never changes.
     readAs: {
       label: 'Read this event as',
@@ -2050,7 +2077,7 @@ export const en = {
     event: { heading: 'The event' },
     documents: { heading: 'Documents', untitled: 'PDF document', kind: 'PDF' },
     how: {
-      heading: 'How we know',
+      heading: 'How we know when',
       dateUndated: 'No date known',
       source: 'The sources date this event directly.',
       inferred:
@@ -2337,7 +2364,7 @@ export const en = {
       short: '+ Weave',
     },
     actionsLabel: 'Read or weave this life',
-    about: { heading: 'About', readInFull: 'Read in full' },
+    about: { heading: 'About', readInFull: 'Read in full', showLess: 'Show less' },
     names: {
       label: 'Names',
       parts: {

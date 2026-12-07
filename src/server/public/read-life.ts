@@ -5,8 +5,12 @@ import { unstable_cache } from 'next/cache';
 import { openingPlace, readingOrder } from '@/shared/model';
 import type { ContentsOrder, Endpoint, ReadingEvent } from '@/shared/model';
 
+import { getAlsoAlive } from './also-alive';
+import type { AlsoAlive } from './also-alive';
+import { getReleaseLives } from './current-lives';
 import { pinnedRelease } from './deps';
 import { getDefaultPerspective } from './events';
+import { listedLives } from './lives';
 import { orNull } from './or-null';
 import { getEventPeople } from './people';
 import type { EventPeople } from './people';
@@ -69,6 +73,15 @@ const readPeople = unstable_cache(
   ['event-people'],
 );
 
+const readAlsoAlive = unstable_cache(
+  async (releaseNumber: number, eventId: string, lifeId: string): Promise<AlsoAlive[]> => {
+    const { deps, release } = await pinnedRelease(releaseNumber);
+    const candidates = listedLives(await getReleaseLives(releaseNumber));
+    return getAlsoAlive(deps, release, { eventId, lifeId, candidates });
+  },
+  ['also-alive'],
+);
+
 export const getLifeContents = (
   release: number,
   lifeId: string,
@@ -94,6 +107,16 @@ export const getEventReading = (
   endpoint: Endpoint | null = null,
 ): Promise<ReadingEvent | null> =>
   orNull(() => readEvent(release, eventId, perspective, life, endpoint));
+
+/**
+ * A few lives that were alive when an event began, other than `lifeId`, the one being read; none
+ * for an event the release has not placed, or one it does not have.
+ */
+export const getEventAlsoAlive = async (
+  release: number,
+  eventId: string,
+  lifeId: string,
+): Promise<AlsoAlive[]> => (await orNull(() => readAlsoAlive(release, eventId, lifeId))) ?? [];
 
 /**
  * The person an event opens read as when the reader chose no one: its one central figure, else

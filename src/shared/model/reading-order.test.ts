@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { readMarkOf } from './reader-cookie';
 import {
+  foldRun,
   groupByChapter,
+  lifeTimeline,
   openingPlace,
   readCount,
   readingOrder,
@@ -138,5 +140,92 @@ describe('read marks', () => {
 
   it('count nothing for a reader with no marks and no current event in the list', () => {
     expect(readCount(timeOrder, eventId(9), marks())).toBe(0);
+  });
+});
+
+describe('the contents folds', () => {
+  const marks = (...events: number[]) => new Set(events.map((n) => readMarkOf(eventId(n))));
+  const run = (count: number) => Array.from({ length: count }, (_, n) => step(n + 1, 'a'));
+  const shape = (entries: ReturnType<typeof foldRun<ReturnType<typeof step>>>) =>
+    entries.map((entry) =>
+      entry.kind === 'row' ? entry.step.id : `${entry.folds}:${String(entry.steps.length)}`,
+    );
+
+  it('fold read events past the first three into one "more read" line', () => {
+    const entries = foldRun(run(8), eventId(8), marks(1, 2, 3, 4, 5, 6, 7));
+    expect(shape(entries)).toEqual([eventId(1), eventId(2), eventId(3), 'read:4', eventId(8)]);
+  });
+
+  it('fold the rest of a long chapter past five events, keeping the one being read', () => {
+    expect(shape(foldRun(run(30), eventId(1), marks()))).toEqual([
+      ...[1, 2, 3, 4, 5].map(eventId),
+      'more:25',
+    ]);
+    // Reading event 20: the first five, a fold, the event being read, then a fold.
+    expect(shape(foldRun(run(30), eventId(20), marks()))).toEqual([
+      ...[1, 2, 3, 4, 5].map(eventId),
+      'more:14',
+      eventId(20),
+      'more:10',
+    ]);
+  });
+
+  it('count what is folded, and leave one event alone rather than fold it', () => {
+    // Four read events show three and fold one: nothing is folded for a single event.
+    expect(shape(foldRun(run(5), eventId(5), marks(1, 2, 3, 4)))).toEqual(
+      [1, 2, 3, 4, 5].map(eventId),
+    );
+    expect(shape(foldRun(run(6), eventId(1), marks()))).toEqual([1, 2, 3, 4, 5, 6].map(eventId));
+    expect(shape(foldRun(run(7), eventId(1), marks()))).toEqual([
+      ...[1, 2, 3, 4, 5].map(eventId),
+      'more:2',
+    ]);
+  });
+
+  it('keep every event in its order, so the folds and rows hold each event once', () => {
+    const entries = foldRun(run(40), eventId(25), marks(1, 2, 3, 4, 5, 6, 7, 8, 9, 10));
+    const held = entries.flatMap((entry) => (entry.kind === 'row' ? [entry.step] : entry.steps));
+    expect(ids(held)).toEqual(ids(run(40)));
+    expect(entries.every((entry) => entry.kind === 'row' || entry.key === entry.steps[0]?.id)).toBe(
+      true,
+    );
+  });
+});
+
+describe('the life timeline', () => {
+  const steps = [
+    step(1, 'a'),
+    step(2, 'a'),
+    step(3, 'b'),
+    step(4, 'b'),
+    step(5, 'b'),
+    step(6, null),
+    step(7, 'gone'),
+  ];
+
+  it('marks the chapter of the event being read, and where in it the event stands', () => {
+    const timeline = lifeTimeline(steps, ['a', 'b', 'c'], eventId(4));
+    expect(timeline.map((segment) => [segment.chapterId, segment.events, segment.current])).toEqual(
+      [
+        ['a', 2, false],
+        ['b', 3, true],
+        [null, 2, false],
+      ],
+    );
+    expect(timeline.map((segment) => segment.here)).toEqual([null, 0.5, null]);
+    expect(lifeTimeline(steps, ['a', 'b'], eventId(3)).find((s) => s.current)?.here).toBeCloseTo(
+      1 / 6,
+    );
+  });
+
+  it('leaves out a chapter with no events, and puts the unplaced events last', () => {
+    const timeline = lifeTimeline(steps, ['c', 'b', 'a'], eventId(6));
+    expect(timeline.map((segment) => segment.chapterId)).toEqual(['b', 'a', null]);
+    expect(timeline.find((segment) => segment.current)?.chapterId).toBeNull();
+  });
+
+  it('has nothing for an event the life does not have', () => {
+    expect(lifeTimeline(steps, ['a'], eventId(99))).toEqual([]);
+    expect(lifeTimeline([], ['a'], eventId(1))).toEqual([]);
   });
 });

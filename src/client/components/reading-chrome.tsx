@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
 
 import { readMarks } from '@/client/reader/reader-cookie';
 import type { DateWords } from '@/shared/calendar';
 import { fillTemplate } from '@/shared/helpers';
-import { groupByChapter, readCount, readStateOf, runsByChapter } from '@/shared/model';
+import { foldRun, groupByChapter, readCount, readStateOf, runsByChapter } from '@/shared/model';
 import type { ContentsOrder, ReadingStep } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -14,7 +15,13 @@ import { DateLabel } from './date-label';
 import { DisplaySettingsButton } from './display-settings-button';
 import { EntityName } from './entity-name';
 import { Honorific } from './honorific';
+import type { LifeListItem } from './life-list';
+import { LifeSwitcher } from './life-switcher';
+import { ProgressSlider } from './life-timeline';
+import type { LifeTimelineProps } from './life-timeline';
+import { publicRoutes } from './public-routes';
 import styles from './reading-chrome.module.css';
+import { Logo } from './site-header';
 
 export interface ChromeRow extends ReadingStep {
   readonly title: string;
@@ -31,6 +38,18 @@ export interface ChromeChapter {
   readonly href?: string;
 }
 
+/** What only a life being read has in its bar: the switcher, Compare with someone, and the phone's slider (W2, M2). */
+export interface ReadingLife {
+  readonly release: number;
+  readonly id: string;
+  /** Every life of the release, for the switcher. */
+  readonly lives: readonly LifeListItem[];
+  /** Where "Compare with someone" opens, at the event being read. */
+  readonly compareHref: string;
+  /** Where the event sits in the life; `null` when the life has no events to place it among. */
+  readonly timeline: LifeTimelineProps | null;
+}
+
 export interface ReadingChromeProps {
   /** The life's name, or the reading path's title. */
   readonly name: string;
@@ -38,6 +57,8 @@ export interface ReadingChromeProps {
   readonly honorific: Parameters<typeof Honorific>[0]['forms'] | undefined;
   /** What the contents are called, for a screen reader. */
   readonly contentsLabel: string;
+  /** Set for a life: its bar has the switcher, Compare with someone, and a phone form. A reading path's has not. */
+  readonly life?: ReadingLife;
   /** What a reading path is about, under its progress. */
   readonly summary?: string | null | undefined;
   /** The order a life is in, and where the event being read is in each; only a life with a telling has it. */
@@ -69,18 +90,20 @@ function Arrow({
   href,
   label,
   children,
+  className = styles.arrow,
 }: {
   href: string | null;
   label: string;
   children: string;
+  className?: string | undefined;
 }) {
   return href === null ? (
-    <span className={styles.arrow} aria-disabled="true">
+    <span className={className} aria-disabled="true">
       <span aria-hidden="true">{children}</span>
       <span className="visually-hidden">{label}</span>
     </span>
   ) : (
-    <Link href={href} className={styles.arrow} aria-label={label}>
+    <Link href={href} className={className} aria-label={label}>
       {children}
     </Link>
   );
@@ -96,6 +119,8 @@ function Arrow({
 export function ReadingChrome(props: ReadingChromeProps) {
   const { order, currentId, position } = props;
   const [openFor, setOpenFor] = useState<string | null>(null);
+  // The folds the reader opened, by the first event each holds.
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
   // The sheet belongs to the event it was opened on, so turning the page closes it.
   const open = openFor === currentId;
   const rail = useRef<HTMLElement>(null);
@@ -155,50 +180,165 @@ export function ReadingChrome(props: ReadingChromeProps) {
     );
   };
 
+  // A long chapter lists a few events, then "+ N more read" and "+ N more", each a button that opens it.
+  const rows = (list: readonly ChromeRow[]) =>
+    foldRun(list, currentId, marks).flatMap((entry) => {
+      if (entry.kind === 'row') {
+        return [row(entry.step)];
+      }
+      const key = `${entry.folds}-${entry.key}`;
+      if (unfolded.has(key)) {
+        return entry.steps.map(row);
+      }
+      return [
+        <li key={key}>
+          <button
+            type="button"
+            className={styles.fold}
+            onClick={() => {
+              setUnfolded(new Set([...unfolded, key]));
+            }}
+          >
+            {fillTemplate(entry.folds === 'read' ? text.contents.moreRead : text.contents.more, {
+              count: entry.steps.length,
+            })}
+          </button>
+        </li>,
+      ];
+    });
+
+  const toggleContents = () => {
+    setOpenFor(open ? null : currentId);
+  };
+  const turn = (arrowClass?: string, nextClass?: string) => (
+    <>
+      <Arrow href={props.previousHref} label={text.bar.previous} className={arrowClass}>
+        ‹
+      </Arrow>
+      <span className={styles.position}>
+        {fillTemplate(text.bar.position, { position, total })}
+      </span>
+      <Arrow href={props.nextHref} label={text.bar.next} className={nextClass ?? arrowClass}>
+        ›
+      </Arrow>
+    </>
+  );
+  const contentsButton = (className: string | undefined) => (
+    <button
+      type="button"
+      className={className}
+      aria-expanded={open}
+      aria-controls="reading-contents"
+      onClick={toggleContents}
+    >
+      {fillTemplate(text.contents.open, { position, total })}
+    </button>
+  );
+  const settings = (children: ReactNode) => (
+    <DisplaySettingsButton>{children}</DisplaySettingsButton>
+  );
+  const name = (
+    <>
+      <EntityName
+        transliteration={props.name}
+        {...(props.arabic === undefined ? {} : { arabic: props.arabic })}
+      />
+      {props.honorific === undefined ? null : (
+        <>
+          {' '}
+          <Honorific forms={props.honorific} />
+        </>
+      )}
+    </>
+  );
+  const { life } = props;
+
   return (
     <>
-      <header className={styles.bar}>
-        <span className={styles.life}>
-          <EntityName
-            transliteration={props.name}
-            {...(props.arabic === undefined ? {} : { arabic: props.arabic })}
-          />
-          {props.honorific === undefined ? null : (
-            <>
-              {' '}
-              <Honorific forms={props.honorific} />
-            </>
+      {life === undefined ? (
+        <header className={styles.bar}>
+          <span className={styles.life}>{name}</span>
+          <div className={styles.turn} role="group" aria-label={text.bar.pageControls}>
+            {turn()}
+          </div>
+          {contentsButton(styles.contentsButton)}
+          <div className={styles.settings}>
+            {settings(
+              <>
+                <span aria-hidden="true">{text.bar.settings}</span>
+                <span className="visually-hidden">{text.bar.settingsLabel}</span>
+              </>,
+            )}
+          </div>
+        </header>
+      ) : (
+        <header className={[styles.bar, styles.lifeBar].join(' ')}>
+          <div className={styles.web}>
+            <Link href={publicRoutes.home} className={styles.home} aria-label={strings.nav.home}>
+              <Logo />
+            </Link>
+            <span className={styles.life}>
+              <LifeSwitcher
+                release={life.release}
+                current={{
+                  id: life.id,
+                  name: props.name,
+                  arabic: props.arabic,
+                  honorific: props.honorific,
+                }}
+                lives={life.lives}
+              />
+            </span>
+            <div className={styles.turn} role="group" aria-label={text.bar.pageControls}>
+              {turn()}
+            </div>
+            {contentsButton(styles.contentsButton)}
+            <Link href={life.compareHref} className={styles.compare}>
+              {text.bar.compare}
+            </Link>
+            <div className={styles.settings}>
+              {settings(
+                <>
+                  <span aria-hidden="true">{text.bar.settings}</span>
+                  <span className="visually-hidden">{text.bar.settingsLabel}</span>
+                </>,
+              )}
+            </div>
+          </div>
+          <div className={styles.phone}>
+            <Link href={publicRoutes.home} className={styles.back} aria-label={strings.nav.home}>
+              ‹
+            </Link>
+            <span className={styles.phoneName}>{name}</span>
+            <Link href={life.compareHref} className={styles.compareShort}>
+              {text.bar.compareShort}
+            </Link>
+            <details className={styles.menu}>
+              <summary className={styles.menuButton} aria-label={text.bar.menuLabel}>
+                <span aria-hidden="true">⋯</span>
+              </summary>
+              <div className={styles.menuBody}>{settings(text.bar.settingsLabel)}</div>
+            </details>
+          </div>
+          {life.timeline === null ? null : (
+            <div className={styles.phoneSlider}>
+              <ProgressSlider {...life.timeline} />
+            </div>
           )}
-        </span>
-        <div className={styles.turn} role="group" aria-label={text.bar.pageControls}>
-          <Arrow href={props.previousHref} label={text.bar.previous}>
+        </header>
+      )}
+
+      {life === undefined ? null : (
+        <nav className={styles.bottom} aria-label={text.bar.controls}>
+          <Arrow href={props.previousHref} label={text.bar.previous} className={styles.bottomArrow}>
             ‹
           </Arrow>
-          <span className={styles.position}>
-            {fillTemplate(text.bar.position, { position, total })}
-          </span>
-          <Arrow href={props.nextHref} label={text.bar.next}>
+          {contentsButton(styles.bottomContents)}
+          <Arrow href={props.nextHref} label={text.bar.next} className={styles.bottomNext}>
             ›
           </Arrow>
-        </div>
-        <button
-          type="button"
-          className={styles.contentsButton}
-          aria-expanded={open}
-          aria-controls="reading-contents"
-          onClick={() => {
-            setOpenFor(open ? null : currentId);
-          }}
-        >
-          {fillTemplate(text.contents.open, { position, total })}
-        </button>
-        <div className={styles.settings}>
-          <DisplaySettingsButton>
-            <span aria-hidden="true">{text.bar.settings}</span>
-            <span className="visually-hidden">{text.bar.settingsLabel}</span>
-          </DisplaySettingsButton>
-        </div>
-      </header>
+        </nav>
+      )}
 
       <nav
         id="reading-contents"
@@ -267,14 +407,14 @@ export function ReadingChrome(props: ReadingChromeProps) {
                     )}
                   </h3>
                 )}
-                <ul className={styles.rows}>{run.steps.map(row)}</ul>
+                <ul className={styles.rows}>{rows(run.steps)}</ul>
               </section>
             );
           })}
           {props.unplaced.length === 0 ? null : (
             <section>
               <h3 className={styles.chapter}>{text.contents.undated}</h3>
-              <ul className={styles.rows}>{props.unplaced.map(row)}</ul>
+              <ul className={styles.rows}>{rows(props.unplaced)}</ul>
             </section>
           )}
         </div>
