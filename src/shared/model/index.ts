@@ -366,17 +366,25 @@ export type {
 
 export {
   comparisonModeSchema,
+  dateWordsSchema,
   displayCalendarSchema,
   endpointSchema,
   entityTypeSchema,
   idSchema,
   identifierSchema,
   nonBlankSchema,
+  personNamePartSchema,
   readinessSchema,
   roleKeySchema,
   slugSchema,
 } from './primitives';
-export type { DisplayCalendar, Endpoint, EntityType, Readiness } from './primitives';
+export type {
+  DisplayCalendar,
+  Endpoint,
+  EntityType,
+  PersonNamePart,
+  Readiness,
+} from './primitives';
 
 export {
   agesSchema,
@@ -422,7 +430,9 @@ export {
   MAX_SELECTED_ENTITIES,
   releaseNumberSchema,
   releaseParamSchema,
+  matchLevelSchema,
   MAX_SEARCH_LENGTH,
+  searchGroupKeySchema,
   searchQuerySchema,
   searchResponseSchema,
   searchResultSchema,
@@ -466,6 +476,8 @@ export type {
   ParticipationSummary,
   PathItem,
   PathResponse,
+  MatchLevel,
+  SearchGroupKey,
   SearchResponse,
   SearchResult,
   Source,

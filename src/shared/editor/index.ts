@@ -17,7 +17,14 @@ export type { BehaviorOptions, HonorificTable } from './behaviors';
 export { fieldOfEditorDoc } from './editor-field';
 export { findMatches, searchWords, snippetOf } from './find-matches';
 export type { MatchRange, Segment } from './find-matches';
-export { MATCH_LEVELS, RESULTS_PER_GROUP, SEARCH_GROUPS, rankSearchDocuments } from './search-rank';
+export {
+  MATCH_LEVELS,
+  RESULTS_PER_GROUP,
+  SEARCH_GROUPS,
+  bestMatch,
+  groupOrder,
+  rankSearchDocuments,
+} from './search-rank';
 export type { MatchLevel, RankedDocument, SearchDocument, SearchGroup } from './search-rank';
 export { createMentionIndex, findPossibleMentions, matchMentions } from './mention-match';
 export type { MentionIndex, MentionTarget, PossibleMention } from './mention-match';

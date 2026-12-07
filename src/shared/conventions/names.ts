@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-import { nonBlankSchema } from '@/shared/model';
+import { nonBlankSchema, personNamePartSchema } from '@/shared/model';
+import type { PersonNamePart } from '@/shared/model';
 
 import { containsHonorific } from './honorifics';
 
@@ -56,8 +57,8 @@ export const entityNamesV1Schema = z.strictObject({
 export type EntityNamesV1 = z.infer<typeof entityNamesV1Schema>;
 
 /** The name parts only a person has, in the order the editor shows them (plan 11.2). */
-export const personNameParts = ['ism', 'nasab', 'kunya', 'laqab', 'nisba'] as const;
-export type PersonNamePart = (typeof personNameParts)[number];
+export const personNameParts = personNamePartSchema.options;
+export type { PersonNamePart };
 
 /** Every text form of an entity's name: its display name, aliases, and the names payload. */
 export function nameTexts(

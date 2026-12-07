@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { EntityRecord, EventDetail } from '@/server/repo/public-content';
+import type { PublicResolvedEvent } from '@/server/repo/public-timing';
 import { id, mentionNode, storyOf, textNode } from '@/server/workspace/testing/builders';
+import { getCalendar } from '@/shared/calendar';
 import type { SearchDocument } from '@/shared/editor';
 import { normalizeSearchText } from '@/shared/helpers';
 import { searchResponseSchema } from '@/shared/model';
@@ -24,7 +26,8 @@ const [ABU_BAKR, AISHA, NIGHT, HIJRA, BADR] = [1, 2, 3, 4, 5].map(id) as [
   string,
   string,
 ];
-const [MECCA, PATH] = [id(6), id(7)];
+const [MECCA, PATH, COMPANION] = [id(6), id(7), id(9)];
+const LIFESPAN = id(90);
 
 const person = (
   entityId: string,
@@ -35,7 +38,7 @@ const person = (
   id: entityId,
   slug: displayName.toLowerCase(),
   entity_type: 'person',
-  lifespan_event_id: id(90),
+  lifespan_event_id: LIFESPAN,
   version: {
     revision: 1,
     display_name: displayName,
@@ -53,6 +56,10 @@ const person = (
 const people = [
   person(ABU_BAKR, 'Abu Bakr', { laqab: 'al-Ṣiddīq', arabic: 'أبو بكر' }, ['Abū Bakr']),
   person(AISHA, 'ʿĀʾishah', { nasab: 'bint al-Ṣiddīq' }),
+  {
+    ...person(COMPANION, 'Companion', {}),
+    version: { ...person(COMPANION, 'Companion', {}).version, summary: 'Fought at Badr.' },
+  },
 ];
 
 const story = (...inline: unknown[]) => {
@@ -113,6 +120,8 @@ const documents: SearchDocument[] = [
   doc('entity', AISHA, 'ʿĀʾishah', 'ʿĀʾishah bint al-Ṣiddīq'),
   // The database's "%ali%" finds it; only a word that starts with "ali" answers.
   doc('entity', id(8), 'Khalid', 'Khalid', 'Khalid and Salih'),
+  // Found by "badr" only through its text.
+  doc('entity', COMPANION, 'Companion', 'Companion', 'Fought at Badr.'),
   doc(
     'event',
     HIJRA,
@@ -157,6 +166,22 @@ const documents: SearchDocument[] = [
   doc('passage', id(99), '8:70', '8:70 Al-Anfal', 'A draft'),
 ];
 
+const julian = getCalendar('julian');
+// The years of the lives and the dates of the events the release resolved.
+const resolvedEvents = [
+  {
+    eventId: LIFESPAN,
+    start: julian.toAxis({ precision: 'year', year: 661 }),
+    end: julian.toAxis({ precision: 'year', year: 725 }),
+  },
+  {
+    eventId: BADR,
+    start: julian.toAxis({ precision: 'year', year: 624 }),
+    end: julian.toAxis({ precision: 'year', year: 624 }),
+  },
+] as PublicResolvedEvent[];
+const resolvedRequests: (readonly string[])[] = [];
+
 let scenario: Scenario;
 let deps: PublicDeps;
 beforeAll(async () => {
@@ -166,6 +191,15 @@ beforeAll(async () => {
     ...scenario.deps,
     repos: {
       ...scenario.deps.repos,
+      timing: {
+        ...scenario.deps.repos.timing,
+        resolved: (_release, eventIds) => {
+          resolvedRequests.push(eventIds);
+          return Promise.resolve(
+            resolvedEvents.filter((event) => eventIds.includes(event.eventId)),
+          );
+        },
+      },
       content: {
         ...content,
         searchDocuments: (_release, words) =>
@@ -254,6 +288,43 @@ describe('searching a release', () => {
     expect(found).toMatchObject({ release: 1, query: 'siddiq' });
   });
 
+  it('puts the event first for "badr", before the lives that only mention it', async () => {
+    const found = await search('badr');
+    expect(found.best).toEqual({ group: 'events', id: BADR });
+    expect(found.order).toEqual(['events', 'lives']);
+    expect(found.events[0]).toMatchObject({ label: 'Battle of Badr', level: 'name-word' });
+    expect(found.lives).toMatchObject([{ label: 'Companion', level: 'text' }]);
+  });
+
+  it('has no best match when every answer matched only its text', async () => {
+    const found = await search('fought');
+    expect(labels(found.lives)).toEqual(['Companion']);
+    expect(found.best).toBeNull();
+    expect(found.order).toEqual(['lives']);
+  });
+
+  it('says how each result matched and has the groups that answered in order', async () => {
+    const found = await search('siddiq');
+    expect(found.lives.map((life) => life.level)).toEqual(['name-word', 'name-word']);
+    expect(found.events.map((result) => result.level)).toEqual(['text', 'text']);
+    expect(found.best).toEqual({ group: 'lives', id: ABU_BAKR });
+    expect(found.order).toEqual(['lives', 'events', 'paths']);
+    expect((await search('zzzz')).order).toEqual([]);
+  });
+
+  it('gives a life its years and an event its dates in one read, and never a made-up date', async () => {
+    resolvedRequests.length = 0;
+    const found = await search('abu bakr');
+    expect(found.lives[0]?.dates).toEqual({ ce: '661 CE – 725 CE', ah: '40–41 AH – 106–107 AH' });
+    expect(resolvedRequests).toHaveLength(1);
+    const badr = (await search('badr')).events[0];
+    expect(badr?.dates).toEqual({ ce: 'In 624 CE', ah: 'Sometime between 2 AH and 3 AH' });
+    // The event without a resolved timing has no dates, and neither have places or paths.
+    expect(found.events.find((result) => result.label === 'The Hijra')?.dates).toBeNull();
+    expect((await search('mecca')).places[0]?.dates).toBeNull();
+    expect((await search('caliphs')).paths[0]?.dates).toBeNull();
+  });
+
   it('finds a passage by its reference, the name of its surah, or its words, and opens its page', async () => {
     expect(labels((await search('8:9')).passages)).toEqual(['Qurʾān 8:9 · al-Anfāl']);
     expect(labels((await search('Bukhari 1')).passages)).toEqual(['Bukhārī 1']);
@@ -287,6 +358,9 @@ describe('searching a release', () => {
   it('says which other name form matched, and nothing when the label itself did', async () => {
     const found = await search('Siddiq');
     expect(found.lives.map((life) => life.matchedName)).toEqual(['al-Ṣiddīq', 'bint al-Ṣiddīq']);
+    // The name part the form is: Abu Bakr's title, ʿĀʾishah's lineage, nothing for a place.
+    expect(found.lives.map((life) => life.matchedPart)).toEqual(['laqab', 'nasab']);
+    expect((await search('مكة')).places[0]?.matchedPart).toBeNull();
     expect((await search('abu bakr')).lives[0]?.matchedName).toBeNull();
   });
 

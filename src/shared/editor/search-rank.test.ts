@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { normalizeSearchText } from '@/shared/helpers';
 
-import { RESULTS_PER_GROUP, rankSearchDocuments } from './search-rank';
+import { RESULTS_PER_GROUP, bestMatch, groupOrder, rankSearchDocuments } from './search-rank';
 import type { SearchDocument } from './search-rank';
 
 const doc = (
@@ -207,4 +207,76 @@ describe('the name forms of one person', () => {
       expect(ids(people, query).entity).toEqual(['abu-bakr']);
     },
   );
+});
+
+describe('the best match across the groups', () => {
+  // Thirteen people whose summaries mention Badr, and the battle itself.
+  const mentioning = Array.from({ length: 13 }, (_, index) =>
+    doc(
+      'entity',
+      `p${String(index)}`,
+      `Companion ${String(index)}`,
+      ['Companion'],
+      'Fought at Badr',
+    ),
+  );
+  const battle = doc('event', 'badr', 'Battle of Badr', ['Battle of Badr'], 'The first battle');
+
+  it('is the event for "badr", and the events group comes before the lives', () => {
+    const groups = rankSearchDocuments([...mentioning, battle], 'badr');
+    expect(groups.entity.map(({ level }) => level)).toEqual(Array(RESULTS_PER_GROUP).fill('text'));
+    expect(bestMatch(groups)).toEqual({ group: 'event', id: 'badr' });
+    expect(groupOrder(groups)).toEqual(['event', 'entity']);
+  });
+
+  it('stays the event when a person has "badr" only in an alias', () => {
+    const named = doc('entity', 'abd', 'ʿAbd Allāh', ['ʿAbd Allāh', 'Badr al-Dīn']);
+    const groups = rankSearchDocuments([...mentioning, named, battle], 'badr');
+    expect(groups.entity[0]).toMatchObject({ level: 'name-word', inLabel: false });
+    expect(groups.event[0]).toMatchObject({ level: 'name-word', inLabel: true });
+    expect(bestMatch(groups)).toEqual({ group: 'event', id: 'badr' });
+    expect(groupOrder(groups)).toEqual(['entity', 'event']);
+  });
+
+  it('puts a match in the label before one in another name inside a group', () => {
+    const found = [
+      doc('entity', 'a', 'Aaron', ['Aaron', 'Badr al-Dīn']),
+      doc('entity', 'z', 'Badr ibn Zayd', ['Badr ibn Zayd']),
+    ];
+    expect(ids(found, 'badr').entity).toEqual(['z', 'a']);
+  });
+
+  it('takes the higher level whatever the group, and the first group at equal rank', () => {
+    const groups = rankSearchDocuments(
+      [
+        doc('entity', 'person', 'Badr ibn Zayd', ['Badr ibn Zayd']),
+        doc('place', 'place', 'Badr', ['Badr']),
+        doc('event', 'event', 'Badr', ['Badr']),
+      ],
+      'badr',
+    );
+    expect(bestMatch(groups)).toEqual({ group: 'event', id: 'event' });
+    expect(groupOrder(groups)).toEqual(['entity', 'event', 'place']);
+  });
+
+  it('is never a match in the text alone', () => {
+    const groups = rankSearchDocuments(mentioning, 'badr');
+    expect(bestMatch(groups)).toBeNull();
+    expect(groupOrder(groups)).toEqual(['entity']);
+    expect(bestMatch(rankSearchDocuments(documents, 'zzzz'))).toBeNull();
+    expect(groupOrder(rankSearchDocuments(documents, 'zzzz'))).toEqual([]);
+  });
+
+  it('lists the groups with a name match first, then those with only text, each in its fixed order', () => {
+    const groups = rankSearchDocuments(
+      [
+        doc('entity', 'person', 'Companion', ['Companion'], 'Fought at Badr'),
+        doc('place', 'place', 'Badr', ['Badr']),
+        doc('reading_path', 'path', 'A path', ['A path'], 'Through Badr'),
+        doc('passage', 'passage', '8:9', ['8:9', 'Badr'], 'Help'),
+      ],
+      'badr',
+    );
+    expect(groupOrder(groups)).toEqual(['place', 'passage', 'entity', 'reading_path']);
+  });
 });
