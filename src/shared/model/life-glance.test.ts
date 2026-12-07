@@ -38,6 +38,7 @@ describe('a life at a glance', () => {
       {
         kind: 'born',
         when: { ce: '1 January 1970 CE', ah: '22 Shawwāl 1389 AH' },
+        years: { ce: '1970 CE', ah: '1389 AH' },
         range: false,
         wordings: [],
         sources: [],
@@ -45,6 +46,7 @@ describe('a life at a glance', () => {
       {
         kind: 'died',
         when: { ce: '2 January 1970 CE', ah: '23 Shawwāl 1389 AH' },
+        years: { ce: '1970 CE', ah: '1389 AH' },
         range: false,
         wordings: [],
         sources: [],
@@ -54,6 +56,12 @@ describe('a life at a glance', () => {
     const [born, died] = life();
     expect(born).toMatchObject({ kind: 'born', range: false });
     expect(died).toMatchObject({ kind: 'died', range: false, when: { ah: 'in 13 Rabīʿ I 11 AH' } });
+  });
+
+  it('gives the years of a date alone for the scale beside the marks, and none for an unknown one', () => {
+    const [born, died] = life({ born: years(572, 574), died: UNKNOWN });
+    expect(born).toMatchObject({ years: { ce: '572–574 CE' } });
+    expect(died).toMatchObject({ years: null });
   });
 
   it('carries the author’s wordings of the birth and the death', () => {
@@ -81,8 +89,22 @@ describe('a life at a glance', () => {
 
   it('says nothing is known about a date the release does not have, and invents no bound', () => {
     const [born, died] = life({ born: UNKNOWN, died: UNKNOWN });
-    expect(born).toEqual({ kind: 'born', when: null, range: false, wordings: [], sources: [] });
-    expect(died).toEqual({ kind: 'died', when: null, range: false, wordings: [], sources: [] });
+    expect(born).toEqual({
+      kind: 'born',
+      when: null,
+      years: null,
+      range: false,
+      wordings: [],
+      sources: [],
+    });
+    expect(died).toEqual({
+      kind: 'died',
+      when: null,
+      years: null,
+      range: false,
+      wordings: [],
+      sources: [],
+    });
   });
 
   it('ends a life that goes on with "continues", whatever the end window is', () => {

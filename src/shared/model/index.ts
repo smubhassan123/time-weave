@@ -606,7 +606,11 @@ export type {
 } from './reader-cookie';
 
 export {
+  CHAPTER_SHOWN,
+  READ_SHOWN,
+  foldRun,
   groupByChapter,
+  lifeTimeline,
   runsByChapter,
   openingPlace,
   readCount,
@@ -614,7 +618,14 @@ export {
   readingPlace,
   readStateOf,
 } from './reading-order';
-export type { ChapterRun, ReadState, ReadingPlace, ReadingStep } from './reading-order';
+export type {
+  ChapterRun,
+  ContentsEntry,
+  ReadState,
+  ReadingPlace,
+  ReadingStep,
+  TimelineSegment,
+} from './reading-order';
 
 export {
   nextWorkspaceState,

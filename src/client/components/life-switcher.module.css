@@ -1,0 +1,62 @@
+/* The life switcher of the reading page's bar (W2): the button, and the list it opens. */
+
+.button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  height: 40px;
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.caret {
+  color: var(--faded-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  --glyph-size: 36px;
+}
+
+.empty {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 14px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  border-top: 1px solid var(--border);
+  text-decoration: none;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font-family: var(--font-serif);
+  font-size: 17px;
+}

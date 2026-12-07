@@ -2,21 +2,27 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { z } from 'zod';
 
+import { AlsoAliveSection } from '@/client/components/also-alive-section';
 import { ArchivedLink } from '@/client/components/archived-link';
+import { WhereItSits } from '@/client/components/life-timeline';
 import { LinkNotices } from '@/client/components/link-notices';
 import { PageKeys } from '@/client/components/page-keys';
 import { titled } from '@/client/components/page-title';
 import { ReadingArticle } from '@/client/components/reading-article';
 import { ReadingChrome } from '@/client/components/reading-chrome';
-import { NothingToRead, ReadingLayout } from '@/client/components/reading-layout';
+import { ReadingLayout } from '@/client/components/reading-layout';
 import { ReadingProgress } from '@/client/components/reading-progress';
-import { getEventReading, getLifeContents } from '@/server/public/read-life';
+import { StatusPage } from '@/client/components/status-page';
+import { getReleaseLives } from '@/server/public/current-lives';
+import { listedLives } from '@/server/public/lives';
+import { getEventAlsoAlive, getEventReading, getLifeContents } from '@/server/public/read-life';
 import { fillTemplate } from '@/shared/helpers';
 import {
   EVERYONE,
   contentsOrderSchema,
   hrefs,
   idSchema,
+  lifeTimeline,
   openingPlace,
   readAsSchema,
   readingOrder,
@@ -149,11 +155,7 @@ export default async function ReadLifePage({
   const steps = readingOrder(contents);
   const place = openingPlace(steps, requested);
   if (place === null) {
-    return (
-      <NothingToRead>
-        {contents.life.name}: {strings.reading.empty}
-      </NothingToRead>
-    );
+    return <StatusPage title={contents.life.name} text={strings.reading.empty} />;
   }
   const { current } = place;
   if (current.id !== requested) {
@@ -161,12 +163,11 @@ export default async function ReadLifePage({
   }
 
   // The life leads unless the address says someone else, or no one, does.
-  const reading = await getEventReading(
-    release,
-    current.id,
-    as === undefined ? id : as === EVERYONE ? null : as,
-    id,
-  );
+  const [reading, alsoAlive, lives] = await Promise.all([
+    getEventReading(release, current.id, as === undefined ? id : as === EVERYONE ? null : as, id),
+    getEventAlsoAlive(release, current.id, id),
+    getReleaseLives(release),
+  ]);
   if (reading === null) {
     notFound();
   }
@@ -192,6 +193,17 @@ export default async function ReadLifePage({
     { chapter: chapterTitle ?? '', position: place.position, total: place.total },
   );
 
+  // Where the event sits among the life's chapters, in the order the reader is in.
+  const timeline = {
+    segments: lifeTimeline(
+      steps,
+      contents.chapters.map((chapter) => chapter.id),
+      current.id,
+    ),
+    chapters: contents.chapters,
+    here: { position: place.position, total: place.total, years: current.years },
+  };
+
   return (
     <>
       <LinkNotices notice={notice} />
@@ -201,6 +213,13 @@ export default async function ReadLifePage({
           arabic={contents.life.arabic}
           honorific={contents.life.honorific}
           contentsLabel={strings.reading.contents.label}
+          life={{
+            release,
+            id,
+            lives: listedLives(lives),
+            compareHref: hrefs.compare(release, { entities: [id], eventId: current.id }),
+            timeline,
+          }}
           {...(contents.hasTelling
             ? {
                 order: {
@@ -229,6 +248,17 @@ export default async function ReadLifePage({
           place={{ release, lifeId: id, order: contents.order }}
           eyebrow={eyebrow}
           turns={{ previous, next }}
+          asideLead={
+            <>
+              <WhereItSits {...timeline} />
+              <AlsoAliveSection
+                release={release}
+                life={{ id, name: contents.life.name }}
+                eventId={current.id}
+                lives={alsoAlive}
+              />
+            </>
+          }
         />
         <ReadingProgress
           release={release}

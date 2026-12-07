@@ -128,3 +128,99 @@ export function readCount(
 ): number {
   return steps.filter((step) => readStateOf(step.id, currentId, marks) !== 'unread').length;
 }
+
+/** One entry of a chapter's list in the contents: an event, or several folded into one line. */
+export type ContentsEntry<T> =
+  | { readonly kind: 'row'; readonly step: T }
+  | {
+      readonly kind: 'fold';
+      /** The first folded event's id, to tell one fold from another. */
+      readonly key: string;
+      /** `read`: events read before ("+ 4 more read"); `more`: the rest of a long chapter. */
+      readonly folds: 'read' | 'more';
+      readonly steps: readonly T[];
+    };
+
+/** How many read events a chapter lists before the rest fold into "+ N more read". */
+export const READ_SHOWN = 3;
+/** How many events a chapter lists before the rest fold into "+ N more"; the one being read always shows. */
+export const CHAPTER_SHOWN = 5;
+/** A fold stands for at least this many events: one line saying "+ 1 more" saves nothing. */
+const MIN_FOLD = 2;
+
+/**
+ * The events of one chapter as the contents lists them (W2): read events past the first
+ * `READ_SHOWN` fold into one "+ N more read", and what is left past the first `CHAPTER_SHOWN`
+ * folds into "+ N more". The event being read is never folded, and events keep their order: a
+ * fold takes the place of the events it holds.
+ */
+export function foldRun<T extends { readonly id: string }>(
+  steps: readonly T[],
+  currentId: string,
+  marks: ReadonlySet<string>,
+): ContentsEntry<T>[] {
+  const read = steps.filter((step) => readStateOf(step.id, currentId, marks) === 'read');
+  const readHidden = read.slice(READ_SHOWN);
+  const foldedRead = new Set(
+    readHidden.length >= MIN_FOLD ? readHidden.map((step) => step.id) : [],
+  );
+  const left = steps.filter((step) => !foldedRead.has(step.id));
+  const moreHidden = left.slice(CHAPTER_SHOWN).filter((step) => step.id !== currentId);
+  const foldedMore = new Set(
+    moreHidden.length >= MIN_FOLD ? moreHidden.map((step) => step.id) : [],
+  );
+
+  const entries: ContentsEntry<T>[] = [];
+  for (const step of steps) {
+    const folds = foldedRead.has(step.id) ? 'read' : foldedMore.has(step.id) ? 'more' : null;
+    const last = entries[entries.length - 1];
+    if (folds === null) {
+      entries.push({ kind: 'row', step });
+    } else if (last?.kind === 'fold' && last.folds === folds) {
+      entries[entries.length - 1] = { ...last, steps: [...last.steps, step] };
+    } else {
+      entries.push({ kind: 'fold', key: step.id, folds, steps: [step] });
+    }
+  }
+  return entries;
+}
+
+/** One chapter's stretch of the life's timeline: how many events it holds, and whether the reader is in it. */
+export interface TimelineSegment {
+  /** `null`: the events no chapter is entailed to hold, and the undated ones. */
+  readonly chapterId: string | null;
+  readonly events: number;
+  readonly current: boolean;
+  /** Where the event being read stands among this chapter's events, 0 to 1; `null` in the others. */
+  readonly here: number | null;
+}
+
+/**
+ * Where an event sits in its life (W2's "Where this sits in the life", M2's progress): one
+ * segment for each chapter that holds events, in the chapters' time order, then one for the
+ * events no chapter holds. A segment is as long as the events it holds, so the timeline shows
+ * which chapter the event is in and how far through it, and never a date the release does not
+ * have. `steps` is the life's events in any one order; `[]` when the event is not among them.
+ */
+export function lifeTimeline(
+  steps: readonly ReadingStep[],
+  chapterIds: readonly string[],
+  currentId: string,
+): TimelineSegment[] {
+  if (!steps.some((step) => step.id === currentId)) {
+    return [];
+  }
+  const groups = groupByChapter(steps, chapterIds);
+  const inOrder = [...chapterIds, null].flatMap(
+    (id) => groups.find((g) => g.chapterId === id) ?? [],
+  );
+  return inOrder.map((group) => {
+    const index = group.steps.findIndex((step) => step.id === currentId);
+    return {
+      chapterId: group.chapterId,
+      events: group.steps.length,
+      current: index !== -1,
+      here: index === -1 ? null : (index + 0.5) / group.steps.length,
+    };
+  });
+}

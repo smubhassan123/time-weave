@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RepoError } from '@/server/repo';
 
 import {
+  getEventAlsoAlive,
   getEventCast,
   getEventReading,
   getLifeContents,
@@ -16,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   event: vi.fn(),
   path: vi.fn(),
   people: vi.fn(),
+  alive: vi.fn(),
+  lives: vi.fn(),
   keys: [] as string[][],
 }));
 
@@ -32,6 +35,8 @@ vi.mock('./reading', () => ({
 }));
 vi.mock('./reading-path', () => ({ getReadingPath: mocks.path }));
 vi.mock('./people', () => ({ getEventPeople: mocks.people }));
+vi.mock('./also-alive', () => ({ getAlsoAlive: mocks.alive }));
+vi.mock('./current-lives', () => ({ getReleaseLives: mocks.lives }));
 
 const notFound = () => new RepoError('not_found', { table: 'releases', operation: 'x' }, 'none');
 
@@ -42,6 +47,8 @@ describe('the reading data of a release', () => {
     mocks.event.mockReset();
     mocks.path.mockReset();
     mocks.people.mockReset();
+    mocks.alive.mockReset();
+    mocks.lives.mockReset();
     mocks.pinned.mockResolvedValue({ deps: 'deps', release: 'release-3' });
   });
 
@@ -98,6 +105,24 @@ describe('the reading data of a release', () => {
     expect(await getEventCast(3, 'event', 'life')).toEqual({ release: 3 });
     expect(mocks.people).toHaveBeenCalledWith('deps', 'release-3', 'event', 'life');
     expect(mocks.keys).toContainEqual(['event-people']);
+  });
+
+  it('reads who was alive at an event from every life of the release, kept per release', async () => {
+    mocks.lives.mockResolvedValue({
+      release: 3,
+      tabs: [{ type: 'person', lives: [{ id: 'a' }, { id: 'b' }] }],
+    });
+    mocks.alive.mockResolvedValue([{ id: 'b' }]);
+    expect(await getEventAlsoAlive(3, 'event', 'a')).toEqual([{ id: 'b' }]);
+    expect(mocks.lives).toHaveBeenCalledWith(3);
+    expect(mocks.alive).toHaveBeenCalledWith('deps', 'release-3', {
+      eventId: 'event',
+      lifeId: 'a',
+      candidates: [{ id: 'a' }, { id: 'b' }],
+    });
+    expect(mocks.keys).toContainEqual(['also-alive']);
+    mocks.alive.mockRejectedValue(notFound());
+    expect(await getEventAlsoAlive(3, 'gone', 'a')).toEqual([]);
   });
 
   it('is null for a release, life, or event that is not there', async () => {

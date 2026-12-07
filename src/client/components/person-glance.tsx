@@ -25,6 +25,18 @@ function When({ when }: { when: DateWords | null }) {
   );
 }
 
+/**
+ * The year beside a row's mark: its years alone, in the order the rows run. A row whose words
+ * already carry the date (born, died) hides it from a screen reader; a chapter's words do not.
+ */
+function Year({ years, hidden = false }: { years: DateWords | null; hidden?: boolean }) {
+  return (
+    <span className={styles.year} {...(hidden ? { 'aria-hidden': 'true' as const } : {})}>
+      {years === null ? null : <DateLabel ah={years.ah} ce={years.ce} />}
+    </span>
+  );
+}
+
 function Row({ row, type }: { row: GlanceRow; type: EntityType }) {
   const { lifespan } = entityTypeConventions[type];
   switch (row.kind) {
@@ -32,6 +44,7 @@ function Row({ row, type }: { row: GlanceRow; type: EntityType }) {
     case 'died':
       return (
         <li className={[styles.row, row.range ? styles.range : ''].join(' ')}>
+          <Year years={row.years} hidden />
           <span className={styles.marker} aria-hidden="true" />
           <span className={styles.words}>
             <b className={styles.kind}>
@@ -52,6 +65,7 @@ function Row({ row, type }: { row: GlanceRow; type: EntityType }) {
     case 'continues':
       return (
         <li className={styles.row}>
+          <Year years={null} hidden />
           <span className={styles.marker} aria-hidden="true" />
           <span className={styles.words}>
             <b className={styles.kind}>{text.continues}</b>{' '}
@@ -63,10 +77,10 @@ function Row({ row, type }: { row: GlanceRow; type: EntityType }) {
     case 'office':
       return (
         <li className={[styles.row, styles.chapter].join(' ')}>
+          <Year years={row.when} />
           <span className={styles.marker} aria-hidden="true" />
           <span className={styles.words}>
-            {row.kind === 'office' ? <b className={styles.kind}>{row.title}</b> : row.title}{' '}
-            {row.when === null ? null : <When when={row.when} />}
+            {row.kind === 'office' ? <b className={styles.kind}>{row.title}</b> : row.title}
           </span>
         </li>
       );
@@ -77,7 +91,8 @@ function Row({ row, type }: { row: GlanceRow; type: EntityType }) {
 
 /**
  * Life at a glance (W7, M9): born, the chapters and offices in time order, and died, or
- * "continues" for a life that goes on. A date that is a range, not a day, is marked with a
+ * "continues" for a life that goes on, with the years of each beside its mark. The years are in
+ * the order of the rows, not spaced by how long each lasted. A date that is a range, not a day, is marked with a
  * dashed marker and said in words too. No date is invented: one the release lacks reads "Date
  * unknown".
  */

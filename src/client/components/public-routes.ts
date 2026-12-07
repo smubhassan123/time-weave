@@ -20,3 +20,15 @@ export const publicRoutes = {
 export function isFullScreenRoute(pathname: string | null): boolean {
   return pathname !== null && /^\/r\/[^/?#]+\/weave\/?(?:[?#].*)?$/.test(pathname);
 }
+
+/**
+ * The pages of a life being read (`/r/{n}/lives/{id}/read`, W2 and M2). They have a bar of their
+ * own that holds the way home, so the shell leaves out the site header and, on a phone, the tab
+ * bar, which the reading bar's ‹ Contents › takes the place of.
+ */
+export function isReadingRoute(pathname: string | null): boolean {
+  return (
+    pathname !== null &&
+    /^\/r\/[^/?#]+\/lives\/[^/?#]+\/read(?:\/[^/?#]+)?\/?(?:[?#].*)?$/.test(pathname)
+  );
+}

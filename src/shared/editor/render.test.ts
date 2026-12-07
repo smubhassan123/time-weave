@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { hrefs } from '@/shared/model';
 
 import { RichTextReferenceError } from './errors';
-import { pointSourcesAt, type RenderContext, renderRichText, splitOpening } from './render';
+import { pointSourcesAt, type RenderContext, renderRichText } from './render';
 import {
   ABU_BAKR,
   ACCOUNT_DOC,
@@ -434,36 +434,5 @@ describe('pointSourcesAt', () => {
   it('cannot be fooled by text that looks like a link, which the renderer escapes', () => {
     expect(html).toContain('href=&quot;#source-x&quot;');
     expect(pointSourcesAt(html, '/p')).toContain('href=&quot;#source-x&quot;');
-  });
-});
-
-describe('splitOpening', () => {
-  it('ends the opening with the first paragraph, and keeps everything after it', () => {
-    const html = renderRichText(
-      parsed(doc(paragraph(text('One')), paragraph(text('Two')), paragraph(text('Three')))),
-      context(),
-    );
-    const { opening, rest } = splitOpening(html);
-    expect(opening).toBe('<p dir="auto">One</p>');
-    expect(opening + rest).toBe(html);
-    expect(rest).toContain('Two');
-    expect(rest).toContain('Three');
-  });
-
-  it('is not fooled by text that looks like a closing tag, which the renderer escapes', () => {
-    const html = renderRichText(
-      parsed(doc(paragraph(text('a </p> b')), paragraph(text('c')))),
-      context(),
-    );
-    const { opening, rest } = splitOpening(html);
-    expect(opening).toContain('a &lt;/p&gt; b');
-    expect(rest).toContain('c');
-  });
-
-  it('treats a text that does not start with a paragraph as all opening, so a list is never cut', () => {
-    const list = '<ul><li><p dir="auto">x</p></li></ul><p dir="auto">after</p>';
-    expect(splitOpening(list)).toEqual({ opening: list, rest: '' });
-    expect(splitOpening('<h2>A</h2><p>B</p>').rest).toBe('');
-    expect(splitOpening('')).toEqual({ opening: '', rest: '' });
   });
 });

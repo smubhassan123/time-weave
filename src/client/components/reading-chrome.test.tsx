@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { markRead } from '@/client/reader/reader-cookie';
+
 import { ReadingChrome } from './reading-chrome';
 import type { ChromeRow, ReadingChromeProps } from './reading-chrome';
 
@@ -12,7 +14,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const LIFE = '00000000-0000-4000-8000-0000000000a1';
-const eventId = (n: number) => `0000000${String(n)}-0000-4000-8000-000000000000`;
+const eventId = (n: number) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
 const MECCA = 'c1';
 const MEDINA = 'c2';
 
@@ -46,6 +48,7 @@ let container: HTMLElement | null = null;
 let root: Root | null = null;
 
 afterEach(() => {
+  document.cookie = 'tw_reader=; Max-Age=0';
   act(() => {
     root?.unmount();
   });
@@ -125,5 +128,52 @@ describe('the contents panel on a phone', () => {
       (close as HTMLElement).click();
     });
     expect(open?.getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('the contents of a long chapter', () => {
+  const long: ReadingChromeProps = {
+    ...props,
+    chapters: [{ id: MECCA, title: 'The Meccan period', years: null }],
+    items: Array.from({ length: 14 }, (_, n) => row(n + 1, MECCA)),
+    unplaced: [],
+    currentId: eventId(14),
+    position: 14,
+  };
+  const foldButtons = (page: HTMLElement) =>
+    [...page.querySelectorAll('button')].filter((button) =>
+      /^\+ \d+ more/.test(button.textContent),
+    );
+  const rowsOf = (page: HTMLElement) => [...page.querySelectorAll('li a')].length;
+
+  it('folds the rest of it into "+ N more" and keeps the event being read', () => {
+    const page = render({ ...long, currentId: eventId(1), position: 1 });
+    expect(foldButtons(page).map((button) => button.textContent)).toEqual(['+ 9 more']);
+    expect(rowsOf(page)).toBe(5);
+    act(() => {
+      foldButtons(page)[0]?.click();
+    });
+    expect(foldButtons(page)).toHaveLength(0);
+    expect(rowsOf(page)).toBe(14);
+  });
+
+  it('folds read events past the first three into "+ N more read"', () => {
+    for (let n = 1; n <= 8; n += 1) {
+      markRead(
+        eventId(n),
+        document.cookie,
+        (cookie) => {
+          document.cookie = cookie;
+        },
+        false,
+      );
+    }
+    const page = render(long);
+    expect(foldButtons(page).map((button) => button.textContent)).toEqual([
+      '+ 5 more read',
+      '+ 3 more',
+    ]);
+    // The one being read is still a row, with the read ones before it three, not eight.
+    expect(page.querySelector('[aria-current="step"]')?.textContent).toContain('Event 14');
   });
 });

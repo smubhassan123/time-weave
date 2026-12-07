@@ -7,7 +7,13 @@ import type { ReadingEvent } from '@/shared/model';
 
 import ReadLifePage, { generateMetadata } from './page';
 
-const mocks = vi.hoisted(() => ({ contents: vi.fn(), event: vi.fn(), progress: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  contents: vi.fn(),
+  event: vi.fn(),
+  progress: vi.fn(),
+  alive: vi.fn(),
+  lives: vi.fn(),
+}));
 vi.mock('@/client/components/reading-progress', () => ({
   ReadingProgress: (props: unknown) => {
     mocks.progress(props);
@@ -20,7 +26,9 @@ vi.mock('../../../../open-link', async () => ({
 vi.mock('@/server/public/read-life', () => ({
   getLifeContents: mocks.contents,
   getEventReading: mocks.event,
+  getEventAlsoAlive: mocks.alive,
 }));
+vi.mock('@/server/public/current-lives', () => ({ getReleaseLives: mocks.lives }));
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
   notFound: () => {
@@ -38,6 +46,7 @@ const [HIJRA, BADR, UHUD, UNDATED] = [1, 2, 3, 4].map(
 ) as [string, string, string, string];
 const PHASE = '00000000-0000-4000-8000-0000000000c1';
 const OTHER = '00000000-0000-4000-8000-0000000000b1';
+const FATIMAH = '00000000-0000-4000-8000-0000000000b2';
 
 const row = (id: string, title: string, chapterId: string | null = null) => ({
   id,
@@ -196,11 +205,26 @@ const render = async (
     }),
   );
 
+const lifeRow = (id: string, name: string) => ({
+  id,
+  name,
+  arabic: undefined,
+  honorific: undefined,
+  events: 3,
+  lifespan: { ah: '23 BH–11 AH', ce: '605–632 CE' },
+  aliases: [],
+});
+
 describe('the reading page', () => {
   beforeEach(() => {
     mocks.contents.mockReset().mockResolvedValue(contents);
     mocks.event.mockReset().mockResolvedValue(reading);
     mocks.progress.mockReset();
+    mocks.alive.mockReset().mockResolvedValue([lifeRow(FATIMAH, 'Fāṭimah')]);
+    mocks.lives.mockReset().mockResolvedValue({
+      release: 4,
+      tabs: [{ type: 'person', lives: [lifeRow(LIFE, 'ʿAlī'), lifeRow(OTHER, 'Abu Bakr')] }],
+    });
   });
 
   it('shows an event as an article, with its own part before the shared story', async () => {
@@ -508,5 +532,85 @@ describe('the reading page', () => {
     const html = await render({});
     expect(html).toContain('This life has no events to read in this release yet.');
     expect(mocks.event).not.toHaveBeenCalled();
+  });
+
+  it('has a bar of its own: the switcher, the page turner, Compare with someone and Aa', async () => {
+    const html = await render({ event: [BADR] });
+    // The way home, the other lives to read, and the compare chooser opened at this event.
+    expect(html).toContain('aria-label="Home"');
+    expect(html).toContain('Read another life');
+    expect(html).toContain(
+      `href="/r/4/compare?entities=${LIFE}&amp;event=${BADR}">Compare with someone`,
+    );
+    expect(html).toContain('Reading settings');
+    expect(html).toContain('2 of 4');
+  });
+
+  it('has the phone’s compact bar: back, the life’s name, + Compare, a menu with Aa, and ‹ Contents › at the foot', async () => {
+    const html = await render({ event: [BADR] });
+    expect(html).toContain('>+ Compare</a>');
+    expect(html).toMatch(/<summary[^>]*aria-label="Reading menu"/);
+    const bottom = html.slice(html.indexOf('aria-label="Turn the page"'));
+    expect(bottom).toContain('Contents · 2 / 4');
+    // The thin slider says where the event is, in one image.
+    expect(html).toContain('role="img" aria-label="Event 2 of 4, in The Medinan years"');
+  });
+
+  it('shows where the event sits in the life, marking the event’s own chapter', async () => {
+    const html = await render({ event: [BADR] });
+    const section = html.slice(html.indexOf('Where this sits in the life'));
+    expect(section.indexOf('The Medinan years')).toBeGreaterThan(-1);
+    expect(section.indexOf('You are here')).toBeGreaterThan(section.indexOf('The Medinan years'));
+    expect(section).toContain('aria-current="location"');
+    expect(section).toContain('<span class="date-ce">624 CE</span>');
+    // The events in no chapter, and the undated one, are the last band.
+    expect(section.indexOf('Not placed in a chapter')).toBeGreaterThan(
+      section.indexOf('The Medinan years'),
+    );
+  });
+
+  it('puts the timeline and Also alive then before How we know when, and the sources last', async () => {
+    const html = await render({ event: [BADR] });
+    const order = [
+      'Where this sits in the life',
+      'Also alive then',
+      'How we know when',
+      'Sources for their part',
+    ].map((heading) => html.indexOf(heading));
+    expect(order.every((at) => at > -1)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it('names who was alive then, each linking to the weave of both lives at this event', async () => {
+    const html = await render({ event: [BADR] });
+    expect(mocks.alive).toHaveBeenCalledWith(4, BADR, LIFE);
+    expect(html).toContain('Fāṭimah');
+    expect(html).toContain(
+      `href="/r/4/weave?entities=${LIFE},${FATIMAH}&amp;mode=lanes&amp;cursor=event:${BADR}"`,
+    );
+    expect(html).toContain('+ Weave');
+  });
+
+  it('leaves Also alive then out when no one is entailed to have been', async () => {
+    mocks.alive.mockResolvedValue([]);
+    expect(await render({ event: [BADR] })).not.toContain('Also alive then');
+  });
+
+  it('leaves out the part box when the part has neither a headline nor an account, and keeps the switcher', async () => {
+    const [part] = reading.parts;
+    mocks.event.mockResolvedValue({
+      ...reading,
+      parts: part === undefined ? [] : [{ ...part, headline: null, narrativeHtml: null }],
+    });
+    const html = await render({ event: [BADR] });
+    expect(html).not.toContain('Their part');
+    expect(html).not.toContain('Held the line');
+    expect(html).toContain('aria-label="Read this event as"');
+    // With only a headline, or only an account, the box stays.
+    mocks.event.mockResolvedValue({
+      ...reading,
+      parts: part === undefined ? [] : [{ ...part, headline: null }],
+    });
+    expect(await render({ event: [BADR] })).toContain('Their part · Held the line');
   });
 });

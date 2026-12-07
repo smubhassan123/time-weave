@@ -1,0 +1,61 @@
+/* "Also alive then" in the aside of W2: a few rows, each a link that weaves the life in. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.heading {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li {
+  border-top: 1px solid var(--border);
+}
+
+.rows > li:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 48px;
+  text-decoration: none;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font-size: 13.5px;
+}
+
+.years {
+  color: var(--faded-ink);
+  font-size: 12px;
+}
+
+.weave {
+  flex: none;
+  color: var(--gilt);
+  font-size: 12px;
+}

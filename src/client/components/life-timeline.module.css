@@ -1,0 +1,124 @@
+/* "Where this sits in the life" in the aside of W2, and the phone's thin progress slider (M2). */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.heading {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/*
+ * The bands share the height by their events, so the track has to be tall enough for the shares
+ * to differ: a floor on each band above its share would make them all look alike.
+ */
+.track {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 320px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.band {
+  display: flex;
+  flex-basis: 0;
+  gap: var(--space-3);
+  min-height: 24px;
+}
+
+/* The band the event is in has room for "You are here" and its years under the chapter's name. */
+.band[aria-current='location'] {
+  min-height: 52px;
+}
+
+.strip {
+  position: relative;
+  flex: none;
+  width: 16px;
+  border-radius: 4px;
+  background: var(--wash-1);
+}
+
+.stripHere {
+  background: var(--wash-2);
+}
+
+.dot {
+  position: absolute;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--thread-1);
+  box-shadow:
+    0 0 0 2px var(--ground),
+    0 0 0 4px var(--rubric);
+  transform: translate(-50%, -50%);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-top: var(--space-1);
+  font-size: 12.5px;
+}
+
+.chapter {
+  color: var(--faded-ink);
+}
+
+.you {
+  font-size: 13px;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* The phone's slider: one thin segment for each chapter, wider the more events it holds. */
+.slider {
+  display: flex;
+  gap: 2px;
+  padding: var(--space-2) 0;
+}
+
+.part {
+  position: relative;
+  flex-basis: 0;
+  min-width: 6px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--rule);
+}
+
+.partHere {
+  background: var(--faded-ink);
+}
+
+.dotAcross {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--thread-1);
+  box-shadow:
+    0 0 0 2px var(--ground),
+    0 0 0 4px var(--rubric);
+  transform: translate(-50%, -50%);
+}

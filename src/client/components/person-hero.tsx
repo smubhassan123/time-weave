@@ -33,8 +33,9 @@ export interface PersonHeroProps {
 
 /**
  * The head of a person's page (W7, M9): who it is, the name in every form the release has,
- * the summary, and the two ways in: read the life, or weave it beside someone. On a phone the
- * two buttons stay at the foot of the screen.
+ * the summary, and the two ways in: read the life, or weave it beside someone. They come before
+ * the About, so a long one never pushes them down. On a phone the two buttons stay at the foot
+ * of the screen.
  */
 export function PersonHero({
   release,
@@ -90,8 +91,6 @@ export function PersonHero({
 
       {summary === null ? null : <p className={styles.summary}>{summary}</p>}
 
-      {aboutHtml === null ? null : <PersonAbout html={aboutHtml} />}
-
       <nav className={styles.actions} aria-label={text.actionsLabel}>
         {events === 0 ? null : (
           <Link href={hrefs.lifeReading(release, id)} className={styles.read}>
@@ -106,6 +105,8 @@ export function PersonHero({
           <span className={styles.weaveShort}>{text.weave.short}</span>
         </Link>
       </nav>
+
+      {aboutHtml === null ? null : <PersonAbout html={aboutHtml} />}
     </>
   );
 }

@@ -75,20 +75,6 @@ export function pointSourcesAt(html: string, page: string): string {
   return html.replaceAll(`href="${sourceLink('')}`, `href="${escapeHtml(page)}${sourceLink('')}`);
 }
 
-/**
- * The opening of rendered text and what follows it, for a view that shows the first paragraph
- * and offers the rest ("Read in full"). The renderer writes a paragraph as `<p ...>...</p>` and
- * escapes every `<` in text, so when the text starts with a paragraph the first `</p>` is its
- * end. Text that starts with anything else (a heading, a list) is all opening: cutting it at a
- * `</p>` could cut a list in half.
- */
-export function splitOpening(html: string): { opening: string; rest: string } {
-  const close = '</p>';
-  const end = html.startsWith('<p') ? html.indexOf(close) : -1;
-  const at = end === -1 ? html.length : end + close.length;
-  return { opening: html.slice(0, at), rest: html.slice(at) };
-}
-
 const arabic = (value: string): string =>
   `<bdi lang="ar" dir="rtl" class="rich-arabic">${escapeHtml(value)}</bdi>`;
 

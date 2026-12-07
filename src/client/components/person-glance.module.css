@@ -34,6 +34,7 @@
   padding: 0 0 var(--space-3);
   font-size: 13.5px;
   line-height: 1.4;
+  --scale: calc(var(--space-8) + var(--space-4));
 }
 
 .row:last-child {
@@ -45,12 +46,24 @@
   position: absolute;
   top: 14px;
   bottom: -2px;
-  left: 4px;
+  left: calc(var(--scale) + var(--space-3) + 4px);
   border-left: 2px solid var(--thread-3);
 }
 
 .row:last-child::before {
   display: none;
+}
+
+/* The year scale beside the marks, in the order of the rows. */
+.year {
+  flex: none;
+  box-sizing: border-box;
+  width: var(--scale);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  text-align: right;
 }
 
 .marker {

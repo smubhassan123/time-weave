@@ -44,6 +44,8 @@ export interface ReadingArticleProps {
   readonly turns: { readonly previous: Neighbour | null; readonly next: Neighbour | null } | null;
   /** The author's note on a step of a reading path, as published HTML. */
   readonly note?: string | null | undefined;
+  /** What a life being read puts first in the aside: where the event sits in the life, and who else was alive. */
+  readonly asideLead?: ReactNode;
 }
 
 function SourcesSection({
@@ -298,6 +300,13 @@ function Turn({
   );
 }
 
+/** Whether a part has anything to read besides its role: a headline or an account. */
+export function partHasText(
+  part: Pick<ParticipationDetail, 'headline' | 'narrativeHtml'>,
+): boolean {
+  return part.headline !== null || part.narrativeHtml !== null;
+}
+
 /**
  * One part of an event, led by its role: the headline, and the account. The author's preview of
  * an event read as someone draws parts with it too, so what is previewed is what is published.
@@ -331,7 +340,14 @@ interface PartProps {
  * it is read as. It renders as the three grid areas of the page: the article, the aside, and the
  * rest under the article.
  */
-export function ReadingArticle({ reading, place, eyebrow, turns, note }: ReadingArticleProps) {
+export function ReadingArticle({
+  reading,
+  place,
+  eyebrow,
+  turns,
+  note,
+  asideLead,
+}: ReadingArticleProps) {
   const { event, parts, dates, dateWordings, dateSources, age } = reading;
   const text = strings.reading;
   const switcher = <ReadAs reading={reading} place={place} />;
@@ -343,6 +359,8 @@ export function ReadingArticle({ reading, place, eyebrow, turns, note }: Reading
   const documents = event.attachments.filter((file) => file.mediaType === 'application/pdf');
   // A source is anchored once on the page: in the part's list, then the event's if not already.
   const partSources = distinctSources(parts.flatMap((part) => part.sources));
+  // A part with neither a headline nor an account is left out, not shown as a lone role.
+  const written = parts.filter(partHasText);
   const listedFirst = new Set(partSources.map((source) => source.id));
   return (
     <>
@@ -417,9 +435,9 @@ export function ReadingArticle({ reading, place, eyebrow, turns, note }: Reading
           </section>
         )}
 
-        {parts.length === 0
+        {written.length === 0
           ? switcher
-          : parts.map((part, index) => (
+          : written.map((part, index) => (
               <PartSection key={`${part.role}-${String(index)}`} part={part} index={index}>
                 {index === 0 ? switcher : null}
               </PartSection>
@@ -458,6 +476,7 @@ export function ReadingArticle({ reading, place, eyebrow, turns, note }: Reading
       </article>
 
       <aside className={styles.aside}>
+        {asideLead}
         <HowWeKnow claims={reading.claims} />
         <OrderTabs eventTitle={event.title} comparisons={reading.comparisons} />
         <SourcesSection heading={text.sources.part} sources={partSources} />
