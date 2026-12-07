@@ -13,10 +13,11 @@ import { DateLabel } from '../date-label';
 import { IsolatedText } from '../isolated-text';
 
 import type { Group } from './aggregate';
+import { clearOf } from './crowd';
 import { noteWords } from './date-words';
 import { xAt } from './drift';
 import { focusOrder } from './focus-order';
-import { LANE_UNITS, PIGMENTS } from './layout';
+import { LANE_UNITS, PIGMENTS, labelBox } from './layout';
 import type {
   Band,
   BandLayout,
@@ -24,6 +25,7 @@ import type {
   BandSpan,
   LaneLayout,
   PlacedMark,
+  Range,
   WeaveLayout,
 } from './layout';
 import type { MarkShape } from './marks';
@@ -31,7 +33,6 @@ import type { Crossing } from './reading-line';
 import { visibleSlice } from './virtual';
 import type { View } from './virtual';
 import styles from './weave-canvas.module.css';
-import { WeaveLegend } from './weave-legend';
 import { Name } from './weave-names';
 import type { WeaveLifeView } from './weave-names';
 
@@ -190,6 +191,7 @@ function Mark({
       className={[
         styles.mark,
         SHAPE_CLASS[shape as keyof typeof SHAPE_CLASS],
+        placed.wide ? styles.bracket : '',
         placed.sharedWith.length > 1 ? styles.shared : '',
         current ? styles.current : '',
         crossing === 'definitely' ? styles.onLine : '',
@@ -235,7 +237,7 @@ function Mark({
           tagged={tagged}
         />
       </a>
-      <MarkParts band={placed} shape={shape} />
+      {placed.wide ? null : <MarkParts band={placed} shape={shape} />}
       {tagged ? <PassageMarker /> : null}
       {placed.mark.pending.length > 0 ? (
         <span className={styles.pendingBadge} aria-hidden="true">
@@ -506,6 +508,8 @@ export interface WeaveCanvasProps {
   readonly onGroup: (group: Group) => void;
   /** Where writing a new event for a life is, for the signed-in author; `null` for everyone else. */
   readonly newEventHref: ((lifeId: string) => string) | null;
+  /** The stretch of the canvas the "Spread them out" pill is over; no label or name is drawn under it. */
+  readonly underCrowd: Range | null;
 }
 
 /**
@@ -536,11 +540,26 @@ export function WeaveCanvas({
   keep,
   onGroup,
   newEventHref,
+  underCrowd,
 }: WeaveCanvasProps) {
   const pigmentOf = (n: number) => styles[`p${String(n)}`] ?? '';
   const { width, height, merged } = layout;
   const percent = (x: number) => `${String(Math.round((x / width) * 100000) / 1000)}%`;
-  const slice = visibleSlice(layout, view, keep);
+  const seen = visibleSlice(layout, view, keep);
+  // What the pill covers is left out of the drawing, so it never sits over a label or a name.
+  const slice = {
+    ...seen,
+    labels: clearOf(seen.labels, labelBox, underCrowd),
+    washes: seen.washes.map((wash) =>
+      wash.name === null || clearOf([wash.name], (name) => name, underCrowd).length > 0
+        ? wash
+        : { ...wash, name: null },
+    ),
+    bands: seen.bands.map((band) => ({
+      ...band,
+      labels: clearOf(band.labels, labelBox, underCrowd),
+    })),
+  };
   const order = focusOrder(layout.marks);
   const positionOf = new Map(
     order.map((mark, index) => [`${mark.eventId}-${String(mark.laneIndex)}`, index + 1]),
@@ -597,7 +616,11 @@ export function WeaveCanvas({
                     )}
                   </span>
                   {life.lifespan === null ? (
-                    <span className={styles.headNote}>{text.noDates}</span>
+                    <span className={styles.headNote}>
+                      {layout.lanes[index]?.fromEvents === true
+                        ? text.birthDeathUnknown
+                        : text.noDates}
+                    </span>
                   ) : (
                     <span className={styles.headNote}>
                       <DateLabel {...life.lifespan} />
@@ -660,11 +683,7 @@ export function WeaveCanvas({
                     <div
                       key={wash.eventId}
                       className={[styles.wash, index % 2 === 1 ? styles.washAlt : ''].join(' ')}
-                      style={{
-                        top: px(wash.y0),
-                        height: px(wash.y1 - wash.y0),
-                        ...vars({ '--depth': wash.depth }),
-                      }}
+                      style={{ top: px(wash.y0), height: px(wash.y1 - wash.y0) }}
                     >
                       {wash.hatches.map((hatch) => (
                         <span
@@ -674,7 +693,15 @@ export function WeaveCanvas({
                           style={{ top: px(hatch.y0 - wash.y0), height: px(hatch.y1 - hatch.y0) }}
                         />
                       ))}
-                      <span className={styles.washName}>{wash.title}</span>
+                      {wash.name === null ? null : (
+                        <span
+                          className={styles.washName}
+                          aria-hidden="true"
+                          style={vars({ '--column': wash.name.column })}
+                        >
+                          {wash.title}
+                        </span>
+                      )}
                       <span className="visually-hidden">
                         {wash.title}. <DateLabel {...wash.words} />.
                         {wash.openTop ? ` ${text.open.earlier}` : ''}
@@ -908,37 +935,28 @@ export function WeaveCanvas({
 }
 
 /**
- * What the canvas leaves out at this zoom, said in words, and the legend of its marks. They sit
- * under the screen the canvas fills, in the page, so they never take room from the canvas.
+ * What the canvas leaves out at this zoom, said in words, as a small note floating over the
+ * canvas so the full-screen weave never scrolls the page to reach it. The legend of the marks is
+ * in the View menu.
  */
-export function WeaveNotes({
+export function ZoomNote({
   layout,
-  lives,
-  passageEvents,
   listHref,
 }: {
   readonly layout: WeaveLayout;
-  readonly lives: readonly WeaveLifeView[];
-  readonly passageEvents: ReadonlySet<string>;
   /** The same lives as a table, which has every event: where the note of what is left out points. */
   readonly listHref: string;
 }) {
+  if (layout.hiddenLabels === 0 && layout.groupedEvents === 0) {
+    return null;
+  }
   return (
-    <div className={styles.notes}>
-      {layout.hiddenLabels === 0 && layout.groupedEvents === 0 ? null : (
-        <p className={styles.omitted}>
-          {layout.hiddenLabels === 0 ? '' : `${plural(layout.hiddenLabels, text.omitted.labels)} `}
-          {layout.groupedEvents === 0
-            ? ''
-            : `${plural(layout.groupedEvents, text.omitted.groups)} ${text.omitted.twice} `}
-          {text.omitted.zoom} <Link href={listHref}>{text.omitted.list}</Link>
-        </p>
-      )}
-      <WeaveLegend
-        layout={layout}
-        lives={lives}
-        tagged={layout.marks.some((mark) => passageEvents.has(mark.eventId))}
-      />
-    </div>
+    <p className={styles.omitted}>
+      {layout.hiddenLabels === 0 ? '' : `${plural(layout.hiddenLabels, text.omitted.labels)} `}
+      {layout.groupedEvents === 0
+        ? ''
+        : `${plural(layout.groupedEvents, text.omitted.groups)} ${text.omitted.twice} `}
+      {text.omitted.zoom} <Link href={listHref}>{text.omitted.list}</Link>
+    </p>
   );
 }

@@ -1,7 +1,8 @@
 /*
  * The weave (W3, M5): a screen as tall as the window (less the tab bar on a phone) with the
  * toolbar on top, the canvas filling what is left beside the reading-line panel, and on a phone
- * the docked card under the canvas. The notes and legend of the marks follow in the page. The
+ * the docked card under the canvas. The notes of what the zoom leaves out float over the canvas,
+ * and the legend of the marks is in the View menu, so the page has nothing under the screen. The
  * canvas itself is styled in weave-canvas.module.css, the toolbar in weave-toolbar.module.css.
  */
 

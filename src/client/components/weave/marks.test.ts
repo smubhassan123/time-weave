@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { HIJRI_DAY_TOLERANCE, normalizeDate } from '@/shared/calendar';
 import type { NumrangeBounds } from '@/shared/model';
 
-import { knownToDay, markOf, occupancyOf } from './marks';
+import { eventsExtent, knownToDay, markOf, occupancyOf } from './marks';
 import { between, day, event, exact, note } from './testing/builders';
 
 /** What the calendar module makes of a Hijri day, as the engine would store it for an event. */
@@ -188,5 +188,46 @@ describe('a day', () => {
     expect(knownToDay(between(1, 3 + 2 * HIJRI_DAY_TOLERANCE))).toBe(false);
     expect(knownToDay(between(1, null))).toBe(false);
     expect(knownToDay(hijriDay(17))).toBe(true);
+  });
+});
+
+describe('the extent of a life from its events', () => {
+  const extent = (...specs: Parameters<typeof event>[0][]) => eventsExtent(specs.map(event));
+
+  it('runs from the earliest any event could be to the latest any could be', () => {
+    expect(
+      extent(
+        { n: 1, start: between(300, 310) },
+        { n: 2, start: exact(100) },
+        {
+          n: 3,
+          kind: 'duration',
+          displayClass: 'tenure',
+          start: between(120, 130),
+          end: between(500, 520),
+        },
+      ),
+    ).toEqual({
+      lower: day(100),
+      lowerInclusive: true,
+      upper: day(520),
+      upperInclusive: false,
+    });
+  });
+
+  it('takes only the sides that are there, and never makes up one that is not', () => {
+    expect(
+      extent({ n: 1, start: between(100, null) }, { n: 2, start: between(null, 400) }),
+    ).toMatchObject({ lower: day(100), upper: day(400) });
+    expect(extent({ n: 1, start: between(100, null) })).toBeNull();
+    expect(extent({ n: 1, start: between(null, 100) })).toBeNull();
+    expect(extent({ n: 1, start: between(null, null) })).toBeNull();
+    expect(extent()).toBeNull();
+  });
+
+  it('is nothing when the sides contradict each other', () => {
+    expect(
+      extent({ n: 1, start: between(500, null) }, { n: 2, start: between(null, 100) }),
+    ).toBeNull();
   });
 });

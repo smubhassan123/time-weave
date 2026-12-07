@@ -16,9 +16,9 @@ import {
   passage,
   weavePassages,
 } from './testing/builders';
-import { WeaveCanvas, WeaveNotes } from './weave-canvas';
+import { WeaveCanvas, ZoomNote } from './weave-canvas';
 import type { WeaveCanvasProps } from './weave-canvas';
-import { LEGEND_KEYS, legendKeysOf } from './weave-legend';
+import { LEGEND_KEYS, WeaveLegend, legendKeysOf } from './weave-legend';
 import type { WeaveLifeView } from './weave-names';
 
 const A = 1;
@@ -146,13 +146,14 @@ const canvasOf = (
         keep={new Set()}
         onGroup={none}
         newEventHref={null}
+        underCrowd={null}
         {...extra}
       />
-      <WeaveNotes
+      <ZoomNote layout={weave} listHref="/r/3/weave?view=list" />
+      <WeaveLegend
         layout={weave}
         lives={people}
-        passageEvents={extra.passageEvents ?? new Set()}
-        listHref="/r/3/weave?view=list"
+        tagged={(extra.passageEvents ?? new Set<string>()).size > 0}
       />
     </>,
   );
@@ -502,5 +503,65 @@ describe('the bands of passages', () => {
     const off = legendKeysOf(layoutWeave(stage, new Set(), { zoom: 30 }), [quiet]);
     expect(off).not.toEqual(expect.arrayContaining(['passage']));
     expect(off).not.toEqual(expect.arrayContaining(['band-mark']));
+  });
+});
+
+describe('the weave canvas with wide windows and lives of unknown dates', () => {
+  const unknown = { born: between(null, null), died: between(null, null) };
+  const dated = { born: between(-50, -49), died: between(2900, 2901) };
+  const readable = comparison({
+    lives: [
+      { n: A, ...unknown },
+      { n: B, ...unknown },
+      { n: C, ...dated },
+    ],
+    events: [
+      event({ n: 10, title: 'Narrow', start: between(300, 310) }),
+      event({ n: 11, title: 'Decade-wide', start: between(500, 2500) }),
+    ],
+    parts: [
+      [A, 10],
+      [A, 11],
+    ],
+  });
+  const readableLayout = layoutWeave(readable, new Set(), { zoom: 60 });
+  const out = canvasOf(readableLayout, [
+    { ...quiet, id: id(A), name: 'Has events' },
+    { ...quiet, id: id(B), name: 'Has none' },
+    { ...quiet, id: id(C), name: 'Dated', lifespan: { ah: '1 AH', ce: '622 CE' } },
+  ]);
+  const shown = out.slice(0, out.indexOf(strings.weave.legend.heading));
+
+  it('says that birth and death are not known for a life drawn from its events only', () => {
+    expect(shown).toContain(strings.weave.birthDeathUnknown);
+    // A life with no event to draw it from still says that no dates are known.
+    expect(shown).toContain(strings.weave.noDates);
+    expect(shown.split(strings.weave.birthDeathUnknown)).toHaveLength(2);
+  });
+
+  it('draws a wide window as a bracket and has no solid or hatched parts in it', () => {
+    expect(count('bracket', shown)).toBe(1);
+    const bracket = /<li class="[^"]*_bracket_[^"]*"[^>]*>(.*?)<\/li>/.exec(shown)?.[1] ?? '';
+    expect(bracket).not.toMatch(/_hatch_|_core_/);
+    expect(bracket).toContain('Decade-wide');
+  });
+
+  it('puts the bracket in the legend, and the legend in a disclosure, not under the page', () => {
+    expect(legendKeysOf(readableLayout, [])).toContain('wide');
+    expect(out).toMatch(/<details[^>]*><summary>Marks in this weave<\/summary>/);
+  });
+
+  it('says what the zoom leaves out in a note of its own', () => {
+    const crowded = comparison({
+      lives: [{ n: A, ...dated }],
+      events: Array.from({ length: 30 }, (_, at) => event({ n: 10 + at, start: exact(at * 3) })),
+      parts: Array.from({ length: 30 }, (_, at) => [A, 10 + at] as const),
+    });
+    const dense = layoutWeave(crowded, new Set(), { zoom: 70 });
+    expect(dense.hiddenLabels + dense.groupedEvents).toBeGreaterThan(0);
+    expect(renderToStaticMarkup(<ZoomNote layout={dense} listHref="/list" />)).toContain(
+      strings.weave.omitted.zoom,
+    );
+    expect(renderToStaticMarkup(<ZoomNote layout={readableLayout} listHref="/list" />)).toBe('');
   });
 });

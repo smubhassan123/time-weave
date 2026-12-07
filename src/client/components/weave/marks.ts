@@ -8,6 +8,7 @@ import type {
   NumrangeBounds,
 } from '@/shared/model';
 import { addRational, compareRational, parseRational } from '@/shared/timing';
+import type { Rational } from '@/shared/timing';
 
 /**
  * The marks of the `Main` design board, and which one an event gets (plan 10.3). An event's mark
@@ -75,6 +76,43 @@ export function extentOf(timing: EventTiming): NumrangeBounds {
     lowerInclusive: timing.start.lowerInclusive,
     upper: timing.end.upper,
     upperInclusive: timing.end.upperInclusive,
+  };
+}
+
+/**
+ * What a life's own events say of when it lived, for a life whose birth and death are both
+ * unknown: from the earliest any of the events could be to the latest any could be. A side no
+ * event bounds is not made up, so a life with only one side (or with bounds that contradict
+ * each other) has no extent, and `null` is returned.
+ */
+export function eventsExtent(events: readonly EventSummary[]): NumrangeBounds | null {
+  let first: { value: Rational; bound: NumrangeBounds } | null = null;
+  let last: { value: Rational; bound: NumrangeBounds } | null = null;
+  for (const { timing } of events) {
+    const { lower, upper } = extentOf(timing);
+    if (lower !== null) {
+      const value = parseRational(lower);
+      first =
+        first === null || compareRational(value, first.value) < 0
+          ? { value, bound: extentOf(timing) }
+          : first;
+    }
+    if (upper !== null) {
+      const value = parseRational(upper);
+      last =
+        last === null || compareRational(value, last.value) > 0
+          ? { value, bound: extentOf(timing) }
+          : last;
+    }
+  }
+  if (first === null || last === null || compareRational(first.value, last.value) > 0) {
+    return null;
+  }
+  return {
+    lower: first.bound.lower,
+    lowerInclusive: first.bound.lowerInclusive,
+    upper: last.bound.upper,
+    upperInclusive: last.bound.upperInclusive,
   };
 }
 

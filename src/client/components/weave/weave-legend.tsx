@@ -19,6 +19,7 @@ export const LEGEND_KEYS = [
   'life',
   'continues',
   'shared',
+  'wide',
   'period',
   'undated',
   'approximate',
@@ -40,9 +41,12 @@ export function legendKeysOf(
     ...layout.marks.map(({ mark }) => mark),
     ...layout.lanes.flatMap(({ thread }) => (thread === null ? [] : [thread.mark])),
   ];
-  const shapes = new Set<MarkShape | 'shared'>(marks.map(({ shape }) => shape));
+  const shapes = new Set<MarkShape | 'shared' | 'wide'>(marks.map(({ shape }) => shape));
   if (layout.stitches.length > 0) {
     shapes.add('shared');
+  }
+  if (layout.marks.some(({ wide }) => wide)) {
+    shapes.add('wide');
   }
   if (layout.washes.length > 0) {
     shapes.add('period');
@@ -102,6 +106,8 @@ function Sample({ keyName }: { keyName: LegendKey }) {
       return <span className={cls(styles.thread, styles.openBottom)} />;
     case 'shared':
       return <span className={mark(styles.knownDay, styles.shared)} />;
+    case 'wide':
+      return <span className={mark(styles.bracket)} />;
     case 'period':
       return <span className={cls(styles.wash, styles.washSample)} />;
     case 'undated':
@@ -126,8 +132,9 @@ function Sample({ keyName }: { keyName: LegendKey }) {
 }
 
 /**
- * The legend of the marks on this canvas (the `Main` board's legend). Only the marks in use are
- * listed, each in words as well as drawn, and the line that says what the CE dates are.
+ * The legend of the marks on this canvas (the `Main` board's legend), a disclosure in the View
+ * menu. Only the marks in use are listed, each in words as well as drawn, and the line that says
+ * what the CE dates are.
  */
 export function WeaveLegend({
   layout,
@@ -143,8 +150,8 @@ export function WeaveLegend({
     return null;
   }
   return (
-    <section className={styles.legend} aria-labelledby="weave-legend">
-      <h2 id="weave-legend">{text.legend.heading}</h2>
+    <details className={styles.legend}>
+      <summary>{text.legend.heading}</summary>
       <ul className={styles.legendList}>
         {keys.map((key) => (
           <li key={key} className={styles.legendItem}>
@@ -159,6 +166,6 @@ export function WeaveLegend({
         ))}
       </ul>
       <p className={styles.note}>{CE_LEGEND}</p>
-    </section>
+    </details>
   );
 }

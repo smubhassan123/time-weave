@@ -138,6 +138,18 @@
   gap: var(--space-2);
 }
 
+.possibly > .item {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.possibly summary {
+  min-height: 44px;
+  color: var(--faded-ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+
 .item {
   display: flex;
   align-items: center;

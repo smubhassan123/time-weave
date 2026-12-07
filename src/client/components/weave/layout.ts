@@ -1,5 +1,6 @@
 import { axisTicks, hijriTicks } from '@/shared/calendar';
 import type { DateWords } from '@/shared/calendar';
+import { boundKind } from '@/shared/model';
 import type {
   ComparisonResponse,
   ComparisonState,
@@ -15,10 +16,11 @@ import { strings } from '@/shared/strings';
 import { groupDense } from './aggregate';
 import type { Boundary, Group } from './aggregate';
 import { bandPlacements } from './bands';
+import { assignColumns } from './columns';
 import { wordsOf } from './date-words';
 import { driftKeys, pathOf, xAt } from './drift';
 import type { Key, Pull } from './drift';
-import { extentOf, markOf, occupancyOf } from './marks';
+import { extentOf, eventsExtent, markOf, occupancyOf } from './marks';
 import type { Mark } from './marks';
 import { FIT_HEIGHT, WINDOW_HEIGHT, createScale, zoomToFit } from './scale';
 import type { TimeScale } from './scale';
@@ -73,6 +75,25 @@ const HIT_MARGIN_PX = 6;
 const MIN_TICK_SPACING = 20;
 /** A group says "N events could fall in this period" in three short lines, so a bucket is this tall. */
 const GROUP_HEIGHT = 40;
+/**
+ * A window drawn taller than this is a bracket beside the thread, not a pill on it: about a third
+ * of a laptop-high view. It is a fixed height, not a share of the view, so the layout depends on
+ * the zoom alone and never on how far the reader has scrolled.
+ */
+export const BRACKET_MIN_PX = 260;
+/** Brackets stand beside the thread, in up to this many columns, each `BRACKET_STEP_PX` further out. */
+const BRACKET_COLUMNS = 3;
+const BRACKET_GAP_PX = 12;
+const BRACKET_STEP_PX = 10;
+/**
+ * The name of a period runs down the edge of its wash. Its length is estimated from its text, as
+ * labels are: 9.5 pixel capitals with their letter spacing, up to 8 pixels to a letter. Names are
+ * staggered in up to this many columns, and one that fits in none is left out at this zoom.
+ */
+const WASH_NAME_COLUMNS = 3;
+const WASH_NAME_CHAR_PX = 8;
+const WASH_NAME_TOP_PX = 6;
+const WASH_NAME_GAP_PX = 6;
 /** Zoomed in this far (about 100 pixels to a year), a label says what each life did (W4b, M5b). */
 const ROLES_AT_SECONDS_PER_PIXEL = 320_000n;
 
@@ -107,8 +128,10 @@ export interface LaneLayout {
   /** The thread's x when it is not drawn to anyone, in lane units. */
   readonly home: number;
   readonly keys: readonly Key[];
-  /** `null` when the release has no date for the life, so no thread is drawn. */
+  /** `null` when neither the life nor any of its events has a date, so no thread is drawn. */
   readonly thread: ThreadLayout | null;
+  /** The thread runs from the life's events, frayed at both ends: its birth and death are not known. */
+  readonly fromEvents: boolean;
 }
 
 export interface PlacedMark extends Band {
@@ -121,6 +144,8 @@ export interface PlacedMark extends Band {
   readonly x: number;
   /** The lanes that take part in the event, in lane order (more than one: a shared moment). */
   readonly sharedWith: readonly number[];
+  /** The window is wider than `BRACKET_MIN_PX`: it is drawn as a faint bracket beside the thread. */
+  readonly wide: boolean;
   readonly roleLabel: string;
   readonly headline: string | null;
   /** What each of the lives in the event did there, in lane order. */
@@ -162,8 +187,15 @@ export interface Wash extends Band {
   readonly title: string;
   readonly mark: Mark;
   readonly words: DateWords;
-  /** How many earlier washes it lies inside, so the names do not overlap. */
-  readonly depth: number;
+  /** Where its name is drawn, or `null` when no column has room for it at this zoom. */
+  readonly name: WashName | null;
+}
+
+/** The name of a period: the column it stands in, and the stretch it runs over, in pixels. */
+export interface WashName {
+  readonly column: number;
+  readonly y0: number;
+  readonly y1: number;
 }
 
 /** A tick of one calendar: CE ticks and Hijri ticks have their own places and their own words. */
@@ -325,6 +357,35 @@ function placeEvent(
         mark,
         band: bandOf(scale, event, mark, false, event.kind === 'duration' ? MIN_BAND : MIN_BEAD),
       };
+}
+
+/** Whether a window is drawn tall enough to be a bracket beside the thread rather than a mark on it. */
+export const isWide = (band: Range): boolean => band.y1 - band.y0 > BRACKET_MIN_PX;
+
+/**
+ * The life of an entity whose birth and death are not known, as the events it took part in date
+ * it: it begins at the earliest any of them could be and ends at the latest. Both ends are only
+ * known as far as that, so both fray. `null` when the events do not bound both sides.
+ */
+function lifeFromEvents(id: string, events: readonly EventSummary[]): EventSummary | null {
+  const bounds = eventsExtent(events);
+  if (bounds === null) {
+    return null;
+  }
+  const open = { lower: null, lowerInclusive: false, upper: null, upperInclusive: false };
+  return {
+    id,
+    title: '',
+    kind: 'duration',
+    displayClass: 'lifespan',
+    timing: {
+      start: { ...open, lower: bounds.lower, lowerInclusive: bounds.lowerInclusive },
+      end: { ...open, upper: bounds.upper, upperInclusive: bounds.upperInclusive },
+      status: boundKind(bounds),
+      basis: 'source',
+      explanationId: null,
+    },
+  };
 }
 
 const labelHeight = (label: Pick<PlacedLabel, 'roles'>): number =>
@@ -653,15 +714,16 @@ export function layoutWeave(
       return [];
     }
     const placed = placeEvent(scale, event, noteOf(event.id));
-    return placed === null ? [] : [{ event, lanes, ...placed }];
+    return placed === null ? [] : [{ event, lanes, ...placed, wide: isWide(placed.band) }];
   });
 
   // Crowded calendar buckets become one mark each. Only an event of one life (or any, in one
-  // stream) is gathered: the stitch of a shared event stays, as the point of the weave.
+  // stream) is gathered: the stitch of a shared event stays, as the point of the weave. A wide
+  // event is a bracket and adds no clutter, so it is never gathered.
   const { groups, grouped } = groupDense(
-    everyEvent.flatMap(({ event, lanes }) => {
+    everyEvent.flatMap(({ event, lanes, wide }) => {
       const { lower, upper } = extentOf(event.timing);
-      return lower === null || upper === null || (!merged && lanes.length > 1)
+      return wide || lower === null || upper === null || (!merged && lanes.length > 1)
         ? []
         : [
             {
@@ -683,7 +745,7 @@ export function layoutWeave(
   const pulls = comparison.lanes.map((): Pull[] => []);
   for (const { band, lanes } of merged
     ? []
-    : drawn.filter(({ lanes: shared }) => shared.length > 1)) {
+    : drawn.filter(({ lanes: shared, wide }) => shared.length > 1 && !wide)) {
     const center = lanes.reduce((sum, lane) => sum + (homes[lane] ?? 0), 0) / lanes.length;
     lanes.forEach((lane, order) => {
       const x = center + (order - (lanes.length - 1) / 2) * STITCH_SPACING;
@@ -697,20 +759,38 @@ export function layoutWeave(
     const isOngoing = ongoing.has(lane.entityId);
     const keys = keysOf[index] ?? [];
     const mark = lifespan === undefined ? null : markOf(lifespan, noteOf(lifespan.id), isOngoing);
+    const dated =
+      lifespan !== undefined && mark !== null && mark.shape !== 'undated'
+        ? { life: lifespan, mark }
+        : null;
+    // A life with no birth or death is a thread from its own events, frayed at both ends.
+    const ownEvents = participations.flatMap((part) => {
+      const own = events.get(part.eventId);
+      return part.entityId === lane.entityId &&
+        own !== undefined &&
+        !lifespans.has(own.id) &&
+        !periodIds.has(own.id)
+        ? [own]
+        : [];
+    });
+    const derived =
+      merged || dated !== null ? null : lifeFromEvents(lane.lifespanEventId, ownEvents);
+    const shown = dated ?? (derived === null ? null : { life: derived, mark: markOf(derived) });
     return {
       entityId: lane.entityId,
       index,
       pigment: (index % PIGMENTS) + 1,
       home: homes[index] ?? 0,
       keys,
+      fromEvents: derived !== null,
       thread:
-        merged || lifespan === undefined || mark === null || mark.shape === 'undated'
+        merged || shown === null
           ? null
           : {
-              ...durationBand(scale, lifespan, mark, isOngoing, MIN_BAND),
-              mark,
+              ...durationBand(scale, shown.life, shown.mark, isOngoing, MIN_BAND),
+              mark: shown.mark,
               path: pathOf(keys),
-              words: wordsOf(lifespan, mark, noteOf(lifespan.id), isOngoing),
+              words: wordsOf(shown.life, shown.mark, noteOf(shown.life.id), isOngoing),
             },
     };
   });
@@ -719,9 +799,30 @@ export function layoutWeave(
     const entityId = comparison.lanes[laneIndex]?.entityId;
     return participations.find((part) => part.entityId === entityId && part.eventId === eventId);
   };
-  const marks = drawn.flatMap(({ event, mark, lanes: sharedWith, band }) =>
+  // Wide windows stand beside the thread as brackets, staggered in columns by lane so that two
+  // that overlap in time do not draw over each other; one past the last column shares it.
+  const bracketColumns = new Map<string, number>();
+  const bracketKey = (laneIndex: number, eventId: string) =>
+    `${String(merged ? 0 : laneIndex)}:${eventId}`;
+  for (const lane of merged ? [0] : comparison.lanes.map((_, index) => index)) {
+    const brackets = drawn
+      .filter(({ wide, lanes: shared }) => wide && (merged || shared.includes(lane)))
+      .sort((a, b) => a.band.y0 - b.band.y0 || compareText(a.event.id, b.event.id));
+    assignColumns(
+      brackets.map(({ band }) => ({ start: band.y0, end: band.y1 })),
+      BRACKET_COLUMNS,
+    ).forEach((column, order) => {
+      bracketColumns.set(
+        bracketKey(lane, brackets[order]?.event.id ?? ''),
+        column ?? BRACKET_COLUMNS - 1,
+      );
+    });
+  }
+  const marks = drawn.flatMap(({ event, mark, lanes: sharedWith, band, wide }) =>
     (merged ? sharedWith.slice(0, 1) : sharedWith).map((laneIndex): PlacedMark => {
       const part = roleOf(laneIndex, event.id);
+      const column = bracketColumns.get(bracketKey(laneIndex, event.id)) ?? 0;
+      const beside = wide ? unitsOf(BRACKET_GAP_PX + column * BRACKET_STEP_PX) : 0;
       return {
         ...band,
         eventId: event.id,
@@ -729,8 +830,9 @@ export function layoutWeave(
         mark,
         words: wordsOf(event, mark, noteOf(event.id), false),
         laneIndex,
-        x: xAt(keysOf[laneIndex] ?? [], (band.y0 + band.y1) / 2),
+        x: xAt(keysOf[laneIndex] ?? [], (band.y0 + band.y1) / 2) + beside,
         sharedWith,
+        wide,
         roleLabel: part?.roleLabel ?? '',
         headline: part?.headline ?? null,
         parts: sharedWith.map((lane): Part => {
@@ -742,7 +844,7 @@ export function layoutWeave(
   );
 
   const stitches = (merged ? [] : drawn)
-    .filter(({ lanes: shared }) => shared.length > 1)
+    .filter(({ lanes: shared, wide }) => shared.length > 1 && !wide)
     .map(({ event, mark, band }): Stitch => {
       const xs = marks.filter((placed) => placed.eventId === event.id).map((placed) => placed.x);
       return {
@@ -788,7 +890,11 @@ export function layoutWeave(
   const bandMarks = bandColumns.flatMap(({ layout }) => layout.marks);
   const placedLabels = placeLabels(
     [...wantedLabels, ...bandColumns.flatMap(({ wanted }) => wanted)],
-    [...marks, ...bandMarks.map(({ key, x, y0, y1 }) => ({ eventId: key, x, y0, y1 }))],
+    // A bracket is faint and tall: its link is not somewhere a label may never sit.
+    [
+      ...marks.filter(({ wide }) => !wide),
+      ...bandMarks.map(({ key, x, y0, y1 }) => ({ eventId: key, x, y0, y1 })),
+    ],
   );
   const bandKeys = new Set(bandMarks.map(({ key }) => key));
   const labels = placedLabels.filter((label) => !bandKeys.has(label.eventId));
@@ -812,12 +918,22 @@ export function layoutWeave(
             title: event.title,
             mark,
             words: wordsOf(event, mark, noteOf(eventId), false),
-            depth: 0,
+            name: null,
           },
         ];
   });
   const ordered = [...washes].sort(
     (a, b) => a.y0 - b.y0 || a.y1 - b.y1 || compareText(a.eventId, b.eventId),
+  );
+  // Names run down the edge from the top of their wash; where two would overlap, the later one
+  // stands one column further in, and one that fits in no column is left out.
+  const nameStretches = ordered.map(({ y0, title }) => ({
+    y0: y0 + WASH_NAME_TOP_PX,
+    y1: y0 + WASH_NAME_TOP_PX + title.length * WASH_NAME_CHAR_PX + WASH_NAME_GAP_PX,
+  }));
+  const nameColumns = assignColumns(
+    nameStretches.map(({ y0, y1 }) => ({ start: y0, end: y1 })),
+    WASH_NAME_COLUMNS,
   );
 
   return {
@@ -832,10 +948,14 @@ export function layoutWeave(
     hiddenLabels: wantedLabels.length + bandMarks.length - placedLabels.length,
     groups,
     groupedEvents: grouped.size,
-    washes: ordered.map((wash, index) => ({
-      ...wash,
-      depth: ordered.slice(0, index).filter((earlier) => earlier.y1 > wash.y0).length,
-    })),
+    washes: ordered.map((wash, index) => {
+      const column = nameColumns[index] ?? null;
+      const stretch = nameStretches[index];
+      return {
+        ...wash,
+        name: column === null || stretch === undefined ? null : { column, ...stretch },
+      };
+    }),
     bands,
     ticks,
     scale,

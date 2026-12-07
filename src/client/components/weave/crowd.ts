@@ -1,6 +1,6 @@
 import { ZOOM_MAX } from '@/shared/model';
 
-import type { PlacedMark } from './layout';
+import type { PlacedMark, Range } from './layout';
 import { secondsPerPixel } from './scale';
 
 /** Beads closer than this many pixels are drawn on top of each other: the view is crowded. */
@@ -20,8 +20,9 @@ export interface Crowd {
   readonly centerY: number;
 }
 
+/** A wide window is a bracket beside the thread, not a bead, so it is no part of a crowd. */
 const isBead = (mark: PlacedMark) =>
-  mark.mark.shape !== 'span' && mark.mark.shape !== 'uncertain-span';
+  !mark.wide && mark.mark.shape !== 'span' && mark.mark.shape !== 'uncertain-span';
 
 /**
  * Looks for a crowd among the beads in the visible stretch `[top, bottom]` of the canvas: three or
@@ -65,4 +66,38 @@ export function findCrowd(
     level += 1;
   }
   return { count: middles.length, zoom: level, centerY: (first + last) / 2 };
+}
+
+/**
+ * Where the pill sits in the scroller, from its top: the CSS of `.crowd` in weave-view.module.css
+ * (`top: 96px`, and a pill 44 pixels tall with its padding, which this leaves a margin around).
+ */
+const POPOVER_TOP_PX = 96;
+const POPOVER_HEIGHT_PX = 72;
+
+/**
+ * The stretch of the canvas the pill covers at this scroll position. It is fixed over the
+ * scroller, so it moves over the canvas as the reader scrolls and cannot be part of the layout,
+ * which depends on the zoom alone. It spans the width of the canvas: where along it the pill is
+ * depends on the width of the window, which the layout does not know, so this holds back more
+ * than the pill covers.
+ */
+export const crowdBox = (view: { readonly top: number }): Range => ({
+  y0: view.top + POPOVER_TOP_PX,
+  y1: view.top + POPOVER_TOP_PX + POPOVER_HEIGHT_PX,
+});
+
+/** What is left of `items` once those that would lie under `box` (when there is one) are taken out. */
+export function clearOf<T>(
+  items: readonly T[],
+  rangeOf: (item: T) => Range,
+  box: Range | null,
+): readonly T[] {
+  if (box === null) {
+    return items;
+  }
+  return items.filter((item) => {
+    const { y0, y1 } = rangeOf(item);
+    return y1 <= box.y0 || y0 >= box.y1;
+  });
 }

@@ -82,17 +82,20 @@ export function ViewMenu({ children }: { readonly children: ReactNode }) {
 
 /**
  * What the weave lets the reader change about how it is drawn, as the View menu lists it: lanes
- * or one merged stream, and the Revelation and Hadith bands. Each calls the same function the
+ * or one merged stream, the Revelation and Hadith bands, and the legend of the marks. Each calls the same function the
  * weave's state changes through, so the address says the same whichever way it was chosen.
  */
 export function ViewOptions({
   mode,
   bands,
+  legend,
   onMode,
   onBand,
 }: {
   readonly mode: ComparisonState['mode'];
   readonly bands: readonly WeaveBand[];
+  /** The legend of the marks on the canvas, a disclosure at the end of the menu. */
+  readonly legend: ReactNode;
   readonly onMode: (mode: ComparisonState['mode']) => void;
   readonly onBand: (band: WeaveBand) => void;
 }) {
@@ -125,6 +128,7 @@ export function ViewOptions({
           </ToggleSwitch>
         ))}
       </div>
+      {legend}
     </>
   );
 }

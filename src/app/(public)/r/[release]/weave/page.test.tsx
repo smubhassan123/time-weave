@@ -219,7 +219,8 @@ describe('the weave page', () => {
 
   it('draws every mark of the Main board from what the engine answers', async () => {
     const html = await render();
-    const canvas = html.slice(0, html.indexOf('Marks in this weave'));
+    // The legend is in the View menu, before the canvas.
+    const canvas = html.slice(html.indexOf('Weave of lives. Scroll to move through time.'));
     const count = (name: string) =>
       [...canvas.matchAll(new RegExp(`class="[^"]*\\b_${name}_[0-9a-f]+`, 'g'))].length;
     // Beads and spans, one `li` each, by the shape the timing earns.
@@ -254,7 +255,10 @@ describe('the weave page', () => {
 
   it('lists a legend entry for every mark that is on the canvas, in words', async () => {
     const html = await render();
-    const legend = html.slice(html.indexOf('Marks in this weave'));
+    const legend = html.slice(
+      html.indexOf('Marks in this weave'),
+      html.indexOf('Weave of lives. Scroll to move through time.'),
+    );
     for (const name of [
       'Known day.',
       'Known month or year.',
