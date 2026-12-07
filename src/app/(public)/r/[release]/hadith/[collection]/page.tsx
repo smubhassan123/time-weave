@@ -6,7 +6,7 @@ import { ArchivedLink } from '@/client/components/archived-link';
 import { LinkNotices } from '@/client/components/link-notices';
 import { titled } from '@/client/components/page-title';
 import { PassageList } from '@/client/components/passage-card';
-import { PassageHeading, PassagePage } from '@/client/components/passage-page';
+import { PassageCrumbs, PassageHeading, PassagePage } from '@/client/components/passage-page';
 import { getHadithPage } from '@/server/public/read-passages';
 import { collectionParamSchema, hrefs, releaseParamSchema } from '@/shared/model';
 import { strings } from '@/shared/strings';
@@ -31,8 +31,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * One hadith collection (M55): its hadith that are tied to events, by number, each with the
- * events it was said during and when. There is no list of collections to lead here: a reader
- * comes from a hadith's page or from search.
+ * events it was said during and when, under a breadcrumb back to the list of collections.
  */
 export default async function HadithCollectionPage({
   params,
@@ -64,6 +63,11 @@ export default async function HadithCollectionPage({
     <>
       <LinkNotices notice={link.notice} />
       <PassagePage>
+        <PassageCrumbs
+          label={strings.passages.surah.breadcrumbLabel}
+          above={[{ href: hrefs.hadith(link.release), text: strings.passages.kinds.hadith }]}
+          current={found.collection.nameEn}
+        />
         <PassageHeading
           eyebrow={strings.passages.hadith.eyebrow}
           title={found.collection.nameEn}

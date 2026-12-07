@@ -104,14 +104,23 @@ export const surahResponseSchema = z.strictObject({
 });
 export type SurahResponse = z.infer<typeof surahResponseSchema>;
 
+const hadithCollectionNamesSchema = z.strictObject({
+  key: collectionKeySchema,
+  nameEn: nonBlankSchema,
+  nameAr: nonBlankSchema.nullable(),
+});
+
 /** `GET /r/{release}/hadith/{collection}`: the collection's passages by hadith number. */
 export const hadithResponseSchema = z.strictObject({
   release: releaseNumberSchema,
-  collection: z.strictObject({
-    key: collectionKeySchema,
-    nameEn: nonBlankSchema,
-    nameAr: nonBlankSchema.nullable(),
-  }),
+  collection: hadithCollectionNamesSchema,
   passages: z.array(passageEntrySchema),
 });
 export type HadithResponse = z.infer<typeof hadithResponseSchema>;
+
+/** `GET /r/{release}/hadith`: the collections the release has a passage of, by name, with how many. */
+export const hadithIndexResponseSchema = z.strictObject({
+  release: releaseNumberSchema,
+  collections: z.array(hadithCollectionNamesSchema.extend({ passageCount: z.int().min(1) })),
+});
+export type HadithIndexResponse = z.infer<typeof hadithIndexResponseSchema>;

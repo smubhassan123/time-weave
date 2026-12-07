@@ -76,8 +76,11 @@ export function legendKeysOf(
 const cls = (...names: (string | undefined)[]) =>
   names.filter((name) => name !== undefined).join(' ');
 
+/** What can be drawn as a sample: the legend's entries, and the reading line (which is always on the canvas). */
+export type SampleKey = LegendKey | 'reading-line';
+
 /** A small drawing of the mark, made of the same pieces as the canvas. */
-function Sample({ keyName }: { keyName: LegendKey }) {
+function Sample({ keyName }: { keyName: SampleKey }) {
   const mark = (...names: (string | undefined)[]) => cls(styles.mark, ...names);
   switch (keyName) {
     case 'known-day':
@@ -128,7 +131,37 @@ function Sample({ keyName }: { keyName: LegendKey }) {
       return <span className={mark(styles.knownDay, styles.bandMark)} />;
     case 'band-era':
       return <span className={styles.bandSpan} />;
+    case 'reading-line':
+      return <span className={styles.line} />;
   }
+}
+
+/**
+ * One row of a legend: the drawings of the mark (more than one where a row explains a pair, such
+ * as "after or before") beside its name and what it means. The drawings are decoration, since
+ * the words say the same. The weave's legend and the "How dates work" page both draw it.
+ */
+export function LegendItem({
+  samples,
+  name,
+  text: words,
+}: {
+  samples: readonly SampleKey[];
+  name: string;
+  text: string;
+}) {
+  return (
+    <li className={styles.legendItem}>
+      {samples.map((key) => (
+        <span key={key} className={styles.sample} aria-hidden="true">
+          <Sample keyName={key} />
+        </span>
+      ))}
+      <span>
+        <b>{name}</b> <span className={styles.legendText}>{words}</span>
+      </span>
+    </li>
+  );
 }
 
 /**
@@ -154,15 +187,12 @@ export function WeaveLegend({
       <summary>{text.legend.heading}</summary>
       <ul className={styles.legendList}>
         {keys.map((key) => (
-          <li key={key} className={styles.legendItem}>
-            <span className={styles.sample} aria-hidden="true">
-              <Sample keyName={key} />
-            </span>
-            <span>
-              <b>{text.legend.items[key].name}</b>{' '}
-              <span className={styles.legendText}>{text.legend.items[key].text}</span>
-            </span>
-          </li>
+          <LegendItem
+            key={key}
+            samples={[key]}
+            name={text.legend.items[key].name}
+            text={text.legend.items[key].text}
+          />
         ))}
       </ul>
       <p className={styles.note}>{CE_LEGEND}</p>

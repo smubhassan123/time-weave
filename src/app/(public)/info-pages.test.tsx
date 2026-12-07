@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { titled } from '@/client/components/page-title';
+import canvasStyles from '@/client/components/weave/weave-canvas.module.css';
+import { LEGEND_KEYS } from '@/client/components/weave/weave-legend';
 import { HIJRI_DAY_TOLERANCE } from '@/shared/calendar';
 import {
   PROGRESS_LIMIT,
@@ -70,6 +72,78 @@ describe('how dates work', () => {
     expect(defaultDisplaySettings.dates).toBe('ah-ce');
     expect(words).toContain('Ages are counted in lunar years');
     expect(defaultDisplaySettings.ages).toBe('lunar');
+  });
+});
+
+describe('the marks on how dates work', () => {
+  const html = renderToStaticMarkup(<HowDatesWorkPage />);
+  const { marks = [] } =
+    strings.howDates.sections.find((section) => 'marks' in section && section.marks) ?? {};
+  /** The row of the page for this mark: from its `li` to the end of it. */
+  const rowOf = (name: string) => {
+    const at = html.indexOf(`<b>${name}</b>`);
+    return html.slice(html.lastIndexOf('<li', at), html.indexOf('</li>', at));
+  };
+  /** The drawings of one row, which the weave's legend draws in a `sample`. */
+  const samplesIn = (row: string) => row.match(/<span class="[^"]*_sample_/g) ?? [];
+
+  it('draws the eight marks of the Main board, each beside its words', () => {
+    expect(marks.map(({ name }) => name)).toEqual([
+      'Known day.',
+      'Known month or year.',
+      'Sometime between.',
+      'After or before.',
+      'A span.',
+      'Span with uncertain ends.',
+      'Loose beads.',
+      'The reading line.',
+    ]);
+    for (const { name, text } of marks) {
+      expect(rowOf(name), name).toContain(text);
+    }
+  });
+
+  it('draws every mark with the pieces of the weave canvas, hidden from readers since the words explain it', () => {
+    const piece = (name: string) =>
+      rowOf(name)
+        .match(/class="[^"]*"/g)
+        ?.join(' ') ?? '';
+    const classes = (key: keyof typeof canvasStyles) => canvasStyles[key] ?? '';
+    const expected: [string, (keyof typeof canvasStyles)[]][] = [
+      ['Known day.', ['mark', 'knownDay']],
+      ['Known month or year.', ['mark', 'knownPeriod']],
+      ['Sometime between.', ['mark', 'between']],
+      ['After or before.', ['after', 'before', 'openBottom', 'openTop']],
+      ['A span.', ['mark', 'span']],
+      ['Span with uncertain ends.', ['uncertainSpan', 'hatch', 'core']],
+      ['Loose beads.', ['undated']],
+      ['The reading line.', ['line']],
+    ];
+    for (const [name, names] of expected) {
+      for (const key of names) {
+        expect(piece(name), `${name} ${String(key)}`).toContain(classes(key));
+      }
+      expect(rowOf(name), name).toContain('aria-hidden="true"');
+    }
+  });
+
+  it('draws the pair "after or before" as two drawings, and the other marks as one', () => {
+    for (const { name, samples } of marks) {
+      expect(samplesIn(rowOf(name)), name).toHaveLength(samples.length);
+    }
+    expect(marks.find(({ name }) => name === 'After or before.')?.samples).toEqual([
+      'after',
+      'before',
+    ]);
+  });
+
+  it('only names marks the weave knows, and the reading line', () => {
+    const known: readonly string[] = [...LEGEND_KEYS, 'reading-line'];
+    for (const { samples } of marks) {
+      for (const key of samples) {
+        expect(known).toContain(key);
+      }
+    }
   });
 });
 

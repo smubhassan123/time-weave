@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ArchivedLink } from '@/client/components/archived-link';
@@ -50,6 +51,9 @@ export default async function QuranPage({
       <LinkNotices notice={link.notice} />
       <PassagePage>
         <PageHead title={text.title} intro={text.intro} />
+        <p>
+          <Link href={hrefs.hadith(link.release)}>{text.hadithLink}</Link>
+        </p>
         <SurahList release={link.release} surahs={quran.surahs} />
       </PassagePage>
     </>

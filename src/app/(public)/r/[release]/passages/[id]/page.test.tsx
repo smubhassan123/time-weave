@@ -141,10 +141,11 @@ describe('one passage', () => {
     expect(html).toContain('al-Aḥzāb');
   });
 
-  it('leads a hadith back to its collection, and names the phase it is placed in', async () => {
+  it('leads a hadith back to its collection and to the hadith, and names the phase it is placed in', async () => {
     mocks.passage.mockResolvedValue(hadith);
     const html = await render({ id: HADITH });
     expect(html).toContain('href="/r/4/hadith/bukhari"');
+    expect(html).toContain('href="/r/4/hadith"');
     expect(html).toContain('Said in the Meccan phase');
     expect(html).not.toContain('Transliteration');
     expect(html).not.toContain('Sources');

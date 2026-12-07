@@ -96,7 +96,7 @@ export default async function PassagePageRoute({
           above={[
             reference.kind === 'quran'
               ? { href: hrefs.quran(release), text: text.kinds.quran }
-              : { text: text.kinds.hadith },
+              : { href: hrefs.hadith(release), text: text.kinds.hadith },
             ...(parent === null ? [] : [{ href: parent.href, text: parent.name }]),
           ]}
           current={passage.referenceText}

@@ -87,6 +87,8 @@ export const PASSAGE_JUMUAH = id(72);
 export const PASSAGE_INTENTIONS = id(73);
 /** Al-Anfal 8:70, a draft: not in the release. */
 export const PASSAGE_DRAFT = id(74);
+/** Muslim 5, a draft: not in the release, so Muslim is not among its collections. */
+export const PASSAGE_DRAFT_HADITH = id(75);
 /** The slug of the period event that defines the Medinan phase. */
 export const MEDINAN_PHASE = 'medinan-phase';
 export const LIFE_OF_ALI_PATH = id(50);
@@ -230,6 +232,12 @@ function seed(world: MemoryRelease): Participation[] {
     PASSAGE_DRAFT,
     passage({ kind: 'quran', surah: 8, firstAyah: 70, lastAyah: 70 }, 'A draft'),
     [{ eventId: BADR, relation: 'revealed_during' }],
+    { readiness: 'draft' },
+  );
+  world.passage(
+    PASSAGE_DRAFT_HADITH,
+    passage({ kind: 'hadith', collectionKey: 'muslim', number: 5 }, 'A draft hadith'),
+    [{ eventId: HIJRA, relation: 'said_during' }],
     { readiness: 'draft' },
   );
 

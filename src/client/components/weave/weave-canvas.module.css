@@ -835,6 +835,11 @@
   height: var(--bead);
 }
 
+.sample .line {
+  top: 50%;
+  left: 0;
+}
+
 .sample .washSample {
   inset: 0;
 }

@@ -2,6 +2,8 @@ import { useId } from 'react';
 
 import styles from './info-page.module.css';
 import { PageHead } from './page-head';
+import { LegendItem } from './weave/weave-legend';
+import type { SampleKey } from './weave/weave-legend';
 
 /** The words of a static page: a title, an introduction, and sections of paragraphs and lists. */
 export interface InfoPageText {
@@ -11,10 +13,16 @@ export interface InfoPageText {
     readonly heading: string;
     /** A paragraph, or a list when it is an array. */
     readonly blocks: readonly (string | readonly string[])[];
+    /** Marks of the weave, each drawn beside its words, after the blocks. */
+    readonly marks?: readonly {
+      readonly samples: readonly SampleKey[];
+      readonly name: string;
+      readonly text: string;
+    }[];
   }[];
 }
 
-function InfoSection({ heading, blocks }: InfoPageText['sections'][number]) {
+function InfoSection({ heading, blocks, marks = [] }: InfoPageText['sections'][number]) {
   const id = useId();
   return (
     <section aria-labelledby={id} className={styles.section}>
@@ -31,6 +39,13 @@ function InfoSection({ heading, blocks }: InfoPageText['sections'][number]) {
             ))}
           </ul>
         ),
+      )}
+      {marks.length === 0 ? null : (
+        <ul className={styles.marks}>
+          {marks.map((mark) => (
+            <LegendItem key={mark.name} {...mark} />
+          ))}
+        </ul>
       )}
     </section>
   );
