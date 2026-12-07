@@ -12,22 +12,36 @@ import type {
 } from '@/server/repo/public-content';
 import type { PublishedRelease } from '@/server/repo/public-release';
 import { lookupEntryOfVersion, searchTextOf, HONORIFIC_FORMS } from '@/server/rich-text-lookup';
+import { labelDates } from '@/shared/calendar';
+import { entityNamesV1Schema, personNameParts } from '@/shared/conventions';
 import {
+  bestMatch,
   deriveRichText,
   findMatches,
+  groupOrder,
   parseRichTextField,
   rankSearchDocuments,
   searchWords,
   snippetOf,
 } from '@/shared/editor';
-import type { RankedDocument, SearchDocument } from '@/shared/editor';
+import type { MatchLevel, SearchGroup } from '@/shared/editor';
 import { normalizeSearchText, startsWord } from '@/shared/helpers';
 import { entityTypeSchema, hrefs, surahOf } from '@/shared/model';
-import type { SearchResponse, SearchResult } from '@/shared/model';
+import type { SearchGroupKey, SearchResponse, SearchResult } from '@/shared/model';
 import type { Json } from '@/shared/types';
 
 import type { PublicDeps } from './deps';
 import { collectionsOf, readingReferenceText, referenceOf } from './passages';
+import { extentOfTiming, lifespanOf } from './views';
+
+/** The key of the answer that holds the results of each group of documents. */
+const KEY_OF: Record<SearchGroup, SearchGroupKey> = {
+  entity: 'lives',
+  event: 'events',
+  place: 'places',
+  reading_path: 'paths',
+  passage: 'passages',
+};
 
 /** The lives an event's "Show in weave" puts side by side: the first ones of its cast. */
 const WEAVE_LIVES = 4;
@@ -100,7 +114,7 @@ function textMatch(
   story: Story,
   mentioned: ReadonlyMap<string, Mentioned>,
   query: string,
-  level: RankedDocument<SearchDocument>['level'],
+  level: MatchLevel,
 ) {
   const text = textOf(story, mentioned);
   const ranges = findMatches(text, query);
@@ -138,6 +152,7 @@ export async function getSearch(
     await content.searchDocuments(release, searchWords(text)),
     text,
   );
+  const best = bestMatch(found);
   const open = (href: string) => hrefs.highlighted(href, text);
   const words = searchWords(text);
 
@@ -156,6 +171,16 @@ export async function getSearch(
   ]);
   const collections = await collectionsOf(deps, passages);
   const eventDetails = events.filter((event): event is EventDetail => event !== null);
+
+  // The years of every life and the dates of every event, in one read.
+  const resolved = new Map(
+    (
+      await deps.repos.timing.resolved(release, [
+        ...entities.map((entity) => entity.lifespan_event_id),
+        ...eventDetails.map((event) => event.event_id),
+      ])
+    ).map((timing) => [timing.eventId, timing]),
+  );
 
   // The people the stories mention, read once for every result.
   const stories = [
@@ -177,17 +202,26 @@ export async function getSearch(
     if (entity === undefined) {
       return [];
     }
+    const lifespan = resolved.get(entity.lifespan_event_id);
+    const matched = matchedName(
+      document.label,
+      lookupEntryOfVersion(entity.version).aliases,
+      words,
+    );
+    const names = entityNamesV1Schema.safeParse(entity.version.names);
     return [
       {
         id: entity.id,
         label: document.label,
+        level,
         entityType: entityTypeSchema.parse(entity.entity_type),
         size: null,
-        matchedName: matchedName(
-          document.label,
-          lookupEntryOfVersion(entity.version).aliases,
-          words,
-        ),
+        dates: lifespanOf(lifespan?.start, lifespan?.end, entity.version.is_ongoing),
+        matchedName: matched,
+        matchedPart:
+          matched === null || !names.success
+            ? null
+            : (personNameParts.find((part) => names.data[part] === matched) ?? null),
         ...textMatch(storyOfEntity(entity), mentioned, text, level),
         steps: [
           { kind: 'read', href: open(hrefs.entity(number, entity.id)) },
@@ -207,13 +241,17 @@ export async function getSearch(
         limit: WEAVE_LIVES,
       });
       const lifeIds = [...new Set(cast.items.map((part) => part.entity_id))];
+      const timing = resolved.get(event.event_id);
       return [
         {
           id: event.event_id,
           label: document.label,
+          level,
           entityType: null,
           size: null,
+          dates: timing === undefined ? null : labelDates(extentOfTiming(timing)),
           matchedName: matchedName(document.label, [event.title, event.title_ar], words),
+          matchedPart: null,
           ...textMatch(storyOfEvent(event), mentioned, text, level),
           steps: [
             { kind: 'open', href: open(hrefs.event(number, event.event_id)) },
@@ -238,13 +276,15 @@ export async function getSearch(
   return {
     release: number,
     query: text,
+    best: best === null ? null : { group: KEY_OF[best.group], id: best.id },
+    order: groupOrder(found).map((group) => KEY_OF[group]),
     lives,
     events: eventResults.flat(),
-    places: found.place.flatMap(({ document }): SearchResult[] => {
+    places: found.place.flatMap(({ document, level }): SearchResult[] => {
       const place = places.find((candidate) => candidate.place_id === document.id);
       return place === undefined
         ? []
-        : [placeResult(place, words, hrefs.search(number, place.name))];
+        : [placeResult(place, words, level, hrefs.search(number, place.name))];
     }),
     paths: found.reading_path.flatMap(({ document, level }): SearchResult[] => {
       const path = paths.find((candidate) => candidate.path_id === document.id);
@@ -252,7 +292,7 @@ export async function getSearch(
         ? []
         : [pathResult(path, text, level, open(hrefs.path(number, path.path_id)))];
     }),
-    passages: found.passage.flatMap(({ document }): SearchResult[] => {
+    passages: found.passage.flatMap(({ document, level }): SearchResult[] => {
       const passage = passages.find((candidate) => candidate.passage_id === document.id);
       return passage === undefined
         ? []
@@ -261,6 +301,7 @@ export async function getSearch(
               passage,
               collections,
               text,
+              level,
               open(hrefs.passage(number, passage.passage_id)),
             ),
           ];
@@ -284,12 +325,20 @@ const storyOfEvent = (event: EventDetail): Story => ({
   refs: event.body_refs,
 });
 
-const placeResult = (place: PlaceRecord, words: readonly string[], href: string): SearchResult => ({
+const placeResult = (
+  place: PlaceRecord,
+  words: readonly string[],
+  level: MatchLevel,
+  href: string,
+): SearchResult => ({
   id: place.place_id,
   label: place.name,
+  level,
   entityType: null,
   size: null,
+  dates: null,
   matchedName: matchedName(place.name, [place.original_script_name], words),
+  matchedPart: null,
   mentions: null,
   snippet: [],
   steps: [{ kind: 'find-events', href }],
@@ -299,7 +348,7 @@ const placeResult = (place: PlaceRecord, words: readonly string[], href: string)
 function pathResult(
   path: ReleasedPath,
   query: string,
-  level: RankedDocument<SearchDocument>['level'],
+  level: MatchLevel,
   href: string,
 ): SearchResult {
   const summary = path.summary ?? '';
@@ -307,9 +356,12 @@ function pathResult(
   return {
     id: path.path_id,
     label: path.title,
+    level,
     entityType: null,
     size: path.items.length,
+    dates: null,
     matchedName: null,
+    matchedPart: null,
     mentions: null,
     snippet:
       ranges.length > 0 || (level === 'text' && summary !== '') ? snippetOf(summary, ranges) : [],
@@ -327,6 +379,7 @@ function passageResult(
   passage: ReleasedPassage,
   collections: readonly CollectionNames[],
   query: string,
+  level: MatchLevel,
   href: string,
 ): SearchResult {
   const reference = referenceOf(passage);
@@ -344,9 +397,12 @@ function passageResult(
   return {
     id: passage.passage_id,
     label,
+    level,
     entityType: null,
     size: null,
+    dates: null,
     matchedName: matchedName(label, forms, searchWords(query)),
+    matchedPart: null,
     mentions: null,
     snippet: snippetOf(text, findMatches(text, query)),
     steps: [{ kind: 'open', href }],

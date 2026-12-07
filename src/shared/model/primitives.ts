@@ -18,6 +18,13 @@ export const roleKeySchema = z.string().regex(/^[a-z]+(-[a-z]+)*$/);
 export const endpointSchema = z.enum(['start', 'end']);
 export type Endpoint = z.infer<typeof endpointSchema>;
 
+/** The part of a person's name a form is (plan 11.2): given name, lineage, kunya, title, affiliation. */
+export const personNamePartSchema = z.enum(['ism', 'nasab', 'kunya', 'laqab', 'nisba']);
+export type PersonNamePart = z.infer<typeof personNamePartSchema>;
+
+/** A date in both calendars as the pages word it (`DateWords`); `ah` is `null` where there are no Hijri words. */
+export const dateWordsSchema = z.strictObject({ ah: z.string().nullable(), ce: z.string() });
+
 export const entityTypeSchema = z.enum(['person', 'polity', 'group']);
 export type EntityType = z.infer<typeof entityTypeSchema>;
 

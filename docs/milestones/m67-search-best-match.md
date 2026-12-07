@@ -18,4 +18,4 @@ From the reader-screen review (item 11, Mubashir, 2026-12-06). "badr" lists 13 p
 **Unit tests:** "badr" puts the Battle of Badr event first; a text-only match is never the best match; levels are in the response; dates render.
 
 **Acceptance criteria**
-- [ ] Searching "badr" shows "Battle of Badr" as the first result.
+- [x] Searching "badr" shows "Battle of Badr" as the first result.

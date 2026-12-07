@@ -443,7 +443,17 @@ export const en = {
       'find-events': 'Find events here',
     },
     stepLabel: '{step}: {title}',
+    best: 'Best match',
     matchedName: 'Matched “{name}”',
+    // The kind of name a person's matched form is (plan 11.2): "Matched the title “al-Ṣiddīq”".
+    matchedPart: 'Matched the {part} “{name}”',
+    nameParts: {
+      ism: 'given name',
+      nasab: 'lineage',
+      kunya: 'kunya',
+      laqab: 'title',
+      nisba: 'affiliation',
+    },
     mentions: 'Mentions {name}',
     size: { one: '{count} step', other: '{count} steps' },
     keys: {

@@ -1,4 +1,6 @@
 import { compareText, normalizeSearchText, startsWord } from '@/shared/helpers';
+import { matchLevelSchema } from '@/shared/model';
+import type { MatchLevel } from '@/shared/model';
 
 import { searchWords } from './find-matches';
 
@@ -23,23 +25,25 @@ export interface SearchDocument {
 }
 
 /** What a result matched, best first: the label itself, a word of a name, a name, only the text. */
-export const MATCH_LEVELS = ['label', 'name-word', 'name', 'text'] as const;
-export type MatchLevel = (typeof MATCH_LEVELS)[number];
+export const MATCH_LEVELS = matchLevelSchema.options;
+export type { MatchLevel };
 
 export interface RankedDocument<D extends SearchDocument> {
   readonly document: D;
   readonly level: MatchLevel;
+  /** Whether the query starts a word of the label itself, not only of another name or alias. */
+  readonly inLabel: boolean;
 }
 
 /** How many results a group of the search page lists. */
 export const RESULTS_PER_GROUP = 8;
 
 /** Null when the document does not answer the query: every word must start a word of its names or its text. */
-function levelOf(
-  document: SearchDocument,
+function rankOf<D extends SearchDocument>(
+  document: D,
   query: string,
   words: readonly string[],
-): MatchLevel | null {
+): RankedDocument<D> | null {
   if (
     !words.every(
       (word) => startsWord(document.nameSearch, word) || startsWord(document.bodySearch, word),
@@ -48,19 +52,29 @@ function levelOf(
     return null;
   }
   const label = normalizeSearchText(document.label);
+  const inLabel = startsWord(label, query);
   if (label === query) {
-    return 'label';
+    return { document, level: 'label', inLabel };
   }
-  if (startsWord(label, query) || startsWord(document.nameSearch, query)) {
-    return 'name-word';
+  if (inLabel || startsWord(document.nameSearch, query)) {
+    return { document, level: 'name-word', inLabel };
   }
-  return words.every((word) => startsWord(document.nameSearch, word)) ? 'name' : 'text';
+  const level = words.every((word) => startsWord(document.nameSearch, word)) ? 'name' : 'text';
+  return { document, level, inLabel };
+}
+
+/** Better first: the level, then a match in the label over one found only in another name. */
+function compareRanks(a: Pick<RankedDocument<SearchDocument>, 'level' | 'inLabel'>, b: typeof a) {
+  return (
+    MATCH_LEVELS.indexOf(a.level) - MATCH_LEVELS.indexOf(b.level) ||
+    Number(b.inLabel) - Number(a.inLabel)
+  );
 }
 
 /**
  * The documents that answer the query, in groups (lives, events, places, reading paths, passages), each
  * ordered by what matched (the label itself, then a word of a name, then a name, then only the
- * text) and then by label, and cut at `RESULTS_PER_GROUP`. A group with no answer is empty.
+ * text), a match in the label before one in another name, and then by label, and cut at `RESULTS_PER_GROUP`. A group with no answer is empty.
  */
 export function rankSearchDocuments<D extends SearchDocument>(
   documents: readonly D[],
@@ -71,16 +85,13 @@ export function rankSearchDocuments<D extends SearchDocument>(
   const ranked =
     words.length === 0
       ? []
-      : documents.flatMap((document) => {
-          const level = levelOf(document, normalized, words);
-          return level === null ? [] : [{ document, level }];
-        });
+      : documents.flatMap((document) => rankOf(document, normalized, words) ?? []);
   const inGroup = (group: SearchGroup) =>
     ranked
       .filter(({ document }) => document.type === group)
       .sort(
         (a, b) =>
-          MATCH_LEVELS.indexOf(a.level) - MATCH_LEVELS.indexOf(b.level) ||
+          compareRanks(a, b) ||
           compareText(a.document.label, b.document.label) ||
           compareText(a.document.id, b.document.id),
       )
@@ -92,4 +103,39 @@ export function rankSearchDocuments<D extends SearchDocument>(
     reading_path: inGroup('reading_path'),
     passage: inGroup('passage'),
   };
+}
+
+type Ranked<D extends SearchDocument> = Record<SearchGroup, readonly RankedDocument<D>[]>;
+
+/** Whether a result matched a name (its label or another), as a best match must. */
+const isNameLevel = (level: MatchLevel) => level !== 'text';
+
+/**
+ * The result that matches best whatever its kind (plan 6.7): the first of each group, compared by
+ * level, then a match in the label over one through an alias, then the order of the groups. A
+ * match in the text alone is never the best, so `null` when every group's first is one.
+ */
+export function bestMatch<D extends SearchDocument>(
+  groups: Ranked<D>,
+): { readonly group: SearchGroup; readonly id: string } | null {
+  const firsts = SEARCH_GROUPS.flatMap((group) => {
+    const [first] = groups[group];
+    return first !== undefined && isNameLevel(first.level) ? [{ group, first }] : [];
+  });
+  // The sort is stable, so equal ranks keep the order of the groups.
+  const [best] = firsts.sort((a, b) => compareRanks(a.first, b.first));
+  return best === undefined ? null : { group: best.group, id: best.first.document.id };
+}
+
+/**
+ * The groups that have answers, in the order the page lists them: those whose best is a name match
+ * first, then those with only text matches, each in the fixed order of `SEARCH_GROUPS`.
+ */
+export function groupOrder<D extends SearchDocument>(groups: Ranked<D>): SearchGroup[] {
+  const answered = SEARCH_GROUPS.filter((group) => groups[group].length > 0);
+  const named = (group: SearchGroup) => {
+    const [first] = groups[group];
+    return first !== undefined && isNameLevel(first.level);
+  };
+  return [...answered.filter(named), ...answered.filter((group) => !named(group))];
 }

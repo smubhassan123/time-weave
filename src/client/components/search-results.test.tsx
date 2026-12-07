@@ -12,9 +12,12 @@ const B = '00000000-0000-4000-8000-000000000002';
 const result = (extra: Partial<SearchResult>): SearchResult => ({
   id: A,
   label: 'Abu Bakr',
+  level: 'name-word',
   entityType: 'person',
   size: null,
+  dates: null,
   matchedName: null,
+  matchedPart: null,
   mentions: null,
   snippet: [],
   steps: [{ kind: 'read', href: `/r/1/lives/${A}?hl=siddiq` }],
@@ -24,6 +27,8 @@ const result = (extra: Partial<SearchResult>): SearchResult => ({
 const none: SearchResponse = {
   release: 1,
   query: '',
+  best: null,
+  order: [],
   lives: [],
   events: [],
   places: [],
@@ -55,6 +60,7 @@ describe('the search page', () => {
     const root = render({
       ...none,
       query: 'siddiq',
+      order: ['lives', 'events'],
       lives: [result({})],
       events: [
         result({
@@ -80,6 +86,7 @@ describe('the search page', () => {
     const root = render({
       ...none,
       query: 'siddiq',
+      order: ['events'],
       events: [
         result({
           label: 'The Night Journey',
@@ -108,6 +115,7 @@ describe('the search page', () => {
     const root = render({
       ...none,
       query: 'ali',
+      order: ['lives', 'paths'],
       lives: [
         result({
           matchedName: 'al-Ṣiddīq',
@@ -136,10 +144,118 @@ describe('the search page', () => {
     expect(rows[1]?.textContent).toContain('Mentions Abu Bakr · 24 steps');
   });
 
+  it('says which part of a name matched, and falls back to the name alone', () => {
+    const root = render({
+      ...none,
+      query: 'siddiq',
+      order: ['lives'],
+      lives: [
+        result({ matchedName: 'al-Ṣiddīq', matchedPart: 'laqab' }),
+        result({ id: B, label: 'ʿĀʾishah', matchedName: 'bint al-Ṣiddīq', matchedPart: 'nasab' }),
+        result({ id: A, label: 'Hind', matchedName: 'al-Ṣiddīq' }),
+      ],
+    });
+    expect([...root.querySelectorAll('[data-search-row]')].map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Matched the title “al-Ṣiddīq” · Person'),
+      expect.stringContaining('Matched the lineage “bint al-Ṣiddīq” · Person'),
+      expect.stringContaining('Matched “al-Ṣiddīq” · Person'),
+    ]);
+  });
+
+  it('shows the years of a life and the dates of an event between the match and the kind', () => {
+    const root = render({
+      ...none,
+      query: 'badr',
+      order: ['lives', 'events'],
+      lives: [
+        result({
+          matchedName: 'Abū Bakr',
+          dates: { ah: '51 BH – 13 AH', ce: '573 CE – 634 CE' },
+        }),
+      ],
+      events: [
+        result({
+          id: B,
+          label: 'Battle of Badr',
+          entityType: null,
+          dates: { ah: null, ce: '624 CE' },
+        }),
+      ],
+    });
+    const [life, event] = [...root.querySelectorAll('[data-search-row]')];
+    expect(life?.querySelector('.date-ce')?.textContent).toBe('573 CE – 634 CE');
+    expect(life?.querySelector('.date-ah')?.textContent).toBe('51 BH – 13 AH');
+    expect(life?.querySelector('[class*="meta"]')?.textContent).toBe(
+      'Matched “Abū Bakr” · 51 BH – 13 AH573 CE – 634 CE · Person',
+    );
+    expect(event?.querySelector('.date')?.textContent).toBe('624 CE');
+    expect(event?.querySelector('.date-ah')).toBeNull();
+  });
+
+  it('shows the best match first, once, and the groups in the order given', () => {
+    const badr = result({
+      id: B,
+      label: 'Battle of Badr',
+      level: 'name-word',
+      entityType: null,
+      steps: [{ kind: 'open', href: `/r/1/events/${B}?hl=badr` }],
+    });
+    const other = result({
+      id: '00000000-0000-4000-8000-000000000003',
+      label: 'The Night of Badr',
+      entityType: null,
+      steps: [{ kind: 'open', href: '/r/1/events/other?hl=badr' }],
+    });
+    const root = render({
+      ...none,
+      query: 'badr',
+      best: { group: 'events', id: B },
+      order: ['events', 'lives'],
+      lives: [result({ level: 'text' })],
+      events: [badr, other],
+    });
+    expect(
+      [...root.querySelectorAll('section')].map(
+        (section) => section.querySelector('h2')?.textContent,
+      ),
+    ).toEqual(['Best match', 'Events', 'Lives']);
+    const titles = [...root.querySelectorAll('[data-search-row]')].map(
+      (row) => row.querySelector('li > div span')?.textContent,
+    );
+    expect(titles).toEqual(['Battle of Badr', 'The Night of Badr', 'Abu Bakr']);
+    expect(root.textContent.split('Battle of Badr')).toHaveLength(2);
+  });
+
+  it('leaves out a group whose only result is the best match, and keeps the rest without a best match', () => {
+    const only = result({ id: B, label: 'Battle of Badr', entityType: null });
+    const root = render({
+      ...none,
+      query: 'badr',
+      best: { group: 'events', id: B },
+      order: ['events', 'lives'],
+      lives: [result({ level: 'text' })],
+      events: [only],
+    });
+    expect([...root.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual([
+      'Best match',
+      'Lives',
+    ]);
+    const text = render({
+      ...none,
+      query: 'badr',
+      order: ['lives'],
+      lives: [result({ level: 'text' })],
+    });
+    expect([...text.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual([
+      'Lives',
+    ]);
+  });
+
   it('lists passages under their own heading, marks the matched words, and opens the passage', () => {
     const root = render({
       ...none,
       query: 'trench',
+      order: ['passages'],
       passages: [
         result({
           id: B,
@@ -171,6 +287,7 @@ describe('the search page', () => {
     const root = render({
       ...none,
       query: 'x',
+      order: ['events'],
       events: [result({ snippet: [{ text: 'He said أبو بكر twice', match: false }] })],
     });
     expect(root.querySelector('bdi[lang="ar"]')?.textContent).toBe('أبو بكر');

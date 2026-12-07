@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { checkResponseSchema, releaseSummarySchema } from './author-api';
 import { readinessTypeSchema } from './edits';
-import { idSchema, readinessSchema } from './primitives';
+import { dateWordsSchema, idSchema, readinessSchema } from './primitives';
 
 /**
  * What the workspace screen (W13) reads: the attention list, what changed since the live
@@ -108,8 +108,6 @@ export const boundsQuerySchema = z.strictObject({
   entityId: idSchema.optional(),
 });
 export type BoundsQuery = z.infer<typeof boundsQuerySchema>;
-
-const dateWordsSchema = z.strictObject({ ah: z.string().nullable(), ce: z.string() });
 
 /**
  * What the engine says about one event as the next release would hold it, in the reading page's

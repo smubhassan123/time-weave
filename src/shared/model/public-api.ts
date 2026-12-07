@@ -25,12 +25,14 @@ import { passageKindSchema } from './passage-reference';
 import { passageRelationSchema } from './passages';
 import {
   comparisonModeSchema,
+  dateWordsSchema,
   displayCalendarSchema,
   endpointSchema,
   entityTypeSchema,
   identifierSchema,
   idSchema,
   nonBlankSchema,
+  personNamePartSchema,
   roleKeySchema,
   slugSchema,
 } from './primitives';
@@ -686,29 +688,48 @@ export const searchStepSchema = z.strictObject({
   href: nonBlankSchema,
 });
 
+/** What a result matched, best first: the label itself, a word of a name, a name, only the text. */
+export const matchLevelSchema = z.enum(['label', 'name-word', 'name', 'text']);
+export type MatchLevel = z.infer<typeof matchLevelSchema>;
+
+/** The five groups of the answer, in the order the page lists them when it has no better one. */
+export const searchGroupKeySchema = z.enum(['lives', 'events', 'places', 'paths', 'passages']);
+export type SearchGroupKey = z.infer<typeof searchGroupKeySchema>;
+
 /**
- * One result. `matchedName` is the form of the name the query matched when it is not the label
- * ("al-Ṣiddīq" for Abu Bakr), and `mentions` the name of a person the text mentions whose name or
+ * One result. `level` is what it matched. `matchedName` is the form of the name the query matched
+ * when it is not the label ("al-Ṣiddīq" for Abu Bakr), `matchedPart` the part of a person's name
+ * that form is (the title, the lineage) when it is one, and `mentions` the name of a person the text mentions whose name or
  * alias matched when the text itself has no such words (an Arabic-script mention found by
  * "siddiq"). `snippet` is the original text around the match, empty when there is none to show.
- * `entityType` is set for lives, and `size` for reading paths (their steps).
+ * `entityType` is set for lives, and `size` for reading paths (their steps). `dates` are a life's
+ * years or an event's dates, and `null` where the release has none (or the result has no date).
  */
 export const searchResultSchema = z.strictObject({
   id: idSchema,
   label: nonBlankSchema,
+  level: matchLevelSchema,
   entityType: entityTypeSchema.nullable(),
   size: z.int().min(0).nullable(),
+  dates: dateWordsSchema.nullable(),
   matchedName: nonBlankSchema.nullable(),
+  matchedPart: personNamePartSchema.nullable(),
   mentions: nonBlankSchema.nullable(),
   snippet: z.array(snippetSegmentSchema),
   steps: z.array(searchStepSchema).min(1).max(2),
 });
 export type SearchResult = z.infer<typeof searchResultSchema>;
 
-/** `GET /r/{release}/search?q=`: the answers in five groups, each best match first. */
+/**
+ * `GET /r/{release}/search?q=`: the answers in five groups, each best match first. `best` is the
+ * result that matches best across the groups (a label or name match, never only the text), and
+ * `order` the groups that have answers, those with a name match first.
+ */
 export const searchResponseSchema = z.strictObject({
   release: releaseNumberSchema,
   query: z.string(),
+  best: z.strictObject({ group: searchGroupKeySchema, id: idSchema }).nullable(),
+  order: z.array(searchGroupKeySchema),
   lives: z.array(searchResultSchema),
   events: z.array(searchResultSchema),
   places: z.array(searchResultSchema),

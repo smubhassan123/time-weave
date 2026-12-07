@@ -1,9 +1,11 @@
 import Link from 'next/link';
+import { Fragment } from 'react';
 
 import { fillTemplate, isolate, plural } from '@/shared/helpers';
-import type { SearchResponse, SearchResult } from '@/shared/model';
+import type { SearchGroupKey, SearchResponse, SearchResult } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { DateLabel } from './date-label';
 import { IsolatedText } from './isolated-text';
 import { LifeGlyph } from './life-glyph';
 import { SearchKeys } from './search-keys';
@@ -13,22 +15,49 @@ const text = strings.search;
 
 const GLYPHS = { events: '•', places: '◇', paths: '≡', passages: '“' } as const;
 
-/** The line under a result's name: what it matched, then what kind of thing it is. */
-function metaOf(result: SearchResult): string {
-  return [
-    result.matchedName === null
-      ? null
-      : fillTemplate(text.matchedName, { name: result.matchedName }),
-    result.mentions === null ? null : fillTemplate(text.mentions, { name: result.mentions }),
-    result.entityType === null ? null : strings.person.kinds[result.entityType],
-    result.size === null ? null : plural(result.size, text.size),
-  ]
-    .filter((part) => part !== null)
-    .join(' · ');
+/** What the result matched, as words: the name with its part where it is one, or whom the text mentions. */
+function matchedText(result: SearchResult): string | null {
+  if (result.matchedName !== null) {
+    return result.matchedPart === null
+      ? fillTemplate(text.matchedName, { name: result.matchedName })
+      : fillTemplate(text.matchedPart, {
+          part: text.nameParts[result.matchedPart],
+          name: result.matchedName,
+        });
+  }
+  return result.mentions === null ? null : fillTemplate(text.mentions, { name: result.mentions });
 }
 
-function Result({ result, group }: { result: SearchResult; group: keyof typeof GLYPHS | 'lives' }) {
-  const meta = metaOf(result);
+/** The line under a result's name: what it matched, its dates, then what kind of thing it is. */
+function Meta({ result }: { result: SearchResult }) {
+  const matched = matchedText(result);
+  const kind =
+    result.entityType !== null
+      ? strings.person.kinds[result.entityType]
+      : result.size === null
+        ? null
+        : plural(result.size, text.size);
+  const parts = [
+    matched === null ? null : <IsolatedText>{matched}</IsolatedText>,
+    result.dates === null ? null : <DateLabel {...result.dates} />,
+    kind === null ? null : <IsolatedText>{kind}</IsolatedText>,
+  ].filter((part) => part !== null);
+  if (parts.length === 0) {
+    return null;
+  }
+  return (
+    <span className={styles.meta}>
+      {parts.map((part, index) => (
+        <Fragment key={index}>
+          {index === 0 ? null : ' · '}
+          {part}
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+function Result({ result, group }: { result: SearchResult; group: SearchGroupKey }) {
   const [first, second] = result.steps;
   return (
     <li className={styles.row} data-search-row="">
@@ -45,11 +74,7 @@ function Result({ result, group }: { result: SearchResult; group: keyof typeof G
         <span className={styles.title}>
           <IsolatedText>{result.label}</IsolatedText>
         </span>
-        {meta === '' ? null : (
-          <span className={styles.meta}>
-            <IsolatedText>{meta}</IsolatedText>
-          </span>
-        )}
+        <Meta result={result} />
         {result.snippet.length === 0 ? null : (
           <p className={styles.snippet} dir="auto">
             {result.snippet.map((segment, index) =>
@@ -85,14 +110,20 @@ function Result({ result, group }: { result: SearchResult; group: keyof typeof G
 }
 
 /**
- * The answers to a search (W11, M13): lives, events, places, reading paths, and passages, each with its
- * match shown in the original words and a next step or two. The field is a plain form, so the
- * search works before any script has run.
+ * The answers to a search (W11, M13): the best match first whatever its kind, then lives, events,
+ * places, reading paths, and passages (those with a name match before those with only text), each
+ * with its match shown in the original words and a next step or two. The field is a plain form,
+ * so the search works before any script has run.
  */
 export function SearchResults({ results }: { results: SearchResponse }) {
-  const groups = (['lives', 'events', 'places', 'paths', 'passages'] as const).filter(
-    (group) => results[group].length > 0,
-  );
+  const { best } = results;
+  const bestResult = best === null ? undefined : results[best.group].find((r) => r.id === best.id);
+  const groups = results.order
+    .map((group) => ({
+      group,
+      results: results[group].filter((result) => result !== bestResult),
+    }))
+    .filter(({ results: listed }) => listed.length > 0);
   const blank = results.query.trim() === '';
   return (
     <div className={styles.search}>
@@ -118,21 +149,33 @@ export function SearchResults({ results }: { results: SearchResponse }) {
       <div aria-live="polite">
         {blank ? (
           <p className={styles.note}>{text.start}</p>
-        ) : groups.length === 0 ? (
+        ) : bestResult === undefined && groups.length === 0 ? (
           <p className={styles.note}>{fillTemplate(text.none, { text: results.query })}</p>
         ) : (
-          groups.map((group) => (
-            <section key={group} aria-labelledby={`search-${group}`} className={styles.group}>
-              <h2 id={`search-${group}`} className={styles.heading}>
-                {text.groups[group]}
-              </h2>
-              <ul className={styles.list}>
-                {results[group].map((result) => (
-                  <Result key={result.id} result={result} group={group} />
-                ))}
-              </ul>
-            </section>
-          ))
+          <>
+            {best === null || bestResult === undefined ? null : (
+              <section aria-labelledby="search-best" className={styles.group}>
+                <h2 id="search-best" className={styles.heading}>
+                  {text.best}
+                </h2>
+                <ul className={styles.list}>
+                  <Result result={bestResult} group={best.group} />
+                </ul>
+              </section>
+            )}
+            {groups.map(({ group, results: listed }) => (
+              <section key={group} aria-labelledby={`search-${group}`} className={styles.group}>
+                <h2 id={`search-${group}`} className={styles.heading}>
+                  {text.groups[group]}
+                </h2>
+                <ul className={styles.list}>
+                  {listed.map((result) => (
+                    <Result key={result.id} result={result} group={group} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </>
         )}
       </div>
       <p className={styles.keys}>
