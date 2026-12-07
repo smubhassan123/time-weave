@@ -30,3 +30,15 @@
   gap: var(--space-3);
   padding-inline-start: var(--space-5);
 }
+
+/* The marks of the weave, one to a row: the drawing beside its words (the legend's row). */
+.section .marks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 0;
+}
+
+.section .marks > li {
+  font-size: 15px;
+}

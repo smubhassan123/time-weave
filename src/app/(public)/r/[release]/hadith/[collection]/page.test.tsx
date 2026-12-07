@@ -70,6 +70,14 @@ describe('a hadith collection page', () => {
     expect(html).toContain('Undated');
   });
 
+  it('has a breadcrumb back to the hadith collections, ending at this collection', async () => {
+    const html = await render();
+    const crumbs = html.slice(html.indexOf('<nav'), html.indexOf('</nav>'));
+    expect(crumbs).toContain('<a href="/r/4/hadith">Hadith</a>');
+    expect(crumbs).toContain('aria-current="page"');
+    expect(crumbs).toContain('Bukhari');
+  });
+
   it('is not found for a bad address, and for a collection the release has no hadith of', async () => {
     await expect(render({ collection: 'Not A Key' })).rejects.toThrow('NOT_FOUND');
     mocks.hadith.mockResolvedValue(null);

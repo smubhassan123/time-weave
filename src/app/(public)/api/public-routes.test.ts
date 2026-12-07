@@ -21,6 +21,7 @@ import { GET as entity } from './r/[release]/entities/[id]/route';
 import { GET as participants } from './r/[release]/events/[id]/participants/route';
 import { GET as event } from './r/[release]/events/[id]/route';
 import { GET as hadith } from './r/[release]/hadith/[collection]/route';
+import { GET as hadithIndex } from './r/[release]/hadith/route';
 import { GET as order } from './r/[release]/order/route';
 import { GET as passage } from './r/[release]/passages/[id]/route';
 import { GET as path } from './r/[release]/paths/[id]/route';
@@ -89,6 +90,7 @@ describe('the public read routes', () => {
       ['path', call(path, { release: '1', id: LIFE_OF_ALI_PATH })],
       ['quran', call(quran, { release: '1' })],
       ['surah', call(surah, { release: '1', surah: '8' })],
+      ['hadith index', call(hadithIndex, { release: '1' })],
       ['hadith', call(hadith, { release: '1', collection: 'bukhari' })],
       ['passage', call(passage, { release: '1', id: PASSAGE_BADR })],
     ];
@@ -170,6 +172,7 @@ describe('the public read routes', () => {
     expect((await call(hadith, { release: '1', collection: 'Bukhari 1' })).status).toBe(400);
     expect((await call(passage, { release: '1', id: 'not-an-id' })).status).toBe(400);
     expect((await call(quran, { release: '0' })).status).toBe(400);
+    expect((await call(hadithIndex, { release: '0' })).status).toBe(400);
   });
 
   it('answer a search with the groups of the release, and a blank search with none', async () => {

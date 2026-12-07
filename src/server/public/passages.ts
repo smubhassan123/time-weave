@@ -26,6 +26,7 @@ import {
 import type {
   EventPassage,
   EventSummary,
+  HadithIndexResponse,
   HadithResponse,
   PassageEntry,
   PassageEvent,
@@ -231,9 +232,32 @@ export async function getSurah(
 }
 
 /**
+ * `GET /r/{release}/hadith`: the collections the release has a passage of, by the name a reader
+ * sees, each with how many. A collection with none is not listed (its own page is a 404).
+ */
+export async function getHadithIndex(
+  deps: PublicDeps,
+  release: PublishedRelease,
+): Promise<HadithIndexResponse> {
+  const found = await deps.repos.content.releasedPassages(release, { kind: 'hadith' });
+  const collections = await collectionsOf(deps, found);
+  return {
+    release: release.number,
+    collections: collections
+      .map((collection) => ({
+        key: collection.key,
+        nameEn: collectionReadingName({ key: collection.key, nameEn: collection.name_en }),
+        nameAr: collection.name_ar,
+        passageCount: found.filter((passage) => passage.collection_key === collection.key).length,
+      }))
+      .filter(({ passageCount }) => passageCount > 0)
+      .sort((a, b) => compareText(a.nameEn, b.nameEn) || compareText(a.key, b.key)),
+  };
+}
+
+/**
  * `GET /r/{release}/hadith/{collection}`: the collection's passages by hadith number. A
- * collection the release has no passage of is a 404, since there is no list of collections to
- * have led there.
+ * collection the release has no passage of is a 404; `getHadithIndex` lists the ones it has.
  */
 export async function getHadithCollection(
   deps: PublicDeps,

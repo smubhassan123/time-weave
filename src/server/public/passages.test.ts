@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { AppError } from '@/server/http';
 import {
   eventPassageSchema,
+  hadithIndexResponseSchema,
   hadithResponseSchema,
   passageResponseSchema,
   quranResponseSchema,
@@ -12,6 +13,7 @@ import {
 import { getEvent } from './events';
 import {
   getHadithCollection,
+  getHadithIndex,
   getPassage,
   getQuran,
   getSurah,
@@ -164,6 +166,24 @@ describe('a surah', () => {
       },
     });
     expect(passages[0]?.era?.event?.timing.status).toBe('lower_only');
+  });
+});
+
+describe('the hadith collections of a release', () => {
+  it('lists the ones with a passage in the release, by reading name, each with its count', async () => {
+    const response = hadithIndexResponseSchema.parse(await call(getHadithIndex));
+    expect(response.release).toBe(1);
+    // Muslim has only a draft passage in the scenario, so it is not listed.
+    expect(response.collections).toEqual([
+      { key: 'bukhari', nameEn: 'Bukhārī', nameAr: 'صحيح البخاري', passageCount: 1 },
+    ]);
+  });
+
+  it('is an empty list when the release has no hadith', async () => {
+    const { deps, release } = scenario;
+    const content = { ...deps.repos.content, releasedPassages: () => Promise.resolve([]) };
+    const response = await getHadithIndex({ ...deps, repos: { ...deps.repos, content } }, release);
+    expect(response.collections).toEqual([]);
   });
 });
 

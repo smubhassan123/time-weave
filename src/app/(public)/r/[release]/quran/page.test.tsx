@@ -51,6 +51,10 @@ describe('the Qur’an page', () => {
     expect(html).toContain('No verse yet');
   });
 
+  it('links to the hadith collections', async () => {
+    expect(await render()).toContain('href="/r/4/hadith"');
+  });
+
   it('is titled', () => {
     expect(metadata).toEqual(titled('The Qur’an'));
   });

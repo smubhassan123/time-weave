@@ -17,15 +17,14 @@ export function PassageCrumbs({
   current,
 }: {
   label: string;
-  /** A place with no page of its own (there is no list of hadith collections) has no `href`. */
-  above: readonly { readonly href?: string; readonly text: string }[];
+  above: readonly { readonly href: string; readonly text: string }[];
   current: string;
 }) {
   return (
     <nav className={styles.crumbs} aria-label={label}>
       {above.map(({ href, text }) => (
         <span key={text}>
-          {href === undefined ? text : <Link href={href}>{text}</Link>}
+          <Link href={href}>{text}</Link>
           <span aria-hidden="true"> › </span>
         </span>
       ))}

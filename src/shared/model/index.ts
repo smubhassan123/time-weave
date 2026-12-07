@@ -497,6 +497,7 @@ export type {
 
 export {
   collectionParamSchema,
+  hadithIndexResponseSchema,
   hadithResponseSchema,
   passageEntrySchema,
   passageEraSchema,
@@ -508,6 +509,7 @@ export {
   surahSummarySchema,
 } from './public-passages';
 export type {
+  HadithIndexResponse,
   HadithResponse,
   PassageEntry,
   PassageEra,

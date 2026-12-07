@@ -93,6 +93,8 @@ export const hrefs = {
   quran: (release: number) => `${root(release)}/quran`,
   /** One surah's passages in ayah order. */
   surah: (release: number, surah: number) => `${root(release)}/quran/${String(surah)}`,
+  /** The hadith collections the release has a passage of, with how many. */
+  hadith: (release: number) => `${root(release)}/hadith`,
   /** One hadith collection's passages by number; `key` is the collection's key, such as `abu-dawud`. */
   hadithCollection: (release: number, key: string) => `${root(release)}/hadith/${key}`,
   /** One Quran passage or hadith with its events. */

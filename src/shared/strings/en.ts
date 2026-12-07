@@ -2226,6 +2226,55 @@ export const en = {
           'A range says which days are possible. It does not say which are likely: no day inside it is more probable than another. For an event that happened at one moment, the range is the time it could have happened, not how long it lasted.',
         ],
       },
+      // Each mark is drawn beside its words by the weave's own legend drawing (M68).
+      {
+        heading: 'The marks',
+        blocks: [
+          'On the weave, each date is drawn as a mark. Here is each mark as the weave draws it, with what it means. None is drawn more exactly than the sources allow.',
+        ],
+        marks: [
+          {
+            samples: ['known-day'] as const,
+            name: 'Known day.',
+            text: 'A solid bead. 17 Ramaḍān 2 AH.',
+          },
+          {
+            samples: ['known-period'] as const,
+            name: 'Known month or year.',
+            text: 'The bead stretches across the whole month or year.',
+          },
+          {
+            samples: ['between'] as const,
+            name: 'Sometime between.',
+            text: 'Even, never shaded. It is not a “most likely” date.',
+          },
+          {
+            samples: ['after', 'before'] as const,
+            name: 'After or before.',
+            text: 'One side is open. “After the Hijra.”',
+          },
+          {
+            samples: ['span'] as const,
+            name: 'A span.',
+            text: 'The thread thickens for a tenure or phase. “Caliph.”',
+          },
+          {
+            samples: ['uncertain-span'] as const,
+            name: 'Span with uncertain ends.',
+            text: 'Solid where it is certain, hatched where it might be.',
+          },
+          {
+            samples: ['undated'] as const,
+            name: 'Loose beads.',
+            text: 'Events with no date. They are not placed on the calendar.',
+          },
+          {
+            samples: ['reading-line'] as const,
+            name: 'The reading line.',
+            text: 'Fixed while time scrolls under it. Whatever crosses it lights up, with everyone’s age and status.',
+          },
+        ],
+      },
       {
         heading: 'What is never shown',
         blocks: [
@@ -2467,6 +2516,7 @@ export const en = {
       none: 'No verse yet',
       ayahs: { one: '{count} ayah', other: '{count} ayahs' },
       places: { meccan: 'Meccan', medinan: 'Medinan' },
+      hadithLink: 'Hadith collections',
     },
     surah: {
       breadcrumbLabel: 'Where you are',
@@ -2475,6 +2525,12 @@ export const en = {
     },
     hadith: {
       eyebrow: 'Hadith',
+      title: 'Hadith',
+      intro:
+        'The collections, with how many of their hadith the author has tied to the events they were said during. Only those hadith are kept here: there is no full text of any collection.',
+      listHeading: 'The collections',
+      count: { one: '{count} hadith tied to events', other: '{count} hadith tied to events' },
+      none: 'No hadith of any collection is tied to an event in this release yet.',
     },
     one: {
       eyebrow: '{kind} {reference}',

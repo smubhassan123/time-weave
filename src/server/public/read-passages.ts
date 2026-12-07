@@ -2,12 +2,18 @@ import 'server-only';
 
 import { unstable_cache } from 'next/cache';
 
-import type { HadithView, PassagePageView, QuranResponse, SurahView } from '@/shared/model';
+import type {
+  HadithIndexResponse,
+  HadithView,
+  PassagePageView,
+  QuranResponse,
+  SurahView,
+} from '@/shared/model';
 
 import { pinnedRelease } from './deps';
 import { orNull } from './or-null';
 import { getHadithView, getPassageView, getSurahView } from './passage-views';
-import { getQuran } from './passages';
+import { getHadithIndex, getQuran } from './passages';
 
 /**
  * The Quran and hadith pages' data, kept per release. A published release never changes, so
@@ -20,6 +26,14 @@ const readQuran = unstable_cache(
     return getQuran(deps, release);
   },
   ['quran'],
+);
+
+const readHadithIndex = unstable_cache(
+  async (releaseNumber: number): Promise<HadithIndexResponse> => {
+    const { deps, release } = await pinnedRelease(releaseNumber);
+    return getHadithIndex(deps, release);
+  },
+  ['hadith-index'],
 );
 
 const readSurah = unstable_cache(
@@ -52,6 +66,9 @@ export const getQuranPage = (release: number): Promise<QuranResponse | null> =>
 
 export const getSurahPage = (release: number, surah: number): Promise<SurahView | null> =>
   orNull(() => readSurah(release, surah));
+
+export const getHadithIndexPage = (release: number): Promise<HadithIndexResponse | null> =>
+  orNull(() => readHadithIndex(release));
 
 export const getHadithPage = (release: number, collection: string): Promise<HadithView | null> =>
   orNull(() => readCollection(release, collection));
