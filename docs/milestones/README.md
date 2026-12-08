@@ -245,6 +245,12 @@ From comparing every public reader screen on production with the v2 boards ([rep
 | M68 | [Reader details: How dates work, hadith index](m68-reader-details.md) | public UI | M48, M55 | Marks on How dates work, hadith breadcrumb and index. |
 | M69 | [Phone sheets and no clipped text](m69-phone-sheets.md) | public UI | M61, M64, M66 | One bottom sheet for every phone overlay, scroll lock, no cut-off text, phone bars on reading paths. |
 
+### Author workspace (Mubashir, 2026-12-08)
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M73 | [Author overview: what the next release changes](m73-author-overview-changes.md) | server, author UI | M29 | Count only what the next publish changes, list changes first, filter Needs attention by kind. |
+
 ### Testing
 
 | # | Milestone | Module | Depends on | What it does |

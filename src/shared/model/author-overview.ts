@@ -83,7 +83,11 @@ export type ChangeItem = z.infer<typeof changeItemSchema>;
 
 export const overviewSchema = z.strictObject({
   check: checkResponseSchema,
-  /** Entities, events (not lifespans), reading paths, featured comparisons, and passages that are ready or drafts. */
+  /**
+   * The ready changes: ready entities, events (not lifespans), reading paths, featured
+   * comparisons, and passages that are `new` or `changed` against the live release, so a publish
+   * would add or update them. Items the release already holds as they are do not count.
+   */
   ready: z.int().min(0),
   drafts: z.int().min(0),
   attention: z.array(attentionItemSchema),

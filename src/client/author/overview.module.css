@@ -136,6 +136,51 @@
   color: var(--faded-ink);
 }
 
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+/* A kind's chip as a button: solid for what blocks a publish, dashed for what only advises. */
+.filterButton {
+  composes: chip;
+  background: transparent;
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+
+.filterButtonQuiet {
+  composes: chipQuiet;
+  background: transparent;
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+
+.filterAll {
+  composes: chip;
+  border-color: var(--muted);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+
+.filterAll[aria-pressed='true'] {
+  background: var(--chip);
+}
+
+.filterButton[aria-pressed='true'] {
+  background: var(--rubric);
+  color: var(--paper);
+}
+
+.filterButtonQuiet[aria-pressed='true'] {
+  background: var(--chip);
+  color: var(--ink);
+}
+
 .rowText {
   display: flex;
   flex: 1 1 320px;

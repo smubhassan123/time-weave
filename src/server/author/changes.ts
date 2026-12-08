@@ -49,12 +49,14 @@ const ORDER: readonly ChangeItem['what'][] = ['changed', 'removed', 'new'];
  * draft now is `removed` (a publish includes only ready items). `pinned` is the revision the
  * release pins of each item, by `type:id`; an item of the same revision that is still ready is
  * not listed. Rows come grouped by what changed, then by title; `more` counts those over `limit`.
+ * `ready` counts, over all of them and not only the listed rows, the ready items a publish would
+ * add or update (`new` or `changed`): a `removed` item leaves the release, and a draft is not in it.
  */
 export function changedSince(
   items: readonly WorkspaceItem[],
   pinned: ReadonlyMap<string, number>,
   limit = MAX_CHANGES,
-): { readonly items: ChangeItem[]; readonly more: number } {
+): { readonly items: ChangeItem[]; readonly more: number; readonly ready: number } {
   const changed = items.flatMap((item): ChangeItem[] => {
     const held = pinned.get(`${item.type}:${item.id}`);
     const what =
@@ -85,7 +87,11 @@ export function changedSince(
       compareText(normalizeSearchText(a.title), normalizeSearchText(b.title)) ||
       compareText(a.id, b.id),
   );
-  return { items: sorted.slice(0, limit), more: Math.max(0, sorted.length - limit) };
+  return {
+    items: sorted.slice(0, limit),
+    more: Math.max(0, sorted.length - limit),
+    ready: sorted.filter((row) => row.readiness === 'ready' && row.what !== 'removed').length,
+  };
 }
 
 /** The part of a stored step that decides whether it was edited (not where it stands). */

@@ -56,12 +56,17 @@ export function WorkspaceOverview({ overview }: { readonly overview: Overview })
             <span className={styles.statLabel}>{plural(pending, text.stats.pending)}</span>
           </div>
         </div>
-        <AttentionList items={attention} clashesUnknown={check.status === 'invalid'} />
         <ChangesList changes={changes} />
+        <AttentionList items={attention} clashesUnknown={check.status === 'invalid'} />
         <ImportPanel />
       </main>
       <aside className={styles.aside}>
-        <PublishPanel check={check} ready={ready} live={changes.since} />
+        <PublishPanel
+          check={check}
+          ready={ready}
+          removed={changes.items.some((item) => item.what === 'removed')}
+          live={changes.since}
+        />
         <section aria-labelledby="releases-heading">
           <h2 id="releases-heading" className={styles.sectionTitle}>
             {text.releases.heading}

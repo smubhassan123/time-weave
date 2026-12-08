@@ -78,6 +78,50 @@ describe('what changed since the live release', () => {
     ]);
   });
 
+  it('counts the ready items a publish would add or update, and not drafts or removed ones', () => {
+    const pinned = new Map([
+      ['event:id-1', 1],
+      ['event:id-2', 1],
+      ['event:id-3', 1],
+    ]);
+    const { items, ready } = changedSince(
+      [
+        item(1),
+        item(2, { revision: 2 }),
+        item(3, { readiness: 'draft' }),
+        item(4),
+        item(5, { readiness: 'draft' }),
+      ],
+      pinned,
+    );
+    expect(items.map((row) => [row.id, row.what])).toEqual([
+      ['id-2', 'changed'],
+      ['id-3', 'removed'],
+      ['id-4', 'new'],
+      ['id-5', 'new'],
+    ]);
+    expect(ready).toBe(2);
+  });
+
+  it('counts every ready item before the first release, and none when the release holds them all', () => {
+    const all = [item(1), item(2), item(3, { readiness: 'draft' })];
+    expect(changedSince(all, new Map()).ready).toBe(2);
+    const pinned = new Map([
+      ['event:id-1', 1],
+      ['event:id-2', 1],
+      ['event:id-3', 1],
+    ]);
+    expect(changedSince(all.slice(0, 2), pinned).ready).toBe(0);
+  });
+
+  it('counts past the rows it lists', () => {
+    const many = Array.from({ length: 150 }, (_, n) => item(n));
+    const { items, more, ready } = changedSince(many, new Map());
+    expect(items).toHaveLength(100);
+    expect(more).toBe(50);
+    expect(ready).toBe(150);
+  });
+
   it('keeps the first rows of a long list and counts the rest', () => {
     const many = Array.from({ length: 5 }, (_, n) => item(n));
     const { items, more } = changedSince(many, new Map(), 3);

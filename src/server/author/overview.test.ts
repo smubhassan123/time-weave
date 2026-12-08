@@ -56,6 +56,31 @@ describe('the workspace overview', () => {
     ]);
   });
 
+  it('counts only the ready changes: none once the release holds every ready item, one after a new revision', async () => {
+    const memory = world();
+    memory.event(TRUCE, eventVersion(TRUCE, 'The Truce'), { readiness: 'draft' });
+    expect((await publish(memory.publishDeps, { notes: 'First' })).status).toBe('published');
+    memory.clock.ms += 1000;
+    expect(await overviewOf(memory)).toMatchObject({ ready: 0, drafts: 1 });
+
+    memory.revise('event_versions', BADR, { title: 'Badr' });
+    expect((await overviewOf(memory)).ready).toBe(1);
+
+    // A new ready event counts; a new draft and an item moved back to draft do not.
+    memory.event(id(13), eventVersion(id(13), 'The Treaty'));
+    memory.event(id(14), eventVersion(id(14), 'The Pact'), { readiness: 'draft' });
+    memory.update('events', HIJRA, { readiness: 'draft' });
+    const overview = await overviewOf(memory);
+    expect(overview.ready).toBe(2);
+    expect(overview.changes.items.map((row) => [row.title, row.what])).toEqual([
+      ['Badr', 'changed'],
+      ['The Hijra', 'removed'],
+      ['The Pact', 'new'],
+      ['The Treaty', 'new'],
+      ['The Truce', 'new'],
+    ]);
+  });
+
   it('lists what changed since the live release, and the history newest first', async () => {
     const memory = world();
     const first = await publish(memory.publishDeps, { notes: 'First' });
