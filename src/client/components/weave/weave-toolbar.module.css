@@ -168,12 +168,13 @@
     width: auto;
     height: auto;
     min-width: 0;
-    overflow: hidden;
+    overflow: visible;
     clip-path: none;
     font-family: var(--font-serif);
     font-size: 17px;
     font-weight: 500;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   .lives {

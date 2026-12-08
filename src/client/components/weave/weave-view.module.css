@@ -21,6 +21,7 @@
 .jump {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -186,23 +187,21 @@
   text-transform: uppercase;
 }
 
+/* The whole title, wrapping onto as many lines as it needs: the card grows (M69). */
 .dockTitle {
-  overflow: hidden;
   font-family: var(--font-serif);
   font-size: 19px;
   line-height: 1.15;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .dockMeta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  overflow: hidden;
+  gap: var(--space-1) var(--space-2);
   color: var(--faded-ink);
   font-size: 12px;
-  white-space: nowrap;
 }
 
 .dockWho {
@@ -242,5 +241,14 @@
 @media (max-width: 719px) {
   .dock {
     display: flex;
+  }
+
+  /* In the View sheet the row stacks if it must, and what it found sits under it, not over the page. */
+  .jumpNote {
+    position: static;
+    flex: 1 1 100%;
+    width: auto;
+    max-width: none;
+    box-shadow: none;
   }
 }

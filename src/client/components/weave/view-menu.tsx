@@ -3,29 +3,37 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { useMediaQuery } from '@/client/helpers/use-media-query';
 import { WEAVE_BANDS } from '@/shared/model';
 import type { ComparisonState, WeaveBand } from '@/shared/model';
 import { strings } from '@/shared/strings';
+
+import { Sheet } from '../sheet';
 
 import { ToggleSwitch } from './toggle-switch';
 import styles from './view-menu.module.css';
 
 const text = strings.weave;
 
+/** Narrower than this the menu is a sheet from the bottom rather than a dropdown (M69). */
+const PHONE_QUERY = '(max-width: 719px)';
+
 /**
- * The "View" menu of the toolbar (W3): a button that opens a panel of choices over the weave.
- * Escape and a click anywhere else close it. The panel is always in the page (hidden while
- * closed), so the choices in it are there for a reader who has not opened it, and a dialog opened
- * from inside it (Display settings) stays where it is while it is open.
+ * The "View" menu of the toolbar (W3): a button that opens a panel of choices over the weave, a
+ * dropdown on the web and a `Sheet` on a phone (M69). Escape and a click anywhere else close it.
+ * The panel is always in the page (hidden while closed), so the choices in it are there for a
+ * reader who has not opened it, and a dialog opened from inside it (Display settings) stays where
+ * it is while it is open.
  */
 export function ViewMenu({ children }: { readonly children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
+  const phone = useMediaQuery(PHONE_QUERY);
 
   useEffect(() => {
-    if (!open) {
+    if (!open || phone) {
       return undefined;
     }
     const onKey = (event: KeyboardEvent) => {
@@ -45,7 +53,7 @@ export function ViewMenu({ children }: { readonly children: ReactNode }) {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onPointer);
     };
-  }, [open]);
+  }, [open, phone]);
 
   return (
     <div ref={root} className={styles.menu}>
@@ -55,7 +63,7 @@ export function ViewMenu({ children }: { readonly children: ReactNode }) {
         className={styles.button}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-haspopup="true"
+        aria-haspopup={phone ? 'dialog' : 'true'}
         onClick={() => {
           setOpen(!open);
         }}
@@ -67,15 +75,28 @@ export function ViewMenu({ children }: { readonly children: ReactNode }) {
         </svg>
         <span className={styles.label}>{text.toolbar.view}</span>
       </button>
-      <div
-        id={panelId}
-        className={styles.panel}
-        role="group"
-        aria-label={text.toolbar.viewLabel}
-        hidden={!open}
-      >
-        {children}
-      </div>
+      {phone ? (
+        <Sheet
+          id={panelId}
+          open={open}
+          onClose={() => {
+            setOpen(false);
+          }}
+          title={text.toolbar.viewLabel}
+        >
+          {children}
+        </Sheet>
+      ) : (
+        <div
+          id={panelId}
+          className={styles.panel}
+          role="group"
+          aria-label={text.toolbar.viewLabel}
+          hidden={!open}
+        >
+          {children}
+        </div>
+      )}
     </div>
   );
 }
