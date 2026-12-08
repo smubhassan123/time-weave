@@ -20,10 +20,23 @@ export interface CheckLine {
   readonly text: string;
 }
 
-export function checkLines(check: CheckResponse, ready: number): CheckLine[] {
+/**
+ * The publish panel's check. `ready` is the number of ready changes and `removed` whether a
+ * publish would also take an item out of the release; with neither, the ok line says there is
+ * nothing new to publish.
+ */
+export function checkLines(check: CheckResponse, ready: number, removed: boolean): CheckLine[] {
+  const nothingNew = ready === 0 && !removed;
   return [
     ...(publishBlockers(check) === 0
-      ? [{ tone: 'ok' as const, text: plural(ready, text.publish.checks.ok) }]
+      ? [
+          {
+            tone: 'ok' as const,
+            text: nothingNew
+              ? text.publish.checks.nothingNew
+              : plural(ready, text.publish.checks.ok),
+          },
+        ]
       : []),
     ...(check.contradictions.length === 0
       ? []

@@ -41,6 +41,17 @@ export const otherEvents: EventListItem[] = [
   }),
 ];
 
+export const MECCAN_ID = '00000000-0000-4000-8000-0000000000d7';
+export const MEDINAN_ID = '00000000-0000-4000-8000-0000000000d8';
+export const ERA_ID = '00000000-0000-4000-8000-0000000000d9';
+
+/** The phases readers' chapters are made of, and a period that is not one. */
+export const periodEvents: EventListItem[] = [
+  item(ERA_ID, 'The Quraysh years', { displayClass: 'period' }),
+  item(MECCAN_ID, 'The Meccan period', { displayClass: 'phase' }),
+  item(MEDINAN_ID, 'The Medinan period', { displayClass: 'phase' }),
+];
+
 export const PERSON_ID = '00000000-0000-4000-8000-0000000000e1';
 export const PERSON2_ID = '00000000-0000-4000-8000-0000000000e2';
 export const PARTICIPATION_ID = '00000000-0000-4000-8000-0000000000c1';

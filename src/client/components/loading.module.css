@@ -1,0 +1,64 @@
+/* The loading mark and the places it stands in while a page waits for its data. */
+
+.spinner {
+  display: inline-flex;
+  align-items: center;
+  color: var(--faded-ink);
+  line-height: 1;
+}
+
+/* A ring in the rule colour with one arc in the accent, readable on the light and the dark ground. */
+.mark {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  border: 2px solid var(--rule);
+  border-top-color: var(--rubric);
+  border-radius: 50%;
+  animation: turn 0.9s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Readers who ask for less motion get the same ring, standing still. */
+@media (prefers-reduced-motion: reduce) {
+  .mark {
+    animation: none;
+  }
+}
+
+.area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--space-7) * 2);
+}
+
+/* A page's content: most of the window, so the footer is where it will be when the content is. */
+.fill {
+  min-height: 60dvh;
+}
+
+/* The reading page's areas (reading-layout.module.css): the bar's height, then the article. */
+.bar {
+  grid-area: bar;
+  min-height: calc(var(--space-8) + 1px);
+}
+
+.article {
+  grid-area: article;
+  min-width: 0;
+}
+
+/* The weave fills the window (less the tab bar on a phone), as weave-view.module.css does. */
+.weave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(100dvh - var(--screen-bottom, 0px));
+  min-height: 360px;
+}

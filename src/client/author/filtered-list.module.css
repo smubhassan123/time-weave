@@ -1,0 +1,9 @@
+.status {
+  margin: 8px 0 0;
+  color: var(--faded-ink);
+  font-size: 14px;
+}
+
+.status:empty {
+  margin: 0;
+}

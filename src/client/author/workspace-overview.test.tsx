@@ -89,7 +89,7 @@ describe('the attention list', () => {
 
 describe('the publish panel', () => {
   const panel = (check: Parameters<typeof PublishPanel>[0]['check'], live: number | null = 3) =>
-    render(<PublishPanel check={check} ready={23} live={live} />);
+    render(<PublishPanel check={check} ready={23} removed={false} live={live} />);
 
   it('says how many issues come first, and cannot be pressed, while a clash blocks', () => {
     const html = panel(CONTRADICTION);
@@ -119,7 +119,7 @@ describe('the publish panel', () => {
   it('offers a plain Publish once nothing blocks, even with a date waiting', () => {
     const html = panel({ ...CONSISTENT, pendingRuleIds: ['r'] });
     expect(html).toMatch(/<button(?![^>]*disabled)[^>]*>Publish<\/button>/);
-    expect(html).toContain('23 ready items, all references found');
+    expect(html).toContain('23 changes ready, all references found');
     expect(html).toContain('1 date waiting for interpretation (doesn’t block)');
     expect(html).toContain(text.publish.saved.replace('{number}', '3'));
     expect(html).toContain('id="publish"');
@@ -132,12 +132,24 @@ describe('the publish panel', () => {
   });
 
   it('lists what blocks as the full check, and leaves out the all-clear line', () => {
-    expect(checkLines(CONTRADICTION, 23)).toEqual([
+    expect(checkLines(CONTRADICTION, 23, false)).toEqual([
       { tone: 'blocked', text: '1 set of rules can’t all be true' },
     ]);
-    expect(checkLines(CONSISTENT, 1)).toEqual([
-      { tone: 'ok', text: '1 ready item, all references found' },
+    expect(checkLines(CONSISTENT, 1, false)).toEqual([
+      { tone: 'ok', text: '1 change ready, all references found' },
     ]);
+  });
+
+  it('says there is nothing new to publish when no change is ready and nothing is removed', () => {
+    expect(checkLines(CONSISTENT, 0, false)).toEqual([
+      { tone: 'ok', text: text.publish.checks.nothingNew },
+    ]);
+    expect(checkLines(CONSISTENT, 0, true)).toEqual([
+      { tone: 'ok', text: '0 changes ready, all references found' },
+    ]);
+    expect(
+      render(<PublishPanel check={CONSISTENT} ready={0} removed={false} live={3} />),
+    ).toContain(text.publish.checks.nothingNew);
   });
 });
 
@@ -260,5 +272,13 @@ describe('the workspace overview', () => {
     expect(html).toMatch(/>1<\/span><span[^>]*>clash</);
     expect(html).toContain(text.attention.heading);
     expect(html).toContain(`href="${authorRoutes.releases}"`);
+  });
+
+  it('puts what changed since the release above what needs attention', () => {
+    const html = render(<WorkspaceOverview overview={overview({ attention: ATTENTION })} />);
+    const changed = html.indexOf('Changed since release 3');
+    const attention = html.indexOf(text.attention.heading);
+    expect(changed).toBeGreaterThan(-1);
+    expect(attention).toBeGreaterThan(changed);
   });
 });

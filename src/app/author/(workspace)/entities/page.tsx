@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import { entityRoute, newEntityRoute } from '@/client/author/author-routes';
 import { DeleteControl } from '@/client/author/delete-control';
+import { FilteredList } from '@/client/author/filtered-list';
 import { requireAuthorPage } from '@/server/auth';
 import { listAuthorArchivedEntities, listAuthorEntities } from '@/server/author';
 import { entityTypeConventions } from '@/shared/conventions';
@@ -12,8 +13,8 @@ import styles from '../workspace-pages.module.css';
 const text = strings.author.entity.list;
 
 /**
- * The entities of the workspace (W14's list): each opens its editor. Below them, the archived
- * ones, which can only be deleted for good.
+ * The entities of the workspace (W14's list): each opens its editor, and a box filters them by
+ * name. Below them, the archived ones, which can only be deleted for good (and are not filtered).
  */
 export default async function EntitiesPage() {
   const { db } = await requireAuthorPage();
@@ -40,21 +41,27 @@ export default async function EntitiesPage() {
       {entities.length === 0 ? (
         <p>{text.empty}</p>
       ) : (
-        <ul className={styles.list}>
-          {entities.map((entity) => (
-            <li key={entity.id} className={styles.row}>
-              <Link href={entityRoute(entity.id)} className={styles.name}>
-                {entity.displayName}
-              </Link>
-              <span className={styles.meta}>
-                {entityTypeConventions[entity.entityType].label}
-                <span className={entity.readiness === 'ready' ? styles.badgeReady : styles.badge}>
-                  {text[entity.readiness]}
+        <FilteredList
+          text={text}
+          listClassName={styles.list}
+          rows={entities.map((entity) => ({
+            id: entity.id,
+            names: [entity.displayName],
+            row: (
+              <li className={styles.row}>
+                <Link href={entityRoute(entity.id)} className={styles.name}>
+                  {entity.displayName}
+                </Link>
+                <span className={styles.meta}>
+                  {entityTypeConventions[entity.entityType].label}
+                  <span className={entity.readiness === 'ready' ? styles.badgeReady : styles.badge}>
+                    {text[entity.readiness]}
+                  </span>
                 </span>
-              </span>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ),
+          }))}
+        />
       )}
       {archived.length > 0 && (
         <section aria-labelledby="archived-entities">

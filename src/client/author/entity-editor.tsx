@@ -430,6 +430,8 @@ export function EntityEditor({
         <LifespanSection
           entityType={form.entityType}
           lifespanEventId={ids.lifespanEventId}
+          name={displayName === '' ? kind : displayName}
+          events={events}
           catalog={catalog}
           rules={form.rules}
           isOngoing={form.isOngoing}

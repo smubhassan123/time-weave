@@ -194,7 +194,7 @@ A step keeps its id when the file is imported again: it is matched on `itemId`, 
 | Field | Notes |
 |---|---|
 | `ruleId` | **Required.** A uuid; rules have no other key. |
-| `rule` | A rule of the rule editor (`before`, `after`, `starts_before`, `at_or_before`, `same_time`, `meets`, `contained_in`, `gap`, `duration`, `endpoint_date`, `age_at_event`, `calendar_years_after`; plan §5.8) with the changes below. |
+| `rule` | A rule of the rule editor (`before`, `after`, `starts_before`, `at_or_before`, `same_time`, `meets`, `contained_in`, `strictly_before`, `same_instant`, `gap`, `duration`, `endpoint_date`, `age_at_event`, `calendar_years_after`; plan §5.8) with the changes below. `strictly_before` and `same_instant` take two endpoint references (`x`, `y`), like `at_or_before`; `gap` takes optional `xEndpoint` and `yEndpoint`, and `age_at_event` optional `lifespanEndpoint` and `eventEndpoint`. |
 | `sourceIds` | Sources the rule cites. |
 
 In a rule, **an event is an id or a slug** (`x`, `y`, `eventId`, `lifespanEventId`). To date a person's birth or death, use the entity's lifespan event: `{ "eventId": "ali-lifespan", "endpoint": "start" }` is the birth and `"endpoint": "end"` the death.

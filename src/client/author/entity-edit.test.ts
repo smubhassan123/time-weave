@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { emptyDateForm } from '@/shared/authoring';
-import { workspaceEditSchema } from '@/shared/model';
+import { normalizeProductRule, workspaceEditSchema } from '@/shared/model';
 import type { Operation, WorkspaceEdit } from '@/shared/model';
 
 import { planEntityEdit } from './entity-edit';
 import type { EditPlan } from './entity-edit';
 import { formOfEditor, newEntityForm } from './entity-form';
 import type { EntityForm } from './entity-form';
-import { newRuleDraft } from './lifespan-rules';
+import { draftOfRule, newRuleDraft } from './lifespan-rules';
 import type { LifespanRuleDraft } from './lifespan-rules';
 import { withNewSources } from './source-citations';
 import {
@@ -17,11 +17,11 @@ import {
   ENTITY_ID,
   LIFESPAN_ID,
   SOURCE_ID,
-  birthRule,
   savedPerson,
 } from './testing/builders';
 
 const NEW_RULE_ID = '00000000-0000-4000-8000-0000000000f1';
+const OTHER_EVENT_ID = '00000000-0000-4000-8000-0000000000e9';
 
 const saved = { entityId: ENTITY_ID, lifespanEventId: LIFESPAN_ID };
 
@@ -61,8 +61,8 @@ const birthDraft = (): LifespanRuleDraft => ({
     ...emptyDateForm(),
     calendar: 'julian',
     mode: 'between',
-    from: { precision: 'year', era: 'ce', year: '572', month: '', day: '' },
-    to: { precision: 'year', era: 'ce', year: '574', month: '', day: '' },
+    from: { precision: 'year', era: 'ce', year: '572', month: '', day: '', time: '' },
+    to: { precision: 'year', era: 'ce', year: '574', month: '', day: '', time: '' },
   },
 });
 
@@ -240,17 +240,51 @@ describe('saving a saved entity', () => {
     ]);
   });
 
-  it('keeps the rules it does not edit as they are, and can still remove one', () => {
-    const kept: LifespanRuleDraft = {
-      kind: 'kept',
-      id: NEW_RULE_ID,
-      citations: [],
-      rule: birthRule,
-    };
-    const withKept = { ...baseline, rules: [...baseline.rules, kept] };
-    expect(planEntityEdit(withKept, withKept, saved)).toEqual({ ok: true, edit: null });
-    expect(opsOf(planEntityEdit(baseline, withKept, saved))).toEqual([
+  it('writes nothing for a rule with another event that is not changed, and can still remove one', () => {
+    const tied = draftOfRule(
+      {
+        ruleId: NEW_RULE_ID,
+        rule: normalizeProductRule({ kind: 'before', x: saved.lifespanEventId, y: OTHER_EVENT_ID }),
+        citations: [],
+      },
+      saved.lifespanEventId,
+    );
+    const withTied = { ...baseline, rules: [...baseline.rules, tied] };
+    expect(planEntityEdit(withTied, withTied, saved)).toEqual({ ok: true, edit: null });
+    expect(opsOf(planEntityEdit(baseline, withTied, saved))).toEqual([
       { op: 'remove_rule', ruleId: NEW_RULE_ID },
+    ]);
+  });
+
+  it('saves a rule with another event that was changed, as a new revision of the same rule', () => {
+    const tied = draftOfRule(
+      {
+        ruleId: NEW_RULE_ID,
+        rule: normalizeProductRule({ kind: 'before', x: saved.lifespanEventId, y: OTHER_EVENT_ID }),
+        citations: [],
+      },
+      saved.lifespanEventId,
+    );
+    const before = { ...baseline, rules: [...baseline.rules, tied] };
+    const changed: EntityForm = {
+      ...before,
+      rules: before.rules.map((rule) =>
+        rule.id === NEW_RULE_ID && rule.kind === 'order'
+          ? { ...rule, relation: 'starts_before' as const }
+          : rule,
+      ),
+    };
+    expect(opsOf(planEntityEdit(changed, before, saved))).toEqual([
+      {
+        op: 'save_rule',
+        ruleId: NEW_RULE_ID,
+        rule: normalizeProductRule({
+          kind: 'starts_before',
+          x: saved.lifespanEventId,
+          y: OTHER_EVENT_ID,
+        }),
+        citations: [],
+      },
     ]);
   });
 });

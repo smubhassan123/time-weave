@@ -73,6 +73,7 @@ describe('creating an event', () => {
         otherId: UHUD_ID,
         mine: 'start',
         theirs: 'end',
+        reversed: false,
       }),
     ],
   });

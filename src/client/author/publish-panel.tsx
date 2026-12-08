@@ -29,10 +29,14 @@ const MARK_STYLES = {
 export function PublishPanel({
   check,
   ready,
+  removed,
   live,
 }: {
   readonly check: CheckResponse;
+  /** The ready changes the next release would add or update. */
   readonly ready: number;
+  /** Whether the next release would also leave an item out that the live one holds. */
+  readonly removed: boolean;
   /** The number of the live release; `null` before the first one. */
   readonly live: number | null;
 }) {
@@ -73,7 +77,7 @@ export function PublishPanel({
         />
       </label>
       <ul className={styles.checks} aria-label={strings.author.shell.check.label}>
-        {checkLines(check, ready).map((line) => (
+        {checkLines(check, ready, removed).map((line) => (
           <li key={line.text}>
             <span className={MARK_STYLES[line.tone]} aria-hidden="true">
               {MARKS[line.tone]}

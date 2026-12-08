@@ -13,32 +13,49 @@ export interface EventLabels {
   point(eventId: string, endpoint: Endpoint): string;
   /** The entity a lifespan event belongs to, or `null` for any other event. */
   lifespanOf(eventId: string): { readonly entityType: EntityType; readonly name: string } | null;
+  /** "start" or "end" of an event, or "birth" or "death" of a lifespan. */
+  endpointName(eventId: string, endpoint: Endpoint): string;
 }
 
-export function eventLabels(events: readonly EventListItem[]): EventLabels {
+/**
+ * `selfId` is the event being edited, which is not among `events`: a rule can name it too (its
+ * own start against its own end), and it reads "this event".
+ */
+export function eventLabels(events: readonly EventListItem[], selfId?: string): EventLabels {
   const byId = new Map(events.map((event) => [event.id, event]));
   const lifespanOf: EventLabels['lifespanOf'] = (eventId) => byId.get(eventId)?.lifespanOf ?? null;
   const title: EventLabels['title'] = (eventId) => {
+    if (eventId === selfId) {
+      return text.thisEvent;
+    }
     const lifespan = lifespanOf(eventId);
     if (lifespan !== null) {
       return fillTemplate(text.lifespanTitle, { name: lifespan.name });
     }
     return byId.get(eventId)?.title ?? text.unknownEvent;
   };
+  const endpointName: EventLabels['endpointName'] = (eventId, endpoint) => {
+    const lifespan = lifespanOf(eventId);
+    if (lifespan === null) {
+      return text.endpoints[endpoint];
+    }
+    const { start, end } = entityTypeConventions[lifespan.entityType].lifespan;
+    return (endpoint === 'start' ? start : end).label.toLowerCase();
+  };
   return {
     title,
     lifespanOf,
+    endpointName,
     point(eventId, endpoint) {
       const lifespan = lifespanOf(eventId);
       if (lifespan === null) {
-        return fillTemplate(text.points.event, {
+        return fillTemplate(eventId === selfId ? text.points.self : text.points.event, {
           endpoint: text.endpoints[endpoint],
           title: title(eventId),
         });
       }
-      const { start, end } = entityTypeConventions[lifespan.entityType].lifespan;
       return fillTemplate(text.points.lifespan, {
-        name: (endpoint === 'start' ? start : end).label.toLowerCase(),
+        name: endpointName(eventId, endpoint),
         person: lifespan.name,
       });
     },

@@ -9,6 +9,7 @@ import { strings } from '@/shared/strings';
 
 import { DateLabel } from '../date-label';
 import { IsolatedText } from '../isolated-text';
+import { LoadingArea } from '../loading';
 
 import type { MomentPassage } from './bands';
 import { PIGMENTS } from './layout';
@@ -88,11 +89,7 @@ function Lives({
     case 'idle':
       return null;
     case 'loading':
-      return (
-        <p className={styles.quiet} role="status">
-          {text.loading}
-        </p>
-      );
+      return <LoadingArea label={text.loading} />;
     case 'failed':
       return (
         <p className={styles.quiet} role="alert">

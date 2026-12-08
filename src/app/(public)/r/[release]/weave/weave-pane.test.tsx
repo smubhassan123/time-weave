@@ -565,14 +565,17 @@ describe('the pane while it loads and when it cannot', () => {
     await mount();
     await click(dot(ALI, BADR));
     expect(pane()?.querySelector('h2')?.textContent).toBe('The Battle of Badr');
-    expect(pane()?.textContent).toContain('Loading the story…');
+    // The spinner stands where the story will be, named for a screen reader.
+    const spinner = pane()?.querySelector('[role="status"]');
+    expect(spinner?.textContent).toBe('Loading the story…');
+    expect(spinner?.getAttribute('aria-live')).toBe('polite');
     await act(async () => {
       finish({
         ok: true,
         data: await getEvent(scenario.deps, scenario.release, BADR, ALI),
       });
     });
-    expect(pane()?.textContent).not.toContain('Loading the story…');
+    expect(pane()?.querySelector('[role="status"]')).toBeNull();
     expect(pane()?.textContent).toContain('Held the line');
   });
 
@@ -697,6 +700,15 @@ describe('the reading line and life at a moment', () => {
       expect.stringMatching(/^date:-?\d+$/),
       'lunar',
     );
+  });
+
+  it('shows the spinner while the lives at the moment are read', async () => {
+    events.crossSection.mockReturnValueOnce(new Promise(() => undefined));
+    await mount();
+    await settled();
+    const spinner = panel()?.querySelector('[role="status"]');
+    expect(spinner?.textContent).toBe('Reading the lives at this moment…');
+    expect(panel()?.textContent).not.toContain('Possibly alive');
   });
 
   it('asks the cross-section once the line has been still, not on the way', async () => {

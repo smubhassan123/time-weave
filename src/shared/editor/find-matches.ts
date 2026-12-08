@@ -1,4 +1,4 @@
-import { foldSearchText, normalizeSearchText, wordStarts } from '@/shared/helpers';
+import { foldSearchText, normalizeSearchText, startsWord, wordStarts } from '@/shared/helpers';
 
 /**
  * Where a search query matches a text (plan 10.10), with the index's own normalization, so
@@ -28,6 +28,15 @@ export function searchWords(query: string): string[] {
   return normalizeSearchText(query)
     .split(/[^\p{L}\p{N}-]+/u)
     .filter((word) => LETTER.test(word));
+}
+
+/**
+ * Whether every word of a query (from `searchWords`) starts a word of the texts, the names of
+ * one row to filter, compared as the index does. No words match everything.
+ */
+export function startsEveryWord(words: readonly string[], texts: readonly string[]): boolean {
+  const text = normalizeSearchText(texts.join(' '));
+  return words.every((word) => startsWord(text, word));
 }
 
 /**
