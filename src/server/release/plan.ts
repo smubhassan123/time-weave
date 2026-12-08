@@ -7,7 +7,7 @@ import { checkManifest } from './check';
 import type { ReleaseRepos } from './deps';
 import { PublishLimitError } from './limits';
 import type { BuildLimits } from './limits';
-import type { Manifest } from './manifest';
+import type { Manifest, ManifestOptions } from './manifest';
 import { readManifest } from './manifest';
 import { buildStats } from './stats';
 import type { BuildStats } from './stats';
@@ -60,10 +60,16 @@ function assertEveryEventInOneGroup(manifest: Manifest, compiled: CompileOutput)
  * check (`checkWorkspace`) only reports what the plan found.
  *
  * With `limits`, the group-size limit is checked after compiling and before solving, and the
- * runtime limit between stages (see `BuildLimits`). Either throws `PublishLimitError`.
+ * runtime limit between stages (see `BuildLimits`). Either throws `PublishLimitError`. With
+ * `options.includeDrafts` the plan holds the drafts too (the author's preview, M70); a publish
+ * and the workspace check never pass it.
  */
-export async function planRelease(repos: ReleaseRepos, limits?: BuildLimits): Promise<ReleasePlan> {
-  const manifest = await readManifest(repos);
+export async function planRelease(
+  repos: ReleaseRepos,
+  limits?: BuildLimits,
+  options?: ManifestOptions,
+): Promise<ReleasePlan> {
+  const manifest = await readManifest(repos, options);
   limits?.checkRuntime();
   const problems = checkManifest(manifest);
   if (problems.length > 0) {

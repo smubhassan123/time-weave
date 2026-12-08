@@ -18,7 +18,7 @@ import type { ReleaseRepos } from './deps';
 import type { ItemRef, ValidationProblem } from './types';
 
 /**
- * Passages in a release (M53). A passage is in when it is ready and not archived; one that is
+ * Passages in a release (M53). A passage is in when it is ready (or, for the preview, a draft) and not archived; one that is
  * placed neither by links nor by an era is still in (it just shows no events). Its links go with
  * it, as the pinned revision has them.
  */
@@ -37,6 +37,7 @@ export type PassageEntry = Entry<TableRow<'passages'>, TableRow<'passage_version
 export async function readPassages(
   repos: ReleaseRepos,
   problems: ValidationProblem[],
+  includeDrafts = false,
 ): Promise<{
   readonly passages: readonly PassageEntry[];
   readonly collections: readonly TableRow<'hadith_collections'>[];
@@ -48,7 +49,7 @@ export async function readPassages(
   }));
   const ready = await readEntries(
     'passages',
-    async () => (await repos.passages.list()).filter((row) => row.readiness === 'ready'),
+    async () => (await repos.passages.list()).filter((row) => includeDrafts || row.readiness === 'ready'),
     (ids) => repos.passages.getCurrentMany(ids),
     (version) => version.passage_id,
   );

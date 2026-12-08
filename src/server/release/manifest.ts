@@ -39,7 +39,8 @@ export type ComparisonEntry = Entry<TableRow<'featured_comparisons'>, FeaturedCo
 /**
  * Plan 7.5 step 2: the current version of every item a release holds, read from the workspace.
  *
- * - An entity, reading path, or featured comparison is in when it is ready and not archived.
+ * - An entity, reading path, or featured comparison is in when it is ready and not archived
+ *   (with `includeDrafts`, whatever its readiness: the author's preview, M70).
  * - An event is in when it is not archived and, if it is a lifespan, its owner is in; any other
  *   event must be ready. A lifespan follows its owner.
  * - A passage is in when it is ready and not archived, with the links of its pinned revision.
@@ -68,7 +69,12 @@ export interface Manifest {
   /** The attachments of the pinned revision of each event. */
   readonly eventAssets: readonly TableRow<'event_assets'>[];
   /** The sources cited by the pinned revision of each entity, event, participation, and rule. */
-  readonly sourceLinks: readonly { readonly target: ItemRef; readonly sourceId: string }[];
+  readonly sourceLinks: readonly {
+    readonly target: ItemRef;
+    readonly sourceId: string;
+    /** Where in the source the citation points, if it says. */
+    readonly locator: string | null;
+  }[];
   /** Every rich-text field of an item in the release, derived. */
   readonly texts: readonly TextDoc[];
   /** The file of every image a text uses and every attachment: `null` when there is no such asset. */
@@ -77,6 +83,15 @@ export interface Manifest {
   readonly roles: ReadonlyMap<string, RoleTimingProperty>;
   readonly references: References;
   readonly problems: readonly ValidationProblem[];
+}
+
+/**
+ * What a manifest is read for. A release holds the ready items (`includeDrafts` false, the
+ * default). The author's preview (M70) holds every item that is not archived, so a draft shows
+ * as it will once it is ready.
+ */
+export interface ManifestOptions {
+  readonly includeDrafts?: boolean;
 }
 
 const byId = <T extends { readonly row: { readonly id: string } }>(entries: Iterable<T>): T[] =>
@@ -155,8 +170,15 @@ async function readParticipations(repos: ReleaseRepos): Promise<ParticipationEnt
   });
 }
 
-export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
+export async function readManifest(
+  repos: ReleaseRepos,
+  options: ManifestOptions = {},
+): Promise<Manifest> {
   const problems: ValidationProblem[] = [];
+  const { includeDrafts = false } = options;
+  /** A record is in when it is not archived and, unless drafts are in, ready. */
+  const isIn = (row: { readonly archived_at: string | null; readonly readiness: string }) =>
+    row.archived_at === null && (includeDrafts || row.readiness === 'ready');
 
   // The reads do not depend on each other, so they go out together (a request takes a few tens
   // of milliseconds, and one after another they add up). What is in and what is not is decided
@@ -212,7 +234,7 @@ export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
       (ids) => repos.places.getCurrentMany(ids),
       (version) => version.place_id,
     ),
-    readPassages(repos, problems),
+    readPassages(repos, problems, includeDrafts),
     readParticipations(repos),
     // A rule is in when its event A is. One that does not read as a rule is a problem, not an item.
     readEntries(
@@ -227,23 +249,21 @@ export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
   ]);
 
   const liveEntities = new Map(
-    [...entities].filter(([, { row }]) => row.archived_at === null && row.readiness === 'ready'),
+    [...entities].filter(([, { row }]) => isIn(row)),
   );
   const liveEvents = new Map(
     [...events].filter(([, { row }]) => {
       if (row.archived_at !== null) {
         return false;
       }
-      return row.owner_entity_id === null
-        ? row.readiness === 'ready'
-        : liveEntities.has(row.owner_entity_id);
+      return row.owner_entity_id === null ? isIn(row) : liveEntities.has(row.owner_entity_id);
     }),
   );
   const livePaths = new Map(
-    [...paths].filter(([, { row }]) => row.archived_at === null && row.readiness === 'ready'),
+    [...paths].filter(([, { row }]) => isIn(row)),
   );
   const liveComparisons = new Map(
-    [...comparisons].filter(([, { row }]) => row.archived_at === null && row.readiness === 'ready'),
+    [...comparisons].filter(([, { row }]) => isIn(row)),
   );
   const liveSources = new Set(
     [...sources].filter(([, { row }]) => row.archived_at === null).map(([id]) => id),
@@ -326,7 +346,13 @@ export async function readManifest(repos: ReleaseRepos): Promise<Manifest> {
   const sourceLinks = SOURCE_LINK_TARGETS.flatMap((type, index) =>
     (linksByType[index] ?? []).flatMap((link) =>
       pinned[type].get(link.target_id) === link.target_revision
-        ? [{ target: { type, id: link.target_id }, sourceId: link.source_id }]
+        ? [
+            {
+              target: { type, id: link.target_id },
+              sourceId: link.source_id,
+              locator: link.locator,
+            },
+          ]
         : [],
     ),
   );
