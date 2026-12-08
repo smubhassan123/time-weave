@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { findMatches, searchWords, snippetOf } from './find-matches';
+import { findMatches, searchWords, snippetOf, startsEveryWord } from './find-matches';
 
 const marked = (text: string, query: string) =>
   findMatches(text, query).map(({ start, end }) => text.slice(start, end));
@@ -16,6 +16,24 @@ describe('the words of a query', () => {
   it('are none for a query with no letter in it', () => {
     expect(searchWords('  - ,; ')).toEqual([]);
     expect(findMatches('anything', '  ')).toEqual([]);
+  });
+});
+
+describe('filtering rows by the names they carry', () => {
+  const names = ['Abū Bakr al-Ṣiddīq', 'أبو بكر الصديق'];
+  const matches = (query: string) => startsEveryWord(searchWords(query), names);
+
+  it('needs every word of the query to start a word of some name, as search does', () => {
+    expect(matches('abu bakr')).toBe(true);
+    expect(matches('siddiq abu')).toBe(true);
+    expect(matches('الصديق')).toBe(true);
+    expect(matches('abu omar')).toBe(false);
+    expect(matches('iddiq')).toBe(false);
+  });
+
+  it('matches everything for a query with no words', () => {
+    expect(matches('')).toBe(true);
+    expect(matches(' - ')).toBe(true);
   });
 });
 
