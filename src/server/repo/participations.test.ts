@@ -7,6 +7,7 @@ import { describeVersionedRepo } from './testing/versioned-contract';
 describeVersionedRepo('participations', {
   create: createParticipationRepo,
   versionTable: 'participation_versions',
+  currentFunction: 'tw_current_participation_versions',
   keyColumn: 'participation_id',
   sample: (key, revision) => ({
     participation_id: key,

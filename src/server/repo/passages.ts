@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { FILTERS_PER_REQUEST, inChunks } from '@/server/helpers/in-chunks';
-import { latestBy } from '@/server/helpers/latest-by';
 import { passageReferenceSchema } from '@/shared/model';
 import type { PassageReference } from '@/shared/model';
 
@@ -115,13 +114,7 @@ export function createPassageRepo(db: Db) {
 
     async getCurrent(id: string): Promise<PassageVersionRow | null> {
       return maybeRow(
-        await db
-          .from('passage_versions')
-          .select()
-          .eq('passage_id', id)
-          .order('revision', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        await db.rpc('tw_current_passage_versions', { p_ids: [id] }).maybeSingle(),
         at('passage_versions', 'getCurrent'),
       );
     },
@@ -130,17 +123,10 @@ export function createPassageRepo(db: Db) {
       if (ids.length === 0) {
         return [];
       }
-      const found = await listAll(
-        () =>
-          db
-            .from('passage_versions')
-            .select()
-            .in('passage_id', [...ids])
-            .order('passage_id')
-            .order('revision', { ascending: false }),
+      return listAll(
+        () => db.rpc('tw_current_passage_versions', { p_ids: [...ids] }).order('passage_id'),
         at('passage_versions', 'getCurrentMany'),
       );
-      return latestBy(found, (version) => version.passage_id);
     },
 
     async getVersion(id: string, revision: number): Promise<PassageVersionRow | null> {

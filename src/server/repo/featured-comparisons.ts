@@ -2,7 +2,6 @@ import 'server-only';
 
 import { formatNumrange, isEmptyNumrange, parseNonEmptyNumrange } from '@/server/codec/numrange';
 import { inChunks } from '@/server/helpers/in-chunks';
-import { latestBy } from '@/server/helpers/latest-by';
 import type { NumrangeBounds } from '@/shared/model';
 
 import type { Db, TableInsert, TableRow, TableUpdate } from './db';
@@ -160,13 +159,7 @@ export function createFeaturedComparisonRepo(db: Db) {
 
     async getCurrent(id: string): Promise<FeaturedComparisonVersion | null> {
       const found = maybeRow(
-        await db
-          .from('featured_comparison_versions')
-          .select()
-          .eq('featured_comparison_id', id)
-          .order('revision', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        await db.rpc('tw_current_featured_comparison_versions', { p_ids: [id] }).maybeSingle(),
         at('featured_comparison_versions', 'getCurrent'),
       );
       return found === null ? null : decodeVersion(found, 'getCurrent');
@@ -179,16 +172,11 @@ export function createFeaturedComparisonRepo(db: Db) {
       const found = await listAll(
         () =>
           db
-            .from('featured_comparison_versions')
-            .select()
-            .in('featured_comparison_id', [...ids])
-            .order('featured_comparison_id')
-            .order('revision', { ascending: false }),
+            .rpc('tw_current_featured_comparison_versions', { p_ids: [...ids] })
+            .order('featured_comparison_id'),
         at('featured_comparison_versions', 'getCurrentMany'),
       );
-      return latestBy(found, (version) => version.featured_comparison_id).map((version) =>
-        decodeVersion(version, 'getCurrentMany'),
-      );
+      return found.map((version) => decodeVersion(version, 'getCurrentMany'));
     },
 
     async getVersion(id: string, revision: number): Promise<FeaturedComparisonVersion | null> {

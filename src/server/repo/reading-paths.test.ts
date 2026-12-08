@@ -7,6 +7,7 @@ import { describeVersionedRepo } from './testing/versioned-contract';
 describeVersionedRepo('reading paths', {
   create: createReadingPathRepo,
   versionTable: 'reading_path_versions',
+  currentFunction: 'tw_current_reading_path_versions',
   keyColumn: 'path_id',
   sample: (key, revision) => ({
     path_id: key,

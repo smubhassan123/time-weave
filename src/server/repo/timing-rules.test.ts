@@ -9,6 +9,7 @@ const EVENT = '0b6f3f0e-1c6e-4f3a-9d57-3a5c1b0e8a11';
 describeVersionedRepo('timing rules', {
   create: createTimingRuleRepo,
   versionTable: 'timing_rule_versions',
+  currentFunction: 'tw_current_timing_rule_versions',
   keyColumn: 'rule_id',
   sample: (key, revision) => ({
     rule_id: key,

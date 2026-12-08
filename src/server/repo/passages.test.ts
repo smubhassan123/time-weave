@@ -7,6 +7,7 @@ import { describeVersionedRepo } from './testing/versioned-contract';
 describeVersionedRepo('passages', {
   create: createPassageRepo,
   versionTable: 'passage_versions',
+  currentFunction: 'tw_current_passage_versions',
   keyColumn: 'passage_id',
   sample: (key, revision) => ({
     passage_id: key,

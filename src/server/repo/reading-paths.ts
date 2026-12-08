@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
-import { latestBy } from '@/server/helpers/latest-by';
 
 import type { Db, TableInsert, TableRow, TableUpdate } from './db';
 import { done, listAll, maybeRow, row, rows } from './outcome';
@@ -84,13 +83,7 @@ export function createReadingPathRepo(db: Db) {
 
     async getCurrent(id: string): Promise<ReadingPathVersionRow | null> {
       return maybeRow(
-        await db
-          .from('reading_path_versions')
-          .select()
-          .eq('path_id', id)
-          .order('revision', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        await db.rpc('tw_current_reading_path_versions', { p_ids: [id] }).maybeSingle(),
         at('reading_path_versions', 'getCurrent'),
       );
     },
@@ -99,17 +92,10 @@ export function createReadingPathRepo(db: Db) {
       if (ids.length === 0) {
         return [];
       }
-      const found = await listAll(
-        () =>
-          db
-            .from('reading_path_versions')
-            .select()
-            .in('path_id', [...ids])
-            .order('path_id')
-            .order('revision', { ascending: false }),
+      return listAll(
+        () => db.rpc('tw_current_reading_path_versions', { p_ids: [...ids] }).order('path_id'),
         at('reading_path_versions', 'getCurrentMany'),
       );
-      return latestBy(found, (version) => version.path_id);
     },
 
     async getVersion(id: string, revision: number): Promise<ReadingPathVersionRow | null> {

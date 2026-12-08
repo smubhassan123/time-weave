@@ -11,6 +11,7 @@ const PERSON = id(1);
 
 const event = (n: number, patch: Partial<TableRow<'events'>> = {}): TableRow<'events'> => ({
   id: id(n),
+  current_revision: 1,
   slug: `event-${String(n)}`,
   owner_entity_id: null,
   readiness: 'ready',
@@ -29,8 +30,6 @@ const eventVersion = (n: number, title: string): TableRow<'event_versions'> => (
   summary: null,
   body: null,
   body_schema_version: null,
-  body_search: null,
-  body_text: null,
   body_refs: null,
   kind: 'duration',
   display_class: 'event',
@@ -45,6 +44,7 @@ const part = (
   patch: Partial<TableRow<'participations'>> = {},
 ): TableRow<'participations'> => ({
   id: id(n),
+  current_revision: 1,
   entity_id: PERSON,
   event_id: id(eventN),
   role_key: 'commander',
@@ -67,7 +67,6 @@ const partVersion = (
   headline: 'Led the army',
   narrative: { type: 'doc', content: [] },
   narrative_schema_version: 1,
-  narrative_search: null,
   narrative_text: null,
   narrative_refs: null,
   editorial_order: 0,

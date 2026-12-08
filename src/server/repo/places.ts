@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
-import { latestBy } from '@/server/helpers/latest-by';
 
 import type { Db, TableInsert, TableRow } from './db';
 import { maybeRow, row, listAll, rows } from './outcome';
@@ -60,13 +59,7 @@ export function createPlaceRepo(db: Db) {
 
     async getCurrent(id: string): Promise<PlaceVersionRow | null> {
       return maybeRow(
-        await db
-          .from('place_versions')
-          .select()
-          .eq('place_id', id)
-          .order('revision', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        await db.rpc('tw_current_place_versions', { p_ids: [id] }).maybeSingle(),
         at('place_versions', 'getCurrent'),
       );
     },
@@ -75,17 +68,10 @@ export function createPlaceRepo(db: Db) {
       if (ids.length === 0) {
         return [];
       }
-      const found = await listAll(
-        () =>
-          db
-            .from('place_versions')
-            .select()
-            .in('place_id', [...ids])
-            .order('place_id')
-            .order('revision', { ascending: false }),
+      return listAll(
+        () => db.rpc('tw_current_place_versions', { p_ids: [...ids] }).order('place_id'),
         at('place_versions', 'getCurrentMany'),
       );
-      return latestBy(found, (version) => version.place_id);
     },
 
     async getVersion(id: string, revision: number): Promise<PlaceVersionRow | null> {

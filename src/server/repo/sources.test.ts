@@ -7,6 +7,7 @@ import { describeVersionedRepo } from './testing/versioned-contract';
 describeVersionedRepo('sources', {
   create: createSourceRepo,
   versionTable: 'source_versions',
+  currentFunction: 'tw_current_source_versions',
   keyColumn: 'source_id',
   sample: (key, revision) => ({
     source_id: key,

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Db } from '../db';
 import { RepoError } from '../errors';
+import { PAGE_SIZE } from '../outcome';
 
 import { createMockClient, expectedQuery, respond, respondError } from './mock-client';
 
@@ -22,6 +23,8 @@ interface VersionedRepo {
 interface Contract<Repo extends VersionedRepo> {
   readonly create: (db: Db) => Repo;
   readonly versionTable: string;
+  /** The database function that returns the current version of each of some items. */
+  readonly currentFunction: string;
   /** The column of the version table that holds the identity id. */
   readonly keyColumn: string;
   /** A complete version row as the database returns it, for revision 2 of `key`. */
@@ -29,32 +32,26 @@ interface Contract<Repo extends VersionedRepo> {
 }
 
 /**
- * The checks every identity-plus-versions repository shares: "current" is the highest revision,
- * versions are read newest first, a new revision is a plain insert, and a revision written twice
+ * The checks every identity-plus-versions repository shares: "current" is read through the
+ * table's `tw_current_*` function (one row per item, the revision the identity row records), and
+ * never from the version table, versions are read newest first, a new revision is a plain insert, and a revision written twice
  * surfaces as a `conflict`.
  */
 export function describeVersionedRepo<Repo extends VersionedRepo>(
   name: string,
   contract: Contract<Repo>,
 ): void {
-  const { create, versionTable, keyColumn, sample } = contract;
+  const { create, versionTable, currentFunction, keyColumn, sample } = contract;
   const calls = (...list: readonly (readonly [string, ...unknown[]])[]) =>
     expectedQuery(versionTable, ...list);
 
   describe(`${name}: versions`, () => {
-    it('getCurrent asks for the highest revision only', async () => {
+    it('getCurrent asks for the current version of one item, and nothing else', async () => {
       const row = sample('k1', 3);
-      const { db, queries } = createMockClient(respond(row));
+      const { db, queries, rpcs } = createMockClient(respond(row));
       expect(await create(db).getCurrent('k1')).toEqual(row);
-      expect(queries).toEqual([
-        calls(
-          ['select'],
-          ['eq', keyColumn, 'k1'],
-          ['order', 'revision', { ascending: false }],
-          ['limit', 1],
-          ['maybeSingle'],
-        ),
-      ]);
+      expect(rpcs).toEqual([{ fn: currentFunction, args: { p_ids: ['k1'] } }]);
+      expect(queries).toEqual([]);
     });
 
     it('getCurrent returns null when there is no version', async () => {
@@ -63,24 +60,25 @@ export function describeVersionedRepo<Repo extends VersionedRepo>(
     });
 
     it('getCurrentMany sends no request for no ids', async () => {
-      const { db, queries } = createMockClient();
+      const { db, queries, rpcs } = createMockClient();
       expect(await create(db).getCurrentMany([])).toEqual([]);
+      expect(queries).toEqual([]);
+      expect(rpcs).toEqual([]);
+    });
+
+    it('getCurrentMany asks once for the current version of every id and returns what it gets', async () => {
+      const found = [sample('a', 2), sample('b', 4)];
+      const { db, queries, rpcs } = createMockClient(respond(found));
+      expect(await create(db).getCurrentMany(['a', 'b'])).toEqual(found);
+      expect(rpcs).toEqual([{ fn: currentFunction, args: { p_ids: ['a', 'b'] } }]);
       expect(queries).toEqual([]);
     });
 
-    it('getCurrentMany keeps the highest revision of each id', async () => {
-      const found = [sample('a', 2), sample('a', 1), sample('b', 4), sample('b', 3)];
-      const { db, queries } = createMockClient(respond(found));
-      expect(await create(db).getCurrentMany(['a', 'b'])).toEqual([sample('a', 2), sample('b', 4)]);
-      expect(queries).toEqual([
-        calls(
-          ['select'],
-          ['in', keyColumn, ['a', 'b']],
-          ['order', keyColumn],
-          ['order', 'revision', { ascending: false }],
-          ['range', 0, 999],
-        ),
-      ]);
+    it('getCurrentMany reads every page of a long answer', async () => {
+      const page = Array.from({ length: PAGE_SIZE }, (_, n) => sample(`a${String(n)}`, 1));
+      const { db, rpcs } = createMockClient(respond(page), respond([sample('z', 1)]));
+      expect(await create(db).getCurrentMany(['a', 'z'])).toHaveLength(PAGE_SIZE + 1);
+      expect(rpcs).toHaveLength(2);
     });
 
     it('getVersion reads one exact revision', async () => {

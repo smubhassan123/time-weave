@@ -18,6 +18,7 @@ const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')
 function entityRow(n: number, patch: Partial<TableRow<'entities'>> = {}): TableRow<'entities'> {
   return {
     id: id(n),
+    current_revision: 1,
     slug: `entity-${String(n)}`,
     entity_type: 'person',
     lifespan_event_id: id(n + 100),
@@ -44,8 +45,6 @@ function versionRow(
     summary: null,
     about: null,
     about_schema_version: null,
-    about_search: null,
-    about_text: null,
     about_refs: null,
     is_ongoing: false,
     honorific_key: null,
@@ -355,9 +354,14 @@ describe('loadEntityEditor', () => {
       repos({
         ...base,
         rules: [
-          { id: ruleId, archived_at: null, created_at: '' },
-          { id: archivedId, archived_at: '2026-02-01T00:00:00Z', created_at: '' },
-          { id: otherId, archived_at: null, created_at: '' },
+          { id: ruleId, archived_at: null, created_at: '', current_revision: 1 },
+          {
+            id: archivedId,
+            archived_at: '2026-02-01T00:00:00Z',
+            created_at: '',
+            current_revision: 1,
+          },
+          { id: otherId, archived_at: null, created_at: '', current_revision: 1 },
         ],
         ruleVersions: [
           ruleVersion(ruleId, ageOf(lifespan, 60), 1),
@@ -405,7 +409,7 @@ describe('loadEntityEditor', () => {
       loadEntityEditor(
         repos({
           ...base,
-          rules: [{ id: ruleId, archived_at: null, created_at: '' }],
+          rules: [{ id: ruleId, archived_at: null, created_at: '', current_revision: 1 }],
           ruleVersions: [broken],
         }),
         id(1),

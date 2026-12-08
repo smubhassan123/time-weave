@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { FILTERS_PER_REQUEST, inChunks } from '@/server/helpers/in-chunks';
-import { latestBy } from '@/server/helpers/latest-by';
 
 import type { Db, TableInsert, TableRow, TableUpdate } from './db';
 import { done, listAll, maybeRow, row, rows } from './outcome';
@@ -79,13 +78,7 @@ export function createEventRepo(db: Db) {
 
     async getCurrent(id: string): Promise<EventVersionRow | null> {
       return maybeRow(
-        await db
-          .from('event_versions')
-          .select()
-          .eq('event_id', id)
-          .order('revision', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        await db.rpc('tw_current_event_versions', { p_ids: [id] }).maybeSingle(),
         at('event_versions', 'getCurrent'),
       );
     },
@@ -94,17 +87,10 @@ export function createEventRepo(db: Db) {
       if (ids.length === 0) {
         return [];
       }
-      const found = await listAll(
-        () =>
-          db
-            .from('event_versions')
-            .select()
-            .in('event_id', [...ids])
-            .order('event_id')
-            .order('revision', { ascending: false }),
+      return listAll(
+        () => db.rpc('tw_current_event_versions', { p_ids: [...ids] }).order('event_id'),
         at('event_versions', 'getCurrentMany'),
       );
-      return latestBy(found, (version) => version.event_id);
     },
 
     async getVersion(id: string, revision: number): Promise<EventVersionRow | null> {

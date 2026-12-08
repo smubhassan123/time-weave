@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
-import { latestBy } from '@/server/helpers/latest-by';
 
 import type { Db, TableInsert, TableRow } from './db';
 import { maybeRow, row, listAll, rows } from './outcome';
@@ -114,13 +113,7 @@ export function createParticipationRepo(db: Db) {
 
     async getCurrent(id: string): Promise<ParticipationVersionRow | null> {
       return maybeRow(
-        await db
-          .from('participation_versions')
-          .select()
-          .eq('participation_id', id)
-          .order('revision', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        await db.rpc('tw_current_participation_versions', { p_ids: [id] }).maybeSingle(),
         at('participation_versions', 'getCurrent'),
       );
     },
@@ -129,17 +122,13 @@ export function createParticipationRepo(db: Db) {
       if (ids.length === 0) {
         return [];
       }
-      const found = await listAll(
+      return listAll(
         () =>
           db
-            .from('participation_versions')
-            .select()
-            .in('participation_id', [...ids])
-            .order('participation_id')
-            .order('revision', { ascending: false }),
+            .rpc('tw_current_participation_versions', { p_ids: [...ids] })
+            .order('participation_id'),
         at('participation_versions', 'getCurrentMany'),
       );
-      return latestBy(found, (version) => version.participation_id);
     },
 
     async getVersion(id: string, revision: number): Promise<ParticipationVersionRow | null> {

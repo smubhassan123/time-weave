@@ -7,6 +7,7 @@ import { describeVersionedRepo } from './testing/versioned-contract';
 describeVersionedRepo('entities', {
   create: createEntityRepo,
   versionTable: 'entity_versions',
+  currentFunction: 'tw_current_entity_versions',
   keyColumn: 'entity_id',
   sample: (key, revision) => ({
     entity_id: key,

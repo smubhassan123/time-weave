@@ -14,6 +14,7 @@ const AT = '2026-01-01T00:00:00Z';
 function eventRow(n: number, patch: Partial<TableRow<'events'>> = {}): TableRow<'events'> {
   return {
     id: id(n),
+    current_revision: 1,
     slug: `event-${String(n)}`,
     owner_entity_id: null,
     readiness: 'draft',
@@ -38,8 +39,6 @@ function eventVersion(
     summary: null,
     body: null,
     body_schema_version: null,
-    body_search: null,
-    body_text: null,
     body_refs: null,
     kind: 'duration',
     display_class: 'event',
@@ -53,6 +52,7 @@ function eventVersion(
 function entityRow(n: number, patch: Partial<TableRow<'entities'>> = {}): TableRow<'entities'> {
   return {
     id: id(n),
+    current_revision: 1,
     slug: `entity-${String(n)}`,
     entity_type: 'person',
     lifespan_event_id: id(n + 100),
@@ -75,8 +75,6 @@ function entityVersion(n: number, displayName: string): TableRow<'entity_version
     summary: null,
     about: null,
     about_schema_version: null,
-    about_search: null,
-    about_text: null,
     about_refs: null,
     is_ongoing: false,
     honorific_key: null,
@@ -88,6 +86,7 @@ function entityVersion(n: number, displayName: string): TableRow<'entity_version
 function participationRow(n: number, entityN: number, eventN: number): TableRow<'participations'> {
   return {
     id: id(n),
+    current_revision: 1,
     entity_id: id(entityN),
     event_id: id(eventN),
     role_key: 'commander',
@@ -112,7 +111,6 @@ function participationVersion(
     headline: null,
     narrative: null,
     narrative_schema_version: null,
-    narrative_search: null,
     narrative_text: null,
     narrative_refs: null,
     editorial_order: 0,
@@ -335,9 +333,9 @@ const TRENCH = 1;
 const UHUD = 2;
 const world: Partial<World> = {
   sources: [
-    { id: id(71), archived_at: null, created_at: AT },
-    { id: id(70), archived_at: null, created_at: AT },
-    { id: id(72), archived_at: AT, created_at: AT },
+    { id: id(71), archived_at: null, created_at: AT, current_revision: 1 },
+    { id: id(70), archived_at: null, created_at: AT, current_revision: 1 },
+    { id: id(72), archived_at: AT, created_at: AT, current_revision: 1 },
   ],
   sourceVersions: [
     sourceVersion(71, 'Al-Ṭabarī'),
@@ -375,9 +373,9 @@ const world: Partial<World> = {
   ],
   roles: [role('commander'), role('old', true)],
   places: [
-    { id: id(60), archived_at: AT, created_at: AT },
-    { id: id(61), archived_at: null, created_at: AT },
-    { id: id(62), archived_at: AT, created_at: AT },
+    { id: id(60), archived_at: AT, created_at: AT, current_revision: 1 },
+    { id: id(61), archived_at: null, created_at: AT, current_revision: 1 },
+    { id: id(62), archived_at: AT, created_at: AT, current_revision: 1 },
   ],
   placeVersions: [
     {
@@ -488,6 +486,7 @@ describe('the passages an event can link (M54)', () => {
     patch: Partial<TableRow<'passages'>> = {},
   ): TableRow<'passages'> => ({
     id: id(n),
+    current_revision: 1,
     slug: `passage-${String(n)}`,
     kind: 'quran',
     readiness: 'draft',
@@ -513,8 +512,6 @@ describe('the passages an event can link (M54)', () => {
     source_id: null,
     note: null,
     note_schema_version: null,
-    note_text: null,
-    note_search: null,
     note_refs: null,
     era_key: null,
     created_at: AT,
@@ -566,11 +563,11 @@ describe('loadEventEditor for a saved event', () => {
   const withRules: Partial<World> = {
     ...world,
     rules: [
-      { id: id(40), archived_at: null, created_at: AT },
-      { id: id(41), archived_at: null, created_at: AT },
-      { id: id(42), archived_at: AT, created_at: AT },
-      { id: id(43), archived_at: null, created_at: AT },
-      { id: id(44), archived_at: null, created_at: AT },
+      { id: id(40), archived_at: null, created_at: AT, current_revision: 1 },
+      { id: id(41), archived_at: null, created_at: AT, current_revision: 1 },
+      { id: id(42), archived_at: AT, created_at: AT, current_revision: 1 },
+      { id: id(43), archived_at: null, created_at: AT, current_revision: 1 },
+      { id: id(44), archived_at: null, created_at: AT, current_revision: 1 },
     ],
     ruleVersions: [
       ruleVersion(id(40), afterUhud),

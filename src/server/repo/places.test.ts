@@ -7,6 +7,7 @@ import { describeVersionedRepo } from './testing/versioned-contract';
 describeVersionedRepo('places', {
   create: createPlaceRepo,
   versionTable: 'place_versions',
+  currentFunction: 'tw_current_place_versions',
   keyColumn: 'place_id',
   sample: (key, revision) => ({
     place_id: key,
