@@ -1,7 +1,6 @@
 import 'server-only';
 
-import { unstable_cache } from 'next/cache';
-
+import { cachePerDeploy } from '@/server/helpers/cache-per-deploy';
 import { CURRENT_RELEASE_CACHE_TAG } from '@/server/release/purge';
 import { publicRepos } from '@/server/repo/public-reads';
 import type { CurrentReleaseResponse } from '@/shared/model';
@@ -11,7 +10,7 @@ import type { CurrentReleaseResponse } from '@/shared/model';
  * answer changes, so it is cached under `CURRENT_RELEASE_CACHE_TAG` and a publish purges it
  * (plan 7.5 step 8). An error (no release yet) is not cached.
  */
-const readCurrent = unstable_cache(
+const readCurrent = cachePerDeploy(
   async (): Promise<CurrentReleaseResponse> => ({
     release: (await publicRepos().currentRelease()).number,
   }),

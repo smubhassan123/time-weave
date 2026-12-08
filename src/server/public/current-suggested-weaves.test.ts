@@ -37,7 +37,7 @@ describe('the current suggested weaves', () => {
     mocks.suggested.mockResolvedValue({ release: 4 });
     expect(await getCurrentSuggestedWeaves()).toEqual({ release: 4 });
     expect(mocks.suggested).toHaveBeenCalledWith('deps', 'release-4');
-    expect(mocks.keys).toContainEqual(['suggested-weaves', 'v1']);
+    expect(mocks.keys).toContainEqual(['suggested-weaves', 'v1', 'local']);
   });
 
   it('is null before the first release is published', async () => {

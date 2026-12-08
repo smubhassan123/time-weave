@@ -36,14 +36,14 @@ describe('the person pages’ data of a release', () => {
     expect(await getLifePerson(3, 'life')).toEqual({ release: 3 });
     expect(mocks.pinned).toHaveBeenCalledWith(3);
     expect(mocks.person).toHaveBeenCalledWith('deps', 'release-3', 'life');
-    expect(mocks.keys).toContainEqual(['person']);
+    expect(mocks.keys).toContainEqual(['person', 'local']);
   });
 
   it('reads the undated events of a life in the pinned release, kept per release', async () => {
     mocks.undated.mockResolvedValue({ release: 3 });
     expect(await getLifeUndated(3, 'life')).toEqual({ release: 3 });
     expect(mocks.undated).toHaveBeenCalledWith('deps', 'release-3', 'life');
-    expect(mocks.keys).toContainEqual(['undated']);
+    expect(mocks.keys).toContainEqual(['undated', 'local']);
   });
 
   it('is null for a release or a life that is not there', async () => {

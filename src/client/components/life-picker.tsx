@@ -257,7 +257,7 @@ export function LifePicker({
         ))
       )}
 
-      <div className={styles.dock}>
+      <div className={[styles.dock, together.count === 0 ? styles.idle : ''].join(' ')}>
         {note === null ? null : <p className={styles.note}>{note}</p>}
         {together.full ? (
           <p role="alert" className={styles.note}>
@@ -270,7 +270,7 @@ export function LifePicker({
           </Link>
         ) : (
           <button type="button" className={styles.go} disabled>
-            {plural(together.count, text.weave)}
+            {together.count === 0 ? text.pickFirst : plural(together.count, text.weave)}
           </button>
         )}
       </div>

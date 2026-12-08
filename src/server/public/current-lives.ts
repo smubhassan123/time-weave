@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { unstable_cache } from 'next/cache';
+import { cachePerDeploy } from '@/server/helpers/cache-per-deploy';
 
 import { pinnedRelease } from './deps';
 import { getLives } from './lives';
@@ -9,7 +9,7 @@ import { orNull } from './or-null';
 import { getCurrentReleaseNumber } from './release';
 
 /** Every life of one release, kept per release number like the home page's data. */
-const readLives = unstable_cache(
+const readLives = cachePerDeploy(
   async (releaseNumber: number): Promise<Lives> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getLives(deps, release);
