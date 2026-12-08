@@ -549,7 +549,7 @@ describe('the reading page', () => {
   it('has the phone’s compact bar: back, the life’s name, + Compare, a menu with Aa, and ‹ Contents › at the foot', async () => {
     const html = await render({ event: [BADR] });
     expect(html).toContain('>+ Compare</a>');
-    expect(html).toMatch(/<summary[^>]*aria-label="Reading menu"/);
+    expect(html).toMatch(/<button[^>]*aria-label="Reading menu"/);
     const bottom = html.slice(html.indexOf('aria-label="Turn the page"'));
     expect(bottom).toContain('Contents · 2 / 4');
     // The thin slider says where the event is, in one image.

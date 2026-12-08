@@ -149,32 +149,13 @@
   text-decoration: underline;
 }
 
-/* The contents: a sheet on narrow screens, opened by the button above. */
+/*
+ * The contents: a rail beside the page from 900px. Narrower, they are a `Sheet` (M69), opened by
+ * the Contents button, and this element is left out of the page.
+ */
 .rail {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 20;
   display: none;
   flex-direction: column;
-  gap: var(--space-3);
-  max-height: 85dvh;
-  padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
-  border-radius: 18px 18px 0 0;
-  background: var(--paper);
-  box-shadow: 0 -12px 40px rgb(42 36 32 / 22%);
-  overflow-y: auto;
-}
-
-.railOpen {
-  display: flex;
-}
-
-.railHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
 }
 
@@ -188,18 +169,6 @@
   color: var(--faded-ink);
   font-size: 13.5px;
   line-height: 1.5;
-}
-
-.close {
-  height: 34px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: 17px;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
 }
 
 .order {
@@ -322,23 +291,18 @@
 }
 
 @media (min-width: 900px) {
-  .contentsButton,
-  .close {
+  .contentsButton {
     display: none;
   }
 
   .rail {
     position: sticky;
     top: 72px;
-    z-index: auto;
     grid-area: rail;
     display: flex;
     align-self: start;
     max-height: calc(100dvh - 96px);
-    padding: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
+    overflow-y: auto;
   }
 
   .life {
@@ -375,14 +339,14 @@
     text-decoration: none;
   }
 
+  /* The whole name, on as many lines as it takes. */
   .phoneName {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
     font-family: var(--font-serif);
     font-size: 17px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
   }
 
   .compareShort {
@@ -398,45 +362,29 @@
     text-decoration: none;
   }
 
-  .menu {
-    position: relative;
-  }
-
   .menuButton {
+    border: 0;
+    background: transparent;
     cursor: pointer;
-    list-style: none;
   }
 
-  .menuButton::-webkit-details-marker {
-    display: none;
-  }
-
-  .menuBody {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    z-index: 6;
+  /* The ⋯ sheet's list of actions: the settings and share buttons, as rows. */
+  .actions {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    min-width: 200px;
-    padding: var(--space-3);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--paper);
-    box-shadow: 0 8px 24px rgb(42 36 32 / 16%);
   }
 
-  /* The settings and share buttons of the menu. */
-  .menuBody > button {
-    height: 44px;
-    padding: 0 var(--space-3);
+  .actions > button {
+    height: 48px;
+    padding: 0 var(--space-4);
     border: 1px solid var(--border);
-    border-radius: 22px;
+    border-radius: 24px;
     background: transparent;
     color: var(--ink);
     font: inherit;
-    font-size: 14px;
+    font-size: 15px;
+    text-align: start;
     cursor: pointer;
   }
 

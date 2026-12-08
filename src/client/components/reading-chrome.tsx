@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 
+import { useMediaQuery } from '@/client/helpers/use-media-query';
 import { readMarks } from '@/client/reader/reader-cookie';
 import type { DateWords } from '@/shared/calendar';
 import { fillTemplate } from '@/shared/helpers';
@@ -21,6 +22,7 @@ import { ProgressSlider } from './life-timeline';
 import type { LifeTimelineProps } from './life-timeline';
 import { publicRoutes } from './public-routes';
 import styles from './reading-chrome.module.css';
+import { Sheet } from './sheet';
 import { Logo } from './site-header';
 
 export interface ChromeRow extends ReadingStep {
@@ -38,7 +40,7 @@ export interface ChromeChapter {
   readonly href?: string;
 }
 
-/** What only a life being read has in its bar: the switcher, Compare with someone, and the phone's slider (W2, M2). */
+/** What only a life being read has in its bar: the switcher, Compare with someone, and the phone's slider (W2, M2). A reading path's bar has the rest. */
 export interface ReadingLife {
   readonly release: number;
   readonly id: string;
@@ -57,7 +59,7 @@ export interface ReadingChromeProps {
   readonly honorific: Parameters<typeof Honorific>[0]['forms'] | undefined;
   /** What the contents are called, for a screen reader. */
   readonly contentsLabel: string;
-  /** Set for a life: its bar has the switcher, Compare with someone, and a phone form. A reading path's has not. */
+  /** Set for a life: its bar has the switcher, Compare with someone, and the slider. A reading path's has not. */
   readonly life?: ReadingLife;
   /** What a reading path is about, under its progress. */
   readonly summary?: string | null | undefined;
@@ -75,6 +77,10 @@ export interface ReadingChromeProps {
   readonly previousHref: string | null;
   readonly nextHref: string | null;
 }
+
+/** Narrower than the rail's 900px the contents are a `Sheet`, opened by the Contents button. */
+const CONTENTS_ID = 'reading-contents';
+const SHEET_QUERY = '(max-width: 899px)';
 
 const noSubscription = () => () => undefined;
 const browserCookies = () => document.cookie;
@@ -110,10 +116,11 @@ function Arrow({
 }
 
 /**
- * The bar above a life or a reading path being read and its contents (W2, M2, M3): the name, the ‹ › buttons
- * and "x of N", the display settings, and the contents grouped into chapters with the reader's
- * read marks. On wide screens the contents are a rail; on narrow ones they open from the
- * "Contents · x / N" button as a sheet. Read marks come from the reader's own cookie in the
+ * The bar above a life or a reading path being read and its contents (W2, M2, M3, M69): the name,
+ * the ‹ › buttons and "x of N", the display settings, and the contents grouped into chapters with
+ * the reader's read marks. On a phone the bar is a compact one with a ⋯ menu and ‹ Contents ›
+ * below. On wide screens the contents are a rail; on narrower ones they open from the
+ * "Contents · x / N" button as a `Sheet`. Read marks come from the reader's own cookie in the
  * browser, so the server HTML, the same for everyone, shows none.
  */
 export function ReadingChrome(props: ReadingChromeProps) {
@@ -123,7 +130,8 @@ export function ReadingChrome(props: ReadingChromeProps) {
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
   // The sheet belongs to the event it was opened on, so turning the page closes it.
   const open = openFor === currentId;
-  const rail = useRef<HTMLElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const asSheet = useMediaQuery(SHEET_QUERY);
   const cookies = useSyncExternalStore(noSubscription, browserCookies, serverCookies);
   const marks = readMarks(cookies);
 
@@ -132,16 +140,10 @@ export function ReadingChrome(props: ReadingChromeProps) {
       return;
     }
     // The sheet opens with the row being read in view, not at the top of a long list.
-    rail.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'center' });
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpenFor(null);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-    };
+    document
+      .getElementById(CONTENTS_ID)
+      ?.querySelector('[aria-current="step"]')
+      ?.scrollIntoView({ block: 'center' });
   }, [open]);
 
   const steps = [...props.items, ...props.unplaced];
@@ -228,7 +230,7 @@ export function ReadingChrome(props: ReadingChromeProps) {
       type="button"
       className={className}
       aria-expanded={open}
-      aria-controls="reading-contents"
+      aria-controls={CONTENTS_ID}
       onClick={toggleContents}
     >
       {fillTemplate(text.contents.open, { position, total })}
@@ -253,31 +255,83 @@ export function ReadingChrome(props: ReadingChromeProps) {
   );
   const { life } = props;
 
+  const progress = (
+    <span className={styles.progress}>
+      {fillTemplate(text.contents.progress, { read: readCount(steps, currentId, marks), total })}
+    </span>
+  );
+  const listing = (
+    <>
+      {props.summary === undefined || props.summary === null ? null : (
+        <p className={styles.summary}>{props.summary}</p>
+      )}
+      {order === undefined ? null : (
+        <div className={styles.order} role="group" aria-label={text.contents.order}>
+          {(['time', 'telling'] as const).map((choice) => (
+            <Link
+              key={choice}
+              href={order.hrefs[choice]}
+              className={styles.orderChoice}
+              {...(choice === order.current ? { 'aria-current': 'true' as const } : {})}
+            >
+              {text.contents[choice]}
+            </Link>
+          ))}
+        </div>
+      )}
+      <div className={styles.list}>
+        {groups.map((run, index) => {
+          const chapter = run.chapterId === null ? undefined : chapters.get(run.chapterId);
+          const years = chapter?.years ?? null;
+          // Events outside every chapter only need a label when the life has chapters.
+          const heading =
+            chapter?.title ?? (props.chapters.length > 0 ? text.contents.otherEvents : null);
+          return (
+            <section key={`${run.chapterId ?? 'none'}-${String(index)}`}>
+              {heading === null ? null : (
+                <h3 className={styles.chapter}>
+                  {chapter?.href === undefined ? (
+                    heading
+                  ) : (
+                    <Link href={chapter.href} prefetch={false} className={styles.chapterLink}>
+                      {heading}
+                    </Link>
+                  )}
+                  {years === null ? null : (
+                    <span className={styles.chapterYears}>
+                      {' · '}
+                      <DateLabel {...years} />
+                    </span>
+                  )}
+                </h3>
+              )}
+              <ul className={styles.rows}>{rows(run.steps)}</ul>
+            </section>
+          );
+        })}
+        {props.unplaced.length === 0 ? null : (
+          <section>
+            <h3 className={styles.chapter}>{text.contents.undated}</h3>
+            <ul className={styles.rows}>{rows(props.unplaced)}</ul>
+          </section>
+        )}
+      </div>
+    </>
+  );
+
   return (
     <>
-      {life === undefined ? (
-        <header className={styles.bar}>
-          <span className={styles.life}>{name}</span>
-          <div className={styles.turn} role="group" aria-label={text.bar.pageControls}>
-            {turn()}
-          </div>
-          {contentsButton(styles.contentsButton)}
-          <div className={styles.settings}>
-            {settings(
-              <>
-                <span aria-hidden="true">{text.bar.settings}</span>
-                <span className="visually-hidden">{text.bar.settingsLabel}</span>
-              </>,
-            )}
-          </div>
-        </header>
-      ) : (
-        <header className={[styles.bar, styles.lifeBar].join(' ')}>
-          <div className={styles.web}>
+      <header className={[styles.bar, styles.lifeBar].join(' ')}>
+        <div className={styles.web}>
+          {life === undefined ? null : (
             <Link href={publicRoutes.home} className={styles.home} aria-label={strings.nav.home}>
               <Logo />
             </Link>
-            <span className={styles.life}>
+          )}
+          <span className={styles.life}>
+            {life === undefined ? (
+              name
+            ) : (
               <LifeSwitcher
                 release={life.release}
                 current={{
@@ -288,137 +342,93 @@ export function ReadingChrome(props: ReadingChromeProps) {
                 }}
                 lives={life.lives}
               />
-            </span>
-            <div className={styles.turn} role="group" aria-label={text.bar.pageControls}>
-              {turn()}
-            </div>
-            {contentsButton(styles.contentsButton)}
+            )}
+          </span>
+          <div className={styles.turn} role="group" aria-label={text.bar.pageControls}>
+            {turn()}
+          </div>
+          {contentsButton(styles.contentsButton)}
+          {life === undefined ? null : (
             <Link href={life.compareHref} className={styles.compare}>
               {text.bar.compare}
             </Link>
-            <div className={styles.settings}>
-              {settings(
-                <>
-                  <span aria-hidden="true">{text.bar.settings}</span>
-                  <span className="visually-hidden">{text.bar.settingsLabel}</span>
-                </>,
-              )}
-            </div>
+          )}
+          <div className={styles.settings}>
+            {settings(
+              <>
+                <span aria-hidden="true">{text.bar.settings}</span>
+                <span className="visually-hidden">{text.bar.settingsLabel}</span>
+              </>,
+            )}
           </div>
-          <div className={styles.phone}>
-            <Link href={publicRoutes.home} className={styles.back} aria-label={strings.nav.home}>
-              ‹
-            </Link>
-            <span className={styles.phoneName}>{name}</span>
+        </div>
+        <div className={styles.phone}>
+          <Link href={publicRoutes.home} className={styles.back} aria-label={strings.nav.home}>
+            ‹
+          </Link>
+          <span className={styles.phoneName}>{name}</span>
+          {life === undefined ? null : (
             <Link href={life.compareHref} className={styles.compareShort}>
               {text.bar.compareShort}
             </Link>
-            <details className={styles.menu}>
-              <summary className={styles.menuButton} aria-label={text.bar.menuLabel}>
-                <span aria-hidden="true">⋯</span>
-              </summary>
-              <div className={styles.menuBody}>{settings(text.bar.settingsLabel)}</div>
-            </details>
-          </div>
-          {life.timeline === null ? null : (
-            <div className={styles.phoneSlider}>
-              <ProgressSlider {...life.timeline} />
-            </div>
           )}
-        </header>
-      )}
-
-      {life === undefined ? null : (
-        <nav className={styles.bottom} aria-label={text.bar.controls}>
-          <Arrow href={props.previousHref} label={text.bar.previous} className={styles.bottomArrow}>
-            ‹
-          </Arrow>
-          {contentsButton(styles.bottomContents)}
-          <Arrow href={props.nextHref} label={text.bar.next} className={styles.bottomNext}>
-            ›
-          </Arrow>
-        </nav>
-      )}
-
-      <nav
-        id="reading-contents"
-        ref={rail}
-        className={[styles.rail, open ? styles.railOpen : ''].join(' ')}
-        aria-label={props.contentsLabel}
-      >
-        <h2 className="visually-hidden">{props.contentsLabel}</h2>
-        <div className={styles.railHead}>
-          <span className={styles.progress}>
-            {fillTemplate(text.contents.progress, {
-              read: readCount(steps, currentId, marks),
-              total,
-            })}
-          </span>
           <button
             type="button"
-            className={styles.close}
+            className={styles.menuButton}
+            aria-label={text.bar.menuLabel}
+            aria-haspopup="dialog"
             onClick={() => {
-              setOpenFor(null);
+              setMenuOpen(true);
             }}
           >
-            {text.contents.close}
+            <span aria-hidden="true">⋯</span>
           </button>
+          <Sheet
+            open={menuOpen}
+            onClose={() => {
+              setMenuOpen(false);
+            }}
+            title={text.bar.menuLabel}
+          >
+            <div className={styles.actions}>{settings(text.bar.settingsLabel)}</div>
+          </Sheet>
         </div>
-        {props.summary === undefined || props.summary === null ? null : (
-          <p className={styles.summary}>{props.summary}</p>
-        )}
-        {order === undefined ? null : (
-          <div className={styles.order} role="group" aria-label={text.contents.order}>
-            {(['time', 'telling'] as const).map((choice) => (
-              <Link
-                key={choice}
-                href={order.hrefs[choice]}
-                className={styles.orderChoice}
-                {...(choice === order.current ? { 'aria-current': 'true' as const } : {})}
-              >
-                {text.contents[choice]}
-              </Link>
-            ))}
+        {life === undefined || life.timeline === null ? null : (
+          <div className={styles.phoneSlider}>
+            <ProgressSlider {...life.timeline} />
           </div>
         )}
-        <div className={styles.list}>
-          {groups.map((run, index) => {
-            const chapter = run.chapterId === null ? undefined : chapters.get(run.chapterId);
-            const years = chapter?.years ?? null;
-            // Events outside every chapter only need a label when the life has chapters.
-            const heading =
-              chapter?.title ?? (props.chapters.length > 0 ? text.contents.otherEvents : null);
-            return (
-              <section key={`${run.chapterId ?? 'none'}-${String(index)}`}>
-                {heading === null ? null : (
-                  <h3 className={styles.chapter}>
-                    {chapter?.href === undefined ? (
-                      heading
-                    ) : (
-                      <Link href={chapter.href} prefetch={false} className={styles.chapterLink}>
-                        {heading}
-                      </Link>
-                    )}
-                    {years === null ? null : (
-                      <span className={styles.chapterYears}>
-                        {' · '}
-                        <DateLabel {...years} />
-                      </span>
-                    )}
-                  </h3>
-                )}
-                <ul className={styles.rows}>{rows(run.steps)}</ul>
-              </section>
-            );
-          })}
-          {props.unplaced.length === 0 ? null : (
-            <section>
-              <h3 className={styles.chapter}>{text.contents.undated}</h3>
-              <ul className={styles.rows}>{rows(props.unplaced)}</ul>
-            </section>
-          )}
-        </div>
+      </header>
+
+      <nav className={styles.bottom} aria-label={text.bar.controls}>
+        <Arrow href={props.previousHref} label={text.bar.previous} className={styles.bottomArrow}>
+          ‹
+        </Arrow>
+        {contentsButton(styles.bottomContents)}
+        <Arrow href={props.nextHref} label={text.bar.next} className={styles.bottomNext}>
+          ›
+        </Arrow>
       </nav>
+
+      {asSheet ? (
+        <Sheet
+          id={CONTENTS_ID}
+          open={open}
+          onClose={() => {
+            setOpenFor(null);
+          }}
+          title={props.contentsLabel}
+        >
+          {progress}
+          {listing}
+        </Sheet>
+      ) : (
+        <nav id={CONTENTS_ID} className={styles.rail} aria-label={props.contentsLabel}>
+          <h2 className="visually-hidden">{props.contentsLabel}</h2>
+          {progress}
+          {listing}
+        </nav>
+      )}
     </>
   );
 }

@@ -36,6 +36,21 @@
   padding-top: 0;
 }
 
+/* A reading path (M69): on a phone its own bar is at the top, in place of the site header. */
+.webOnly {
+  display: contents;
+}
+
+@media (max-width: 719px) {
+  .webOnly {
+    display: none;
+  }
+
+  .path .main {
+    padding-top: 0;
+  }
+}
+
 /* The first link on every page: visible only while the keyboard is on it (WCAG 2.4.1). */
 .skip {
   position: absolute;
