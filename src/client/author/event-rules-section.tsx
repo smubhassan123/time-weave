@@ -48,14 +48,14 @@ export function EventRulesSection({
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
   const labels = eventLabels(events, eventId);
   const ctx = { eventId, kind };
-  // The phases this event is not inside yet.
+  // The phases this event is not inside yet (a phase is never offered for itself).
   const insideIds = new Set(
     rules.flatMap((rule) =>
       rule.kind === 'order' && rule.relation === 'inside' ? [rule.otherId] : [],
     ),
   );
   const phases = events.filter(
-    (event) => event.displayClass === 'phase' && !insideIds.has(event.id),
+    (event) => event.displayClass === 'phase' && event.id !== eventId && !insideIds.has(event.id),
   );
   // A moment has no length to give.
   const offered = NEW_RULE_KINDS.filter((rule) => kind === 'duration' || rule !== 'duration');
