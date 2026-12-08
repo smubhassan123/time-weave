@@ -1,18 +1,17 @@
 /*
- * An event opened from the weave (W4, M6): a pane beside the canvas from 720px, a full sheet
- * over a dimmed weave on a phone. Both share the plate, the body, and the footer.
+ * An event opened from the weave (W4, M6): a pane beside the canvas from 720px, and on a phone
+ * the plate, body and footer of a `Sheet` (M69), which scrolls the body and keeps the plate and
+ * the footer in view. The plate and the parts of the body are the same in both.
  */
 
-.pane,
-.sheet {
+.pane {
   display: flex;
   flex-direction: column;
   background: var(--paper);
   color: var(--ink);
 }
 
-.pane:focus,
-.sheet:focus {
+.pane:focus {
   outline: none;
 }
 
@@ -22,21 +21,6 @@
   width: clamp(300px, 28vw, 360px);
   overflow-y: auto;
   border-left: 1px solid var(--border);
-}
-
-.scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: rgb(42 36 32 / 55%);
-}
-
-.sheet {
-  position: fixed;
-  inset: calc(var(--space-8) + var(--space-6)) 0 0;
-  z-index: 41;
-  overflow: hidden;
-  border-radius: 22px 22px 0 0;
 }
 
 .p1 {
@@ -81,26 +65,10 @@
   justify-content: flex-end;
   gap: var(--space-1);
   box-sizing: border-box;
-  height: 172px;
+  min-height: 172px;
   padding: var(--space-4) var(--space-4);
   background: var(--night-plate);
   color: #faf7f2;
-}
-
-.sheet .plate {
-  height: 176px;
-  padding: var(--space-4) var(--space-4);
-}
-
-.grab {
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  width: 38px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgb(245 240 230 / 50%);
-  transform: translateX(-50%);
 }
 
 .close {
@@ -150,13 +118,6 @@
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-3) var(--space-5) var(--space-2);
-}
-
-.sheet .body {
-  flex: 1;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) 0;
-  overflow: hidden;
 }
 
 .label {
@@ -234,12 +195,6 @@
 
 .story p {
   margin: 0;
-}
-
-/* On a sheet the story is the first part of it, with "Read in full" for the rest. */
-.sheet .story > :last-child {
-  max-height: 9em;
-  overflow: hidden;
 }
 
 .others {
@@ -326,13 +281,6 @@
   padding: var(--space-2) var(--space-5) var(--space-5);
 }
 
-.sheet .footer {
-  flex-direction: row;
-  align-items: center;
-  padding: var(--space-3) var(--space-3) var(--space-5);
-  border-top: 1px solid var(--border);
-}
-
 .read {
   display: flex;
   flex: 1;
@@ -347,17 +295,12 @@
   text-decoration: none;
 }
 
-.sheet .read {
-  min-height: 48px;
-}
-
 .steps {
   display: flex;
   gap: var(--space-2);
 }
 
-.steps button,
-.sheet .footer button {
+.steps button {
   flex: 1;
   min-height: 44px;
   border: 1px solid var(--rule);
@@ -369,19 +312,51 @@
   cursor: pointer;
 }
 
-.sheet .footer button {
-  flex: none;
-  min-height: 48px;
-  max-width: 30%;
-  padding: 0 var(--space-3);
-  overflow: hidden;
-  font-size: 13.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* On a phone: ‹ Read in full ›, the round buttons named by the events they step to. */
+.sheetFooter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
 }
 
-.footer button:disabled {
+.sheetFooter .read {
+  min-height: 48px;
+}
+
+.round {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.footer button:disabled,
+.round:disabled {
   color: var(--muted);
   cursor: default;
   opacity: 0.5;
+}
+
+/* On a phone the plate is the sheet's top, under its handle, as high as its title needs. */
+@media (max-width: 719px) {
+  .plate {
+    min-height: 0;
+    padding-top: var(--space-6);
+  }
+
+  /* Clear of the close button in the plate's corner. */
+  .title {
+    padding-right: var(--space-7);
+  }
 }

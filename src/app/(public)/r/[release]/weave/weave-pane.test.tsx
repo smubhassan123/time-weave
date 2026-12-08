@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { polyfillDialog } from '@/client/components/testing/dialog';
 import canvasStyles from '@/client/components/weave/weave-canvas.module.css';
 import { WeaveView } from '@/client/components/weave/weave-view';
 import type { WeaveViewProps } from '@/client/components/weave/weave-view';
@@ -36,6 +37,7 @@ vi.mock('@/client/api/public-api', () => ({
 let scenario: Scenario;
 let weave: Weave;
 beforeAll(async () => {
+  polyfillDialog();
   scenario = await createScenario();
   weave = await getWeave(scenario.deps, scenario.release, {
     entities: [ALI, ABU_BAKR],
@@ -182,7 +184,8 @@ const click = async (element: HTMLElement) => {
   await settle();
 };
 
-const pane = () => container.querySelector('aside, [role="dialog"]');
+/** The pane beside the weave, or the sheet over it, which is the dialog named by the event. */
+const pane = () => container.querySelector('aside, dialog[open][aria-label]');
 
 /** A button of the open pane: the Close of the pane, not the Close of a dialog elsewhere on the page. */
 const paneButton = (label: string) => {
@@ -505,9 +508,10 @@ describe('the View menu and the floating controls', () => {
     phone = true;
     root = createRoot(container);
     await mount();
-    expect(
-      container.querySelector('[aria-label="View options"] input[type="search"]'),
-    ).not.toBeNull();
+    const sheet = [...container.querySelectorAll('dialog')].find(
+      (candidate) => candidate.querySelector('h2')?.textContent === 'View options',
+    );
+    expect(sheet?.querySelector('input[type="search"]')).not.toBeNull();
   });
 });
 
@@ -597,21 +601,32 @@ describe('on a phone', () => {
     expect(pane()).toBeNull();
 
     await click(dot(ALI, BADR));
-    const sheet = container.querySelector('[role="dialog"]');
+    const sheet = pane();
+    expect(sheet?.tagName).toBe('DIALOG');
     expect(sheet?.getAttribute('aria-label')).toBe('The Battle of Badr');
     expect(sheet?.textContent).toContain('Held the line');
     expect(sheet?.textContent).toContain('Read in full');
     expect(button('Back to the weave')).toBeDefined();
-    expect(button('Earlier event in the weave: A battle of many').textContent).toBe(
-      '‹ A battle of many',
-    );
-    expect(button('Later event in the weave: The opening single combats').textContent).toBe(
-      'The opening single combats ›',
-    );
-    await click(button('Later event in the weave: The opening single combats'));
-    expect(container.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe(
-      'The opening single combats',
-    );
+    // The round buttons are named by the events they step to, and show only ‹ and ›.
+    expect(button('Earlier: A battle of many').textContent).toBe('‹');
+    expect(button('Later: The opening single combats').textContent).toBe('›');
+    await click(button('Later: The opening single combats'));
+    expect(pane()?.getAttribute('aria-label')).toBe('The opening single combats');
+  });
+
+  it('is one Sheet: a handle over the plate, a body that scrolls whole, and the footer below it', async () => {
+    await mount();
+    await click(dot(ALI, BADR));
+    await click(dot(ALI, BADR));
+    const sheet = pane();
+    const grip = sheet?.querySelector('[data-sheet-grip]');
+    expect(grip?.querySelector('h2')?.textContent).toBe('The Battle of Badr');
+    expect(grip?.querySelector('button[aria-label="Back to the weave"]')).not.toBeNull();
+    const body = [...(sheet?.children ?? [])].find((child) => child.className.includes('body'));
+    // Everything after the plate is in the one scrolling body: the story, the others, the passages.
+    expect(body?.textContent).toContain('Held the line');
+    expect(body?.textContent).toContain('Others in this event');
+    expect(sheet?.lastElementChild?.textContent).toContain('Read in full');
   });
 
   it('opens the sheet from the docked card too, and closes it with Back to the weave', async () => {
@@ -622,10 +637,10 @@ describe('on a phone', () => {
       throw new Error('no docked card');
     }
     await click(card);
-    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(pane()).not.toBeNull();
     expect(pressed()).toEqual(['Abu Bakr']);
     await click(button('Back to the weave'));
-    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(pane()).toBeNull();
   });
 });
 

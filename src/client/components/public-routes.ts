@@ -32,3 +32,15 @@ export function isReadingRoute(pathname: string | null): boolean {
     /^\/r\/[^/?#]+\/lives\/[^/?#]+\/read(?:\/[^/?#]+)?\/?(?:[?#].*)?$/.test(pathname)
   );
 }
+
+/**
+ * The pages of a reading path being read (`/r/{n}/paths/{id}/read/{step}`, W2 and M3). On a phone
+ * they have the same bar as a life (M69), so the shell leaves out the site header and the tab bar
+ * there; on a wider screen the path's bar has no way home of its own, so the header stays.
+ */
+export function isReadingPathRoute(pathname: string | null): boolean {
+  return (
+    pathname !== null &&
+    /^\/r\/[^/?#]+\/paths\/[^/?#]+\/read(?:\/[^/?#]+)?\/?(?:[?#].*)?$/.test(pathname)
+  );
+}

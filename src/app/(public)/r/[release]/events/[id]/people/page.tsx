@@ -8,6 +8,7 @@ import { compositionText } from '@/client/components/composition-text';
 import { DateLabel } from '@/client/components/date-label';
 import { EventCast } from '@/client/components/event-cast';
 import { LinkNotices } from '@/client/components/link-notices';
+import { PageBar } from '@/client/components/page-bar';
 import { titled } from '@/client/components/page-title';
 import { getEventCast } from '@/server/public/read-life';
 import { fillTemplate } from '@/shared/helpers';
@@ -84,9 +85,11 @@ export default async function EventPeoplePage({
   const { cast } = found;
   const lifeId = cast.life?.id ?? null;
   const text = strings.people;
+  const back = lifeId === null ? hrefs.event(release, id) : hrefs.lifeReading(release, lifeId, id);
   return (
     <>
       <LinkNotices notice={notice} />
+      <PageBar href={back} backLabel={text.backLabel} title={text.title} />
       <div className={styles.people}>
         <header className={styles.head}>
           <div className={styles.titles}>
@@ -104,12 +107,7 @@ export default async function EventPeoplePage({
               {fillTemplate(text.summary, { composition: compositionText(cast.composition) })}
             </span>
           </div>
-          <Link
-            href={
-              lifeId === null ? hrefs.event(release, id) : hrefs.lifeReading(release, lifeId, id)
-            }
-            className={styles.close}
-          >
+          <Link href={back} className={styles.close}>
             {text.close}
           </Link>
         </header>

@@ -1,6 +1,6 @@
 /*
- * The page of undated events, drawn as the boards' sheet: a side sheet on the web (W9) and a
- * sheet across the screen on a phone (M11). It is a page, not a layer over another page.
+ * The page of undated events, drawn as the boards' sheet on the web (W9) and as a page on a phone
+ * (M11, M69). It is a page, not a layer over another page.
  */
 
 .sheet {
@@ -92,14 +92,27 @@
   line-height: 1.55;
 }
 
+/* On a phone it is a page under a ‹ bar, not a card with Close (M69). */
 @media (max-width: 719px) {
   .sheet {
-    box-shadow: 0 -10px 30px rgba(42, 36, 32, 0.12);
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .close {
+    display: none;
+  }
+
+  .head {
+    padding-top: var(--space-4);
+    border-bottom: none;
   }
 
   .head,
   .body {
-    padding-inline: var(--space-4);
+    padding-inline: 0;
   }
 
   .heading {

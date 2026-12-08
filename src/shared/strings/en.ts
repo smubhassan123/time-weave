@@ -319,8 +319,11 @@ export const en = {
       readInFull: 'Read in full',
       earlier: '‹ Earlier',
       later: 'Later ›',
-      earlierEvent: 'Earlier event in the weave: {title}',
-      laterEvent: 'Later event in the weave: {title}',
+      // The round ‹ and › of the sheet name the event each steps to (M69).
+      earlierEvent: 'Earlier: {title}',
+      laterEvent: 'Later: {title}',
+      noEarlierEvent: 'No earlier event',
+      noLaterEvent: 'No later event',
       sources: 'Sources',
       sourceCount: { one: '{count} source', other: '{count} sources' },
       loading: 'Loading the story…',
@@ -2015,7 +2018,6 @@ export const en = {
     contents: {
       label: 'Contents of this life',
       open: 'Contents · {position} / {total}',
-      close: 'Close',
       order: 'Order',
       time: 'Time order',
       telling: 'Author’s telling',
@@ -2485,6 +2487,7 @@ export const en = {
       'The sources tell us what came before what, but not the year. Here, spacing shows order only, never time.',
     close: 'Close',
     closeLabel: 'Close and go back to the page of this life',
+    backLabel: 'Back to the page of this life',
     dateUnknown: 'Date unknown',
     after: 'After {titles}',
     orderUnknown: 'Order between these is not known',
@@ -2553,6 +2556,7 @@ export const en = {
     title: 'Everyone in this event',
     summary: '{composition}, with the part each played',
     close: 'Close',
+    backLabel: 'Back',
     search: 'Find a person or role',
     roles: 'Filter by part played',
     selected: '{count} selected',
@@ -2800,10 +2804,13 @@ export const en = {
       line: 'The reading line at {when}',
     },
   },
+  // The one overlay of the public pages (M69): a card on the web, a bottom sheet on a phone.
+  sheet: {
+    close: 'Close',
+    done: 'Done',
+  },
   settings: {
     title: 'Display settings',
-    done: 'Done',
-    close: 'Close',
     dates: {
       label: 'Dates',
       note: 'CE dates before 1582 follow the Julian calendar, as historians write them.',

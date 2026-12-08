@@ -5,6 +5,7 @@ import { ArchivedLink } from '@/client/components/archived-link';
 import { EntityName } from '@/client/components/entity-name';
 import { Honorific } from '@/client/components/honorific';
 import { LinkNotices } from '@/client/components/link-notices';
+import { PageBar } from '@/client/components/page-bar';
 import { UndatedOrder } from '@/client/components/undated-order';
 import { getLifeUndated } from '@/server/public/read-person';
 import { hrefs } from '@/shared/model';
@@ -52,9 +53,11 @@ export default async function UndatedPage({
   }
   const text = strings.undated;
   const { life } = undated;
+  const back = hrefs.entity(release, id);
   return (
     <>
       <LinkNotices notice={notice} />
+      <PageBar href={back} backLabel={text.backLabel} title={text.eyebrow} />
       <section className={styles.sheet} aria-labelledby="undated-heading">
         <header className={styles.head}>
           <div className={styles.titles}>
@@ -76,11 +79,7 @@ export default async function UndatedPage({
             </h1>
             <p className={styles.intro}>{text.intro}</p>
           </div>
-          <Link
-            href={hrefs.entity(release, id)}
-            className={styles.close}
-            aria-label={text.closeLabel}
-          >
+          <Link href={back} className={styles.close} aria-label={text.closeLabel}>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
               <path d="M2 2 L10 10 M10 2 L2 10" className={styles.cross} />
             </svg>

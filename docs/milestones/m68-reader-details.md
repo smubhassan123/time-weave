@@ -1,6 +1,6 @@
 # M68 — Reader details: How dates work, hadith index
 
-[← M67](m67-search-best-match.md) · [All milestones](README.md)
+[← M67](m67-search-best-match.md) · [All milestones](README.md) · [M69 →](m69-phone-sheets.md)
 
 | Module | Plan phase | Depends on |
 |---|---|---|

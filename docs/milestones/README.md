@@ -243,6 +243,7 @@ From comparing every public reader screen on production with the v2 boards ([rep
 | M66 | [Reading page: the rest of W2 and M2](m66-reading-page-parts.md) | public UI, server | M36, M37, M33 | Top bar, life timeline, Also alive then, folding contents, phone reading chrome, person page. |
 | M67 | [Search: best match, dates, and why it matched](m67-search-best-match.md) | shared, server, public UI | M43 | A best-match row across groups, dates and matched name on results. |
 | M68 | [Reader details: How dates work, hadith index](m68-reader-details.md) | public UI | M48, M55 | Marks on How dates work, hadith breadcrumb and index. |
+| M69 | [Phone sheets and no clipped text](m69-phone-sheets.md) | public UI | M61, M64, M66 | One bottom sheet for every phone overlay, scroll lock, no cut-off text, phone bars on reading paths. |
 
 ### Testing
 

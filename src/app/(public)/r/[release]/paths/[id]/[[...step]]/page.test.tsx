@@ -160,6 +160,16 @@ describe('the reading path page', () => {
     expect(html.match(/aria-current="step"/g)).toHaveLength(1);
   });
 
+  it('has the phone’s compact bar and ‹ Contents › at the foot, as a life has, and no life to compare', async () => {
+    const html = await render({ step: ['read', SECOND] });
+    expect(html).toMatch(/<button[^>]*aria-label="Reading menu"/);
+    const bottom = html.slice(html.indexOf('aria-label="Reading controls"'));
+    expect(bottom).toContain('Contents · 2 / 4');
+    expect(bottom).toContain('aria-label="Previous event"');
+    expect(bottom).toContain('aria-label="Next event"');
+    expect(html).not.toContain('+ Compare');
+  });
+
   it('lists every step once, the same event twice when the path goes through it twice, and offers no other order', async () => {
     const html = await render({ step: ['read', FIRST] });
     for (const item of [FIRST, SECOND, THIRD, AGAIN]) {

@@ -15,6 +15,7 @@ import { IsolatedText } from '../isolated-text';
 import { PersonName } from '../person-name';
 import { Passages } from '../reading-article';
 import { RichText } from '../rich-text';
+import { Sheet } from '../sheet';
 
 import { PIGMENTS } from './layout';
 import type { PlacedMark } from './layout';
@@ -307,32 +308,35 @@ export function WeavePane(props: WeavePaneProps) {
       break;
   }
 
-  /** ‹ Earlier and Later ›; on a sheet each names the event it steps to. */
-  const step = (direction: 1 | -1, target: PlacedMark | null) => {
+  /** ‹ Earlier and Later › beside the pane's "Read the full story". */
+  const step = (direction: 1 | -1, target: PlacedMark | null) => (
+    <button
+      type="button"
+      disabled={target === null}
+      onClick={() => {
+        onStep(direction);
+      }}
+    >
+      {direction === -1 ? text.earlier : text.later}
+    </button>
+  );
+  /** A sheet's round ‹ and ›, each named by the event it steps to, so that no title is cut. */
+  const roundStep = (direction: 1 | -1, target: PlacedMark | null) => {
     const earlier = direction === -1;
-    const named = sheet && target !== null;
+    const label = fillTemplate(earlier ? text.earlierEvent : text.laterEvent, {
+      title: target?.title ?? '',
+    });
     return (
       <button
         type="button"
+        className={styles.round}
         disabled={target === null}
-        {...(named
-          ? {
-              'aria-label': fillTemplate(earlier ? text.earlierEvent : text.laterEvent, {
-                title: target.title,
-              }),
-            }
-          : {})}
+        aria-label={target === null ? (earlier ? text.noEarlierEvent : text.noLaterEvent) : label}
         onClick={() => {
           onStep(direction);
         }}
       >
-        {named
-          ? earlier
-            ? `‹ ${target.title}`
-            : `${target.title} ›`
-          : earlier
-            ? text.earlier
-            : text.later}
+        <span aria-hidden="true">{earlier ? '‹' : '›'}</span>
       </button>
     );
   };
@@ -342,74 +346,67 @@ export function WeavePane(props: WeavePaneProps) {
     </a>
   );
   const titleAr = loaded.status === 'ready' ? loaded.data.event.titleAr : null;
-  const content = (
-    <>
-      <div className={styles.plate}>
-        {sheet ? <span className={styles.grab} aria-hidden="true" /> : null}
-        <button
-          type="button"
-          className={styles.close}
-          aria-label={sheet ? text.back : text.close}
-          onClick={onClose}
-        >
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-            <path d="M2 2 L10 10 M10 2 L2 10" />
-          </svg>
-        </button>
-        {titleAr === null ? null : (
-          <span className={styles.arabic}>
-            <ArabicText>{titleAr}</ArabicText>
-          </span>
-        )}
-        <h2 className={styles.title}>
-          <IsolatedText>{mark.title}</IsolatedText>
-        </h2>
-        <span className={styles.date}>
-          <DateLabel {...mark.words} />
+  const plate = (
+    <div className={styles.plate}>
+      <button
+        type="button"
+        className={styles.close}
+        aria-label={sheet ? text.back : text.close}
+        onClick={onClose}
+      >
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M2 2 L10 10 M10 2 L2 10" />
+        </svg>
+      </button>
+      {titleAr === null ? null : (
+        <span className={styles.arabic}>
+          <ArabicText>{titleAr}</ArabicText>
         </span>
-      </div>
-      <div className={styles.body}>
-        <ReadingAs
-          mark={mark}
-          lives={lives}
-          perspective={perspective}
-          onPerspective={props.onPerspective}
-        />
-        {body}
-      </div>
-      {sheet ? (
-        <div className={styles.footer}>
-          {step(-1, previous)}
-          {readLink}
-          {step(1, next)}
-        </div>
-      ) : (
-        <div className={styles.footer}>
-          {readLink}
-          <div className={styles.steps}>
-            {step(-1, previous)}
-            {step(1, next)}
-          </div>
-        </div>
       )}
-    </>
+      <h2 className={styles.title}>
+        <IsolatedText>{mark.title}</IsolatedText>
+      </h2>
+      <span className={styles.date}>
+        <DateLabel {...mark.words} />
+      </span>
+    </div>
+  );
+  const readingAs = (
+    <ReadingAs
+      mark={mark}
+      lives={lives}
+      perspective={perspective}
+      onPerspective={props.onPerspective}
+    />
   );
 
+  // A new event is read from its top, not from where the last one was scrolled to.
+  const sheetBody = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (sheetBody.current !== null) {
+      sheetBody.current.scrollTop = 0;
+    }
+  }, [mark.eventId]);
+
   return sheet ? (
-    <>
-      <div className={styles.scrim} aria-hidden="true" />
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape from inside the dialog closes it */}
-      <div
-        ref={root}
-        tabIndex={-1}
-        role="dialog"
-        aria-label={mark.title}
-        className={styles.sheet}
-        onKeyDown={closeOnEscape}
-      >
-        {content}
-      </div>
-    </>
+    <Sheet
+      open
+      tall
+      onClose={onClose}
+      title={mark.title}
+      header={plate}
+      bodyRef={sheetBody}
+      footer={
+        <div className={styles.sheetFooter}>
+          {roundStep(-1, previous)}
+          {readLink}
+          {roundStep(1, next)}
+        </div>
+      }
+    >
+      {readingAs}
+      {body}
+    </Sheet>
   ) : (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape from inside the pane closes it
     <aside
@@ -419,7 +416,18 @@ export function WeavePane(props: WeavePaneProps) {
       className={styles.pane}
       onKeyDown={closeOnEscape}
     >
-      {content}
+      {plate}
+      <div className={styles.body}>
+        {readingAs}
+        {body}
+      </div>
+      <div className={styles.footer}>
+        {readLink}
+        <div className={styles.steps}>
+          {step(-1, previous)}
+          {step(1, next)}
+        </div>
+      </div>
     </aside>
   );
 }

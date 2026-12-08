@@ -716,6 +716,21 @@
   line-height: 1.4;
 }
 
+/* Phones: the zoom buttons are a column on the right edge and the filter is under the note, so it stops short of them. */
+@media (max-width: 719px) {
+  .omitted {
+    --gutter: 64px;
+    --zoom-row: 46px;
+    /* The width of the zoom buttons on the right edge. */
+    --zoom-column: 44px;
+
+    inset-block-end: calc(var(--space-3) + var(--zoom-row) + var(--space-2));
+    inset-inline: calc(var(--gutter) + var(--space-3))
+      calc(var(--space-3) + var(--zoom-column) + var(--space-3));
+    max-width: none;
+  }
+}
+
 .preview {
   position: absolute;
   z-index: 6;

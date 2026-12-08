@@ -2,12 +2,13 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { markRead } from '@/client/reader/reader-cookie';
 
 import { ReadingChrome } from './reading-chrome';
 import type { ChromeRow, ReadingChromeProps } from './reading-chrome';
+import { polyfillDialog } from './testing/dialog';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -46,6 +47,19 @@ const props: ReadingChromeProps = {
 
 let container: HTMLElement | null = null;
 let root: Root | null = null;
+/** Whether the screen is narrower than the rail's 900px, as the contents are a sheet there. */
+let narrow = false;
+
+beforeAll(polyfillDialog);
+
+beforeEach(() => {
+  narrow = false;
+  window.matchMedia = ((query: string) => ({
+    matches: narrow && query.includes('max-width'),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+});
 
 afterEach(() => {
   document.cookie = 'tw_reader=; Max-Age=0';
@@ -105,29 +119,72 @@ describe('the contents of a life read in time order', () => {
   });
 });
 
-describe('the contents panel on a phone', () => {
-  it('opens with the row being read in view, and closes with a button that reads "Close"', () => {
+describe('the contents panel on a narrow screen', () => {
+  const openButton = (page: HTMLElement) =>
+    [...page.querySelectorAll('button')].find((button) =>
+      button.textContent.startsWith('Contents'),
+    );
+
+  it('is a sheet that opens with the row being read in view, and closes with Done', () => {
+    narrow = true;
     const scrolled: Element[] = [];
     Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
       scrolled.push(this);
     };
     const page = render(props);
+    const sheet = page.querySelector<HTMLDialogElement>('dialog#reading-contents');
+    expect(page.querySelector('nav#reading-contents')).toBeNull();
+    expect(sheet?.hasAttribute('open')).toBe(false);
     expect(scrolled).toEqual([]);
-    const open = [...page.querySelectorAll('button')].find((button) =>
-      button.textContent.startsWith('Contents'),
-    );
     act(() => {
-      open?.click();
+      openButton(page)?.click();
     });
+    expect(sheet?.hasAttribute('open')).toBe(true);
+    expect(sheet?.querySelector('[data-sheet-grip]')).not.toBeNull();
     expect(scrolled).toHaveLength(1);
     expect(scrolled[0]?.getAttribute('aria-current')).toBe('step');
     expect(scrolled[0]?.getAttribute('href')).toBe(`/r/2/lives/${LIFE}/read/${eventId(3)}`);
-    const close = page.querySelector('nav button');
-    expect(close?.textContent).toBe('Close');
+    const done = [...(sheet?.querySelectorAll('button') ?? [])].find(
+      (button) => button.textContent === 'Done',
+    );
     act(() => {
-      (close as HTMLElement).click();
+      done?.click();
     });
-    expect(open?.getAttribute('aria-expanded')).toBe('false');
+    expect(sheet?.hasAttribute('open')).toBe(false);
+    expect(openButton(page)?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('is the rail, in the page and not a sheet, on a wide screen', () => {
+    const page = render(props);
+    expect(page.querySelector('nav#reading-contents')).not.toBeNull();
+    expect(page.querySelector('dialog#reading-contents')).toBeNull();
+  });
+});
+
+describe('the ⋯ menu of the phone’s bar', () => {
+  it('is a sheet with the settings and share buttons as its actions', () => {
+    const page = render(props);
+    const menu = [...page.querySelectorAll('button')].find(
+      (button) => button.getAttribute('aria-label') === 'Reading menu',
+    );
+    const sheet = menu?.nextElementSibling as HTMLDialogElement;
+    expect(sheet.tagName).toBe('DIALOG');
+    expect(sheet.hasAttribute('open')).toBe(false);
+    act(() => {
+      menu?.click();
+    });
+    expect(sheet.hasAttribute('open')).toBe(true);
+    expect(sheet.querySelector('h2')?.textContent).toBe('Reading menu');
+    const actions = [...sheet.querySelectorAll(':scope > div > div > button')].map(
+      (button) => button.textContent,
+    );
+    expect(actions).toEqual(['Reading settings', 'Share']);
+  });
+
+  it('is there for a reading path too, which has no life to compare', () => {
+    const page = render(props);
+    expect(page.querySelector('[aria-label="Reading menu"]')).not.toBeNull();
+    expect(page.textContent).not.toContain('Compare');
   });
 });
 

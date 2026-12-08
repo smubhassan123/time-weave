@@ -1,0 +1,135 @@
+'use client';
+
+import { useEffect, useId, useRef } from 'react';
+import type { ReactNode, RefObject } from 'react';
+
+import { lockScroll } from '@/client/helpers/scroll-lock';
+import { strings } from '@/shared/strings';
+
+import { bindSheetSwipe } from './sheet-swipe';
+import styles from './sheet.module.css';
+
+export interface SheetProps {
+  readonly open: boolean;
+  /** Called once the sheet has closed, however it closed: its buttons, Escape, a tap on the dimmed page, a swipe. */
+  readonly onClose: () => void;
+  /** Names the sheet, and is its heading unless `header` replaces it. */
+  readonly title: string;
+  readonly id?: string | undefined;
+  /** A little wider than the default card, for the share link. */
+  readonly wide?: boolean;
+  /** As high as a phone allows however little is in it, so a sheet whose content changes does not jump. */
+  readonly tall?: boolean;
+  /** In place of the title and its Close and Done buttons: the weave's plate, which has its own close button. */
+  readonly header?: ReactNode;
+  /** Stays at the bottom while the body scrolls. */
+  readonly footer?: ReactNode;
+  /** The body that scrolls, for a sheet that has to scroll it back to the top. */
+  readonly bodyRef?: RefObject<HTMLDivElement | null>;
+  readonly children: ReactNode;
+}
+
+/**
+ * The one overlay of the public pages (M69, W12, M14): a modal `<dialog>` that dims the page and
+ * stops it scrolling. On a phone it is a bottom sheet that slides up, has a handle, and closes
+ * with a swipe down, a tap on the dimmed page, Escape or its Done button; from 720px it is a
+ * centred card with Close and Done. Its body scrolls inside it and its footer stays in view.
+ */
+export function Sheet({
+  open,
+  onClose,
+  title,
+  id,
+  wide = false,
+  tall = false,
+  header,
+  footer,
+  bodyRef,
+  children,
+}: SheetProps) {
+  const titleId = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const ownBody = useRef<HTMLDivElement>(null);
+  const body = bodyRef ?? ownBody;
+  // A press that began inside the sheet and ended on the dimmed page, as a text selection can, is not a tap on it.
+  const pressedOutside = useRef(false);
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (element === null) {
+      return;
+    }
+    if (open && !element.open) {
+      element.showModal();
+    } else if (!open && element.open) {
+      element.close();
+    }
+  }, [open]);
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (!open || element === null) {
+      return undefined;
+    }
+    const unlock = lockScroll();
+    const unbind = bindSheetSwipe(element, body.current);
+    return () => {
+      unbind();
+      unlock();
+    };
+  }, [open, body]);
+
+  const close = () => {
+    dialog.current?.close();
+  };
+  const custom = header !== undefined;
+  return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- a tap on the dimmed page lands on the dialog itself; Escape and the buttons do the same by keyboard
+    <dialog
+      ref={dialog}
+      id={id}
+      className={[styles.sheet, wide ? styles.wide : '', tall ? styles.tall : ''].join(' ')}
+      aria-labelledby={custom ? undefined : titleId}
+      aria-label={custom ? title : undefined}
+      onClose={(event) => {
+        // React lets `close` bubble through its tree, so a sheet inside this one must not close it too.
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+      onPointerDown={(event) => {
+        pressedOutside.current = event.target === event.currentTarget;
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget && pressedOutside.current) {
+          close();
+        }
+      }}
+    >
+      <div className={[styles.top, custom ? styles.over : ''].join(' ')} data-sheet-grip="">
+        <span className={styles.handle} aria-hidden="true" />
+        {custom ? (
+          header
+        ) : (
+          <div className={styles.header}>
+            <h2 id={titleId} className={styles.title}>
+              {title}
+            </h2>
+            <div className={styles.actions}>
+              <button type="button" className={styles.close} onClick={close}>
+                {strings.sheet.close}
+              </button>
+              <button type="button" className={styles.done} onClick={close}>
+                {strings.sheet.done}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+      <div ref={body} className={[styles.body, footer === undefined ? styles.last : ''].join(' ')}>
+        {children}
+      </div>
+      {footer === undefined ? null : <div className={styles.footer}>{footer}</div>}
+    </dialog>
+  );
+}

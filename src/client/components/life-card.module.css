@@ -38,12 +38,9 @@
 }
 
 .meta {
-  overflow: hidden;
   color: var(--muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Never taller than its clamp: two lines, and three on the featured card. */
@@ -87,9 +84,7 @@
   }
 
   .tile .meta {
-    overflow: visible;
     font-size: 12.5px;
-    white-space: normal;
   }
 
   .tile .summary {
