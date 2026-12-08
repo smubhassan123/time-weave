@@ -4,11 +4,16 @@ import { inChunks } from '@/server/helpers/in-chunks';
 import { latestBy } from '@/server/helpers/latest-by';
 import type { Citation } from '@/shared/model';
 
-import type { Db, TableInsert, TableRow } from './db';
+import { listCurrent } from './current-versions';
+import type { Db, SelectedRow, TableInsert, TableRow } from './db';
 import { done, listAll, maybeRow, row, rows } from './outcome';
 
 export type SourceRow = TableRow<'sources'>;
 export type SourceVersionRow = TableRow<'source_versions'>;
+
+/** What the release plan reads of a current version: the columns below, and no others. */
+export const SOURCE_PLAN_COLUMNS = 'source_id,revision,kind,title,author,locator,asset_id,url,note';
+export type SourcePlanVersion = SelectedRow<'source_versions', typeof SOURCE_PLAN_COLUMNS>;
 export type NewSourceVersion = TableInsert<'source_versions'>;
 export type SourceLinkRow = TableRow<'source_links'>;
 export type NewSourceLink = TableInsert<'source_links'>;
@@ -99,6 +104,26 @@ export function createSourceRepo(db: Db) {
         at('source_versions', 'getCurrentMany'),
       );
       return latestBy(found, (version) => version.source_id);
+    },
+
+    /**
+     * `getCurrentMany`, with only the columns the release plan reads (`SOURCE_PLAN_COLUMNS`): the
+     * workspace check, a publish and the preview read every current version, so the long
+     * derived texts they never use are left out.
+     */
+    async getCurrentManyForPlan(ids: readonly string[]): Promise<SourcePlanVersion[]> {
+      return listCurrent(
+        ids,
+        (version) => version.source_id,
+        (chunk) =>
+          db
+            .from('source_versions')
+            .select(SOURCE_PLAN_COLUMNS)
+            .in('source_id', chunk)
+            .order('source_id')
+            .order('revision', { ascending: false }),
+        at('source_versions', 'getCurrentManyForPlan'),
+      );
     },
 
     async getVersion(id: string, revision: number): Promise<SourceVersionRow | null> {

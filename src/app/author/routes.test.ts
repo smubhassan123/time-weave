@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockInstance } from 'vitest';
 
 import { fakeSession } from '@/server/auth/testing/fake-session';
 import type { Visitor } from '@/server/auth/testing/fake-session';
@@ -14,6 +15,7 @@ import { WorkspaceEditError } from '@/server/workspace';
 import { beforeRule, entityVersion, eventVersion, id } from '@/server/workspace/testing/builders';
 import {
   apiErrorBodySchema,
+  boundsResponseSchema,
   checkResponseSchema,
   deleteEntityResponseSchema,
   editResponseSchema,
@@ -33,6 +35,7 @@ import type { WorkspaceEdit } from '@/shared/model';
 import { GET as getCheck } from './check/route';
 import { POST as postReady, maxDuration as readyMaxDuration } from './edits/ready/route';
 import { POST as postEdit } from './edits/route';
+import { POST as postUnchecked } from './edits/unchecked/route';
 import { POST as postDeleteEntity } from './entities/[id]/delete/route';
 import { POST as postHadithCollection } from './hadith-collections/route';
 import { POST as postImport } from './imports/route';
@@ -148,8 +151,8 @@ function signIn(visitor: Visitor, world: MemoryRelease = smallWorld()): MemoryRe
   return world;
 }
 
-const request = (method: string, body?: unknown) =>
-  new Request('http://localhost/author/x', {
+const request = (method: string, body?: unknown, url = 'http://localhost/author/x') =>
+  new Request(url, {
     method,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
@@ -161,7 +164,13 @@ async function json(response: Response): Promise<unknown> {
   return response.json();
 }
 
+// Every check, save and publish writes one metric line; the tests read it instead of printing it.
+let write: MockInstance<typeof process.stdout.write>;
+const metrics = () =>
+  write.mock.calls.map(([line]) => JSON.parse(String(line)) as Record<string, unknown>);
+
 beforeEach(() => {
+  write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
   saveEdit.mockReset();
   deleteEntity.mockReset();
   revalidateTag.mockReset();
@@ -175,6 +184,7 @@ describe('every author route', () => {
       'POST /author/entities/{id}/delete',
       () => postDeleteEntity(request('POST'), withId(ABU_BAKR)),
     ],
+    ['POST /author/edits/unchecked', () => postUnchecked(request('POST', EDIT), none)],
     ['POST /author/edits/ready', () => postReady(request('POST', {}), none)],
     ['POST /author/imports', () => postImport(request('POST', IMPORT), none)],
     ['PUT /author/working-copies', () => putWorkingCopy(request('PUT', WORKING_COPY), none)],
@@ -300,6 +310,115 @@ describe('POST /author/edits', () => {
     const response = await postEdit(request('POST', { summary: '', operations: [] }), none);
     expect(response.status).toBe(400);
     expect(saveEdit).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /author/edits?eventId=', () => {
+  it("also answers with the event's bounds, from the same plan as the check", async () => {
+    signIn('author');
+    saveEdit.mockResolvedValue(SAVED);
+    const response = await postEdit(
+      request('POST', EDIT, `http://localhost/author/edits?eventId=${HIJRA}&entityId=${ABU_BAKR}`),
+      none,
+    );
+
+    expect(response.status).toBe(200);
+    const body = editResponseSchema.parse(await json(response));
+    expect(body.check.status).toBe('consistent');
+    expect(boundsResponseSchema.parse(body.bounds)).toEqual({
+      status: 'available',
+      dates: null,
+      age: null,
+    });
+  });
+
+  it('answers 400 for a query that names an entity but no event, and saves nothing', async () => {
+    signIn('author');
+    const response = await postEdit(
+      request('POST', EDIT, `http://localhost/author/edits?entityId=${ABU_BAKR}`),
+      none,
+    );
+    expect(response.status).toBe(400);
+    expect(saveEdit).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /author/edits/unchecked', () => {
+  it('saves the same edit, answers with it and no check, and plans nothing', async () => {
+    const world = signIn('author');
+    saveEdit.mockResolvedValue(SAVED);
+    const repos = state.repositories as ReturnType<typeof authorRepositories>;
+    const read = vi.spyOn(repos.roles, 'list');
+    const response = await postUnchecked(request('POST', EDIT), none);
+
+    expect(response.status).toBe(200);
+    const body = await json(response);
+    expect(editSavedSchema.parse(body).edit).toEqual(SAVED);
+    expect(body).not.toHaveProperty('check');
+    expect(saveEdit).toHaveBeenCalledOnce();
+    expect((saveEdit.mock.calls[0] as [unknown, WorkspaceEdit])[1]).toEqual(EDIT);
+    // The plan reads the roles; a save with no check reads none of the workspace.
+    expect(read).not.toHaveBeenCalled();
+    expect(world.log).toEqual([]);
+    expect(metrics()).toEqual([
+      expect.objectContaining({ metric: 'author_save', checked: false, bounds: false }),
+    ]);
+  });
+
+  it('plans once where the default route plans once, and the default route still answers the check', async () => {
+    signIn('author');
+    saveEdit.mockResolvedValue(SAVED);
+    const repos = state.repositories as ReturnType<typeof authorRepositories>;
+    const read = vi.spyOn(repos.roles, 'list');
+    const body = editResponseSchema.parse(await json(await postEdit(request('POST', EDIT), none)));
+    expect(body.check.status).toBe('consistent');
+    expect(read).toHaveBeenCalledOnce();
+  });
+
+  it('refuses what the default route refuses: the edit schema and the service rules', async () => {
+    signIn('author');
+    expect(
+      (await postUnchecked(request('POST', { summary: '', operations: [] }), none)).status,
+    ).toBe(400);
+    saveEdit.mockRejectedValue(
+      new WorkspaceEditError('invalid', [{ type: 'event', id: HIJRA, reason: 'does not exist' }]),
+    );
+    expect((await postUnchecked(request('POST', EDIT), none)).status).toBe(422);
+  });
+});
+
+describe('the stage timing lines', () => {
+  it('a check, a save and a publish each write one line with their stages, reads and rows', async () => {
+    signIn('author');
+    saveEdit.mockResolvedValue(SAVED);
+    await getCheck(request('GET'), none);
+    await postEdit(request('POST', EDIT), none);
+    await postRelease(request('POST', {}), none);
+
+    const lines = metrics();
+    expect(lines.map((line) => line.metric)).toEqual([
+      'author_check',
+      'author_save',
+      'author_publish',
+    ]);
+    for (const line of lines) {
+      expect(line).toEqual(
+        expect.objectContaining({
+          totalMs: expect.any(Number) as number,
+          signInMs: expect.any(Number) as number,
+          manifestMs: expect.any(Number) as number,
+          requests: expect.any(Number) as number,
+          rows: expect.any(Number) as number,
+        }),
+      );
+    }
+    expect(lines[0]).toMatchObject({ status: 'consistent', solveMs: expect.any(Number) as number });
+    expect(lines[1]).toMatchObject({
+      checked: true,
+      bounds: false,
+      saveMs: expect.any(Number) as number,
+    });
+    expect(lines[2]).toMatchObject({ status: 'published', writeMs: expect.any(Number) as number });
   });
 });
 

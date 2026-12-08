@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { changedRecordSchema, readinessChangeSchema } from './edits';
 import { derivationSchema } from './engine-answers';
-import { idSchema } from './primitives';
+import { dateWordsSchema, idSchema } from './primitives';
 
 /**
  * The author API's responses (plan 9.5), and the one request that is not a workspace edit. The
@@ -109,6 +109,36 @@ export type CheckResponse = z.infer<typeof checkResponseSchema>;
 /** `GET /author/session`: answered only to the signed-in author, so the page can show author buttons. */
 export const authorSessionResponseSchema = z.strictObject({ author: z.literal(true) });
 
+// Bounds (FU-41, FU-82) -------------------------------------------------------------------------
+
+/** `GET /author/bounds?eventId=&entityId=`: the event, and optionally whose age at it is wanted. */
+export const boundsQuerySchema = z.strictObject({
+  eventId: idSchema,
+  entityId: idSchema.optional(),
+});
+export type BoundsQuery = z.infer<typeof boundsQuerySchema>;
+
+/**
+ * What the engine says about one event as the next release would hold it, in the reading page's
+ * own words: `available`; `draft` when the event is not part of the next release; `unavailable`
+ * when the check found problems or a contradiction, so nothing is solved yet.
+ */
+export const boundsResponseSchema = z.discriminatedUnion('status', [
+  z.strictObject({
+    status: z.literal('available'),
+    /** `null` when the rules give the event no calendar bound at all. */
+    dates: dateWordsSchema.nullable(),
+    /** The age of the asked entity at the event; `null` when there is none to say. */
+    age: z.strictObject({ lunar: z.string(), solar: z.string() }).nullable(),
+  }),
+  z.strictObject({ status: z.literal('draft') }),
+  z.strictObject({
+    status: z.literal('unavailable'),
+    reason: z.enum(['validation', 'contradiction']),
+  }),
+]);
+export type BoundsResponse = z.infer<typeof boundsResponseSchema>;
+
 // Edits -----------------------------------------------------------------------------------------
 
 /** What a save wrote. */
@@ -121,8 +151,26 @@ export const editSavedSchema = z.strictObject({
 });
 export type EditSaved = z.infer<typeof editSavedSchema>;
 
-/** `POST /author/edits`: what the save wrote, and the workspace check after it. */
-export const editResponseSchema = editSavedSchema.extend({ check: checkResponseSchema });
+/**
+ * `POST /author/edits?eventId=&entityId=`: with an event named, the answer also holds its bounds
+ * (an editor that shows the event's dates asks, so it does not ask again after the save). Parsed,
+ * it is the bounds query, or `undefined` when none was named.
+ */
+export const editQuerySchema = z.union([
+  boundsQuerySchema,
+  z.strictObject({}).transform(() => undefined),
+]);
+export type EditQuery = z.infer<typeof editQuerySchema>;
+
+/**
+ * `POST /author/edits`: what the save wrote, and the workspace check after it. When the request
+ * named an event (`editQuerySchema`), also what the rules solve that event to, from the same
+ * plan as the check.
+ */
+export const editResponseSchema = editSavedSchema.extend({
+  check: checkResponseSchema,
+  bounds: boundsResponseSchema.optional(),
+});
 export type EditResponse = z.infer<typeof editResponseSchema>;
 
 /**

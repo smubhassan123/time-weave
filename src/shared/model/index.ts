@@ -46,10 +46,13 @@ export type {
 
 export {
   authorSessionResponseSchema,
+  boundsQuerySchema,
+  boundsResponseSchema,
   checkResponseSchema,
   checkStatusSchema,
   contradictionSchema,
   deleteEntityResponseSchema,
+  editQuerySchema,
   editResponseSchema,
   editSavedSchema,
   itemRefSchema,
@@ -69,10 +72,13 @@ export {
   validationProblemSchema,
 } from './author-api';
 export type {
+  BoundsQuery,
+  BoundsResponse,
   CheckResponse,
   CheckStatus,
   Contradiction,
   DeleteEntityResponse,
+  EditQuery,
   EditResponse,
   EditSaved,
   ItemRef,
@@ -94,8 +100,6 @@ export {
   attentionItemSchema,
   attentionKindSchema,
   blocksPublishing,
-  boundsQuerySchema,
-  boundsResponseSchema,
   changeItemSchema,
   workspaceItemKindSchema,
   overviewSchema,
@@ -104,8 +108,6 @@ export {
 export type {
   AttentionItem,
   AttentionKind,
-  BoundsQuery,
-  BoundsResponse,
   ChangeItem,
   WorkspaceItemKind,
   Overview,

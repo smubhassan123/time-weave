@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { TableRow } from '@/server/repo';
 import { passageReferenceOf } from '@/server/repo/passages';
+import type { PassagePlanVersion } from '@/server/repo/passages';
 import { starterEras } from '@/shared/conventions';
 import {
   formatReference,
@@ -23,7 +24,7 @@ import type { ItemRef, ValidationProblem } from './types';
  * it, as the pinned revision has them.
  */
 
-export type PassageEntry = Entry<TableRow<'passages'>, TableRow<'passage_versions'>> & {
+export type PassageEntry = Entry<TableRow<'passages'>, PassagePlanVersion> & {
   readonly reference: PassageReference;
   /** How a message and a search result name it: "33:9-10", "Bukhari 3041". */
   readonly label: string;
@@ -51,7 +52,7 @@ export async function readPassages(
     'passages',
     async () =>
       (await repos.passages.list()).filter((row) => includeDrafts || row.readiness === 'ready'),
-    (ids) => repos.passages.getCurrentMany(ids),
+    (ids) => repos.passages.getCurrentManyForPlan(ids),
     (version) => version.passage_id,
   );
   const allLinks = await repos.passages.listAllLinks();

@@ -61,6 +61,48 @@ describe('authorApi', () => {
     expect(result.ok).toBe(true);
   });
 
+  it('saves with the open event named in the query, and reads the bounds from the answer', async () => {
+    const event = '00000000-0000-4000-8000-0000000000e1';
+    const entity = '00000000-0000-4000-8000-0000000000a1';
+    const fetch = stubFetch({
+      edit: { editId: event, changedRecords: [], readinessChanges: [] },
+      check: { status: 'consistent', problems: [], contradictions: [], pendingRuleIds: [] },
+      bounds: { status: 'draft' },
+    });
+    const edit = { summary: 'Edited', operations: [] } as unknown as WorkspaceEdit;
+    const result = await authorApi.saveEdit(edit, { bounds: { eventId: event } });
+    expect(fetch).toHaveBeenLastCalledWith(
+      `/author/edits?eventId=${event}`,
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(result.ok && result.data.bounds).toEqual({ status: 'draft' });
+    await authorApi.saveEdit(edit, { bounds: { eventId: event, entityId: entity } });
+    expect(fetch).toHaveBeenLastCalledWith(
+      `/author/edits?eventId=${event}&entityId=${entity}`,
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('saves without the check with POST /author/edits/unchecked, and announces the change', async () => {
+    const fetch = stubFetch({
+      edit: {
+        editId: '00000000-0000-4000-8000-000000000001',
+        changedRecords: [],
+        readinessChanges: [],
+      },
+    });
+    const edit = { summary: 'Edited', operations: [] } as unknown as WorkspaceEdit;
+    const result = await authorApi.saveEditUnchecked(edit);
+    expect(fetch).toHaveBeenCalledWith('/author/edits/unchecked', {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(edit),
+    });
+    expect(result.ok).toBe(true);
+    expect(announceWorkspaceChange).toHaveBeenCalledTimes(1);
+  });
+
   it('deletes an entity with POST /author/entities/{id}/delete and reads the check', async () => {
     const fetch = stubFetch({
       check: { status: 'consistent', problems: [], contradictions: [], pendingRuleIds: [] },

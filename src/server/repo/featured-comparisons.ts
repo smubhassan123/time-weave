@@ -5,7 +5,8 @@ import { inChunks } from '@/server/helpers/in-chunks';
 import { latestBy } from '@/server/helpers/latest-by';
 import type { NumrangeBounds } from '@/shared/model';
 
-import type { Db, TableInsert, TableRow, TableUpdate } from './db';
+import { listCurrent } from './current-versions';
+import type { Db, SelectedRow, TableInsert, TableRow, TableUpdate } from './db';
 import type { RepoErrorContext } from './errors';
 import { decode, maybeRow, row, listAll, rows } from './outcome';
 
@@ -20,6 +21,20 @@ export type FeaturedComparisonVersion = Omit<
   TableRow<'featured_comparison_versions'>,
   'view_window'
 > & {
+  readonly view_window: NumrangeBounds | null;
+};
+
+/** What the release plan reads of a current version: the columns below, and no others. */
+export const COMPARISON_PLAN_COLUMNS =
+  'featured_comparison_id,revision,title,entity_ids,mode,display_calendars,view_window';
+
+type ComparisonPlanRow = SelectedRow<
+  'featured_comparison_versions',
+  typeof COMPARISON_PLAN_COLUMNS
+>;
+
+/** A plan version with `view_window` decoded, as `FeaturedComparisonVersion` has it. */
+export type FeaturedComparisonPlanVersion = Omit<ComparisonPlanRow, 'view_window'> & {
   readonly view_window: NumrangeBounds | null;
 };
 
@@ -53,10 +68,16 @@ export function decodeViewWindow(
   );
 }
 
-function decodeVersion(
-  raw: TableRow<'featured_comparison_versions'>,
+/** A version row (whole, or the columns of one read) with `view_window` decoded. */
+function decodeVersion<
+  Raw extends Pick<
+    TableRow<'featured_comparison_versions'>,
+    'featured_comparison_id' | 'revision' | 'view_window'
+  >,
+>(
+  raw: Raw,
   operation: string,
-): FeaturedComparisonVersion {
+): Omit<Raw, 'view_window'> & { readonly view_window: NumrangeBounds | null } {
   return {
     ...raw,
     view_window: decodeViewWindow(
@@ -189,6 +210,25 @@ export function createFeaturedComparisonRepo(db: Db) {
       return latestBy(found, (version) => version.featured_comparison_id).map((version) =>
         decodeVersion(version, 'getCurrentMany'),
       );
+    },
+
+    /**
+     * `getCurrentMany`, with only the columns the release plan reads (`COMPARISON_PLAN_COLUMNS`).
+     */
+    async getCurrentManyForPlan(ids: readonly string[]): Promise<FeaturedComparisonPlanVersion[]> {
+      const found = await listCurrent<ComparisonPlanRow>(
+        ids,
+        (version) => version.featured_comparison_id,
+        (chunk) =>
+          db
+            .from('featured_comparison_versions')
+            .select(COMPARISON_PLAN_COLUMNS)
+            .in('featured_comparison_id', chunk)
+            .order('featured_comparison_id')
+            .order('revision', { ascending: false }),
+        at('featured_comparison_versions', 'getCurrentManyForPlan'),
+      );
+      return found.map((version) => decodeVersion(version, 'getCurrentManyForPlan'));
     },
 
     async getVersion(id: string, revision: number): Promise<FeaturedComparisonVersion | null> {

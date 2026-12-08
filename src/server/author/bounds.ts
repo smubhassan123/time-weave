@@ -3,7 +3,7 @@ import 'server-only';
 import { ageWordsOf } from '@/server/public/reading';
 import { extentOfTiming } from '@/server/public/views';
 import { compileInput, planRelease } from '@/server/release';
-import type { ReleaseRepos } from '@/server/release';
+import type { ReleasePlan, ReleaseRepos } from '@/server/release';
 import { createRepositories } from '@/server/repo';
 import type { SessionClient } from '@/server/supabase/session-client';
 import { labelDates } from '@/shared/calendar';
@@ -55,7 +55,14 @@ function eventWindows(
  * guessed in its place (plan 1.5).
  */
 export async function boundsFrom(repos: ReleaseRepos, query: BoundsQuery): Promise<BoundsResponse> {
-  const plan = await planRelease(repos);
+  return boundsOfPlan(await planRelease(repos), query);
+}
+
+/**
+ * What `boundsFrom` answers, from a plan already made. A save that answers with the check and
+ * the open event's bounds makes one plan and reads both from it (M74).
+ */
+export function boundsOfPlan(plan: ReleasePlan, query: BoundsQuery): BoundsResponse {
   if (plan.status === 'blocked') {
     return { status: 'unavailable', reason: plan.outcome.reason };
   }

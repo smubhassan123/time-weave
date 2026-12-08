@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { createStageTimer } from '@/server/helpers/stage-timer';
+import type { StageTimer } from '@/server/helpers/stage-timer';
 import type { JsonObject, Repositories } from '@/server/repo';
 import type { Json } from '@/shared/types';
 
@@ -17,6 +19,11 @@ export interface PublishDeps extends ReleaseDeps {
   readonly purgeCache: () => void | Promise<void>;
   /** Milliseconds since the epoch: the publish's clock for its duration, its deadline, and `finished_at`. */
   readonly now: () => number;
+  /**
+   * Times the stages of the publish. The operation's report holds them (`timings`) on every
+   * ending, so they outlast the logs. Without one the publish keeps its own.
+   */
+  readonly timer?: StageTimer;
 }
 
 export interface PublishRequest {
@@ -119,6 +126,7 @@ export async function publish(deps: PublishDeps, request: PublishRequest): Promi
   });
   const durationMs = () => deps.now() - started;
   const limits = limitsOf(deps, started);
+  const timer = deps.timer ?? createStageTimer();
 
   let published: Extract<PublishOutcome, { status: 'published' }>;
   try {
@@ -126,6 +134,7 @@ export async function publish(deps: PublishDeps, request: PublishRequest): Promi
       parentReleaseId,
       notes: request.notes,
       limits,
+      timer,
     });
     if (built.status === 'blocked') {
       await deps.operations.finish(operation.id, {
@@ -133,7 +142,11 @@ export async function publish(deps: PublishDeps, request: PublishRequest): Promi
         failure_reason: built.reason,
         finished_at: timestamp(deps),
         // The problems are plain data, which their interface types cannot say.
-        report: { durationMs: durationMs(), problems: built.problems as unknown as Json },
+        report: {
+          durationMs: durationMs(),
+          problems: built.problems as unknown as Json,
+          timings: timer.timings(),
+        },
       });
       return { ...built, operationId: operation.id };
     }
@@ -151,8 +164,12 @@ export async function publish(deps: PublishDeps, request: PublishRequest): Promi
       reusedResults: built.reusedResultIds.length,
       newResults: built.newResultIds.length,
       warnings: built.warnings.map(({ code, ruleId, message }) => ({ code, ruleId, message })),
+      // Up to the call below, which cannot report how long it took itself.
+      timings: timer.timings(),
     };
-    const advanced = await deps.siteState.advance(built.releaseId, operation.id, report);
+    const advanced = await timer.time('advance', () =>
+      deps.siteState.advance(built.releaseId, operation.id, report),
+    );
     if (advanced.advanced) {
       published = {
         status: 'published',
@@ -166,6 +183,7 @@ export async function publish(deps: PublishDeps, request: PublishRequest): Promi
         durationMs: durationMs(),
         releaseId: built.releaseId,
         currentReleaseId: advanced.current_release_id,
+        timings: timer.timings(),
       };
       const message = 'Another publish moved the live release first. Nothing was changed.';
       await deps.operations.finish(operation.id, {
@@ -184,7 +202,7 @@ export async function publish(deps: PublishDeps, request: PublishRequest): Promi
     }
   } catch (error) {
     const { reason, message, detail } = failureOf(error);
-    const report = { durationMs: durationMs(), message, ...detail };
+    const report = { durationMs: durationMs(), message, ...detail, timings: timer.timings() };
     try {
       await deps.operations.finish(operation.id, {
         status: 'failed',

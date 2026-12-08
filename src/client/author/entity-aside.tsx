@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArabicText } from '@/client/components/arabic-text';
 import { containsArabicScript, entityTypeConventions, nameTexts } from '@/shared/conventions';
 import { fillTemplate } from '@/shared/helpers';
-import type { CheckResponse, SimilarEntityCandidate } from '@/shared/model';
+import type { BoundsResponse, CheckResponse, SimilarEntityCandidate } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { ArchiveControl } from './archive-control';
@@ -32,6 +32,7 @@ export function EntityAside({
   lifespanEventId,
   others,
   check,
+  bounds: savedBounds,
   canArchive,
 }: {
   readonly form: EntityForm;
@@ -40,6 +41,8 @@ export function EntityAside({
   readonly lifespanEventId: string | null;
   readonly others: readonly SimilarEntityCandidate[];
   readonly check: CheckResponse | null;
+  /** The lifespan's bounds the latest save answered with; `null` until one has. */
+  readonly bounds: BoundsResponse | null;
   /** The entity is saved and nothing is waiting to be saved. */
   readonly canArchive: boolean;
 }) {
@@ -56,8 +59,8 @@ export function EntityAside({
     },
     others,
   );
-  // Asked again after every save, which is when the check changes.
-  const bounds = useBounds(lifespanEventId, null, check);
+  // Asked once on opening; every save answers with the bounds itself.
+  const bounds = useBounds(lifespanEventId, null, savedBounds);
   const kind = entityTypeConventions[form.entityType].label.toLowerCase();
 
   return (
