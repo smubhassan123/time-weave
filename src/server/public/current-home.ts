@@ -1,7 +1,6 @@
 import 'server-only';
 
-import { cachePerDeploy } from '@/server/helpers/cache-per-deploy';
-
+import { cachePerRelease } from './cache-per-release';
 import { pinnedRelease } from './deps';
 import { getHome } from './home';
 import type { Home } from './home';
@@ -12,7 +11,7 @@ import { getCurrentReleaseNumber } from './release';
  * The home page's data for one release, kept per release number. A published release never
  * changes, so there is nothing to purge: a new release has a new number and a new entry.
  */
-const readHome = cachePerDeploy(
+const readHome = cachePerRelease(
   async (releaseNumber: number): Promise<Home> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getHome(deps, release);

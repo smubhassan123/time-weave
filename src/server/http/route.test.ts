@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { Author } from '@/server/auth/require-author';
 import { CACHE_CONTROL } from '@/server/helpers/cache-headers';
 import { RepoError } from '@/server/repo';
-import { apiErrorBodySchema } from '@/shared/model';
+import { apiErrorBodySchema, releaseParamSchema } from '@/shared/model';
 import type { ApiErrorBody } from '@/shared/model';
 
 import { AppError } from './errors';
@@ -204,6 +204,32 @@ describe('publicRoute', () => {
     expect(response.headers.get('cache-control')).toBe(CACHE_CONTROL.releaseKeyed);
     expect(await response.json()).toEqual({ id: ID });
     expect(requireAuthor).not.toHaveBeenCalled();
+  });
+
+  it('answers the preview `private, no-store` whatever the route’s policy, for data, a file, and an error', async () => {
+    const params = z.strictObject({ release: releaseParamSchema });
+    const data = publicRoute({ cache: 'releaseKeyed', params }, () => Promise.resolve({ ok: 1 }));
+    const file = publicRoute({ cache: 'releaseKeyed', params }, () =>
+      Promise.resolve(
+        new Response('bytes', { headers: { 'Cache-Control': 'public, max-age=31536000' } }),
+      ),
+    );
+    const refused = publicRoute({ cache: 'releaseKeyed', params }, () =>
+      Promise.reject(new AppError('unauthorized', 'Sign in.')),
+    );
+    for (const route of [data, file, refused]) {
+      const response = await route(
+        new Request('http://localhost/api/r/preview/x'),
+        context({ release: 'preview' }),
+      );
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
+    }
+    expect(
+      (await refused(new Request('http://localhost/x'), context({ release: 'preview' }))).status,
+    ).toBe(401);
+    // A published release keeps its policy.
+    const published = await data(new Request('http://localhost/x'), context({ release: '7' }));
+    expect(published.headers.get('cache-control')).toBe(CACHE_CONTROL.releaseKeyed);
   });
 
   it('answers a bad request with no-store, so an error is never cached', async () => {

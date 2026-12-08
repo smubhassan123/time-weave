@@ -119,6 +119,7 @@ The decision records in [`docs/adr`](../adr/README.md) give the detail, and take
 | Rich text | Tiptap (§7.9) for event and entity bodies, participation narratives, and path notes, stored as schema-versioned ProseMirror JSON with one shared renderer for browser and server (§7.10). |
 | Shared events | One event plus one participation per entity and role, each with its own headline, narrative, and sources (§2.9). |
 | Import | `POST /author/imports` takes JSON or CSV text (the browser reads the file; no multipart; at most 2 MB and 5,000 records) and saves what it changes as **one workspace edit**, so it is all or nothing and goes through the same validation and check as any edit. A row with an error means nothing is written and the report lists each error by section, row, and column; "N rows need fixing" on a good import counts the rows whose `[[Name]]` found no single entity (plan 7.10), which stay as plain text and are listed with links. New records are drafts; existing records keep their readiness. Records match on id, else slug (a participation on its entity, event, and role; sources and rules on their id), so a re-import updates, and a file that says what the workspace says writes no edit. Markdown the field has no tool for keeps its words as plain text, as pasting does. Formats and columns: [`docs/import-format.md`](../import-format.md) ([M30](m30-import.md)). |
+| Author preview | The author sees an edit as a reader would before publishing it ([M70](m70-preview-edits.md)): the workspace is planned in memory (`planRelease` with drafts) and read through the reader's own pages as release `PREVIEW_RELEASE` (0, at `/author/preview`), for the signed-in author only and never cached. Nothing is written to the database. [ADR 0004](../adr/0004-access-model.md) rule 4 records the exception. |
 | Code quality | ESLint + Prettier with strict rules, a pre-commit hook, and CI that fails on any warning ([M2](m02-repo-scaffold.md)). |
 
 ## Milestones
@@ -249,6 +250,7 @@ From comparing every public reader screen on production with the v2 boards ([rep
 
 | # | Milestone | Module | Depends on | What it does |
 |---|---|---|---|---|
+| M70 | [Preview edits as a reader sees them](m70-preview-edits.md) | server, public UI, author UI | M29, M38–M41, M64–M66 | Every reader page built in memory from the workspace (drafts included), for the author only, refreshed after each save. |
 | M73 | [Author overview: what the next release changes](m73-author-overview-changes.md) | server, author UI | M29 | Count only what the next publish changes, list changes first, filter Needs attention by kind. |
 
 ### Testing

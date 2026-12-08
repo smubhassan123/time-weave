@@ -1,4 +1,7 @@
-import { LATEST_PATH } from '@/shared/model';
+import { LATEST_PATH, PREVIEW_PATH } from '@/shared/model';
+
+/** What a release's pages begin with: `/r/{n}`, or the author's preview (M70), which the browser shows under `/author`. */
+const RELEASE = String.raw`(?:/r/[^/?#]+|${PREVIEW_PATH})`;
 
 /** The public pages the shell links to. Change a path only here. */
 export const publicRoutes = {
@@ -18,7 +21,7 @@ export const publicRoutes = {
  * weave canvas and its list (`/r/{n}/weave`, W3 and M5). Every other page keeps the shell.
  */
 export function isFullScreenRoute(pathname: string | null): boolean {
-  return pathname !== null && /^\/r\/[^/?#]+\/weave\/?(?:[?#].*)?$/.test(pathname);
+  return pathname !== null && new RegExp(`^${RELEASE}/weave/?(?:[?#].*)?$`).test(pathname);
 }
 
 /**
@@ -29,7 +32,7 @@ export function isFullScreenRoute(pathname: string | null): boolean {
 export function isReadingRoute(pathname: string | null): boolean {
   return (
     pathname !== null &&
-    /^\/r\/[^/?#]+\/lives\/[^/?#]+\/read(?:\/[^/?#]+)?\/?(?:[?#].*)?$/.test(pathname)
+    new RegExp(`^${RELEASE}/lives/[^/?#]+/read(?:/[^/?#]+)?/?(?:[?#].*)?$`).test(pathname)
   );
 }
 
@@ -41,6 +44,11 @@ export function isReadingRoute(pathname: string | null): boolean {
 export function isReadingPathRoute(pathname: string | null): boolean {
   return (
     pathname !== null &&
-    /^\/r\/[^/?#]+\/paths\/[^/?#]+\/read(?:\/[^/?#]+)?\/?(?:[?#].*)?$/.test(pathname)
+    new RegExp(`^${RELEASE}/paths/[^/?#]+/read(?:/[^/?#]+)?/?(?:[?#].*)?$`).test(pathname)
   );
+}
+
+/** The author's preview (M70): `/author/preview` and every page below it, as the browser shows them. */
+export function isPreviewRoute(pathname: string | null): boolean {
+  return pathname !== null && new RegExp(`^${PREVIEW_PATH}(?:[/?#]|$)`).test(pathname);
 }

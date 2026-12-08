@@ -2,6 +2,7 @@ import {
   crossSectionResponseSchema,
   eventResponseSchema,
   participantsResponseSchema,
+  releaseApiRoot,
 } from '@/shared/model';
 import type { CrossSectionResponse, ParticipantsQuery } from '@/shared/model';
 
@@ -22,7 +23,7 @@ function queryOf(params: Readonly<Record<string, string | undefined>>): string {
 export const publicApi = {
   /** An event, read as the entity `perspective` when given (the neutral view when it is not in it). */
   event: (release: number, eventId: string, perspective?: string) =>
-    apiFetch(`/api/r/${String(release)}/events/${eventId}${queryOf({ perspective })}`, {
+    apiFetch(`${releaseApiRoot(release)}/events/${eventId}${queryOf({ perspective })}`, {
       method: 'GET',
       schema: eventResponseSchema,
     }),
@@ -32,7 +33,7 @@ export const publicApi = {
    */
   participants: (release: number, eventId: string, query: ParticipantsQuery) =>
     apiFetch(
-      `/api/r/${String(release)}/events/${eventId}/participants${queryOf({
+      `${releaseApiRoot(release)}/events/${eventId}/participants${queryOf({
         cursor: query.cursor,
         role: query.role,
         q: query.q,
@@ -52,7 +53,7 @@ export const publicApi = {
     ages: CrossSectionResponse['ages'],
   ) =>
     apiFetch(
-      `/api/r/${String(release)}/cross-section${queryOf({ entities: entities.join(','), at, ages })}`,
+      `${releaseApiRoot(release)}/cross-section${queryOf({ entities: entities.join(','), at, ages })}`,
       { method: 'GET', schema: crossSectionResponseSchema },
     ),
 } as const;

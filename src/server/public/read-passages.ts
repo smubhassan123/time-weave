@@ -1,6 +1,5 @@
 import 'server-only';
 
-import { cachePerDeploy } from '@/server/helpers/cache-per-deploy';
 import type {
   HadithIndexResponse,
   HadithView,
@@ -9,6 +8,7 @@ import type {
   SurahView,
 } from '@/shared/model';
 
+import { cachePerRelease } from './cache-per-release';
 import { pinnedRelease } from './deps';
 import { orNull } from './or-null';
 import { getHadithView, getPassageView, getSurahView } from './passage-views';
@@ -19,7 +19,7 @@ import { getHadithIndex, getQuran } from './passages';
  * there is nothing to purge: the release number is part of every key, and a new release has
  * new entries.
  */
-const readQuran = cachePerDeploy(
+const readQuran = cachePerRelease(
   async (releaseNumber: number): Promise<QuranResponse> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getQuran(deps, release);
@@ -27,7 +27,7 @@ const readQuran = cachePerDeploy(
   ['quran'],
 );
 
-const readHadithIndex = cachePerDeploy(
+const readHadithIndex = cachePerRelease(
   async (releaseNumber: number): Promise<HadithIndexResponse> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getHadithIndex(deps, release);
@@ -35,7 +35,7 @@ const readHadithIndex = cachePerDeploy(
   ['hadith-index'],
 );
 
-const readSurah = cachePerDeploy(
+const readSurah = cachePerRelease(
   async (releaseNumber: number, surah: number): Promise<SurahView> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getSurahView(deps, release, surah);
@@ -43,7 +43,7 @@ const readSurah = cachePerDeploy(
   ['surah'],
 );
 
-const readCollection = cachePerDeploy(
+const readCollection = cachePerRelease(
   async (releaseNumber: number, collection: string): Promise<HadithView> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getHadithView(deps, release, collection);
@@ -51,7 +51,7 @@ const readCollection = cachePerDeploy(
   ['hadith-collection'],
 );
 
-const readPassage = cachePerDeploy(
+const readPassage = cachePerRelease(
   async (releaseNumber: number, id: string): Promise<PassagePageView> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getPassageView(deps, release, id);

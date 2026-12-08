@@ -16,6 +16,7 @@ vi.mock('@/server/public/read-life', () => ({
 }));
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/r/1/paths/a/read',
   notFound: () => {
     throw new Error('NOT_FOUND');
   },

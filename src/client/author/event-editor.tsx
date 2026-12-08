@@ -49,6 +49,8 @@ import controls from './form-controls.module.css';
 import { SegmentedField, SelectField, TextField, choose, optionsOf } from './form-fields';
 import { useNewPeople } from './new-person';
 import { previewAs } from './perspective-preview';
+import { previewOfEvent } from './preview-href';
+import { PreviewLink } from './preview-link';
 import { findSimilarEvents } from './similar-events';
 import { SimilarEventsCard } from './similar-events-card';
 import { SourceCitations } from './source-citations-field';
@@ -343,6 +345,15 @@ export function EventEditor({
             >
               {form.readiness === 'ready' ? text.readiness.markDraft : text.readiness.markReady}
             </button>
+          )}
+          {baseline !== null && (
+            <PreviewLink
+              href={previewOfEvent(
+                eventId,
+                baseline.participants.map((row) => row.entityId),
+              )}
+              className={controls.pillLink}
+            />
           )}
         </div>
 

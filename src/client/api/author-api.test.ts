@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WorkingCopyRequest, WorkspaceEdit } from '@/shared/model';
 
 import { authorApi } from './author-api';
+import { announceWorkspaceChange } from './workspace-channel';
+
+vi.mock('./workspace-channel', () => ({ announceWorkspaceChange: vi.fn() }));
 
 function stubFetch(body: unknown) {
   const fetch = vi.fn(() => Promise.resolve(new Response(JSON.stringify(body))));
@@ -12,6 +15,7 @@ function stubFetch(body: unknown) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.mocked(announceWorkspaceChange).mockClear();
 });
 
 describe('authorApi', () => {
@@ -152,5 +156,43 @@ describe('authorApi', () => {
       `/author/bounds?eventId=${event}&entityId=${entity}`,
       expect.objectContaining({ method: 'GET' }),
     );
+  });
+
+  describe('telling the preview the workspace changed', () => {
+    const ENTITY = '00000000-0000-4000-8000-0000000000a1';
+    const EDIT = { summary: 'Edited', operations: [] } as unknown as WorkspaceEdit;
+
+    it('announces a write that succeeded, once, whichever write it is', async () => {
+      stubFetch({ edit: { editId: ENTITY, changedRecords: [], readinessChanges: [] } });
+      await authorApi.markAllReady({});
+      expect(announceWorkspaceChange).toHaveBeenCalledTimes(1);
+      stubFetch({
+        edit: { editId: ENTITY, changedRecords: [], readinessChanges: [] },
+        check: { status: 'consistent', problems: [], contradictions: [], pendingRuleIds: [] },
+      });
+      await authorApi.saveEdit(EDIT);
+      expect(announceWorkspaceChange).toHaveBeenCalledTimes(2);
+    });
+
+    it('announces nothing for a write that failed, or for a read', async () => {
+      stubFetch({ error: { code: 'conflict', message: 'No.' } });
+      vi.stubGlobal('fetch', () =>
+        Promise.resolve(
+          new Response(JSON.stringify({ error: { code: 'conflict', message: 'No.' } }), {
+            status: 409,
+          }),
+        ),
+      );
+      expect((await authorApi.saveEdit(EDIT)).ok).toBe(false);
+      expect((await authorApi.deleteEntity(ENTITY)).ok).toBe(false);
+      stubFetch({
+        status: 'consistent',
+        problems: [],
+        contradictions: [],
+        pendingRuleIds: [],
+      });
+      await authorApi.check();
+      expect(announceWorkspaceChange).not.toHaveBeenCalled();
+    });
   });
 });

@@ -86,4 +86,17 @@ describe('public shell', () => {
       expect(reading).toContain('<footer');
     }
   });
+
+  it('gives the author’s preview the same shell as a release, its weave filling the window under the bar', () => {
+    const weave = shellAt('/author/preview/weave?view=list');
+    expect(weave).not.toContain('<header');
+    expect(weave).not.toContain('<footer');
+    expect(weave).toMatch(/class="[^"]*_preview_/);
+    const life = shellAt('/author/preview/lives/abc/read');
+    expect(life).not.toContain('<header');
+    const page = shellAt('/author/preview/lives/abc');
+    expect(page).toContain('<header');
+    expect(page).toContain('<footer');
+    expect(shellAt('/r/7/weave')).not.toMatch(/class="[^"]*_preview_/);
+  });
 });

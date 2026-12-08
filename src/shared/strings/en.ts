@@ -2898,6 +2898,20 @@ export const en = {
       line: 'The reading line at {when}',
     },
   },
+  // The author's preview (M70): the workspace read through the reader's own pages, for the author alone.
+  preview: {
+    label: 'Preview — your workspace, not published',
+    includeDrafts: 'Include drafts',
+    back: 'Back to editing',
+    updated: 'Updated {time} UTC',
+    // The small link in an editor and the author's header that opens the preview in its own tab.
+    link: 'Preview',
+    blocked: {
+      heading: 'The workspace has problems, so it cannot be previewed',
+      text: 'Fix them in the editor. Meanwhile you can preview only what is ready.',
+      readyOnly: 'Preview ready items only',
+    },
+  },
   // The one overlay of the public pages (M69): a card on the web, a bottom sheet on a phone.
   sheet: {
     close: 'Close',

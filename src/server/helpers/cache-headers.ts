@@ -24,6 +24,8 @@ export const CACHE_CONTROL = {
   currentRelease: 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
   /** Never stored by browsers or shared caches. */
   noStore: 'no-store',
+  /** The author's preview (M70): for one signed-in person only, and never stored by anything. */
+  preview: 'private, no-store',
 } as const;
 
 export type CachePolicy = keyof typeof CACHE_CONTROL;

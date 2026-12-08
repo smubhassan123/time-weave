@@ -41,3 +41,12 @@ describe('the navigation of the author shell', () => {
     expect(current('/author/featured/new')).toEqual([text.nav.paths]);
   });
 });
+
+describe('the preview link of the author shell', () => {
+  it('opens the preview in the tab the preview uses', () => {
+    const html = renderToStaticMarkup(
+      <AuthorShell signOut={() => Promise.resolve()}>{null}</AuthorShell>,
+    );
+    expect(html).toMatch(/<a href="\/author\/preview" target="tw-preview"[^>]*>Preview<\/a>/);
+  });
+});

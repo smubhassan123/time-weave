@@ -124,10 +124,19 @@ export interface MemoryRelease {
   link(sourceId: string, targetType: string, targetId: string, targetRevision?: number): void;
   path(
     id: string,
-    items: { eventId: string; narrative?: PathNoteField | null }[],
-    options?: { title?: string; readiness?: 'ready' | 'draft'; perspectiveEntityId?: string },
+    items: { eventId: string; narrative?: PathNoteField | null; itemId?: string }[],
+    options?: {
+      title?: string;
+      summary?: string;
+      readiness?: 'ready' | 'draft';
+      perspectiveEntityId?: string;
+    },
   ): void;
-  comparison(id: string, entityIds: string[], options?: { readiness?: 'ready' | 'draft' }): void;
+  comparison(
+    id: string,
+    entityIds: string[],
+    options?: { title?: string; readiness?: 'ready' | 'draft' },
+  ): void;
   /** A passage (a draft unless `readiness` says ready) with the links of its first revision. */
   passage(
     id: string,
@@ -734,12 +743,12 @@ export function createMemoryRelease(): MemoryRelease {
         'reading_path_versions',
         readingPathVersionRow(id, 1, {
           title: options.title ?? 'A path',
-          summary: null,
+          summary: options.summary ?? null,
           perspectiveEntityId: options.perspectiveEntityId ?? null,
         }),
       );
       const steps = items.map((item, position) => ({
-        itemId: newId(),
+        itemId: item.itemId ?? newId(),
         position,
         eventId: item.eventId,
         endpoint: null,
@@ -762,7 +771,7 @@ export function createMemoryRelease(): MemoryRelease {
       insert('featured_comparison_versions', {
         featured_comparison_id: id,
         revision: 1,
-        title: 'Compared lives',
+        title: options.title ?? 'Compared lives',
         summary: null,
         entity_ids: entityIds,
         mode: 'lanes',

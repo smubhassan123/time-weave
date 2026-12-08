@@ -3,7 +3,7 @@ import 'server-only';
 import type { LinkedType } from '@/server/repo/public-links';
 import type { PublishedRelease } from '@/server/repo/public-release';
 import { assertNever } from '@/shared/helpers';
-import { hrefs, idSchema, noticeQuerySchema, slugSchema } from '@/shared/model';
+import { PREVIEW_RELEASE, hrefs, idSchema, noticeQuerySchema, slugSchema } from '@/shared/model';
 import type { LinkNotice, MovedType } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
@@ -212,6 +212,7 @@ export async function noticeOf(
       }
     }
   }
-  const edition = notice === 'edition';
+  // The preview has one edition, the workspace, which no newer edition replaces.
+  const edition = notice === 'edition' && release.number !== PREVIEW_RELEASE;
   return edition || merged !== null ? { edition, moved: merged } : null;
 }

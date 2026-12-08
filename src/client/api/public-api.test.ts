@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { PREVIEW_RELEASE } from '@/shared/model';
+
 import { publicApi } from './public-api';
 
 const EVENT = '00000000-0000-4000-8000-0000000000e1';
 const ALI = '00000000-0000-4000-8000-0000000000a1';
 
 function stubFetch(body: unknown) {
-  const fetch = vi.fn(() => Promise.resolve(new Response(JSON.stringify(body))));
+  const fetch = vi.fn((_path: string, _init?: RequestInit) =>
+    Promise.resolve(new Response(JSON.stringify(body))),
+  );
   vi.stubGlobal('fetch', fetch);
   return fetch;
 }
@@ -20,6 +24,19 @@ const page = {
   eventId: EVENT,
   participants: { items: [], entities: [], total: 0, nextCursor: null },
 };
+
+describe('publicApi for the preview', () => {
+  it('calls the preview address of the author instead of a release', async () => {
+    const fetch = stubFetch({ nope: true });
+    await publicApi.event(PREVIEW_RELEASE, EVENT, ALI);
+    await publicApi.participants(PREVIEW_RELEASE, EVENT, { role: 'combatant' });
+    await publicApi.crossSection(PREVIEW_RELEASE, [ALI], `event:${EVENT}`, 'solar');
+    const paths = fetch.mock.calls.map(([path]) => path);
+    expect(paths[0]).toBe(`/author/preview/api/events/${EVENT}?perspective=${ALI}`);
+    expect(paths[1]).toBe(`/author/preview/api/events/${EVENT}/participants?role=combatant`);
+    expect(paths[2]).toMatch(/^\/author\/preview\/api\/cross-section\?/);
+  });
+});
 
 describe('publicApi.participants', () => {
   it('asks for the first page with no query at all', async () => {

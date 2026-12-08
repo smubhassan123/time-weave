@@ -1,11 +1,11 @@
 import 'server-only';
 
-import { cachePerDeploy } from '@/server/helpers/cache-per-deploy';
 import { openingPlace, readingOrder } from '@/shared/model';
 import type { ContentsOrder, Endpoint, ReadingEvent } from '@/shared/model';
 
 import { getAlsoAlive } from './also-alive';
 import type { AlsoAlive } from './also-alive';
+import { cachePerRelease } from './cache-per-release';
 import { getReleaseLives } from './current-lives';
 import { pinnedRelease } from './deps';
 import { getDefaultPerspective } from './events';
@@ -22,7 +22,7 @@ import type { ReadingPathContents } from './reading-path';
  * The reading pages' data (a life's contents or a path's steps, an event read as someone, everyone in an event),
  * kept per release. A published release never changes, so there is nothing to purge: the release number is part of every key, and a new release has new entries.
  */
-const readContents = cachePerDeploy(
+const readContents = cachePerRelease(
   async (releaseNumber: number, lifeId: string, order: ContentsOrder): Promise<ReadingContents> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getReadingContents(deps, release, lifeId, order);
@@ -30,7 +30,7 @@ const readContents = cachePerDeploy(
   ['reading-contents'],
 );
 
-const readPath = cachePerDeploy(
+const readPath = cachePerRelease(
   async (releaseNumber: number, pathId: string): Promise<ReadingPathContents> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getReadingPath(deps, release, pathId);
@@ -38,7 +38,7 @@ const readPath = cachePerDeploy(
   ['reading-path'],
 );
 
-const readEvent = cachePerDeploy(
+const readEvent = cachePerRelease(
   async (
     releaseNumber: number,
     eventId: string,
@@ -56,7 +56,7 @@ const readEvent = cachePerDeploy(
   ['reading-event'],
 );
 
-const readDefaultPerspective = cachePerDeploy(
+const readDefaultPerspective = cachePerRelease(
   async (releaseNumber: number, eventId: string): Promise<string | null> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getDefaultPerspective(deps, release, eventId);
@@ -64,7 +64,7 @@ const readDefaultPerspective = cachePerDeploy(
   ['event-default-perspective'],
 );
 
-const readPeople = cachePerDeploy(
+const readPeople = cachePerRelease(
   async (releaseNumber: number, eventId: string, life: string | null): Promise<EventPeople> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getEventPeople(deps, release, eventId, life ?? undefined);
@@ -72,7 +72,7 @@ const readPeople = cachePerDeploy(
   ['event-people'],
 );
 
-const readAlsoAlive = cachePerDeploy(
+const readAlsoAlive = cachePerRelease(
   async (releaseNumber: number, eventId: string, lifeId: string): Promise<AlsoAlive[]> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     const candidates = listedLives(await getReleaseLives(releaseNumber));

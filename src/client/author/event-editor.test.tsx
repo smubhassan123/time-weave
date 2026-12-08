@@ -11,6 +11,7 @@ import { newEventRuleDraft } from './event-rules';
 import { SimilarEventsCard } from './similar-events-card';
 import {
   EVENT_ID,
+  PERSON2_ID,
   PERSON_ID,
   UHUD_ID,
   eventOptions,
@@ -214,5 +215,19 @@ describe('"Is this already here?"', () => {
     expect(
       renderToStaticMarkup(<SimilarEventsCard similar={[]} onDismiss={() => undefined} />),
     ).toBe('');
+  });
+});
+
+describe('the preview link of the event editor', () => {
+  it('weaves the lives of the saved event with the event open, in the preview tab', () => {
+    const html = render({ data: savedEvent(), options: eventOptions() });
+    expect(html).toContain(
+      `href="/author/preview/weave?entities=${PERSON_ID},${PERSON2_ID}&amp;mode=lanes&amp;open=${EVENT_ID}"`,
+    );
+    expect(html).toMatch(/target="tw-preview"[^>]*>Preview<\/a>/);
+  });
+
+  it('is not there for an event that is not saved, which the preview does not have', () => {
+    expect(render({ data: null, options: eventOptions() })).not.toContain('tw-preview');
   });
 });

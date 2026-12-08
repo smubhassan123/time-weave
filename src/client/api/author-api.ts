@@ -26,6 +26,20 @@ import {
 } from '@/shared/model';
 
 import { apiFetch } from './api-fetch';
+import type { ApiResult } from './api-fetch';
+import { announceWorkspaceChange } from './workspace-channel';
+
+/**
+ * A call that changes what the workspace holds: when it succeeds, every open preview is told
+ * (M70). This is the one place a save announces itself; a new write goes through it too.
+ */
+async function written<T>(call: Promise<ApiResult<T>>): Promise<ApiResult<T>> {
+  const result = await call;
+  if (result.ok) {
+    announceWorkspaceChange();
+  }
+  return result;
+}
 
 /**
  * The author API's calls, each with its path and response schema stated once. Components use
@@ -51,12 +65,14 @@ export const authorApi = {
    * lets a save made as the page closes finish.
    */
   saveEdit: (edit: WorkspaceEdit, options: { readonly keepalive?: boolean } = {}) =>
-    apiFetch('/author/edits', {
-      method: 'POST',
-      body: edit,
-      schema: editResponseSchema,
-      ...(options.keepalive === true ? { keepalive: true } : {}),
-    }),
+    written(
+      apiFetch('/author/edits', {
+        method: 'POST',
+        body: edit,
+        schema: editResponseSchema,
+        ...(options.keepalive === true ? { keepalive: true } : {}),
+      }),
+    ),
 
   /**
    * Deletes an archived entity and its lifespan event for good. It cannot be undone, and it is
@@ -64,28 +80,34 @@ export const authorApi = {
    * holds it, or another item's history refers to it. Answers with the check after it.
    */
   deleteEntity: (entityId: string) =>
-    apiFetch(`/author/entities/${entityId}/delete`, {
-      method: 'POST',
-      schema: deleteEntityResponseSchema,
-    }),
+    written(
+      apiFetch(`/author/entities/${entityId}/delete`, {
+        method: 'POST',
+        schema: deleteEntityResponseSchema,
+      }),
+    ),
 
   /**
    * Marks every draft ready, or every draft of one type, as one edit that Undo reverses whole;
    * answers with the saved edit and no check.
    */
   markAllReady: (request: MarkAllReadyRequest) =>
-    apiFetch('/author/edits/ready', {
-      method: 'POST',
-      body: request,
-      schema: editSavedSchema,
-    }),
+    written(
+      apiFetch('/author/edits/ready', {
+        method: 'POST',
+        body: request,
+        schema: editSavedSchema,
+      }),
+    ),
 
   /**
    * Imports a JSON or CSV file as drafts (plan 7.8). A file with a bad row is data, not an error:
    * the report says nothing was written and lists each row to fix.
    */
   importFile: (request: ImportRequest) =>
-    apiFetch('/author/imports', { method: 'POST', body: request, schema: importResponseSchema }),
+    written(
+      apiFetch('/author/imports', { method: 'POST', body: request, schema: importResponseSchema }),
+    ),
 
   /** Keeps the editor's text for one field of one record. It never writes a version. */
   saveWorkingCopy: (copy: WorkingCopyRequest) =>
@@ -114,11 +136,13 @@ export const authorApi = {
 
   /** Adds a hadith collection a passage's reference can name (FU-189). */
   addHadithCollection: (collection: NewHadithCollection) =>
-    apiFetch('/author/hadith-collections', {
-      method: 'POST',
-      body: collection,
-      schema: hadithCollectionSchema,
-    }),
+    written(
+      apiFetch('/author/hadith-collections', {
+        method: 'POST',
+        body: collection,
+        schema: hadithCollectionSchema,
+      }),
+    ),
 
   /** Starts an upload: the asset is made, and the answer says where to send the file. */
   startUpload: (request: UploadRequest) =>
@@ -126,7 +150,9 @@ export const authorApi = {
 
   /** Checks the file that was sent, and makes it the asset (or rejects it). */
   verifyUpload: (assetId: string) =>
-    apiFetch(`/author/assets/${assetId}/verify`, { method: 'POST', schema: assetResponseSchema }),
+    written(
+      apiFetch(`/author/assets/${assetId}/verify`, { method: 'POST', schema: assetResponseSchema }),
+    ),
 
   /** Saves a drawing as a new asset. */
   saveDrawing: (drawing: Drawing) =>

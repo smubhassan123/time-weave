@@ -27,7 +27,7 @@ export type {
 } from './publish';
 export { compileInput } from './timing';
 export { timingRuleOfVersion } from './manifest';
-export type { Manifest } from './manifest';
+export type { Manifest, ManifestOptions } from './manifest';
 export { CURRENT_RELEASE_CACHE_TAG, purgeCurrentReleaseCache } from './purge';
 export type { ReleaseDeps, ReleaseRepos } from './deps';
 export { planRelease } from './plan';

@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { sign, verifySigned } from '@/server/helpers/cursor';
 import { AppError } from '@/server/http';
-import { releaseNumberSchema } from '@/shared/model';
+import { readReleaseSchema } from '@/shared/model';
 
 /**
  * The one cursor of the public read API (plan 9.7). It is opaque and signed, and it is bound to
@@ -15,7 +15,7 @@ import { releaseNumberSchema } from '@/shared/model';
 
 const envelopeSchema = z.strictObject({
   v: z.literal(1),
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   scope: z.string(),
   position: z.unknown(),
 });

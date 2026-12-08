@@ -50,6 +50,17 @@ describe('the proxy', () => {
     expect(lines[0]).not.toContain('203.0.113.9');
   });
 
+  it('answers 404 to the preview asked for directly, before it counts the request', async () => {
+    const { proxy } = await import('./proxy');
+    for (const path of ['/r/preview', '/r/preview/weave', '/api/r/preview/events/x']) {
+      expect(proxy(request(path)).status).toBe(404);
+    }
+    // Only the preview is refused: its look-alikes are other addresses, and nothing above was counted.
+    expect(proxy(request('/r/previews/weave')).status).toBe(200);
+    expect(proxy(request('/api/r/1/order')).status).toBe(200);
+    expect(write).not.toHaveBeenCalled();
+  });
+
   it('never limits the author', async () => {
     const { proxy } = await import('./proxy');
     for (let n = 0; n < 5; n += 1) {

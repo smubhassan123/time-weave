@@ -14,7 +14,7 @@
 .screen {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--screen-bottom, 0px));
+  height: calc(100dvh - var(--screen-bottom, 0px) - var(--screen-top, 0px));
   min-height: 360px;
 }
 

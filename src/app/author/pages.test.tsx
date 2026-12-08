@@ -9,6 +9,7 @@ import { strings } from '@/shared/strings';
 import WorkspaceLayout from './(workspace)/layout';
 import WorkspacePage from './(workspace)/page';
 import ReleaseHistoryPage from './(workspace)/release-history/page';
+import { GET as PreviewEntry } from './preview/route';
 import SignInPage from './sign-in/page';
 
 const requireAuthor = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
@@ -21,6 +22,8 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/author/entities',
 }));
 vi.mock('@/server/supabase/session-client', () => ({ createSessionClient: vi.fn() }));
+const entry = vi.hoisted(() => vi.fn<() => Promise<string | null>>());
+vi.mock('@/server/preview', () => ({ previewEntryHref: () => entry() }));
 vi.mock('@/server/author', () => ({
   loadAuthorOverview: () => Promise.resolve(overview({ check: CONTRADICTION })),
   listPublishedReleases: () => Promise.resolve({ releases: RELEASES }),
@@ -63,6 +66,8 @@ describe('the workspace', () => {
   beforeEach(() => {
     requireAuthor.mockReset();
     requireAuthor.mockResolvedValue({ userId: 'u', db: {} });
+    entry.mockReset();
+    entry.mockResolvedValue('/author/preview/weave?entities=a1&mode=lanes');
   });
 
   it('shows the workspace screen: counts, attention, changes, and the publish panel', async () => {
@@ -79,6 +84,14 @@ describe('the workspace', () => {
     const html = renderToStaticMarkup(await ReleaseHistoryPage());
     expect(html).toContain(text.workspace.history.heading);
     expect([...html.matchAll(/Release (\d+)/g)].map((match) => match[1])).toEqual(['3', '2', '1']);
+  });
+
+  it("opens the header's Preview at the first life, or the overview before there is one", async () => {
+    await expect(PreviewEntry()).rejects.toThrow(
+      'NEXT_REDIRECT /author/preview/weave?entities=a1&mode=lanes',
+    );
+    entry.mockResolvedValue(null);
+    await expect(PreviewEntry()).rejects.toThrow('NEXT_REDIRECT /author');
   });
 
   it('renders the shell for the author: navigation, check status, publish, and sign out', async () => {

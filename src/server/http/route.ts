@@ -4,9 +4,10 @@ import type { z } from 'zod';
 
 import { requireAuthor } from '@/server/auth/require-author';
 import type { Author } from '@/server/auth/require-author';
-import { cacheHeaders } from '@/server/helpers/cache-headers';
+import { CACHE_CONTROL, cacheHeaders } from '@/server/helpers/cache-headers';
 import type { CachePolicy } from '@/server/helpers/cache-headers';
 import { logMetric, routeName } from '@/server/helpers/log-metric';
+import { PREVIEW_SEGMENT } from '@/shared/model';
 
 import { AppError, errorResponse } from './errors';
 
@@ -140,6 +141,11 @@ export function authorRoute<
  * be cached per release with `options.cache` (plan 9.1). It logs how long each answer took, as
  * one `public_read` metric line (route, status, milliseconds; plan 13.3). A request the CDN
  * answers from its cache never reaches it, so the lines are the reads the app itself served.
+ *
+ * The one release it does cache nothing of is the author's preview (M70): a route whose
+ * `release` is `preview` answers `private, no-store`, whatever its `cache` option and whether it
+ * answers with data, a file, or an error. The preview handler checks the author itself
+ * (`previewRepos`), so only the answer's headers are decided here.
  */
 export function publicRoute<
   P extends Schema = undefined,
@@ -153,6 +159,9 @@ export function publicRoute<
   return async (request, context) => {
     const started = performance.now();
     const response = await run(request, context);
+    if ((await context.params).release === PREVIEW_SEGMENT) {
+      response.headers.set('Cache-Control', CACHE_CONTROL.preview);
+    }
     logMetric('public_read', {
       route: routeName(new URL(request.url).pathname),
       status: response.status,

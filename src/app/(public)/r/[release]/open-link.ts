@@ -1,11 +1,12 @@
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
 
-import { publicDeps } from '@/server/public/deps';
+import { requireAuthorPage } from '@/server/auth';
+import { releaseDeps } from '@/server/public/deps';
 import { noticeOf, resolveLink } from '@/server/public/links';
 import type { LinkRef } from '@/server/public/links';
 import type { LinkedType } from '@/server/repo/public-links';
 import { assertNever } from '@/shared/helpers';
-import { releaseParamSchema } from '@/shared/model';
+import { PREVIEW_RELEASE, releaseParamSchema } from '@/shared/model';
 import type { LinkNotice } from '@/shared/model';
 
 import { addressOf } from './link-address';
@@ -49,7 +50,11 @@ export async function openLink<const R extends readonly LinkRef[]>(
   if (!release.success) {
     notFound();
   }
-  const deps = publicDeps();
+  if (release.data === PREVIEW_RELEASE) {
+    // The preview is the author's alone: a page sends anyone else to sign in.
+    await requireAuthorPage();
+  }
+  const deps = await releaseDeps(release.data);
   const resolved = await resolveLink(deps, { release: release.data, refs: input.refs });
   switch (resolved.kind) {
     case 'unknown':
