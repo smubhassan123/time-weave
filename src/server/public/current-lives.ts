@@ -1,7 +1,6 @@
 import 'server-only';
 
-import { cachePerDeploy } from '@/server/helpers/cache-per-deploy';
-
+import { cachePerRelease } from './cache-per-release';
 import { pinnedRelease } from './deps';
 import { getLives } from './lives';
 import type { Lives } from './lives';
@@ -9,7 +8,7 @@ import { orNull } from './or-null';
 import { getCurrentReleaseNumber } from './release';
 
 /** Every life of one release, kept per release number like the home page's data. */
-const readLives = cachePerDeploy(
+const readLives = cachePerRelease(
   async (releaseNumber: number): Promise<Lives> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getLives(deps, release);

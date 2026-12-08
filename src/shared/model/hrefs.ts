@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 
 import type { comparisonModeSchema } from './primitives';
+import { releaseRoot } from './preview';
 import type { ContentsOrder, WeaveBand } from './public-api';
 import type { DisplayOverrides } from './reader-cookie';
 
@@ -50,7 +51,7 @@ export interface CompareState {
 /** The query parameter that carries the words of a search to the page a result opens. */
 export const HIGHLIGHT_PARAM = 'hl';
 
-const root = (release: number) => `/r/${String(release)}`;
+const root = releaseRoot;
 const weavePath = (release: number) => `${root(release)}/weave`;
 const comparePath = (release: number) => `${root(release)}/compare`;
 

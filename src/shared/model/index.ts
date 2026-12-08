@@ -428,6 +428,8 @@ export {
   placeSchema,
   readAsSchema,
   MAX_SELECTED_ENTITIES,
+  publishedReleaseParamSchema,
+  readReleaseSchema,
   releaseNumberSchema,
   releaseParamSchema,
   matchLevelSchema,
@@ -579,6 +581,13 @@ export { lifeAtAGlance } from './life-glance';
 export type { GlanceChapter, GlanceRow } from './life-glance';
 
 export { hrefs, HIGHLIGHT_PARAM } from './hrefs';
+export {
+  PREVIEW_PATH,
+  PREVIEW_RELEASE,
+  PREVIEW_SEGMENT,
+  releaseApiRoot,
+  releaseRoot,
+} from './preview';
 export type { ComparisonState } from './hrefs';
 
 export {

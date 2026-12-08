@@ -1,6 +1,6 @@
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
 
-import { publicDeps } from '@/server/public/deps';
+import { releaseDeps } from '@/server/public/deps';
 import { noticeOf, resolveLink } from '@/server/public/links';
 import type { LinkRef } from '@/server/public/links';
 import type { LinkedType } from '@/server/repo/public-links';
@@ -49,7 +49,7 @@ export async function openLink<const R extends readonly LinkRef[]>(
   if (!release.success) {
     notFound();
   }
-  const deps = publicDeps();
+  const deps = await releaseDeps(release.data);
   const resolved = await resolveLink(deps, { release: release.data, refs: input.refs });
   switch (resolved.kind) {
     case 'unknown':

@@ -11,7 +11,12 @@ import {
   MAX_PARTICIPANT_QUERY,
   participantsQuerySchema,
   pathResponseSchema,
+  publishedReleaseParamSchema,
+  readReleaseSchema,
+  releaseNumberSchema,
+  releaseParamSchema,
 } from './public-api';
+import { PREVIEW_RELEASE } from './preview';
 import { uuid } from './testing/ids';
 
 const HIJRA = uuid(10);
@@ -203,6 +208,8 @@ describe('release number', () => {
     expect(currentReleaseResponseSchema.safeParse({}).success).toBe(false);
     for (const release of [0, -1, 1.5, '42', uuid(42)]) {
       expect(currentReleaseResponseSchema.safeParse({ release }).success).toBe(false);
+    }
+    for (const release of [-1, 1.5, '42', uuid(42)]) {
       expect(comparisonResponseSchema.safeParse({ ...comparison, release }).success).toBe(false);
     }
   });
@@ -353,5 +360,38 @@ describe('reading path response', () => {
     ]) {
       expect(pathResponseSchema.safeParse(bad).success).toBe(false);
     }
+  });
+});
+
+describe('the release path segment', () => {
+  it('reads a published number, and `preview` as the preview release', () => {
+    expect(releaseParamSchema.parse('42')).toBe(42);
+    expect(releaseParamSchema.parse('preview')).toBe(PREVIEW_RELEASE);
+  });
+
+  it('refuses a number that is no published release, however it is spelled', () => {
+    for (const text of ['0', '00', '01', '-1', '1.5', 'Preview', 'latest', '']) {
+      expect(releaseParamSchema.safeParse(text).success).toBe(false);
+    }
+  });
+
+  it('is refused by the schema of the routes that need a published release', () => {
+    expect(publishedReleaseParamSchema.parse('7')).toBe(7);
+    for (const text of ['0', 'preview']) {
+      expect(publishedReleaseParamSchema.safeParse(text).success).toBe(false);
+    }
+  });
+
+  it('lets a read response carry the preview release, but never a negative one', () => {
+    expect(readReleaseSchema.safeParse(PREVIEW_RELEASE).success).toBe(true);
+    expect(readReleaseSchema.safeParse(-1).success).toBe(false);
+    expect(
+      comparisonResponseSchema.safeParse({ ...comparison, release: PREVIEW_RELEASE }).success,
+    ).toBe(true);
+    // Only a published release can be the live one.
+    expect(releaseNumberSchema.safeParse(PREVIEW_RELEASE).success).toBe(false);
+    expect(currentReleaseResponseSchema.safeParse({ release: PREVIEW_RELEASE }).success).toBe(
+      false,
+    );
   });
 });

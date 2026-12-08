@@ -49,7 +49,8 @@ export async function readPassages(
   }));
   const ready = await readEntries(
     'passages',
-    async () => (await repos.passages.list()).filter((row) => includeDrafts || row.readiness === 'ready'),
+    async () =>
+      (await repos.passages.list()).filter((row) => includeDrafts || row.readiness === 'ready'),
     (ids) => repos.passages.getCurrentMany(ids),
     (version) => version.passage_id,
   );

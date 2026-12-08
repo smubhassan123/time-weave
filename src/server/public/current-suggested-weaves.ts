@@ -1,7 +1,6 @@
 import 'server-only';
 
-import { cachePerDeploy } from '@/server/helpers/cache-per-deploy';
-
+import { cachePerRelease } from './cache-per-release';
 import { pinnedRelease } from './deps';
 import { orNull } from './or-null';
 import { getCurrentReleaseNumber } from './release';
@@ -9,7 +8,7 @@ import { getSuggestedWeaves } from './suggested-weaves';
 import type { SuggestedWeaves } from './suggested-weaves';
 
 /** The suggested weaves of one release, kept per release number: one read of its participations. */
-const readSuggested = cachePerDeploy(
+const readSuggested = cachePerRelease(
   async (releaseNumber: number): Promise<SuggestedWeaves> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getSuggestedWeaves(deps, release);

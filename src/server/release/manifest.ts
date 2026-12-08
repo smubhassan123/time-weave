@@ -248,9 +248,7 @@ export async function readManifest(
     repos.roles.list({ includeArchived: true }),
   ]);
 
-  const liveEntities = new Map(
-    [...entities].filter(([, { row }]) => isIn(row)),
-  );
+  const liveEntities = new Map([...entities].filter(([, { row }]) => isIn(row)));
   const liveEvents = new Map(
     [...events].filter(([, { row }]) => {
       if (row.archived_at !== null) {
@@ -259,12 +257,8 @@ export async function readManifest(
       return row.owner_entity_id === null ? isIn(row) : liveEntities.has(row.owner_entity_id);
     }),
   );
-  const livePaths = new Map(
-    [...paths].filter(([, { row }]) => isIn(row)),
-  );
-  const liveComparisons = new Map(
-    [...comparisons].filter(([, { row }]) => isIn(row)),
-  );
+  const livePaths = new Map([...paths].filter(([, { row }]) => isIn(row)));
+  const liveComparisons = new Map([...comparisons].filter(([, { row }]) => isIn(row)));
   const liveSources = new Set(
     [...sources].filter(([, { row }]) => row.archived_at === null).map(([id]) => id),
   );

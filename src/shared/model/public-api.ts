@@ -23,6 +23,7 @@ import {
 } from './engine-answers';
 import { passageKindSchema } from './passage-reference';
 import { passageRelationSchema } from './passages';
+import { PREVIEW_RELEASE, PREVIEW_SEGMENT } from './preview';
 import {
   comparisonModeSchema,
   dateWordsSchema,
@@ -60,12 +61,28 @@ import { sourcePrecisionSchema } from './rules';
 /** The public name of a published release. */
 export const releaseNumberSchema = z.int().min(1);
 
-/** The `{release}` path segment: digits without a leading zero. */
-export const releaseParamSchema = z
+/**
+ * The release a read response says it was read from: a published release's number, or
+ * `PREVIEW_RELEASE` for the author's preview (M70).
+ */
+export const readReleaseSchema = z.int().min(PREVIEW_RELEASE);
+
+/** The `{release}` path segment of a published release: digits without a leading zero, never the preview. */
+export const publishedReleaseParamSchema = z
   .string()
   .regex(/^[1-9][0-9]*$/)
   .transform(Number)
   .pipe(releaseNumberSchema);
+
+/**
+ * The `{release}` path segment of a reader page or public API route: a published release's
+ * number, or `preview` for the author's preview (M70). The author's verify route keeps
+ * `publishedReleaseParamSchema`: there is nothing to verify in a preview.
+ */
+export const releaseParamSchema = z.union([
+  publishedReleaseParamSchema,
+  z.literal(PREVIEW_SEGMENT).transform(() => PREVIEW_RELEASE),
+]);
 
 /** The most lives one comparison selects (the request and its lanes grow with the list). */
 export const MAX_SELECTED_ENTITIES = 20;
@@ -231,7 +248,7 @@ export const dateNoteSchema = z.strictObject({
 export type DateNote = z.infer<typeof dateNoteSchema>;
 
 export const comparisonResponseSchema = z.strictObject({
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   axis: z.strictObject({
     unit: z.literal('second'),
     policyVersion: nonBlankSchema,
@@ -249,11 +266,12 @@ export const comparisonResponseSchema = z.strictObject({
 export type ComparisonResponse = z.infer<typeof comparisonResponseSchema>;
 
 export const currentReleaseResponseSchema = z.strictObject({ release: releaseNumberSchema });
+
 export type CurrentReleaseResponse = z.infer<typeof currentReleaseResponseSchema>;
 
 /** `GET /r/{release}/entities/{id}`: the summary, lifespan, phases, tenures, and participations. */
 export const entityResponseSchema = z.strictObject({
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   entity: z.strictObject({
     id: idSchema,
     slug: slugSchema,
@@ -288,7 +306,7 @@ export const contentsItemSchema = eventSummarySchema.extend({
   participations: z.array(participationSummarySchema),
 });
 export const contentsResponseSchema = z.strictObject({
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   entityId: idSchema,
   order: contentsOrderSchema,
   /** The reading path of the telling; `null` in time order. */
@@ -323,7 +341,7 @@ export type PathItem = z.infer<typeof pathItemSchema>;
  * of its events. The order is the author's and asserts no timing.
  */
 export const pathResponseSchema = z.strictObject({
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   id: idSchema,
   title: nonBlankSchema,
   summary: z.string().nullable(),
@@ -426,7 +444,7 @@ export type EventPassage = z.infer<typeof eventPassageSchema>;
  * take part in the event). `composition` counts the whole cast, not just the first page.
  */
 export const eventResponseSchema = z.strictObject({
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   perspective: z
     .strictObject({
       entityId: idSchema,
@@ -460,7 +478,7 @@ export type EventResponse = z.infer<typeof eventResponseSchema>;
 
 /** `GET /r/{release}/events/{id}/participants?cursor=`: a further page. */
 export const participantsResponseSchema = z.strictObject({
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   eventId: idSchema,
   participants: participantsPageSchema,
 });
@@ -468,7 +486,7 @@ export type ParticipantsResponse = z.infer<typeof participantsResponseSchema>;
 
 /** `GET /r/{release}/order?a=&b=`: what is known about the order of two endpoints. */
 export const orderResponseSchema = z.strictObject({
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   a: endpointRefSchema,
   b: endpointRefSchema,
   answer: orderAnswerSchema,
@@ -482,7 +500,7 @@ export type OrderResponse = z.infer<typeof orderResponseSchema>;
  * that is not in the selection counts). Two groups are not aligned with each other.
  */
 export const unplacedResponseSchema = z.strictObject({
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   groups: z.array(
     z.strictObject({
       id: idSchema,
@@ -655,7 +673,7 @@ export const crossSectionEntrySchema = z.strictObject({
  * and after (`below`) it, either of which may be `null`; otherwise `nearest` is `null`.
  */
 export const crossSectionResponseSchema = z.strictObject({
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   at: nonBlankSchema,
   ages: agesSchema,
   entries: z.array(crossSectionEntrySchema),
@@ -726,7 +744,7 @@ export type SearchResult = z.infer<typeof searchResultSchema>;
  * `order` the groups that have answers, those with a name match first.
  */
 export const searchResponseSchema = z.strictObject({
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   query: z.string(),
   best: z.strictObject({ group: searchGroupKeySchema, id: idSchema }).nullable(),
   order: z.array(searchGroupKeySchema),

@@ -7,7 +7,7 @@ import {
 } from './passage-reference';
 import { passageEraKeySchema, passageRelationSchema } from './passages';
 import { idSchema, nonBlankSchema, slugSchema } from './primitives';
-import { eventSummarySchema, releaseNumberSchema, sourceSchema } from './public-api';
+import { eventSummarySchema, readReleaseSchema, sourceSchema } from './public-api';
 import { REVELATION_PLACES } from './quran-surahs';
 
 /**
@@ -68,7 +68,7 @@ export type PassageEntry = z.infer<typeof passageEntrySchema>;
 
 /** `GET /r/{release}/passages/{id}`: a passage with its source and its note. */
 export const passageResponseSchema = z.strictObject({
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   passage: passageEntrySchema.extend({
     source: sourceSchema.nullable(),
     noteHtml: z.string().nullable(),
@@ -91,14 +91,14 @@ export type SurahSummary = z.infer<typeof surahSummarySchema>;
 
 /** `GET /r/{release}/quran`: all 114 surahs, in order, with the number of passages the release has of each. */
 export const quranResponseSchema = z.strictObject({
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   surahs: z.array(surahSummarySchema).length(114),
 });
 export type QuranResponse = z.infer<typeof quranResponseSchema>;
 
 /** `GET /r/{release}/quran/{surah}`: the surah's passages by first ayah, then last ayah. */
 export const surahResponseSchema = z.strictObject({
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   surah: surahSummarySchema,
   passages: z.array(passageEntrySchema),
 });
@@ -112,7 +112,7 @@ const hadithCollectionNamesSchema = z.strictObject({
 
 /** `GET /r/{release}/hadith/{collection}`: the collection's passages by hadith number. */
 export const hadithResponseSchema = z.strictObject({
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   collection: hadithCollectionNamesSchema,
   passages: z.array(passageEntrySchema),
 });
@@ -120,7 +120,7 @@ export type HadithResponse = z.infer<typeof hadithResponseSchema>;
 
 /** `GET /r/{release}/hadith`: the collections the release has a passage of, by name, with how many. */
 export const hadithIndexResponseSchema = z.strictObject({
-  release: releaseNumberSchema,
+  release: readReleaseSchema,
   collections: z.array(hadithCollectionNamesSchema.extend({ passageCount: z.int().min(1) })),
 });
 export type HadithIndexResponse = z.infer<typeof hadithIndexResponseSchema>;

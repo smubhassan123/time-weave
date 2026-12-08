@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { hrefs } from './hrefs';
+import { PREVIEW_RELEASE, releaseApiRoot, releaseRoot } from './preview';
 import {
   EVERYONE,
   compareQuerySchema,
@@ -11,6 +12,25 @@ import {
 
 const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
+
+describe('hrefs for the preview', () => {
+  it('opens the author’s preview where a release would be, for every page', () => {
+    expect(hrefs.entity(PREVIEW_RELEASE, A)).toBe(`/author/preview/lives/${A}`);
+    expect(hrefs.event(PREVIEW_RELEASE, A)).toBe(`/author/preview/events/${A}`);
+    expect(hrefs.lifeReading(PREVIEW_RELEASE, A, B)).toBe(`/author/preview/lives/${A}/read/${B}`);
+    expect(hrefs.passage(PREVIEW_RELEASE, A)).toBe(`/author/preview/passages/${A}`);
+    expect(hrefs.search(PREVIEW_RELEASE, 'ali')).toBe('/author/preview/search?q=ali');
+    expect(hrefs.comparison(PREVIEW_RELEASE, { entities: [A], mode: 'lanes', open: B })).toBe(
+      `/author/preview/weave?entities=${A}&mode=lanes&open=${B}`,
+    );
+  });
+
+  it('keeps every published release at its own number', () => {
+    expect(releaseRoot(7)).toBe('/r/7');
+    expect(releaseApiRoot(7)).toBe('/api/r/7');
+    expect(releaseApiRoot(PREVIEW_RELEASE)).toBe('/author/preview/api');
+  });
+});
 
 describe('hrefs', () => {
   it('pins every page to the release number', () => {

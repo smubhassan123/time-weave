@@ -1,5 +1,8 @@
 import 'server-only';
 
+import { NORMALIZER_VERSION } from '@/shared/calendar';
+import { PREVIEW_RELEASE } from '@/shared/model';
+
 import type { Db } from './db';
 import { RepoError } from './errors';
 import { row } from './outcome';
@@ -9,7 +12,9 @@ declare const publishedBrand: unique symbol;
 /**
  * A release that is published and nothing else (ADR 0004, rule 2). Every public read takes one,
  * and only `getPublishedRelease` and `getCurrentRelease` make one, so a read cannot reach a
- * candidate. The public name of a release is its `number`.
+ * candidate. The one exception is the author's preview (M70), which `previewRelease` makes: it
+ * stands for the workspace read through a plan in memory, never for a row. The public name of a
+ * release is its `number`.
  */
 export interface PublishedRelease {
   readonly id: string;
@@ -76,4 +81,17 @@ export async function getCurrentRelease(db: Db): Promise<PublishedRelease> {
     context,
   );
   return published(state.releases, context);
+}
+
+/**
+ * The release the author's preview reads (M70): number `PREVIEW_RELEASE`, with an id no row has.
+ * Only the preview's own repositories (`src/server/preview`) accept it, and they answer from the
+ * plan in memory, so it never reaches a query.
+ */
+export function previewRelease(): PublishedRelease {
+  return {
+    id: '00000000-0000-4000-8000-000000000000',
+    number: PREVIEW_RELEASE,
+    normalizerVersion: NORMALIZER_VERSION,
+  } as PublishedRelease;
 }
