@@ -66,15 +66,15 @@ set constraints all deferred;
 insert into events (id, slug, owner_entity_id) values (pg_temp.u('f1'), 'life-1', pg_temp.u('e1'));
 insert into entities (id, slug, entity_type, lifespan_event_id)
   values (pg_temp.u('e1'), 'person-1', 'person', pg_temp.u('f1'));
-insert into event_versions (event_id, revision, title, kind, display_class, body, body_schema_version, body_text, body_search, body_refs)
-  values (pg_temp.u('f1'), 1, 'Life 1', 'duration', 'lifespan', '{"type":"doc","content":[]}'::jsonb, 1, 'story text', 'story text', '{}'::jsonb);
+insert into event_versions (event_id, revision, title, kind, display_class, body, body_schema_version, body_refs)
+  values (pg_temp.u('f1'), 1, 'Life 1', 'duration', 'lifespan', '{"type":"doc","content":[]}'::jsonb, 1, '{}'::jsonb);
 insert into assets (id, storage_key, content_hash, media_type, byte_size, status)
   values (pg_temp.u('x1'), 'assets/' || pg_temp.u('x1'), repeat('a', 64), 'image/png', 10, 'verified');
-insert into entity_versions (entity_id, revision, display_name, about, about_schema_version, about_text, about_search, about_refs) values
-  (pg_temp.u('e1'), 1, 'Person', '{"type":"doc","content":[]}'::jsonb, 1, 'first text', 'first text', '{}'::jsonb),
-  (pg_temp.u('e1'), 2, 'Person', '{"type":"doc","content":[]}'::jsonb, 1, 'second text', 'second text',
+insert into entity_versions (entity_id, revision, display_name, about, about_schema_version, about_refs) values
+  (pg_temp.u('e1'), 1, 'Person', '{"type":"doc","content":[]}'::jsonb, 1, '{}'::jsonb),
+  (pg_temp.u('e1'), 2, 'Person', '{"type":"doc","content":[]}'::jsonb, 1,
      jsonb_build_object('assets', jsonb_build_array(pg_temp.u('x1')))),
-  (pg_temp.u('e1'), 3, 'Person', null, null, null, null, null);
+  (pg_temp.u('e1'), 3, 'Person', null, null, null);
 insert into releases (id, input_hash, conventions_version, normalizer_version, compiler_version, solver_version)
   values (pg_temp.u('c1'), 'h1', 'c', 'n', 'k', 's'), (pg_temp.u('c2'), 'h2', 'c', 'n', 'k', 's');
 insert into release_items (release_id, item_type, item_id, revision) values
@@ -87,11 +87,11 @@ set constraints all deferred;
 select pg_temp.chk('entity_versions has the five about columns, in place of body',
   pg_temp.run_as('postgres', null, $q$select string_agg(column_name, ',' order by column_name) from information_schema.columns
     where table_schema = 'public' and table_name = 'entity_versions' and column_name ~ '^(about|body)'$q$),
-  'OK:about,about_refs,about_schema_version,about_search,about_text');
+  'OK:about,about_refs,about_schema_version');
 select pg_temp.chk('event_versions keeps its body columns',
   pg_temp.run_as('postgres', null, $q$select string_agg(column_name, ',' order by column_name) from information_schema.columns
     where table_schema = 'public' and table_name = 'event_versions' and column_name ~ '^(about|body)'$q$),
-  'OK:body,body_refs,body_schema_version,body_search,body_text');
+  'OK:body,body_refs,body_schema_version');
 select pg_temp.chk('release_search_documents keeps body_search (every kind of record has one)',
   pg_temp.run_as('postgres', null, $q$select count(*) from information_schema.columns
     where table_name = 'release_search_documents' and column_name = 'body_search'$q$), 'OK:1');
@@ -99,17 +99,17 @@ select pg_temp.chk('the three constraints are renamed, and none is left named fo
   pg_temp.run_as('postgres', null, $q$select string_agg(conname, ',' order by conname) from pg_constraint
     where conrelid = 'public.entity_versions'::regclass and conname ~ '^entity_versions_(about|body)'$q$),
   'OK:entity_versions_about_all_or_none,entity_versions_about_is_doc,entity_versions_about_refs_object');
-select pg_temp.chk('every revision keeps its own text, and a revision without text stays without',
-  pg_temp.run_as('postgres', null, $q$select string_agg(coalesce(about_text, '-'), ',' order by revision)
-    from entity_versions where entity_id = $q$ || quote_literal(pg_temp.u('e1'))), 'OK:first text,second text,-');
+select pg_temp.chk('every revision keeps its own references, and a revision without text stays without',
+  pg_temp.run_as('postgres', null, $q$select string_agg(case when about_refs is null then '-' when about_refs ? 'assets' then 'assets' else 'none' end, ',' order by revision)
+    from entity_versions where entity_id = $q$ || quote_literal(pg_temp.u('e1'))), 'OK:none,assets,-');
 select pg_temp.chk('the event story was not touched',
-  pg_temp.run_as('postgres', null, format($q$select body_text from event_versions where event_id = %L$q$, pg_temp.u('f1'))), 'OK:story text');
-select pg_temp.chk('the all-or-none rule still holds: text without its search text is refused',
-  pg_temp.run_as('postgres', null, format($q$insert into entity_versions (entity_id, revision, display_name, about_text)
-    values (%L, 4, 'Person', 'x')$q$, pg_temp.u('e1'))), 'ERR:23514');
+  pg_temp.run_as('postgres', null, format($q$select body_refs::text from event_versions where event_id = %L$q$, pg_temp.u('f1'))), 'OK:{}');
+select pg_temp.chk('the all-or-none rule still holds: a schema version without its document is refused',
+  pg_temp.run_as('postgres', null, format($q$insert into entity_versions (entity_id, revision, display_name, about_schema_version)
+    values (%L, 4, 'Person', 1)$q$, pg_temp.u('e1'))), 'ERR:23514');
 select pg_temp.chk('the document check still holds: about must be a doc',
-  pg_temp.run_as('postgres', null, format($q$insert into entity_versions (entity_id, revision, display_name, about, about_schema_version, about_text, about_search, about_refs)
-    values (%L, 4, 'Person', '{"type":"text"}'::jsonb, 1, '', '', '{}'::jsonb)$q$, pg_temp.u('e1'))), 'ERR:23514');
+  pg_temp.run_as('postgres', null, format($q$insert into entity_versions (entity_id, revision, display_name, about, about_schema_version, about_refs)
+    values (%L, 4, 'Person', '{"type":"text"}'::jsonb, 1, '{}'::jsonb)$q$, pg_temp.u('e1'))), 'ERR:23514');
 
 -- 2. tw_released_asset reads the renamed column -------------------------------------------------
 select pg_temp.chk('an asset in the About of a pinned revision is served',

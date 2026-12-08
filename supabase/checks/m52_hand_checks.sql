@@ -261,13 +261,13 @@ select pg_temp.chk('note: a note with only some of its five columns is refused',
 select pg_temp.chk('note: a note that is not a document is refused',
   pg_temp.run_as('postgres', null, format(
     $q$insert into passage_versions (passage_id, revision, kind, collection_key, hadith_number, arabic, translation,
-         note, note_schema_version, note_text, note_search, note_refs)
-       values (%L, 2, 'hadith', 'bukhari', 1, 'x', 'z', '{"type":"x"}', 1, 't', 't', '{}')$q$, (select hadith1 from ids))), 'ERR:23514');
+         note, note_schema_version, note_refs)
+       values (%L, 2, 'hadith', 'bukhari', 1, 'x', 'z', '{"type":"x"}', 1, '{}')$q$, (select hadith1 from ids))), 'ERR:23514');
 select pg_temp.chk('note: a whole note is accepted',
   pg_temp.run_as('postgres', null, format(
     $q$insert into passage_versions (passage_id, revision, kind, collection_key, hadith_number, arabic, translation,
-         note, note_schema_version, note_text, note_search, note_refs)
-       values (%L, 2, 'hadith', 'bukhari', 1, 'x', 'z', '{"type":"doc"}', 1, 't', 't', '{}')$q$, (select hadith1 from ids))), 'OK');
+         note, note_schema_version, note_refs)
+       values (%L, 2, 'hadith', 'bukhari', 1, 'x', 'z', '{"type":"doc"}', 1, '{}')$q$, (select hadith1 from ids))), 'OK');
 
 -- Links --------------------------------------------------------------------------------------------------
 select pg_temp.chk('links: the same event with another relation is accepted',

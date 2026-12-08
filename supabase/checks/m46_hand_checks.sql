@@ -78,15 +78,15 @@ insert into assets (id, storage_key, content_hash, media_type, byte_size, status
 insert into assets (id, storage_key, media_type, byte_size, status)
   values (pg_temp.u('x6'), 'tmp/' || pg_temp.u('x6'), 'image/png', 10, 'pending');
 
-insert into entity_versions (entity_id, revision, display_name, about, about_schema_version, about_text, about_search, about_refs)
-  values (pg_temp.u('e1'), 1, 'Person 1', '{"type":"doc","content":[]}'::jsonb, 1, '', '',
+insert into entity_versions (entity_id, revision, display_name, about, about_schema_version, about_refs)
+  values (pg_temp.u('e1'), 1, 'Person 1', '{"type":"doc","content":[]}'::jsonb, 1,
           jsonb_build_object('assets', jsonb_build_array(pg_temp.u('x4'))));
 insert into event_versions (event_id, revision, title, kind, display_class)
   values (pg_temp.u('f1'), 1, 'Life 1', 'duration', 'lifespan');
-insert into event_versions (event_id, revision, title, kind, display_class, body, body_schema_version, body_text, body_search, body_refs) values
-  (pg_temp.u('a1'), 1, 'An event', 'momentary', 'event', '{"type":"doc","content":[]}'::jsonb, 1, '', '',
+insert into event_versions (event_id, revision, title, kind, display_class, body, body_schema_version, body_refs) values
+  (pg_temp.u('a1'), 1, 'An event', 'momentary', 'event', '{"type":"doc","content":[]}'::jsonb, 1,
      jsonb_build_object('assets', jsonb_build_array(pg_temp.u('x3')))),
-  (pg_temp.u('a1'), 2, 'An event, revised', 'momentary', 'event', '{"type":"doc","content":[]}'::jsonb, 1, '', '',
+  (pg_temp.u('a1'), 2, 'An event, revised', 'momentary', 'event', '{"type":"doc","content":[]}'::jsonb, 1,
      jsonb_build_object('assets', jsonb_build_array(pg_temp.u('x6'))));
 insert into event_assets (event_id, revision, asset_id, caption, classification) values
   (pg_temp.u('a1'), 1, pg_temp.u('x1'), 'The route', 'map'),
