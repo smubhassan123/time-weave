@@ -7,12 +7,11 @@ import { sourceCalendarSchema } from '@/shared/model';
 import type { EntityType } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { DateFields } from './date-fields';
 import styles from './form-controls.module.css';
 import { SelectField, TextField, choose, optionsOf } from './form-fields';
 import { ruleOfDraft } from './lifespan-rules';
-import type { LifespanRuleDraft } from './lifespan-rules';
-import { ruleText } from './rule-text';
+import type { LifespanAgeDraft } from './lifespan-rules';
+import { diedAgedText } from './rule-text';
 import type { RuleText } from './rule-text';
 import { citedLine } from './source-citations';
 import type { SourceCatalog } from './source-citations';
@@ -26,14 +25,13 @@ const CALENDARS = sourceCalendarSchema.options;
 /**
  * A rule as a card (W14, W6t): the rule in a sentence, what it means for the dates, its controls
  * while it is being changed, and the buttons to change or remove it. A new card opens for
- * editing; a rule the editor only keeps has no controls and cannot be changed, only removed.
+ * editing.
  */
 export function RuleCardFrame({
   words,
   cited = null,
   error,
   startsEditing,
-  editable,
   onRemove,
   children,
 }: {
@@ -42,7 +40,6 @@ export function RuleCardFrame({
   readonly cited?: string | null;
   readonly error: string | undefined;
   readonly startsEditing: boolean;
-  readonly editable: boolean;
   readonly onRemove: () => void;
   /** The controls that change the rule, shown while it is being edited. */
   readonly children: ReactNode;
@@ -53,25 +50,23 @@ export function RuleCardFrame({
       <span className={styles.ruleSentence}>{words.sentence}</span>
       <span className={styles.note}>{words.means}</span>
       {cited === null ? null : <span className={styles.note}>{cited}</span>}
-      {editing && editable && children}
+      {editing && children}
       {error !== undefined && (
         <span role="alert" className={styles.error}>
           {error}
         </span>
       )}
       <div className={styles.ruleActions}>
-        {editable && (
-          <button
-            type="button"
-            className={styles.pillButton}
-            aria-expanded={editing}
-            onClick={() => {
-              setEditing(!editing);
-            }}
-          >
-            {editing ? text.done : text.edit}
-          </button>
-        )}
+        <button
+          type="button"
+          className={styles.pillButton}
+          aria-expanded={editing}
+          onClick={() => {
+            setEditing(!editing);
+          }}
+        >
+          {editing ? text.done : text.edit}
+        </button>
         <button
           type="button"
           className={styles.pillButton}
@@ -85,7 +80,7 @@ export function RuleCardFrame({
   );
 }
 
-/** One rule of the lifespan as a card (W14). */
+/** "Died aged N" on the lifespan as a card (W14). Every other rule of the lifespan is an event rule card. */
 export function RuleCard({
   draft,
   entityType,
@@ -96,19 +91,19 @@ export function RuleCard({
   onChange,
   onRemove,
 }: {
-  readonly draft: LifespanRuleDraft;
+  readonly draft: LifespanAgeDraft;
   readonly entityType: EntityType;
   readonly lifespanEventId: string;
   /** The sources the rule can cite. */
   readonly catalog: SourceCatalog;
   readonly error: string | undefined;
   readonly startsEditing: boolean;
-  readonly onChange: (draft: LifespanRuleDraft) => void;
+  readonly onChange: (draft: LifespanAgeDraft) => void;
   readonly onRemove: () => void;
 }) {
   const result = ruleOfDraft(draft, lifespanEventId);
   const words = result.ok
-    ? ruleText(result.rule, entityType, lifespanEventId)
+    ? diedAgedText({ calendar: draft.calendar, years: Number(draft.years) }, entityType)
     : { sentence: text.incomplete, means: result.message };
 
   return (
@@ -117,47 +112,33 @@ export function RuleCard({
       cited={citedLine(draft.citations, catalog.sources)}
       error={error}
       startsEditing={startsEditing}
-      editable={draft.kind !== 'kept'}
       onRemove={onRemove}
     >
-      {draft.kind === 'date' && (
-        <DateFields
-          withNote
-          value={draft.date}
-          onChange={(date) => {
-            onChange({ ...draft, date });
+      <div className={styles.grid}>
+        <SelectField
+          label={text.ageCalendar}
+          value={draft.calendar}
+          options={optionsOf(CALENDARS, text.ageCalendars)}
+          onChange={(raw) => {
+            onChange({ ...draft, calendar: choose(CALENDARS, raw) ?? draft.calendar });
           }}
         />
-      )}
-      {draft.kind === 'age' && (
-        <div className={styles.grid}>
-          <SelectField
-            label={text.ageCalendar}
-            value={draft.calendar}
-            options={optionsOf(CALENDARS, text.ageCalendars)}
-            onChange={(raw) => {
-              onChange({ ...draft, calendar: choose(CALENDARS, raw) ?? draft.calendar });
-            }}
-          />
-          <TextField
-            label={text.ageYears}
-            value={draft.years}
-            onChange={(years) => {
-              onChange({ ...draft, years });
-            }}
-          />
-        </div>
-      )}
-      {draft.kind !== 'kept' && (
-        <SourceCitations
-          label={draft.kind === 'date' ? sourcesText.date : sourcesText.age}
-          catalog={catalog}
-          value={draft.citations}
-          onChange={(citations) => {
-            onChange({ ...draft, citations });
+        <TextField
+          label={text.ageYears}
+          value={draft.years}
+          onChange={(years) => {
+            onChange({ ...draft, years });
           }}
         />
-      )}
+      </div>
+      <SourceCitations
+        label={sourcesText.age}
+        catalog={catalog}
+        value={draft.citations}
+        onChange={(citations) => {
+          onChange({ ...draft, citations });
+        }}
+      />
     </RuleCardFrame>
   );
 }

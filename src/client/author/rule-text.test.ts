@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { dateRuleFields, emptyDateForm, emptyDateParts } from '@/shared/authoring';
 import type { DateForm } from '@/shared/authoring';
 import { normalizeProductRule } from '@/shared/model';
-import type { DateOriginal, TimingRule } from '@/shared/model';
+import type { DateOriginal, EntityType, TimingRule } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { ruleText } from './rule-text';
-import { LIFESPAN_ID, ageRule, birthRule } from './testing/builders';
+import { dateRuleText, diedAgedText, lifespanVerb } from './rule-text';
+import { LIFESPAN_ID, birthRule } from './testing/builders';
 
 function dateRule(endpoint: 'start' | 'end', form: Partial<DateForm>): TimingRule {
   const result = dateRuleFields({ ...emptyDateForm(), ...form });
@@ -19,6 +19,14 @@ function dateRule(endpoint: 'start' | 'end', form: Partial<DateForm>): TimingRul
     x: { eventId: LIFESPAN_ID, endpoint },
     date: result.fields,
   });
+}
+
+/** A date rule on a lifespan in its own words ("Born in 573 CE"). */
+function ruleText(rule: TimingRule, entityType: EntityType, _lifespanEventId: string) {
+  if (rule.kind !== 'endpoint_window') {
+    throw new Error('expected a date rule');
+  }
+  return dateRuleText(rule, lifespanVerb(entityType, rule.eventA.endpoint));
 }
 
 describe('ruleText', () => {
@@ -62,19 +70,13 @@ describe('ruleText', () => {
   });
 
   it('words an age with the calendar’s kind of year', () => {
-    expect(ruleText(ageRule, 'person', LIFESPAN_ID)).toEqual({
+    expect(diedAgedText({ calendar: 'hijri', years: 63 }, 'person')).toEqual({
       sentence: 'Died aged 63, in lunar years',
       means: 'Means: 63 full lunar years pass from the birth to the death.',
     });
-    const solar = normalizeProductRule({
-      kind: 'calendar_years_after',
-      from: { eventId: LIFESPAN_ID, endpoint: 'start' },
-      to: { eventId: LIFESPAN_ID, endpoint: 'end' },
-      years: 40,
-      calendar: 'julian',
-      form: 'age',
-    });
-    expect(ruleText(solar, 'polity', LIFESPAN_ID).sentence).toBe('Ended aged 40, in solar years');
+    expect(diedAgedText({ calendar: 'julian', years: '40' }, 'polity').sentence).toBe(
+      'Ended aged 40, in solar years',
+    );
   });
 
   it('uses the lifespan names of the entity type', () => {
@@ -144,17 +146,5 @@ describe('ruleText', () => {
     expect(words.sentence).toBe('Born in 2 AH, intercalation uncertain');
     expect(words.means).toContain('widened by 30 days either way');
     expect(words.means).not.toContain('allow 2 days');
-  });
-
-  it('describes any other rule on the lifespan generally', () => {
-    const rule = normalizeProductRule({
-      kind: 'at_or_before',
-      x: { eventId: LIFESPAN_ID, endpoint: 'start' },
-      y: { eventId: '00000000-0000-4000-8000-0000000000f1', endpoint: 'start' },
-    });
-    expect(ruleText(rule, 'person', LIFESPAN_ID)).toEqual({
-      sentence: strings.author.entity.rules.kept,
-      means: strings.author.entity.rules.keptMeans,
-    });
   });
 });

@@ -565,6 +565,24 @@ describe('product rules (plan 5.8)', () => {
     expect(productRuleSchema.safeParse({ kind: 'at_or_before', x: X, y: Y }).success).toBe(false);
   });
 
+  it('strictly before and same instant compare the endpoints the author chose', () => {
+    expect(store({ kind: 'strictly_before', x: start(X), y: end(Y) })).toMatchObject({
+      kind: 'endpoint_order',
+      eventA: start(X),
+      eventB: end(Y),
+      definition: { strict: true },
+    });
+    expect(store({ kind: 'same_instant', x: end(X), y: end(Y) })).toMatchObject({
+      kind: 'equality',
+      eventA: end(X),
+      eventB: end(Y),
+    });
+    expect(productRuleSchema.safeParse({ kind: 'strictly_before', x: X, y: Y }).success).toBe(
+      false,
+    );
+    expect(productRuleSchema.safeParse({ kind: 'same_instant', x: X, y: Y }).success).toBe(false);
+  });
+
   it('same time is start = start, and meets is end = start', () => {
     expect(store({ kind: 'same_time', x: X, y: Y })).toMatchObject({
       kind: 'equality',
@@ -597,6 +615,16 @@ describe('product rules (plan 5.8)', () => {
       kind: 'duration',
       eventA: { eventId: X },
       definition: ELAPSED,
+    });
+  });
+
+  it('a gap can run between the endpoints the author chose, and names the usual ones by default', () => {
+    expect(
+      store({ kind: 'gap', x: X, xEndpoint: 'start', y: Y, yEndpoint: 'end', elapsed: ELAPSED }),
+    ).toMatchObject({ kind: 'elapsed_gap', eventA: start(X), eventB: end(Y) });
+    expect(store({ kind: 'gap', x: X, y: Y, yEndpoint: 'end', elapsed: ELAPSED })).toMatchObject({
+      eventA: end(X),
+      eventB: end(Y),
     });
   });
 
@@ -650,6 +678,20 @@ describe('product rules (plan 5.8)', () => {
       sourceCalendar: 'hijri',
       yearCountForm: 'age',
     });
+  });
+
+  it('age at event can run between the endpoints the author chose', () => {
+    expect(
+      store({
+        kind: 'age_at_event',
+        lifespanEventId: X,
+        lifespanEndpoint: 'end',
+        eventId: Y,
+        eventEndpoint: 'end',
+        years: 63,
+        calendar: 'hijri',
+      }),
+    ).toMatchObject({ kind: 'age', eventA: end(X), eventB: end(Y), yearCountForm: 'age' });
   });
 
   it('age at event needs a calendar', () => {
@@ -708,6 +750,9 @@ describe('product rules (plan 5.8)', () => {
 });
 
 describe('every section 5.8 row', () => {
+  /** What the editor offers beyond the rows: the same rules between any endpoints. */
+  const EXTRA_KINDS = ['strictly_before', 'same_instant'];
+
   /** The rows of plan 5.8 and what the model does with each. */
   const ROWS: [row: string, kind: string, outcome: 'rule' | 'rejected'][] = [
     ['X before Y', 'before', 'rule'],
@@ -745,7 +790,7 @@ describe('every section 5.8 row', () => {
 
   it('has no author rule outside the table', () => {
     const tabled = ROWS.filter(([, , outcome]) => outcome === 'rule').map(([, kind]) => kind);
-    expect([...AUTHOR_KINDS].sort()).toEqual([...tabled].sort());
+    expect([...AUTHOR_KINDS].sort()).toEqual([...tabled, ...EXTRA_KINDS].sort());
   });
 
   it('maps every author rule to a valid stored rule of a database kind', () => {
@@ -754,6 +799,8 @@ describe('every section 5.8 row', () => {
       { kind: 'after', x: X, y: Y },
       { kind: 'starts_before', x: X, y: Y },
       { kind: 'at_or_before', x: start(X), y: end(Y) },
+      { kind: 'strictly_before', x: start(X), y: end(Y) },
+      { kind: 'same_instant', x: end(X), y: end(Y) },
       { kind: 'same_time', x: X, y: Y },
       { kind: 'meets', x: X, y: Y },
       { kind: 'contained_in', x: X, y: Y },

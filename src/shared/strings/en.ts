@@ -1208,6 +1208,13 @@ export const en = {
           ongoingWithEnd: 'Remove the {end} rules first: a lifespan that continues has no {end}.',
           addDate: '+ {name} date',
           addAge: '+ Age at {end}',
+          addLink: '+ Rule with another event',
+          addLinkKinds: {
+            order: 'Order against another event',
+            gap: 'A gap before or after another event',
+            age: 'Their age at another event',
+            years: 'Years after another event',
+          },
           empty: 'No rules yet. A missing date stays missing; nothing is guessed.',
         },
         summary: 'Summary',
@@ -1272,9 +1279,19 @@ export const en = {
           gregorian: 'Gregorian (CE)',
         },
         mode: 'Kind of date',
-        modes: { on: 'One date', between: 'Between two dates' },
+        modes: {
+          on: 'One date',
+          between: 'Between two dates',
+          pending: 'Only the words, to place later',
+          around: 'Only the words, “around”',
+        },
+        wording: 'The date as the sources word it',
+        wordingNote:
+          'Saved as written, with no calendar date. It moves nothing until you give it a date.',
         precision: 'Known to the',
-        precisions: { year: 'Year', month: 'Month', day: 'Day' },
+        precisions: { year: 'Year', month: 'Month', day: 'Day', instant: 'Exact time' },
+        time: 'Time of day (hh:mm or hh:mm:ss)',
+        instantWording: '{day}, {time}',
         era: 'Era',
         eras: { ce: 'CE', bce: 'BCE' },
         year: 'Year',
@@ -1305,6 +1322,9 @@ export const en = {
           year: 'Enter the year as a whole number, 1 or more.',
           month: 'Enter the month as a number from 1 to 12.',
           day: 'Enter the day as a number from 1 to 31.',
+          time: 'Enter the time as hh:mm or hh:mm:ss, from 00:00 to 23:59:59.',
+          instantHijri: 'A Hijri day has no exact time. Choose a Gregorian or Julian date.',
+          wording: 'Write the date as the sources word it.',
           unsupported: 'This date cannot be used as a rule yet.',
         },
       },
@@ -1339,8 +1359,6 @@ export const en = {
         solar: 'solar',
         ageMeans: 'Means: {years} full {kind} years pass from the {start} to the {end}.',
         incomplete: 'Not finished yet',
-        kept: 'Another rule on this lifespan',
-        keptMeans: 'It is edited with the events it connects. You can remove it here.',
         errors: { years: 'Enter the age as a whole number from 0 to {max}.' },
       },
     },
@@ -1752,6 +1770,8 @@ export const en = {
           empty: 'No timing rules yet. A missing date stays missing; nothing is guessed.',
           add: '+ Add a timing rule',
           addNote: 'date, order, gap, duration or age',
+          inside: 'Inside a period:',
+          insideButton: 'Put it inside {title}',
           addKinds: {
             date: 'A date',
             order: 'Order against another event',
@@ -1854,12 +1874,15 @@ export const en = {
       },
       rules: {
         unknownEvent: 'another event',
+        thisEvent: 'this event',
         lifespanTitle: 'Life of {name}',
         endpoints: { start: 'start', end: 'end' },
-        points: { event: 'the {endpoint} of {title}', lifespan: 'the {name} of {person}' },
+        points: {
+          event: 'the {endpoint} of {title}',
+          self: 'the {endpoint} of this event',
+          lifespan: 'the {name} of {person}',
+        },
         incomplete: 'Not finished yet',
-        kept: 'Another rule on this event',
-        keptMeans: 'It is edited with the events it connects. You can remove it here.',
         date: {
           verbs: { start: 'It began', end: 'It ended', occurrence: 'It happened' },
           target: 'The date is for',
@@ -1890,7 +1913,6 @@ export const en = {
             sentence: 'It began after {other} began',
             means: 'Means: its start is later than the start of {other}. Either may end first.',
           },
-          at_or_before: { label: 'Is at or before (choose the endpoints)' },
           same_time: {
             label: 'It began at the same moment as',
             sentence: 'It began at the same time as {other}',
@@ -1917,12 +1939,34 @@ export const en = {
             sentence: 'It contains {other}',
             means: 'Means: {other} began no earlier than it did, and ended no later than it did.',
           },
-        },
-        atOrBefore: {
-          sentence: 'Its {mine} came at or before {point}',
-          means: 'Means: its {mine} is not later than {point}.',
+          strictly_before: {
+            label: 'Is earlier than (choose the endpoints)',
+            sentence: 'Its {mine} came before {point}',
+            means: 'Means: its {mine} is earlier than {point}.',
+          },
+          strictly_after: {
+            label: 'Is later than (choose the endpoints)',
+            sentence: 'Its {mine} came after {point}',
+            means: 'Means: its {mine} is later than {point}.',
+          },
+          at_or_before: {
+            label: 'Is at or before (choose the endpoints)',
+            sentence: 'Its {mine} came at or before {point}',
+            means: 'Means: its {mine} is not later than {point}.',
+          },
+          at_or_after: {
+            label: 'Is at or after (choose the endpoints)',
+            sentence: 'Its {mine} came at or after {point}',
+            means: 'Means: its {mine} is not earlier than {point}.',
+          },
+          same_instant: {
+            label: 'Is at the same moment as (choose the endpoints)',
+            sentence: 'Its {mine} came at the same moment as {point}',
+            means: 'Means: its {mine} is at exactly the moment of {point}.',
+          },
         },
         gap: {
+          // Between the end of one event and the start of the next, the way gaps are usually said.
           after: {
             sentence: 'It began {span} after {other} ended',
             means: 'Means: the time from the end of {other} to the start of this event is {span}.',
@@ -1930,6 +1974,15 @@ export const en = {
           before: {
             sentence: 'It ended {span} before {other} began',
             means: 'Means: the time from the end of this event to the start of {other} is {span}.',
+          },
+          // Between any other two points.
+          afterPoint: {
+            sentence: 'Its {mine} came {span} after {point}',
+            means: 'Means: the time from {point} to its {mine} is {span}.',
+          },
+          beforePoint: {
+            sentence: 'Its {mine} came {span} before {point}',
+            means: 'Means: the time from its {mine} to {point} is {span}.',
           },
         },
         duration: {
@@ -1948,34 +2001,52 @@ export const en = {
           hours: { one: 'hour', other: 'hours' },
           days: { one: 'day', other: 'days' },
         },
-        age: {
-          sentence: '{person} was aged {years} when it began, counting {kind} years',
-          means: 'Means: {years} full {kind} years pass from {point} to the start of this event.',
-        },
         years: {
           verbs: { start: 'It began', end: 'It ended' },
-          age: {
-            sentence: '{verb} {years} full {kind} years after {point}',
-            means:
-              'Means: {years} full {kind} years have passed since {point}, but not yet {next}.',
+          // This event's point comes after the other's.
+          after: {
+            age: {
+              sentence: '{verb} {years} full {kind} years after {point}',
+              means:
+                'Means: {years} full {kind} years have passed since {point}, but not yet {next}.',
+            },
+            era: {
+              sentence: '{verb} in {kind} year {years} after {point}',
+              means:
+                'Means: {previous} full {kind} years have passed since {point}, but not yet {years}.',
+            },
           },
-          era: {
-            sentence: '{verb} in {kind} year {years} after {point}',
-            means:
-              'Means: {previous} full {kind} years have passed since {point}, but not yet {years}.',
+          // This event's point comes first, and the other's after it.
+          before: {
+            age: {
+              sentence: '{Point} came {years} full {kind} years after its {mine}',
+              means:
+                'Means: {years} full {kind} years have passed from its {mine} to {point}, but not yet {next}.',
+            },
+            era: {
+              sentence: '{Point} came in {kind} year {years} after its {mine}',
+              means:
+                'Means: {previous} full {kind} years have passed from its {mine} to {point}, but not yet {years}.',
+            },
+          },
+          // From a birth (the start of a lifespan) to a point of an event.
+          aged: {
+            sentence: '{person} was aged {years} at {point}, counting {kind} years',
+            means: 'Means: {years} full {kind} years pass from {birth} to {point}.',
           },
         },
         fields: {
           relation: 'How it relates',
           otherEvent: 'Other event',
           chooseEvent: 'Choose an event…',
+          thisEvent: 'This event',
           mine: 'This event’s',
           theirs: 'The other event’s',
           endpoints: { start: 'Start', end: 'End' },
           direction: 'Which way',
           directions: {
-            after: 'It began after the other event ended',
-            before: 'It ended before the other event began',
+            after: 'This event’s point comes after the other’s',
+            before: 'This event’s point comes before the other’s',
           },
           min: 'At least',
           max: 'At most',
@@ -1995,16 +2066,20 @@ export const en = {
           },
           form: 'How the years count',
           chooseForm: 'Choose how they count…',
-          forms: { age: 'N full years after', era: 'In the Nth year after' },
-          formNote: 'Sources say “three years after” both ways, so the choice is yours.',
+          forms: {
+            age: 'N full years after',
+            era: 'In the Nth year after',
+            aged: 'Aged N (from a lifespan’s start)',
+          },
+          formNote:
+            'Sources say “three years after” both ways, so the choice is yours. “Aged N” counts from the start of a person’s lifespan.',
         },
         errors: {
           chooseEvent: 'Choose the other event.',
-          itself: 'A rule needs another event, not this one.',
           amount: 'Enter amounts as numbers, 0 or more.',
           noAmount: 'Give at least one of the least and the most.',
           minOverMax: 'The least is more than the most.',
-          choosePerson: 'Choose whose age this is.',
+          choosePerson: 'Choose the person’s lifespan.',
           chooseCalendar: 'Choose the calendar the years are counted in.',
           chooseForm: 'Choose how the years count: N full years after, or in the Nth year after.',
           years: 'Enter the years as a whole number from {min} to {max}.',
