@@ -71,11 +71,9 @@ export function createPlaceRepo(db: Db) {
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<PlaceVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      return listAll(
-        () => db.rpc('tw_current_place_versions', { p_ids: [...ids] }).order('place_id'),
+      return listCurrent(
+        ids,
+        (chunk) => db.rpc('tw_current_place_versions', { p_ids: chunk }).order('place_id'),
         at('place_versions', 'getCurrentMany'),
       );
     },
@@ -88,14 +86,11 @@ export function createPlaceRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<PlacePlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.place_id,
         (chunk) =>
           db
-            .from('place_versions')
+            .rpc('tw_current_place_versions', { p_ids: chunk })
             .select(PLACE_PLAN_COLUMNS)
-            .in('place_id', chunk)
-            .order('place_id')
-            .order('revision', { ascending: false }),
+            .order('place_id'),
         at('place_versions', 'getCurrentManyForPlan'),
       );
     },

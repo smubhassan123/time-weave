@@ -58,6 +58,8 @@ export function describeVersionedRepo<Repo extends VersionedRepo>(
   const { create, versionTable, currentFunction, keyColumn, sample, planColumns } = contract;
   const calls = (...list: readonly (readonly [string, ...unknown[]])[]) =>
     expectedQuery(versionTable, ...list);
+  const recorded = (...list: readonly (readonly [string, ...unknown[]])[]) =>
+    list.map(([method, ...args]) => ({ method, args }));
 
   describe(`${name}: versions`, () => {
     it('getCurrent asks for the current version of one item, and nothing else', async () => {
@@ -82,9 +84,10 @@ export function describeVersionedRepo<Repo extends VersionedRepo>(
 
     it('getCurrentMany asks once for the current version of every id and returns what it gets', async () => {
       const found = [sample('a', 2), sample('b', 4)];
-      const { db, queries, rpcs } = createMockClient(respond(found));
+      const { db, queries, rpcs, rpcCalls } = createMockClient(respond(found));
       expect(await create(db).getCurrentMany(['a', 'b'])).toEqual(found);
       expect(rpcs).toEqual([{ fn: currentFunction, args: { p_ids: ['a', 'b'] } }]);
+      expect(rpcCalls).toEqual([[...recorded(['order', keyColumn], ['range', 0, 999])]]);
       expect(queries).toEqual([]);
     });
 
@@ -95,23 +98,17 @@ export function describeVersionedRepo<Repo extends VersionedRepo>(
       expect(rpcs).toHaveLength(2);
     });
 
-    it('getCurrentManyForPlan asks for the named plan columns only, with the same current revisions', async () => {
-      const found = [sample('a', 2), sample('a', 1), sample('b', 4), sample('b', 3)];
-      const { db, queries } = createMockClient(respond(found));
-      expect(await create(db).getCurrentManyForPlan(['a', 'b'])).toEqual([
-        sample('a', 2),
-        sample('b', 4),
+    it('getCurrentManyForPlan reads the same current versions through the function, with the plan columns only', async () => {
+      const found = [sample('a', 2), sample('b', 4)];
+      const { db, queries, rpcs, rpcCalls } = createMockClient(respond(found));
+      expect(await create(db).getCurrentManyForPlan(['a', 'b'])).toEqual(found);
+      expect(rpcs).toEqual([{ fn: currentFunction, args: { p_ids: ['a', 'b'] } }]);
+      expect(rpcCalls).toEqual([
+        [...recorded(['select', planColumns], ['order', keyColumn], ['range', 0, 999])],
       ]);
-      expect(queries).toEqual([
-        calls(
-          ['select', planColumns],
-          ['in', keyColumn, ['a', 'b']],
-          ['order', keyColumn],
-          ['order', 'revision', { ascending: false }],
-          ['range', 0, 999],
-        ),
-      ]);
-      // Never every column, and never a derived text column a parallel change drops (M75).
+      // Never the version table, so no older revision is read and none is filtered here.
+      expect(queries).toEqual([]);
+      // Never every column, and never a derived text column M75 drops.
       const columns = planColumns.split(',');
       expect(columns).not.toContain('*');
       expect(columns).toEqual(expect.arrayContaining([keyColumn, 'revision']));
@@ -120,10 +117,18 @@ export function describeVersionedRepo<Repo extends VersionedRepo>(
       }
     });
 
+    it('getCurrentManyForPlan reads every page of a long answer', async () => {
+      const page = Array.from({ length: PAGE_SIZE }, (_, n) => sample(`a${String(n)}`, 1));
+      const { db, rpcs } = createMockClient(respond(page), respond([sample('z', 1)]));
+      expect(await create(db).getCurrentManyForPlan(['a', 'z'])).toHaveLength(PAGE_SIZE + 1);
+      expect(rpcs).toHaveLength(2);
+    });
+
     it('getCurrentManyForPlan sends no request for no ids', async () => {
-      const { db, queries } = createMockClient();
+      const { db, queries, rpcs } = createMockClient();
       expect(await create(db).getCurrentManyForPlan([])).toEqual([]);
       expect(queries).toEqual([]);
+      expect(rpcs).toEqual([]);
     });
 
     it('getVersion reads one exact revision', async () => {

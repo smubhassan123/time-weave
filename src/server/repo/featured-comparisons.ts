@@ -187,13 +187,11 @@ export function createFeaturedComparisonRepo(db: Db) {
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<FeaturedComparisonVersion[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      const found = await listAll(
-        () =>
+      const found = await listCurrent(
+        ids,
+        (chunk) =>
           db
-            .rpc('tw_current_featured_comparison_versions', { p_ids: [...ids] })
+            .rpc('tw_current_featured_comparison_versions', { p_ids: chunk })
             .order('featured_comparison_id'),
         at('featured_comparison_versions', 'getCurrentMany'),
       );
@@ -206,14 +204,11 @@ export function createFeaturedComparisonRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<FeaturedComparisonPlanVersion[]> {
       const found = await listCurrent<ComparisonPlanRow>(
         ids,
-        (version) => version.featured_comparison_id,
         (chunk) =>
           db
-            .from('featured_comparison_versions')
+            .rpc('tw_current_featured_comparison_versions', { p_ids: chunk })
             .select(COMPARISON_PLAN_COLUMNS)
-            .in('featured_comparison_id', chunk)
-            .order('featured_comparison_id')
-            .order('revision', { ascending: false }),
+            .order('featured_comparison_id'),
         at('featured_comparison_versions', 'getCurrentManyForPlan'),
       );
       return found.map((version) => decodeVersion(version, 'getCurrentManyForPlan'));

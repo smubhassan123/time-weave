@@ -102,11 +102,9 @@ export function createReadingPathRepo(db: Db) {
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<ReadingPathVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      return listAll(
-        () => db.rpc('tw_current_reading_path_versions', { p_ids: [...ids] }).order('path_id'),
+      return listCurrent(
+        ids,
+        (chunk) => db.rpc('tw_current_reading_path_versions', { p_ids: chunk }).order('path_id'),
         at('reading_path_versions', 'getCurrentMany'),
       );
     },
@@ -119,14 +117,11 @@ export function createReadingPathRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<ReadingPathPlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.path_id,
         (chunk) =>
           db
-            .from('reading_path_versions')
+            .rpc('tw_current_reading_path_versions', { p_ids: chunk })
             .select(PATH_PLAN_COLUMNS)
-            .in('path_id', chunk)
-            .order('path_id')
-            .order('revision', { ascending: false }),
+            .order('path_id'),
         at('reading_path_versions', 'getCurrentManyForPlan'),
       );
     },

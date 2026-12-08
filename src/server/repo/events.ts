@@ -90,11 +90,9 @@ export function createEventRepo(db: Db) {
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<EventVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      return listAll(
-        () => db.rpc('tw_current_event_versions', { p_ids: [...ids] }).order('event_id'),
+      return listCurrent(
+        ids,
+        (chunk) => db.rpc('tw_current_event_versions', { p_ids: chunk }).order('event_id'),
         at('event_versions', 'getCurrentMany'),
       );
     },
@@ -107,14 +105,11 @@ export function createEventRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<EventPlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.event_id,
         (chunk) =>
           db
-            .from('event_versions')
+            .rpc('tw_current_event_versions', { p_ids: chunk })
             .select(EVENT_PLAN_COLUMNS)
-            .in('event_id', chunk)
-            .order('event_id')
-            .order('revision', { ascending: false }),
+            .order('event_id'),
         at('event_versions', 'getCurrentManyForPlan'),
       );
     },

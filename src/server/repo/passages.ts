@@ -126,11 +126,9 @@ export function createPassageRepo(db: Db) {
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<PassageVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      return listAll(
-        () => db.rpc('tw_current_passage_versions', { p_ids: [...ids] }).order('passage_id'),
+      return listCurrent(
+        ids,
+        (chunk) => db.rpc('tw_current_passage_versions', { p_ids: chunk }).order('passage_id'),
         at('passage_versions', 'getCurrentMany'),
       );
     },
@@ -143,14 +141,11 @@ export function createPassageRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<PassagePlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.passage_id,
         (chunk) =>
           db
-            .from('passage_versions')
+            .rpc('tw_current_passage_versions', { p_ids: chunk })
             .select(PASSAGE_PLAN_COLUMNS)
-            .in('passage_id', chunk)
-            .order('passage_id')
-            .order('revision', { ascending: false }),
+            .order('passage_id'),
         at('passage_versions', 'getCurrentManyForPlan'),
       );
     },

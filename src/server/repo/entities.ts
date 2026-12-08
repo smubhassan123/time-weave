@@ -100,11 +100,9 @@ export function createEntityRepo(db: Db) {
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<EntityVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      return listAll(
-        () => db.rpc('tw_current_entity_versions', { p_ids: [...ids] }).order('entity_id'),
+      return listCurrent(
+        ids,
+        (chunk) => db.rpc('tw_current_entity_versions', { p_ids: chunk }).order('entity_id'),
         at('entity_versions', 'getCurrentMany'),
       );
     },
@@ -117,14 +115,11 @@ export function createEntityRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<EntityPlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.entity_id,
         (chunk) =>
           db
-            .from('entity_versions')
+            .rpc('tw_current_entity_versions', { p_ids: chunk })
             .select(ENTITY_PLAN_COLUMNS)
-            .in('entity_id', chunk)
-            .order('entity_id')
-            .order('revision', { ascending: false }),
+            .order('entity_id'),
         at('entity_versions', 'getCurrentManyForPlan'),
       );
     },

@@ -75,11 +75,9 @@ export function createTimingRuleRepo(db: Db) {
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<TimingRuleVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      return listAll(
-        () => db.rpc('tw_current_timing_rule_versions', { p_ids: [...ids] }).order('rule_id'),
+      return listCurrent(
+        ids,
+        (chunk) => db.rpc('tw_current_timing_rule_versions', { p_ids: chunk }).order('rule_id'),
         at('timing_rule_versions', 'getCurrentMany'),
       );
     },
@@ -92,14 +90,11 @@ export function createTimingRuleRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<TimingRulePlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.rule_id,
         (chunk) =>
           db
-            .from('timing_rule_versions')
+            .rpc('tw_current_timing_rule_versions', { p_ids: chunk })
             .select(RULE_PLAN_COLUMNS)
-            .in('rule_id', chunk)
-            .order('rule_id')
-            .order('revision', { ascending: false }),
+            .order('rule_id'),
         at('timing_rule_versions', 'getCurrentManyForPlan'),
       );
     },

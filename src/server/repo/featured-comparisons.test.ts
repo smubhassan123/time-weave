@@ -124,12 +124,9 @@ describe('featured comparison versions', () => {
     expect(none.rpcs).toEqual([]);
   });
 
-  it('getCurrentManyForPlan asks for the plan columns only and decodes the window', async () => {
-    const { db, queries } = createMockClient(
-      respond([
-        { featured_comparison_id: 'a', revision: 2, title: 'T', view_window: '[1,2)' },
-        { featured_comparison_id: 'a', revision: 1, title: 'T', view_window: null },
-      ]),
+  it('getCurrentManyForPlan asks the current-version function for the plan columns only and decodes the window', async () => {
+    const { db, queries, rpcs, rpcCalls } = createMockClient(
+      respond([{ featured_comparison_id: 'a', revision: 2, title: 'T', view_window: '[1,2)' }]),
     );
     const found = await createFeaturedComparisonRepo(db).getCurrentManyForPlan(['a']);
     expect(found).toEqual([
@@ -140,20 +137,21 @@ describe('featured comparison versions', () => {
         view_window: { lower: '1', lowerInclusive: true, upper: '2', upperInclusive: false },
       },
     ]);
-    expect(queries).toEqual([
-      expectedQuery(
-        'featured_comparison_versions',
-        ['select', COMPARISON_PLAN_COLUMNS],
-        ['in', 'featured_comparison_id', ['a']],
-        ['order', 'featured_comparison_id'],
-        ['order', 'revision', { ascending: false }],
-        ['range', 0, 999],
-      ),
+    expect(rpcs).toEqual([
+      { fn: 'tw_current_featured_comparison_versions', args: { p_ids: ['a'] } },
     ]);
+    expect(rpcCalls).toEqual([
+      [
+        { method: 'select', args: [COMPARISON_PLAN_COLUMNS] },
+        { method: 'order', args: ['featured_comparison_id'] },
+        { method: 'range', args: [0, 999] },
+      ],
+    ]);
+    expect(queries).toEqual([]);
     expect(COMPARISON_PLAN_COLUMNS).not.toContain('*');
     const none = createMockClient();
     expect(await createFeaturedComparisonRepo(none.db).getCurrentManyForPlan([])).toEqual([]);
-    expect(none.queries).toEqual([]);
+    expect(none.rpcs).toEqual([]);
   });
 
   it('listVersions decodes every revision, newest first', async () => {

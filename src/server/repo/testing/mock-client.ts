@@ -46,6 +46,8 @@ export interface MockClient {
   readonly queries: readonly RecordedQuery[];
   /** Every function called with `rpc`, in order. They share the responses with the queries. */
   readonly rpcs: readonly RecordedRpc[];
+  /** The builder calls chained after each `rpc`, in the order of `rpcs` (`select`, `order`, `range`). */
+  readonly rpcCalls: readonly (readonly RecordedCall[])[];
 }
 
 /**
@@ -55,6 +57,7 @@ export interface MockClient {
 export function createMockClient(...responses: MockResponse[]): MockClient {
   const queries: RecordedQuery[] = [];
   const rpcs: RecordedRpc[] = [];
+  const rpcCalls: RecordedCall[][] = [];
   let next = 0;
 
   function builder(calls: RecordedCall[], response: MockResponse): unknown {
@@ -87,14 +90,16 @@ export function createMockClient(...responses: MockResponse[]): MockClient {
     },
     rpc(fn: string, args: unknown): unknown {
       rpcs.push({ fn, args });
+      const calls: RecordedCall[] = [];
+      rpcCalls.push(calls);
       const response = responses[next] ?? respond(null);
       next += 1;
-      return builder([], response);
+      return builder(calls, response);
     },
   };
 
   // The tests only use `from` and `rpc`; the rest of the client's surface is not simulated.
-  return { db: client as unknown as Db, queries, rpcs };
+  return { db: client as unknown as Db, queries, rpcs, rpcCalls };
 }
 
 /** The query a test expects: the table, then each builder call as `[method, ...args]`. */

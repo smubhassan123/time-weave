@@ -128,14 +128,10 @@ export function createParticipationRepo(db: Db) {
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<ParticipationVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      return listAll(
-        () =>
-          db
-            .rpc('tw_current_participation_versions', { p_ids: [...ids] })
-            .order('participation_id'),
+      return listCurrent(
+        ids,
+        (chunk) =>
+          db.rpc('tw_current_participation_versions', { p_ids: chunk }).order('participation_id'),
         at('participation_versions', 'getCurrentMany'),
       );
     },
@@ -148,14 +144,11 @@ export function createParticipationRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<ParticipationPlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.participation_id,
         (chunk) =>
           db
-            .from('participation_versions')
+            .rpc('tw_current_participation_versions', { p_ids: chunk })
             .select(PARTICIPATION_PLAN_COLUMNS)
-            .in('participation_id', chunk)
-            .order('participation_id')
-            .order('revision', { ascending: false }),
+            .order('participation_id'),
         at('participation_versions', 'getCurrentManyForPlan'),
       );
     },

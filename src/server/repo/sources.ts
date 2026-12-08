@@ -83,11 +83,9 @@ export function createSourceRepo(db: Db) {
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<SourceVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      return listAll(
-        () => db.rpc('tw_current_source_versions', { p_ids: [...ids] }).order('source_id'),
+      return listCurrent(
+        ids,
+        (chunk) => db.rpc('tw_current_source_versions', { p_ids: chunk }).order('source_id'),
         at('source_versions', 'getCurrentMany'),
       );
     },
@@ -100,14 +98,11 @@ export function createSourceRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<SourcePlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.source_id,
         (chunk) =>
           db
-            .from('source_versions')
+            .rpc('tw_current_source_versions', { p_ids: chunk })
             .select(SOURCE_PLAN_COLUMNS)
-            .in('source_id', chunk)
-            .order('source_id')
-            .order('revision', { ascending: false }),
+            .order('source_id'),
         at('source_versions', 'getCurrentManyForPlan'),
       );
     },
