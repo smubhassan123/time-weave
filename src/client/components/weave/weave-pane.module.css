@@ -354,4 +354,9 @@
     min-height: 0;
     padding-top: var(--space-6);
   }
+
+  /* Clear of the close button in the plate's corner. */
+  .title {
+    padding-right: var(--space-7);
+  }
 }
