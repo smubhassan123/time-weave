@@ -57,14 +57,14 @@ describe('the reading data of a release', () => {
     expect(await getLifeContents(3, 'life', 'telling')).toEqual({ release: 3 });
     expect(mocks.pinned).toHaveBeenCalledWith(3);
     expect(mocks.contents).toHaveBeenCalledWith('deps', 'release-3', 'life', 'telling');
-    expect(mocks.keys).toContainEqual(['reading-contents']);
+    expect(mocks.keys).toContainEqual(['reading-contents', 'local']);
   });
 
   it('reads the steps of a reading path in the pinned release, kept per release', async () => {
     mocks.path.mockResolvedValue({ release: 3 });
     expect(await getPathContents(3, 'path')).toEqual({ release: 3 });
     expect(mocks.path).toHaveBeenCalledWith('deps', 'release-3', 'path');
-    expect(mocks.keys).toContainEqual(['reading-path']);
+    expect(mocks.keys).toContainEqual(['reading-path', 'local']);
     mocks.path.mockRejectedValue(notFound());
     expect(await getPathContents(3, 'gone')).toBeNull();
   });
@@ -87,7 +87,7 @@ describe('the reading data of a release', () => {
       life: 'life',
       endpoint: null,
     });
-    expect(mocks.keys).toContainEqual(['reading-event']);
+    expect(mocks.keys).toContainEqual(['reading-event', 'local']);
   });
 
   it('reads an event as everyone, with no life, when the page names neither', async () => {
@@ -104,7 +104,7 @@ describe('the reading data of a release', () => {
     mocks.people.mockResolvedValue({ release: 3 });
     expect(await getEventCast(3, 'event', 'life')).toEqual({ release: 3 });
     expect(mocks.people).toHaveBeenCalledWith('deps', 'release-3', 'event', 'life');
-    expect(mocks.keys).toContainEqual(['event-people']);
+    expect(mocks.keys).toContainEqual(['event-people', 'local']);
   });
 
   it('reads who was alive at an event from every life of the release, kept per release', async () => {
@@ -120,7 +120,7 @@ describe('the reading data of a release', () => {
       lifeId: 'a',
       candidates: [{ id: 'a' }, { id: 'b' }],
     });
-    expect(mocks.keys).toContainEqual(['also-alive']);
+    expect(mocks.keys).toContainEqual(['also-alive', 'local']);
     mocks.alive.mockRejectedValue(notFound());
     expect(await getEventAlsoAlive(3, 'gone', 'a')).toEqual([]);
   });

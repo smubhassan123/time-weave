@@ -182,6 +182,11 @@
   .dock {
     bottom: calc(64px + env(safe-area-inset-bottom));
   }
+
+  /* Nothing picked yet: the button waits at the end of the list instead of covering it. */
+  .idle {
+    position: static;
+  }
 }
 
 .note {

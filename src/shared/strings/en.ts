@@ -233,6 +233,11 @@ export const en = {
       twice: 'An event that could fall in two periods is counted in both.',
       zoom: 'Zoom in to see more.',
       list: 'Open the list view',
+      /** The same note in a line, on a phone, where the long one covers the weave. */
+      short: {
+        labels: { one: '{count} label hidden', other: '{count} labels hidden' },
+        groups: { one: '{count} event grouped', other: '{count} events grouped' },
+      },
     },
     preview: {
       read: 'Click to read here',
@@ -478,6 +483,8 @@ export const en = {
     include: 'Include {name}',
     remove: 'Remove {name}',
     weave: { one: 'Weave {count} life', other: 'Weave {count} lives together' },
+    /** The weave button before any life is picked. */
+    pickFirst: 'Pick a life to weave',
     full: 'A weave holds up to {count} lives.',
   },
   compare: {

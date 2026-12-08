@@ -1,7 +1,6 @@
 import 'server-only';
 
-import { unstable_cache } from 'next/cache';
-
+import { cachePerDeploy } from '@/server/helpers/cache-per-deploy';
 import { openingPlace, readingOrder } from '@/shared/model';
 import type { ContentsOrder, Endpoint, ReadingEvent } from '@/shared/model';
 
@@ -23,7 +22,7 @@ import type { ReadingPathContents } from './reading-path';
  * The reading pages' data (a life's contents or a path's steps, an event read as someone, everyone in an event),
  * kept per release. A published release never changes, so there is nothing to purge: the release number is part of every key, and a new release has new entries.
  */
-const readContents = unstable_cache(
+const readContents = cachePerDeploy(
   async (releaseNumber: number, lifeId: string, order: ContentsOrder): Promise<ReadingContents> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getReadingContents(deps, release, lifeId, order);
@@ -31,7 +30,7 @@ const readContents = unstable_cache(
   ['reading-contents'],
 );
 
-const readPath = unstable_cache(
+const readPath = cachePerDeploy(
   async (releaseNumber: number, pathId: string): Promise<ReadingPathContents> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getReadingPath(deps, release, pathId);
@@ -39,7 +38,7 @@ const readPath = unstable_cache(
   ['reading-path'],
 );
 
-const readEvent = unstable_cache(
+const readEvent = cachePerDeploy(
   async (
     releaseNumber: number,
     eventId: string,
@@ -57,7 +56,7 @@ const readEvent = unstable_cache(
   ['reading-event'],
 );
 
-const readDefaultPerspective = unstable_cache(
+const readDefaultPerspective = cachePerDeploy(
   async (releaseNumber: number, eventId: string): Promise<string | null> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getDefaultPerspective(deps, release, eventId);
@@ -65,7 +64,7 @@ const readDefaultPerspective = unstable_cache(
   ['event-default-perspective'],
 );
 
-const readPeople = unstable_cache(
+const readPeople = cachePerDeploy(
   async (releaseNumber: number, eventId: string, life: string | null): Promise<EventPeople> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getEventPeople(deps, release, eventId, life ?? undefined);
@@ -73,7 +72,7 @@ const readPeople = unstable_cache(
   ['event-people'],
 );
 
-const readAlsoAlive = unstable_cache(
+const readAlsoAlive = cachePerDeploy(
   async (releaseNumber: number, eventId: string, lifeId: string): Promise<AlsoAlive[]> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     const candidates = listedLives(await getReleaseLives(releaseNumber));

@@ -393,7 +393,7 @@ describe('a dense weave', () => {
     expect(out).toContain('An event that could fall in two periods is counted in both.');
     expect(out).toContain(`${String(dense.hiddenLabels)} labels are left out for want of room.`);
     expect(out).toMatch(
-      /Zoom in to see more\. <a [^>]*href="\/r\/3\/weave\?view=list"[^>]*>Open the list view/,
+      /Zoom in to see more\. <\/span>.*?<a [^>]*href="\/r\/3\/weave\?view=list"[^>]*>Open the list view/,
     );
   });
 
@@ -562,6 +562,10 @@ describe('the weave canvas with wide windows and lives of unknown dates', () => 
     expect(renderToStaticMarkup(<ZoomNote layout={dense} listHref="/list" />)).toContain(
       strings.weave.omitted.zoom,
     );
+    // A phone gets the same note in one line (counts only), with the same link.
+    const note = renderToStaticMarkup(<ZoomNote layout={dense} listHref="/list" />);
+    expect(note).toMatch(/(labels? hidden|events? grouped) · /);
+    expect(note.match(/href="\/list"/g)).toHaveLength(1);
     expect(renderToStaticMarkup(<ZoomNote layout={readableLayout} listHref="/list" />)).toBe('');
   });
 });

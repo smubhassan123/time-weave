@@ -14,7 +14,8 @@
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 18px 44px rgb(42 36 32 / 16%);
-  overflow: hidden;
+  /* `clip`, not `hidden`: a scrollIntoView inside the body must not scroll the sheet itself. */
+  overflow: clip;
 }
 
 .wide {

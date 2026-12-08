@@ -121,7 +121,7 @@ describe('the picker of lives', () => {
     expect(html).toContain('type="search"');
     expect(html.match(/role="checkbox" aria-checked="false"/g)).toHaveLength(STARTER_LIVES);
     expect(html).toContain('disabled');
-    expect(html).toContain('Weave 0 lives together');
+    expect(html).toContain('Pick a life to weave');
   });
 
   it('finds a life by its name without accents, and by its Arabic name, with the same filter as All lives', () => {

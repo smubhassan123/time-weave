@@ -1,7 +1,6 @@
 import 'server-only';
 
-import { unstable_cache } from 'next/cache';
-
+import { cachePerDeploy } from '@/server/helpers/cache-per-deploy';
 import type {
   HadithIndexResponse,
   HadithView,
@@ -20,7 +19,7 @@ import { getHadithIndex, getQuran } from './passages';
  * there is nothing to purge: the release number is part of every key, and a new release has
  * new entries.
  */
-const readQuran = unstable_cache(
+const readQuran = cachePerDeploy(
   async (releaseNumber: number): Promise<QuranResponse> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getQuran(deps, release);
@@ -28,7 +27,7 @@ const readQuran = unstable_cache(
   ['quran'],
 );
 
-const readHadithIndex = unstable_cache(
+const readHadithIndex = cachePerDeploy(
   async (releaseNumber: number): Promise<HadithIndexResponse> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getHadithIndex(deps, release);
@@ -36,7 +35,7 @@ const readHadithIndex = unstable_cache(
   ['hadith-index'],
 );
 
-const readSurah = unstable_cache(
+const readSurah = cachePerDeploy(
   async (releaseNumber: number, surah: number): Promise<SurahView> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getSurahView(deps, release, surah);
@@ -44,7 +43,7 @@ const readSurah = unstable_cache(
   ['surah'],
 );
 
-const readCollection = unstable_cache(
+const readCollection = cachePerDeploy(
   async (releaseNumber: number, collection: string): Promise<HadithView> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getHadithView(deps, release, collection);
@@ -52,7 +51,7 @@ const readCollection = unstable_cache(
   ['hadith-collection'],
 );
 
-const readPassage = unstable_cache(
+const readPassage = cachePerDeploy(
   async (releaseNumber: number, id: string): Promise<PassagePageView> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getPassageView(deps, release, id);

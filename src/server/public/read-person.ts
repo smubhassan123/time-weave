@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { unstable_cache } from 'next/cache';
+import { cachePerDeploy } from '@/server/helpers/cache-per-deploy';
 
 import { pinnedRelease } from './deps';
 import { orNull } from './or-null';
@@ -13,7 +13,7 @@ import type { Undated } from './undated';
  * The person page's data, kept per release. A published release never changes, so there is
  * nothing to purge: the release number is part of every key, and a new release has new entries.
  */
-const readPerson = unstable_cache(
+const readPerson = cachePerDeploy(
   async (releaseNumber: number, lifeId: string): Promise<Person> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getPerson(deps, release, lifeId);
@@ -21,7 +21,7 @@ const readPerson = unstable_cache(
   ['person'],
 );
 
-const readUndated = unstable_cache(
+const readUndated = cachePerDeploy(
   async (releaseNumber: number, lifeId: string): Promise<Undated> => {
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getUndated(deps, release, lifeId);

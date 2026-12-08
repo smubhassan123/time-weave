@@ -952,11 +952,25 @@ export function ZoomNote({
   }
   return (
     <p className={styles.omitted}>
-      {layout.hiddenLabels === 0 ? '' : `${plural(layout.hiddenLabels, text.omitted.labels)} `}
-      {layout.groupedEvents === 0
-        ? ''
-        : `${plural(layout.groupedEvents, text.omitted.groups)} ${text.omitted.twice} `}
-      {text.omitted.zoom} <Link href={listHref}>{text.omitted.list}</Link>
+      <span className={styles.omittedLong}>
+        {layout.hiddenLabels === 0 ? '' : `${plural(layout.hiddenLabels, text.omitted.labels)} `}
+        {layout.groupedEvents === 0
+          ? ''
+          : `${plural(layout.groupedEvents, text.omitted.groups)} ${text.omitted.twice} `}
+        {text.omitted.zoom}{' '}
+      </span>
+      <span className={styles.omittedShort}>
+        {[
+          layout.hiddenLabels === 0 ? null : plural(layout.hiddenLabels, text.omitted.short.labels),
+          layout.groupedEvents === 0
+            ? null
+            : plural(layout.groupedEvents, text.omitted.short.groups),
+        ]
+          .filter((part) => part !== null)
+          .join(' · ')}
+        {' · '}
+      </span>
+      <Link href={listHref}>{text.omitted.list}</Link>
     </p>
   );
 }

@@ -38,7 +38,7 @@ describe('the current home', () => {
     expect(await getCurrentHome()).toEqual({ release: 4 });
     expect(mocks.pinned).toHaveBeenCalledWith(4);
     expect(mocks.home).toHaveBeenCalledWith('deps', 'release-4');
-    expect(mocks.keys).toContainEqual(['home']);
+    expect(mocks.keys).toContainEqual(['home', 'local']);
   });
 
   it('reads the home of the numbered release, in the same cache entry', async () => {

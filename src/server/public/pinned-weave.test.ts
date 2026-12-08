@@ -32,7 +32,7 @@ describe('the pinned weave', () => {
     expect(await getPinnedWeave(4, request)).toEqual({ release: 4 });
     expect(mocks.pinned).toHaveBeenCalledWith(4);
     expect(mocks.weave).toHaveBeenCalledWith('deps', 'release-4', request);
-    expect(mocks.keys).toContainEqual(['weave']);
+    expect(mocks.keys).toContainEqual(['weave', 'local']);
   });
 
   it('does not hide a release that is not published', async () => {

@@ -716,6 +716,11 @@
   line-height: 1.4;
 }
 
+/* The one-line note is for phones. */
+.omittedShort {
+  display: none;
+}
+
 /* Phones: the zoom buttons are a column on the right edge and the filter is under the note, so it stops short of them. */
 @media (max-width: 719px) {
   .omitted {
@@ -728,6 +733,14 @@
     inset-inline: calc(var(--gutter) + var(--space-3))
       calc(var(--space-3) + var(--zoom-column) + var(--space-3));
     max-width: none;
+  }
+
+  .omittedLong {
+    display: none;
+  }
+
+  .omittedShort {
+    display: inline;
   }
 }
 

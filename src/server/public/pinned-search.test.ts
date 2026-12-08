@@ -30,7 +30,7 @@ describe('the pinned search', () => {
     expect(await getPinnedSearch(4, 'siddiq')).toEqual({ release: 4 });
     expect(mocks.pinned).toHaveBeenCalledWith(4);
     expect(mocks.search).toHaveBeenCalledWith('deps', 'release-4', 'siddiq');
-    expect(mocks.keys).toContainEqual(['search']);
+    expect(mocks.keys).toContainEqual(['search', 'local']);
   });
 
   it('keys spellings that fold to the same text as one entry', async () => {

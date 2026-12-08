@@ -132,7 +132,7 @@ describe('the weaves page', () => {
     for (const entities of ['not an id', [A, B]]) {
       const html = await render({ entities });
       expect(html).toContain('type="search"');
-      expect(html).toContain('Weave 0 lives together');
+      expect(html).toContain('Pick a life to weave');
     }
   });
 
