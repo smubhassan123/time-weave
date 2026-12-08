@@ -10,7 +10,7 @@ import type { AssetRepo, AttachmentRepo } from '@/server/repo';
  * such a person. The bytes come through the same download path as a published release's.
  */
 export function createPreviewFiles(
-  manifest: Manifest,
+  manifest: Pick<Manifest, 'eventAssets' | 'texts' | 'assets'>,
   files: Pick<AttachmentRepo, 'download'>,
 ): {
   readonly assets: Pick<AssetRepo, 'released'>;

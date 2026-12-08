@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { RepoError } from '@/server/repo/errors';
 import type { PublicLinksRepo, Trail } from '@/server/repo/public-links';
+import { previewRelease } from '@/server/repo/public-release';
 import { id } from '@/server/workspace/testing/builders';
 
 import type { PublicDeps } from './deps';
@@ -325,6 +326,10 @@ describe('the notice of a redirect', () => {
 
   it('says the edition was retired', async () => {
     expect(await noticeFor({ notice: 'edition' })).toEqual({ edition: true, moved: null });
+  });
+
+  it('never says the edition was retired for the preview, which has no editions', async () => {
+    expect(await noticeOf(withReleases(), previewRelease(), { notice: 'edition' })).toBeNull();
   });
 
   it('names the old item, in its last title, and the one it was merged into, linked', async () => {
