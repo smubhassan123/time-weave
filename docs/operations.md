@@ -226,8 +226,8 @@ Review and publish each change; the firewall page shows each rule's hits.
 
 The metrics of plan §13.3 are aggregate and server-side. There is no analytics service, no
 third-party script and no cookie beyond the reader's own progress cookie (ADR 0001). The app writes
-two kinds of line to standard output, which Vercel keeps in the runtime logs (project, **Logs**; search
-for `"metric":"public_read"` or `"metric":"rate_limited"`). A line holds numbers, route names with
+kinds of line to standard output, which Vercel keeps in the runtime logs (project, **Logs**; search
+for `"metric":"public_read"`, `"metric":"rate_limited"` or `"metric":"author_save"`). A line holds numbers, route names with
 ids replaced (`/api/r/:n/events/:id`) and flags, and never an address or a name.
 
 | Metric (plan §13.3) | Where to read it |
@@ -237,7 +237,8 @@ ids replaced (`/api/r/:n/events/:id`) and flags, and never an address or a name.
 | Consistency failures (contradictions at publish) | An `operations` row with `status = 'blocked'` and `failure_reason = 'contradiction'`; its report holds the conflict chains. A validation stop is `failure_reason = 'validation'`. |
 | An engine crash or a limit, apart from a user error | `status = 'failed'` with `failure_reason = 'processing_error'` (crash) or `'resource_limit'` (a limit, naming the number). Never recorded as a contradiction. |
 | Largest group, total points and edges | `largestGroupPoints`, `largestGroupEdges`, `totalPoints`, `totalEdges`, `groups` in the publish report |
-| Manifest cost | `durationMs` of the publish report (the whole publish, manifest included), with `reusedResults` and `newResults` showing how much was solved afresh |
+| Manifest cost | `durationMs` of the publish report (the whole publish, manifest included), with `reusedResults` and `newResults` showing how much was solved afresh. `timings` of the report (M74) splits it by stage in milliseconds (`stages`: `manifest`, `derive`, `check`, `compile`, `solve`, `write`, `advance`) and says how many repository reads the plan made (`requests`) and how many rows they returned (`rows`). |
+| Author check, save and publish timings (M74) | One line per run: `{"metric":"author_check"` (or `author_save`, `author_publish`)`,"totalMs":812.4,"signInMs":18.1,"manifestMs":390.2,"deriveMs":41.7,"checkMs":9.3,"compileMs":12.8,"solveMs":3.1,"requests":31,"rows":4620}`. A save adds `saveMs` and the flags `checked` (a save with the check) and `bounds` (a save that also answered the open event's dates); a publish adds `writeMs` and `advanceMs`. `requests` counts repository reads (one read of more than a thousand rows is paged into several requests), `rows` the rows they returned. Vercel keeps logs for an hour, so a publish also keeps its numbers in its report. |
 | Publication retries | `operations` rows with `failure_reason = 'stale_parent'` (another publish moved the live release first) |
 | Query latency | The `public_read` line `{"metric":"public_read","route":"/api/r/:n/events/:id","status":200,"ms":41}` for every public API route; page rendering time is in Vercel's own function metrics (project, **Observability**) |
 | Cache hit rate | Vercel's CDN: every response carries `x-vercel-cache` (`HIT`, `MISS`, `STALE`, `PRERENDER`), and the project's **Observability** page shows the cache split by route. The app builds nothing of its own. |
