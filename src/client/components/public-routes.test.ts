@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { isFullScreenRoute, isReadingPathRoute, isReadingRoute } from './public-routes';
+import {
+  isFullScreenRoute,
+  isPreviewRoute,
+  isReadingPathRoute,
+  isReadingRoute,
+} from './public-routes';
 
 describe('isFullScreenRoute', () => {
   it('is true for the weave of a release, with or without a trailing slash or a query', () => {
@@ -75,5 +80,35 @@ describe('isReadingPathRoute', () => {
     }
     expect(isReadingPathRoute(null)).toBe(false);
     expect(isReadingRoute('/r/7/paths/abc/read')).toBe(false);
+  });
+});
+
+describe('the author’s preview', () => {
+  it('has the same full-screen and reading pages as a release, under /author/preview', () => {
+    expect(isFullScreenRoute('/author/preview/weave?entities=a')).toBe(true);
+    expect(isReadingRoute('/author/preview/lives/abc/read/def')).toBe(true);
+    expect(isReadingPathRoute('/author/preview/paths/abc/read/2')).toBe(true);
+    expect(isFullScreenRoute('/author/preview/lives/abc')).toBe(false);
+    expect(isFullScreenRoute('/author/weave')).toBe(false);
+  });
+
+  it('is recognised by its path alone', () => {
+    for (const pathname of [
+      '/author/preview',
+      '/author/preview/',
+      '/author/preview/lives/abc',
+      '/author/preview?x=1',
+    ]) {
+      expect(isPreviewRoute(pathname)).toBe(true);
+    }
+    for (const pathname of [
+      '/author/previews',
+      '/author',
+      '/author/entities',
+      '/r/7/weave',
+      null,
+    ]) {
+      expect(isPreviewRoute(pathname)).toBe(false);
+    }
   });
 });

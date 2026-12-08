@@ -10,7 +10,10 @@ import { ReadingChrome } from './reading-chrome';
 import type { ChromeRow, ReadingChromeProps } from './reading-chrome';
 import { polyfillDialog } from './testing/dialog';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/r/1/lives/a',
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

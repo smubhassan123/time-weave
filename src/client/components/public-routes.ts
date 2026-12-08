@@ -47,3 +47,8 @@ export function isReadingPathRoute(pathname: string | null): boolean {
     new RegExp(`^${RELEASE}/paths/[^/?#]+/read(?:/[^/?#]+)?/?(?:[?#].*)?$`).test(pathname)
   );
 }
+
+/** The author's preview (M70): `/author/preview` and every page below it, as the browser shows them. */
+export function isPreviewRoute(pathname: string | null): boolean {
+  return pathname !== null && new RegExp(`^${PREVIEW_PATH}(?:[/?#]|$)`).test(pathname);
+}

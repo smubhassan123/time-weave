@@ -8,7 +8,10 @@ import { ReadingChrome } from './reading-chrome';
 import type { ReadingChromeProps } from './reading-chrome';
 import { RichText } from './rich-text';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/r/1/lives/a',
+}));
 
 const LIFE = '00000000-0000-4000-8000-0000000000a1';
 const [A, B] = [1, 2].map((n) => `0000000${String(n)}-0000-4000-8000-000000000000`) as [

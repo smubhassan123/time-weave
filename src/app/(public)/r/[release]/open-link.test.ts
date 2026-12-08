@@ -4,7 +4,13 @@ import type { LinkNotice } from '@/shared/model';
 
 import { openLink } from './open-link';
 
-const mocks = vi.hoisted(() => ({ resolve: vi.fn(), notice: vi.fn(), deps: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  resolve: vi.fn(),
+  notice: vi.fn(),
+  deps: vi.fn(),
+  author: vi.fn(),
+}));
+vi.mock('@/server/auth', () => ({ requireAuthorPage: () => mocks.author() as unknown }));
 vi.mock('@/server/public/links', () => ({ resolveLink: mocks.resolve, noticeOf: mocks.notice }));
 vi.mock('@/server/public/deps', () => ({
   releaseDeps: (release: number) => mocks.deps(release) as unknown,
@@ -38,6 +44,7 @@ beforeEach(() => {
   mocks.resolve.mockReset();
   mocks.notice.mockReset();
   mocks.deps.mockReset();
+  mocks.author.mockReset();
   mocks.deps.mockReturnValue({});
 });
 
@@ -65,9 +72,24 @@ describe('opening a link', () => {
     mocks.resolve.mockResolvedValue({ kind: 'open', release: { number: 0 }, ids: [A] });
     mocks.notice.mockResolvedValue(null);
     await expect(open({}, 'preview')).resolves.toMatchObject({ kind: 'open', release: 0 });
+    expect(mocks.author).toHaveBeenCalledTimes(1);
     expect(mocks.deps).toHaveBeenCalledWith(0);
     expect(mocks.resolve).toHaveBeenCalledWith(deps, expect.objectContaining({ release: 0 }));
     expect(mocks.notice).toHaveBeenCalledWith(deps, { number: 0 }, {});
+  });
+
+  it('sends a visitor who is not the author to sign in, before anything is read', async () => {
+    mocks.author.mockRejectedValue(new Error('REDIRECT /author/sign-in'));
+    await expect(open({}, 'preview')).rejects.toThrow('REDIRECT /author/sign-in');
+    expect(mocks.deps).not.toHaveBeenCalled();
+    expect(mocks.resolve).not.toHaveBeenCalled();
+  });
+
+  it('never asks for the author when a published release is read', async () => {
+    mocks.resolve.mockResolvedValue({ kind: 'open', release: { number: 7 }, ids: [A] });
+    mocks.notice.mockResolvedValue(null);
+    await open({});
+    expect(mocks.author).not.toHaveBeenCalled();
   });
 
   it('is a 404 for the number 0, which is not the preview’s address', async () => {

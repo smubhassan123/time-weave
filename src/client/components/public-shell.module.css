@@ -20,6 +20,11 @@
   }
 }
 
+/* The author's preview (M70): its bar is this tall, and the weave takes the room off its height. */
+.preview {
+  --screen-top: 44px;
+}
+
 /* The weave (M64): no header, footer, width limit, or padding; the page sizes itself to the window. */
 .full {
   max-width: none;

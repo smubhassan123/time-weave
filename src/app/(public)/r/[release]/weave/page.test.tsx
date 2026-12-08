@@ -27,6 +27,7 @@ const weave = vi.hoisted(() => ({ get: vi.fn(), open: vi.fn() }));
 vi.mock('../open-link', () => ({ openLink: weave.open }));
 vi.mock('@/server/public/pinned-weave', () => ({ getPinnedWeave: weave.get }));
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/r/1/weave',
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND');
   }),

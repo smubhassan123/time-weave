@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { LinkNotice } from '@/shared/model';
 
@@ -7,6 +7,9 @@ import { ArchivedLink } from './archived-link';
 import { DisplaySettingsButton } from './display-settings-button';
 import { LinkNotices } from './link-notices';
 import { ShareSection } from './share-section';
+
+const pathname = vi.hoisted(() => ({ current: '/r/1/lives/a' }));
+vi.mock('next/navigation', () => ({ usePathname: () => pathname.current }));
 
 const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
@@ -131,5 +134,16 @@ describe('DisplaySettingsButton sharing', () => {
     expect(dialogs(html)).toHaveLength(1);
     expect(html).not.toContain('Share this view');
     expect(html).not.toContain('>Share</button>');
+  });
+
+  it('leaves the Share button out of the author’s preview, whose address is the author’s alone', () => {
+    pathname.current = '/author/preview/lives/a';
+    try {
+      const html = renderToStaticMarkup(<DisplaySettingsButton>Settings</DisplaySettingsButton>);
+      expect(dialogs(html)).toHaveLength(1);
+      expect(html).not.toContain('>Share</button>');
+    } finally {
+      pathname.current = '/r/1/lives/a';
+    }
   });
 });
