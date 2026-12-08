@@ -1,5 +1,4 @@
-import { searchWords } from '@/shared/editor';
-import { normalizeSearchText, startsWord } from '@/shared/helpers';
+import { searchWords, startsEveryWord } from '@/shared/editor';
 
 /** How many rows of the page of all lives show before the reader asks for more. */
 export const LIVES_PER_PAGE = 60;
@@ -9,11 +8,6 @@ export interface FilterableLife {
   readonly name: string;
   readonly arabic: string | undefined;
   readonly aliases: readonly string[];
-}
-
-/** The names of a life as search compares them (`normalizeSearchText`: no accents, no harakat). */
-function namesOf({ name, arabic, aliases }: FilterableLife): string {
-  return normalizeSearchText([name, arabic ?? '', ...aliases].join(' '));
 }
 
 /**
@@ -30,9 +24,8 @@ export function visibleLives<L extends FilterableLife>(
   if (words.length === 0) {
     return { shown: lives.slice(0, revealed), total: lives.length };
   }
-  const matches = lives.filter((life) => {
-    const names = namesOf(life);
-    return words.every((word) => startsWord(names, word));
-  });
+  const matches = lives.filter(({ name, arabic, aliases }) =>
+    startsEveryWord(words, [name, arabic ?? '', ...aliases]),
+  );
   return { shown: matches, total: matches.length };
 }
