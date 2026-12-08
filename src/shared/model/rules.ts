@@ -478,10 +478,29 @@ export const productRuleSchema = z.discriminatedUnion(
       x: endpointRefSchema,
       y: endpointRefSchema,
     }),
+    // The same strict order between any two endpoints the author chose, which `before`, `after`,
+    // and `starts_before` fix; and the same moment for any two, which `same_time` and `meets` fix.
+    z.strictObject({
+      kind: z.literal('strictly_before'),
+      x: endpointRefSchema,
+      y: endpointRefSchema,
+    }),
     z.strictObject({ kind: z.literal('same_time'), ...events }),
     z.strictObject({ kind: z.literal('meets'), ...events }),
+    z.strictObject({
+      kind: z.literal('same_instant'),
+      x: endpointRefSchema,
+      y: endpointRefSchema,
+    }),
     z.strictObject({ kind: z.literal('contained_in'), ...events }),
-    z.strictObject({ kind: z.literal('gap'), ...events, elapsed: elapsedDefinitionSchema }),
+    // The time from the end of X to the start of Y, unless the author names other endpoints.
+    z.strictObject({
+      kind: z.literal('gap'),
+      ...events,
+      xEndpoint: endpointSchema.optional(),
+      yEndpoint: endpointSchema.optional(),
+      elapsed: elapsedDefinitionSchema,
+    }),
     z.strictObject({ kind: z.literal('duration'), x: idSchema, elapsed: elapsedDefinitionSchema }),
     // Without an endpoint the date is the occurrence window of a momentary event.
     z.strictObject({
@@ -489,10 +508,14 @@ export const productRuleSchema = z.discriminatedUnion(
       x: z.union([endpointRefSchema, eventRefSchema]),
       date: dateFieldsSchema,
     }),
+    // The age from the start of the lifespan to the start of the event, unless the author names
+    // other endpoints.
     z.strictObject({
       kind: z.literal('age_at_event'),
       lifespanEventId: idSchema,
+      lifespanEndpoint: endpointSchema.optional(),
       eventId: idSchema,
+      eventEndpoint: endpointSchema.optional(),
       years: z.int().min(0),
       calendar: sourceCalendarSchema,
     }),
@@ -552,6 +575,22 @@ export function normalizeProductRule(rule: ProductRule): TimingRule {
         definition: { strict: false },
         ...RELATION_COLUMNS,
       };
+    case 'strictly_before':
+      return {
+        kind: 'endpoint_order',
+        eventA: rule.x,
+        eventB: rule.y,
+        definition: { strict: true },
+        ...RELATION_COLUMNS,
+      };
+    case 'same_instant':
+      return {
+        kind: 'equality',
+        eventA: rule.x,
+        eventB: rule.y,
+        definition: {},
+        ...RELATION_COLUMNS,
+      };
     case 'same_time':
       return {
         kind: 'equality',
@@ -579,8 +618,8 @@ export function normalizeProductRule(rule: ProductRule): TimingRule {
     case 'gap':
       return {
         kind: 'elapsed_gap',
-        eventA: end(rule.x),
-        eventB: start(rule.y),
+        eventA: { eventId: rule.x, endpoint: rule.xEndpoint ?? 'end' },
+        eventB: { eventId: rule.y, endpoint: rule.yEndpoint ?? 'start' },
         definition: rule.elapsed,
         ...RELATION_COLUMNS,
       };
@@ -604,8 +643,8 @@ export function normalizeProductRule(rule: ProductRule): TimingRule {
     case 'age_at_event':
       return {
         kind: 'age',
-        eventA: start(rule.lifespanEventId),
-        eventB: start(rule.eventId),
+        eventA: { eventId: rule.lifespanEventId, endpoint: rule.lifespanEndpoint ?? 'start' },
+        eventB: { eventId: rule.eventId, endpoint: rule.eventEndpoint ?? 'start' },
         definition: { years: rule.years },
         ...yearCountColumns(rule.calendar, 'age'),
       };

@@ -2,7 +2,13 @@ import { HIJRI_DAY_TOLERANCE, getCalendar, labelWindow } from '@/shared/calendar
 import type { Bucket, Precision } from '@/shared/calendar';
 import { entityTypeConventions } from '@/shared/conventions';
 import { fillTemplate, plural } from '@/shared/helpers';
-import type { DateOriginal, EntityType, TimingRule } from '@/shared/model';
+import type {
+  DateOriginal,
+  Endpoint,
+  EntityType,
+  SourceCalendar,
+  TimingRule,
+} from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 const text = strings.author.entity.rules;
@@ -10,7 +16,8 @@ const text = strings.author.entity.rules;
 /**
  * A rule in plain words (plan 7.1): what it says, and what it means for the possible dates. The
  * calendar module words every date, so a window never reads as one day or as a probability
- * (plan 1.5). This covers the rules on a lifespan; `event-rule-text.ts` words an event's rules.
+ * (plan 1.5). This words a date rule and the age at the end of a lifespan; `event-rule-text.ts`
+ * words every other rule of an event or a lifespan.
  */
 export interface RuleText {
   /** "Born in 573 CE" */
@@ -73,6 +80,10 @@ function lifespanNames(entityType: EntityType) {
   };
 }
 
+/** "Born", "Died", "Founded", "Ended": how the sentence of a date on a lifespan begins. */
+export const lifespanVerb = (entityType: EntityType, endpoint: Endpoint): string =>
+  lifespanNames(entityType)[endpoint].verb;
+
 type DateRule = Extract<TimingRule, { kind: 'occurrence_window' | 'endpoint_window' }>;
 
 const lowerFirst = (words: string): string => words.charAt(0).toLowerCase() + words.slice(1);
@@ -120,34 +131,22 @@ export function dateRuleText(rule: DateRule, verb: string): RuleText {
   };
 }
 
-/** The sentence and meaning of a rule on the lifespan event of an entity of this type. */
-export function ruleText(
-  rule: TimingRule,
+/** "Died aged 63, in lunar years": the age at the end of a lifespan, counted from its start. */
+export function diedAgedText(
+  { calendar, years }: { readonly calendar: SourceCalendar; readonly years: number | string },
   entityType: EntityType,
-  lifespanEventId: string,
 ): RuleText {
   const names = lifespanNames(entityType);
-  if (rule.kind === 'endpoint_window' && rule.eventA.eventId === lifespanEventId) {
-    return dateRuleText(rule, names[rule.eventA.endpoint].verb);
-  }
-  if (
-    (rule.kind === 'age' || rule.kind === 'elapsed_calendar_years') &&
-    rule.yearCountForm === 'age' &&
-    rule.eventA.eventId === lifespanEventId &&
-    rule.eventB.eventId === lifespanEventId
-  ) {
-    const kind = getCalendar(rule.sourceCalendar).yearKind === 'lunar' ? text.lunar : text.solar;
-    const values = {
-      verb: names.end.verb,
-      years: rule.definition.years,
-      kind,
-      start: names.start.name,
-      end: names.end.name,
-    };
-    return {
-      sentence: fillTemplate(text.age, values),
-      means: fillTemplate(text.ageMeans, values),
-    };
-  }
-  return { sentence: text.kept, means: text.keptMeans };
+  const kind = getCalendar(calendar).yearKind === 'lunar' ? text.lunar : text.solar;
+  const values = {
+    verb: names.end.verb,
+    years,
+    kind,
+    start: names.start.name,
+    end: names.end.name,
+  };
+  return {
+    sentence: fillTemplate(text.age, values),
+    means: fillTemplate(text.ageMeans, values),
+  };
 }

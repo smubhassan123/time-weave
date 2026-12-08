@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { AXIS_POLICY_ID } from '@/shared/calendar';
 import { dateCases } from '@/shared/fixtures';
 import { DATE_NOTE_MAX, dateFieldsSchema } from '@/shared/model';
+import type { DateRuleFields } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { dateFormOfOriginal, dateRuleFields, emptyDateForm, emptyDateParts } from './date-form';
+import { dateFormOfRule, dateRuleFields, emptyDateForm, emptyDateParts } from './date-form';
 import type { DateForm, DateParts } from './date-form';
 
 const text = strings.author.entity.date.errors;
@@ -305,10 +306,9 @@ describe('dateRuleFields: approximate wording and the intercalation flag', () =>
       if (!saved.ok || saved.fields.definition.original === null) {
         throw new Error('expected a saved date');
       }
-      const { original, approximate } = saved.fields.definition;
-      const shown = dateFormOfOriginal(original, approximate);
+      const shown = dateFormOfRule(saved.fields);
       expect(shown).toEqual(input);
-      expect(shown && dateRuleFields(shown)).toEqual(saved);
+      expect(dateRuleFields(shown)).toEqual(saved);
     }
   });
 });
@@ -349,8 +349,7 @@ describe('the wording of a date', () => {
     if (!saved.ok || saved.fields.definition.original === null) {
       throw new Error('expected a saved date');
     }
-    const { original, approximate, note } = saved.fields.definition;
-    expect(dateFormOfOriginal(original, approximate, note)).toEqual(input);
+    expect(dateFormOfRule(saved.fields)).toEqual(input);
   });
 
   it('refuses a wording that is too long', () => {
@@ -359,12 +358,8 @@ describe('the wording of a date', () => {
 });
 
 describe('the date cases of the acceptance fixtures', () => {
-  // An instant, and a tolerance, are not dates this form enters.
-  const enterable = dateCases.filter(
-    ({ original, toleranceYears }) =>
-      toleranceYears === undefined &&
-      (original.form === 'window' || original.precision !== 'instant'),
-  );
+  // A tolerance is not entered as a date; everything else, an exact instant too, is.
+  const enterable = dateCases.filter(({ toleranceYears }) => toleranceYears === undefined);
 
   it('has cases to check', () => {
     expect(enterable.length).toBeGreaterThan(8);
@@ -373,20 +368,143 @@ describe('the date cases of the acceptance fixtures', () => {
   it.each(enterable.map((fixture) => [fixture.id, fixture] as const))(
     '%s: the form shows the stored date, and enters it again as the same window',
     (_id, fixture) => {
-      const shown = dateFormOfOriginal(fixture.original, false);
-      expect(shown).not.toBeNull();
-      const result = shown === null ? null : dateRuleFields(shown);
-      expect(result).toMatchObject({
+      const shown = dateFormOfRule({
+        originalText: fixture.originalText,
+        normalizationState: 'normalized',
+        normalizationPolicyVersion: AXIS_POLICY_ID,
+        definition: { original: fixture.original, bound: fixture.window, approximate: false },
+      });
+      expect(dateRuleFields(shown)).toMatchObject({
         ok: true,
         fields: { definition: { original: fixture.original, bound: fixture.window } },
       });
     },
   );
+});
 
-  it('cannot show an exact instant', () => {
-    const instant = dateCases.find(
-      ({ original }) => original.form === 'date' && original.precision === 'instant',
-    );
-    expect(instant && dateFormOfOriginal(instant.original, false)).toBeNull();
+describe('an exact time of day', () => {
+  const at = (patch: Partial<DateParts>, calendar: DateForm['calendar'] = 'gregorian') =>
+    form({
+      calendar,
+      from: parts({ precision: 'instant', year: '1970', month: '1', day: '1', ...patch }),
+    });
+
+  it('is an exact instant on a solar day, worded with the time', () => {
+    const result = dateRuleFields(at({ time: '01:02:03' }));
+    expect(result).toMatchObject({
+      ok: true,
+      fields: {
+        originalText: '1 January 1970 CE, 01:02:03',
+        normalizationState: 'normalized',
+        definition: {
+          original: {
+            form: 'date',
+            calendar: 'gregorian',
+            precision: 'instant',
+            year: 1970,
+            month: 1,
+            day: 1,
+            secondOfDay: 3723,
+          },
+          bound: { lower: '3723', lowerInclusive: true, upper: '3723', upperInclusive: true },
+          approximate: false,
+        },
+      },
+    });
+    expect(result.ok && dateFieldsSchema.safeParse(result.fields).success).toBe(true);
+  });
+
+  it('takes hh:mm for hh:mm:00, and shows the stored second as hh:mm:ss', () => {
+    const result = dateRuleFields(at({ time: '23:59' }));
+    expect(result).toMatchObject({
+      ok: true,
+      fields: { definition: { original: { secondOfDay: 86340 } } },
+    });
+    if (!result.ok) {
+      throw new Error(result.message);
+    }
+    expect(dateFormOfRule(result.fields).from).toMatchObject({
+      precision: 'instant',
+      time: '23:59:00',
+    });
+  });
+
+  it('is shown again in the form, and entered as the same date', () => {
+    const saved = dateRuleFields(at({ time: '06:30:15' }, 'julian'));
+    if (!saved.ok) {
+      throw new Error(saved.message);
+    }
+    expect(dateRuleFields(dateFormOfRule(saved.fields))).toEqual(saved);
+  });
+
+  it('needs a real time, and not a Hijri day, which has no exact time', () => {
+    for (const time of ['', 'noon', '24:00', '12:60', '12:00:60', '1:2']) {
+      expect(dateRuleFields(at({ time }))).toEqual({ ok: false, message: text.time });
+    }
+    expect(dateRuleFields(at({ time: '12:00', year: '2' }, 'hijri'))).toEqual({
+      ok: false,
+      message: text.instantHijri,
+    });
+  });
+});
+
+describe('a date that is only words', () => {
+  const words = (patch: Partial<DateForm>) =>
+    form({ mode: 'pending', wording: 'in the spring', ...patch });
+
+  it('waits to be placed, with the words as written and no bound', () => {
+    const result = dateRuleFields(words({ wording: '  in the spring ', note: 'so they say' }));
+    expect(result).toEqual({
+      ok: true,
+      fields: {
+        originalText: 'in the spring',
+        normalizationState: 'pending',
+        normalizationPolicyVersion: null,
+        definition: { original: null, bound: null, approximate: false, note: 'so they say' },
+      },
+    });
+  });
+
+  it('is approximate wording that needs no placing when it says “around”', () => {
+    expect(dateRuleFields(words({ mode: 'around' }))).toMatchObject({
+      ok: true,
+      fields: {
+        normalizationState: 'not_required',
+        definition: { original: null, bound: null, approximate: true },
+      },
+    });
+  });
+
+  it('needs the words, and keeps them short enough', () => {
+    expect(dateRuleFields(words({ wording: '  ' }))).toEqual({ ok: false, message: text.wording });
+    expect(dateRuleFields(words({ note: 'x'.repeat(DATE_NOTE_MAX + 1) }))).toMatchObject({
+      ok: false,
+    });
+  });
+
+  it('is shown again in the form for each way it can be stored', () => {
+    const stored: DateRuleFields[] = [
+      {
+        originalText: 'a',
+        normalizationState: 'pending',
+        normalizationPolicyVersion: null,
+        definition: { original: null, bound: null, approximate: false },
+      },
+      {
+        originalText: 'a',
+        normalizationState: 'pending',
+        normalizationPolicyVersion: null,
+        definition: { original: null, bound: null, approximate: true, note: 'n' },
+      },
+      {
+        originalText: 'a',
+        normalizationState: 'not_required',
+        normalizationPolicyVersion: null,
+        definition: { original: null, bound: null, approximate: true },
+      },
+    ];
+    for (const fields of stored) {
+      expect(dateRuleFields(dateFormOfRule(fields))).toEqual({ ok: true, fields });
+    }
   });
 });

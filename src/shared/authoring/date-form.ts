@@ -1,4 +1,11 @@
-import { AXIS_POLICY_ID, HIJRI_DAY_TOLERANCE, getCalendar, normalizeDate } from '@/shared/calendar';
+import {
+  AXIS_POLICY_ID,
+  CalendarError,
+  HIJRI_DAY_TOLERANCE,
+  exactInstantOnDay,
+  getCalendar,
+  normalizeDate,
+} from '@/shared/calendar';
 import type { Bucket, DateFields, DateInput, NormalizedDate } from '@/shared/calendar';
 import { assertNever, fillTemplate } from '@/shared/helpers';
 import { DATE_NOTE_MAX } from '@/shared/model';
@@ -14,14 +21,19 @@ const text = strings.author.entity.date;
  * itself.
  */
 
-export const DATE_PRECISIONS = ['year', 'month', 'day'] as const;
+export const DATE_PRECISIONS = ['year', 'month', 'day', 'instant'] as const;
 export type DatePrecision = (typeof DATE_PRECISIONS)[number];
 
 /** The year as the author reads it: CE or BCE in the solar calendars. Hijri years have no era. */
 export const ERAS = ['ce', 'bce'] as const;
 export type Era = (typeof ERAS)[number];
 
-export const DATE_MODES = ['on', 'between'] as const;
+/**
+ * One date, a window between two, or only the author's words: `pending` saves them as written
+ * to be placed later, and `around` as approximate wording that needs no placing. Neither gives
+ * a bound (plan 1.5: a missing date stays missing).
+ */
+export const DATE_MODES = ['on', 'between', 'pending', 'around'] as const;
 
 export interface DateParts {
   precision: DatePrecision;
@@ -30,6 +42,8 @@ export interface DateParts {
   year: string;
   month: string;
   day: string;
+  /** The time of day of an instant, `hh:mm` or `hh:mm:ss`; unused at any other precision. */
+  time: string;
 }
 
 export interface DateForm {
@@ -49,6 +63,8 @@ export interface DateForm {
   intercalationDays: string;
   /** The author's own wording of the date, shown to readers beside it; empty for none. */
   note: string;
+  /** For `pending` and `around`: the date as the sources word it, with no calendar parts. */
+  wording: string;
 }
 
 export const emptyDateParts = (): DateParts => ({
@@ -57,6 +73,7 @@ export const emptyDateParts = (): DateParts => ({
   year: '',
   month: '',
   day: '',
+  time: '',
 });
 
 export const emptyDateForm = (): DateForm => ({
@@ -69,6 +86,7 @@ export const emptyDateForm = (): DateForm => ({
   intercalationUncertain: false,
   intercalationDays: '',
   note: '',
+  wording: '',
 });
 
 export type DateResult =
@@ -211,6 +229,128 @@ function dateInputOf(fields: DateFields, wording: string, extras: Extras): DateI
   };
 }
 
+type NoteResult =
+  | { readonly ok: true; readonly note: { readonly note?: string } }
+  | { readonly ok: false; readonly message: string };
+
+function readNote(form: DateForm): NoteResult {
+  const written = form.note.trim();
+  if (written.length > DATE_NOTE_MAX) {
+    return { ok: false, message: fillTemplate(text.errors.note, { max: DATE_NOTE_MAX }) };
+  }
+  return { ok: true, note: written === '' ? {} : { note: written } };
+}
+
+/** The author's words with no date parts: saved as written, never given a bound. */
+function wordingFields(form: DateForm): DateResult {
+  const wording = form.wording.trim();
+  if (wording === '') {
+    return { ok: false, message: text.errors.wording };
+  }
+  const noted = readNote(form);
+  if (!noted.ok) {
+    return noted;
+  }
+  const around = form.mode === 'around';
+  return {
+    ok: true,
+    fields: {
+      originalText: wording,
+      normalizationState: around ? 'not_required' : 'pending',
+      normalizationPolicyVersion: null,
+      definition: {
+        original: null,
+        bound: null,
+        approximate: around || form.approximate,
+        ...noted.note,
+      },
+    },
+  };
+}
+
+const HOURS_PER_DAY = 24;
+const SECONDS_PER_HOUR = 3600;
+const SECONDS_PER_MINUTE = 60;
+
+/** Whole seconds after midnight of `hh:mm` or `hh:mm:ss`, or `null`. */
+function secondOfDayOf(time: string): number | null {
+  const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(time.trim());
+  if (match === null) {
+    return null;
+  }
+  const [hours, minutes, seconds] = [match[1], match[2], match[3]].map((part) => Number(part ?? 0));
+  if (
+    hours === undefined ||
+    minutes === undefined ||
+    seconds === undefined ||
+    hours >= HOURS_PER_DAY ||
+    minutes >= SECONDS_PER_MINUTE ||
+    seconds >= SECONDS_PER_MINUTE
+  ) {
+    return null;
+  }
+  return hours * SECONDS_PER_HOUR + minutes * SECONDS_PER_MINUTE + seconds;
+}
+
+const twoDigits = (value: number): string => String(value).padStart(2, '0');
+
+/** `hh:mm:ss` of a second of the day. */
+function timeOfSecond(second: number): string {
+  const hours = Math.floor(second / SECONDS_PER_HOUR);
+  const minutes = Math.floor((second % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
+  return `${twoDigits(hours)}:${twoDigits(minutes)}:${twoDigits(second % SECONDS_PER_MINUTE)}`;
+}
+
+/** A day and a time of day: an exact instant `[t, t]`, which only a solar day has (plan 5.4). */
+function instantFields(
+  form: DateForm,
+  fields: DateFields,
+  note: { readonly note?: string },
+): DateResult {
+  if (form.calendar === 'hijri') {
+    return { ok: false, message: text.errors.instantHijri };
+  }
+  const second = secondOfDayOf(form.from.time);
+  if (second === null) {
+    return { ok: false, message: text.errors.time };
+  }
+  const { year, month, day } = fields;
+  if (month === undefined || day === undefined) {
+    return { ok: false, message: text.errors.day };
+  }
+  const bucket = { precision: 'day', year, month, day } as const;
+  try {
+    return {
+      ok: true,
+      fields: {
+        originalText: fillTemplate(text.instantWording, {
+          day: getCalendar(form.calendar).label(bucket),
+          time: timeOfSecond(second),
+        }),
+        normalizationState: 'normalized',
+        normalizationPolicyVersion: AXIS_POLICY_ID,
+        definition: {
+          original: {
+            form: 'date',
+            calendar: form.calendar,
+            precision: 'instant',
+            ...partsOf(fields),
+            secondOfDay: second,
+          },
+          bound: exactInstantOnDay(form.calendar, bucket, second),
+          approximate: false,
+          ...note,
+        },
+      },
+    };
+  } catch (error) {
+    if (error instanceof CalendarError) {
+      return { ok: false, message: error.message };
+    }
+    throw error;
+  }
+}
+
 /**
  * The saved fields of the date the author entered, or what is wrong with it. The window comes
  * from `normalizeDate`: a known day, month, or year is its whole bucket, and "between" runs
@@ -221,15 +361,21 @@ function dateInputOf(fields: DateFields, wording: string, extras: Extras): DateI
 export function dateRuleFields(form: DateForm): DateResult {
   const { calendar } = form;
   const plugin = getCalendar(calendar);
+  if (form.mode === 'pending' || form.mode === 'around') {
+    return wordingFields(form);
+  }
   const from = readParts(calendar, form.from);
   if (!from.ok) {
     return from;
   }
-  const written = form.note.trim();
-  if (written.length > DATE_NOTE_MAX) {
-    return { ok: false, message: fillTemplate(text.errors.note, { max: DATE_NOTE_MAX }) };
+  const noted = readNote(form);
+  if (!noted.ok) {
+    return noted;
   }
-  const note = written === '' ? {} : { note: written };
+  const { note } = noted;
+  if (form.mode === 'on' && form.from.precision === 'instant') {
+    return instantFields(form, from.fields, note);
+  }
   let wording: string;
   let original: DateOriginal;
   let normalized: NormalizedDate;
@@ -337,37 +483,45 @@ function formPartsOf(parts: StoredParts, calendar: SourceCalendar): DateParts {
     year: String(era === 'bce' ? 1 - parts.year : parts.year),
     month: parts.month === undefined ? '' : String(parts.month),
     day: parts.day === undefined ? '' : String(parts.day),
+    time: '',
   };
 }
 
 /**
- * The form that shows a stored date, or `null` for one this form cannot show (an instant).
- * `approximate` and `note` are the stored rule's: they live beside the original, not in it.
+ * The form that shows a stored date rule: every date the app can store has one. A date with no
+ * original (only its wording, saved as written or as approximate wording) is `pending` or
+ * `around`. `approximate` and `note` are the stored rule's: they live beside the original.
  */
-export function dateFormOfOriginal(
-  original: DateOriginal,
-  approximate: boolean,
-  note?: string,
-): DateForm | null {
+export function dateFormOfRule({
+  originalText,
+  normalizationState,
+  definition: { original, approximate, note },
+}: DateRuleFields): DateForm {
+  const base = { ...emptyDateForm(), note: note ?? '', approximate };
+  if (original === null) {
+    return {
+      ...base,
+      mode: normalizationState === 'not_required' ? 'around' : 'pending',
+      wording: originalText ?? '',
+    };
+  }
   if (original.form === 'window') {
     return {
-      ...emptyDateForm(),
-      note: note ?? '',
+      ...base,
       calendar: original.calendar,
       mode: 'between',
       from: formPartsOf(original.from, original.calendar),
       to: formPartsOf(original.to, original.calendar),
     };
   }
-  if (original.precision === 'instant') {
-    return null;
-  }
+  const from = formPartsOf(original, original.calendar);
   return {
-    ...emptyDateForm(),
-    note: note ?? '',
+    ...base,
     calendar: original.calendar,
-    from: formPartsOf(original, original.calendar),
-    approximate,
+    from:
+      original.precision === 'instant'
+        ? { ...from, precision: 'instant', time: timeOfSecond(original.secondOfDay ?? 0) }
+        : from,
     toleranceYears: original.toleranceYears === undefined ? '' : String(original.toleranceYears),
     intercalationUncertain: original.intercalationUncertain === true,
     intercalationDays:

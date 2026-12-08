@@ -2,7 +2,7 @@ export {
   DATE_MODES,
   DATE_PRECISIONS,
   ERAS,
-  dateFormOfOriginal,
+  dateFormOfRule,
   dateRuleFields,
   dateWindow,
 } from './date-form';

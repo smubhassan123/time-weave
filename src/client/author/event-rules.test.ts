@@ -5,7 +5,7 @@ import { normalizeProductRule, productRuleSchema, timingRuleSchema } from '@/sha
 import type { AuthoredRule, ProductRule } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { bodyOfRule, draftOfRule, newEventRuleDraft, ruleOfDraft } from './event-rules';
+import { draftOfRule, insideRuleDraft, newEventRuleDraft, ruleOfDraft } from './event-rules';
 import type { EventRuleBody, EventRuleContext, EventRuleDraft } from './event-rules';
 import { ALI_LIFE_ID, BADR_ID, EVENT_ID, EVENT_RULE_ID, HIJRA_ID, UHUD_ID } from './testing/events';
 
@@ -36,10 +36,37 @@ const order = (
   otherId: UHUD_ID,
   mine: 'start',
   theirs: 'end',
+  reversed: false,
   ...patch,
 });
 
 const days = (min: string, max: string) => ({ unit: 'days' as const, min, max });
+
+const gap = (
+  patch: Partial<Extract<EventRuleBody, { kind: 'gap' }>> = {},
+): Extract<EventRuleBody, { kind: 'gap' }> => ({
+  kind: 'gap',
+  direction: 'after',
+  otherId: UHUD_ID,
+  mine: 'start',
+  theirs: 'end',
+  elapsed: days('3', '5'),
+  ...patch,
+});
+
+const years = (
+  patch: Partial<Extract<EventRuleBody, { kind: 'years' }>> = {},
+): Extract<EventRuleBody, { kind: 'years' }> => ({
+  kind: 'years',
+  direction: 'after',
+  otherId: HIJRA_ID,
+  mine: 'start',
+  theirs: 'start',
+  form: 'age',
+  calendar: 'hijri',
+  years: '3',
+  ...patch,
+});
 
 const startDate = (() => {
   const date = dateRuleFields({
@@ -92,7 +119,7 @@ const cases: {
   },
   {
     name: 'gap (this began after the other ended)',
-    body: { kind: 'gap', direction: 'after', otherId: UHUD_ID, elapsed: days('3', '5') },
+    body: gap(),
     product: {
       kind: 'gap',
       x: UHUD_ID,
@@ -102,7 +129,12 @@ const cases: {
   },
   {
     name: 'gap (this ended before the other began)',
-    body: { kind: 'gap', direction: 'before', otherId: UHUD_ID, elapsed: days('', '5') },
+    body: gap({
+      direction: 'before',
+      mine: 'end',
+      theirs: 'start',
+      elapsed: days('', '5'),
+    }),
     product: {
       kind: 'gap',
       x: EVENT_ID,
@@ -135,8 +167,8 @@ const cases: {
     context: moment,
   },
   {
-    name: 'age_at_event',
-    body: { kind: 'age', lifespanEventId: ALI_LIFE_ID, calendar: 'hijri', years: '63' },
+    name: 'age_at_event (the other event is the person, from their birth to the start of this one)',
+    body: years({ otherId: ALI_LIFE_ID, form: 'aged', years: '63' }),
     product: {
       kind: 'age_at_event',
       lifespanEventId: ALI_LIFE_ID,
@@ -147,15 +179,7 @@ const cases: {
   },
   {
     name: 'calendar_years_after in the age form',
-    body: {
-      kind: 'years',
-      otherId: HIJRA_ID,
-      theirs: 'start',
-      mine: 'end',
-      form: 'age',
-      calendar: 'hijri',
-      years: '3',
-    },
+    body: years({ mine: 'end' }),
     product: {
       kind: 'calendar_years_after',
       from: { eventId: HIJRA_ID, endpoint: 'start' },
@@ -167,15 +191,7 @@ const cases: {
   },
   {
     name: 'calendar_years_after in the era form',
-    body: {
-      kind: 'years',
-      otherId: HIJRA_ID,
-      theirs: 'end',
-      mine: 'start',
-      form: 'era',
-      calendar: 'julian',
-      years: '3',
-    },
+    body: years({ theirs: 'end', form: 'era', calendar: 'julian' }),
     product: {
       kind: 'calendar_years_after',
       from: { eventId: HIJRA_ID, endpoint: 'end' },
@@ -184,6 +200,116 @@ const cases: {
       calendar: 'julian',
       form: 'era',
     },
+  },
+  {
+    name: 'strictly_before between the chosen endpoints',
+    body: order('strictly_before', { mine: 'start', theirs: 'end' }),
+    product: {
+      kind: 'strictly_before',
+      x: { eventId: EVENT_ID, endpoint: 'start' },
+      y: { eventId: UHUD_ID, endpoint: 'end' },
+    },
+  },
+  {
+    name: 'strictly_before, read from the other event (later than)',
+    body: order('strictly_after', { mine: 'end', theirs: 'end' }),
+    product: {
+      kind: 'strictly_before',
+      x: { eventId: UHUD_ID, endpoint: 'end' },
+      y: { eventId: EVENT_ID, endpoint: 'end' },
+    },
+  },
+  {
+    name: 'at_or_before, read from the other event (at or after)',
+    body: order('at_or_after', { mine: 'start', theirs: 'end' }),
+    product: {
+      kind: 'at_or_before',
+      x: { eventId: UHUD_ID, endpoint: 'end' },
+      y: { eventId: EVENT_ID, endpoint: 'start' },
+    },
+  },
+  {
+    name: 'same_instant between the chosen endpoints',
+    body: order('same_instant', { mine: 'end', theirs: 'end' }),
+    product: {
+      kind: 'same_instant',
+      x: { eventId: EVENT_ID, endpoint: 'end' },
+      y: { eventId: UHUD_ID, endpoint: 'end' },
+    },
+  },
+  {
+    name: 'same_instant, stored with the other event first',
+    body: order('same_instant', { mine: 'end', theirs: 'start', reversed: true }),
+    product: {
+      kind: 'same_instant',
+      x: { eventId: UHUD_ID, endpoint: 'start' },
+      y: { eventId: EVENT_ID, endpoint: 'end' },
+    },
+  },
+  {
+    name: 'same_time, stored with the other event first',
+    body: order('same_time', { reversed: true }),
+    product: { kind: 'same_time', x: UHUD_ID, y: EVENT_ID },
+  },
+  {
+    name: 'a gap between other endpoints, read from the other event',
+    body: gap({ direction: 'after', mine: 'end', theirs: 'end' }),
+    product: {
+      kind: 'gap',
+      x: UHUD_ID,
+      xEndpoint: 'end',
+      y: EVENT_ID,
+      yEndpoint: 'end',
+      elapsed: { unit: 'days', min: '3', max: '5' },
+    },
+  },
+  {
+    name: 'calendar_years_after counted from this event, to the other',
+    body: years({ direction: 'before', mine: 'end', form: 'era' }),
+    product: {
+      kind: 'calendar_years_after',
+      from: { eventId: EVENT_ID, endpoint: 'end' },
+      to: { eventId: HIJRA_ID, endpoint: 'start' },
+      years: 3,
+      calendar: 'hijri',
+      form: 'era',
+    },
+  },
+  {
+    name: 'age_at_event of this person at another event, between chosen endpoints',
+    body: years({
+      direction: 'before',
+      otherId: UHUD_ID,
+      form: 'aged',
+      theirs: 'end',
+      years: '40',
+    }),
+    product: {
+      kind: 'age_at_event',
+      lifespanEventId: EVENT_ID,
+      lifespanEndpoint: 'start',
+      eventId: UHUD_ID,
+      eventEndpoint: 'end',
+      years: 40,
+      calendar: 'hijri',
+    },
+  },
+  {
+    name: 'a rule between this event’s own start and end',
+    body: years({ direction: 'before', otherId: EVENT_ID, theirs: 'end', years: '63' }),
+    product: {
+      kind: 'calendar_years_after',
+      from: { eventId: EVENT_ID, endpoint: 'start' },
+      to: { eventId: EVENT_ID, endpoint: 'end' },
+      years: 63,
+      calendar: 'hijri',
+      form: 'age',
+    },
+  },
+  {
+    name: 'contained_in itself',
+    body: order('inside', { otherId: EVENT_ID }),
+    product: { kind: 'contained_in', x: EVENT_ID, y: EVENT_ID },
   },
 ];
 
@@ -210,9 +336,9 @@ describe('the payload of every rule kind', () => {
     ).toMatchObject({ ok: true, rule: { definition: { unit: 'hours', min: '1.5', max: '4' } } });
   });
 
-  it('covers all twelve product rules of plan 5.8', () => {
+  it('covers every product rule: the twelve of plan 5.8, and the two between any endpoints', () => {
     const offered = productRuleSchema.options.map((option) => option.shape.kind.value).sort();
-    expect(offered).toHaveLength(12);
+    expect(offered).toHaveLength(14);
     const covered = [...new Set(cases.map(({ product }) => product.kind))].sort();
     expect(covered).toEqual(offered);
   });
@@ -268,11 +394,11 @@ describe('the payload of every rule kind', () => {
       kind: 'duration',
     });
     expect(draftOfRule(inside, ctx)).toMatchObject({ relation: 'contains', otherId: UHUD_ID });
-    const gap = stored(
-      draftOf({ kind: 'gap', direction: 'after', otherId: EVENT_ID, elapsed: days('1', '2') }),
-      { eventId: UHUD_ID, kind: 'duration' },
-    );
-    expect(draftOfRule(gap, ctx)).toMatchObject({
+    const storedGap = stored(draftOf(gap({ otherId: EVENT_ID, elapsed: days('1', '2') })), {
+      eventId: UHUD_ID,
+      kind: 'duration',
+    });
+    expect(draftOfRule(storedGap, ctx)).toMatchObject({
       kind: 'gap',
       direction: 'before',
       otherId: UHUD_ID,
@@ -280,90 +406,150 @@ describe('the payload of every rule kind', () => {
   });
 });
 
-describe('a rule the editor only keeps', () => {
-  const keptFor = (rule: ProductRule, context = ctx) =>
+describe('every rule that names the event can be edited', () => {
+  const draftFor = (rule: ProductRule, context = ctx) =>
     draftOfRule(
       { ruleId: EVENT_RULE_ID, rule: normalizeProductRule(rule), citations: [] },
       context,
     );
 
-  it('is kept whole when it is not about this event, or reads only from the other side', () => {
-    const rules: ProductRule[] = [
-      // Not this event's date.
-      { kind: 'endpoint_date', x: { eventId: UHUD_ID, endpoint: 'start' }, date: startDate },
-      // "At or before" from the other event's side.
-      {
+  it('reads a rule that the other event holds first from this event’s side, and keeps its endpoints', () => {
+    // "At or before" from the other event's side: the other's start is not later than this end.
+    expect(
+      draftFor({
         kind: 'at_or_before',
         x: { eventId: UHUD_ID, endpoint: 'start' },
         y: { eventId: EVENT_ID, endpoint: 'end' },
-      },
-      // The duration of another event.
-      { kind: 'duration', x: UHUD_ID, elapsed: { unit: 'days', min: '1', max: null } },
-      // Two other events.
-      { kind: 'before', x: UHUD_ID, y: BADR_ID },
-      // This event as the earlier point of an age.
-      {
-        kind: 'age_at_event',
-        lifespanEventId: EVENT_ID,
-        eventId: UHUD_ID,
-        years: 3,
-        calendar: 'hijri',
-      },
-      // Calendar years counted from this event.
-      {
+      }),
+    ).toMatchObject({
+      kind: 'order',
+      relation: 'at_or_after',
+      otherId: UHUD_ID,
+      mine: 'end',
+      theirs: 'start',
+    });
+    // Calendar years counted from this event to another.
+    expect(
+      draftFor({
         kind: 'calendar_years_after',
         from: { eventId: EVENT_ID, endpoint: 'start' },
         to: { eventId: UHUD_ID, endpoint: 'start' },
         years: 3,
         calendar: 'hijri',
         form: 'age',
-      },
-    ];
-    for (const rule of rules) {
-      const draft = keptFor(rule);
-      expect(draft).toMatchObject({ kind: 'kept', rule: normalizeProductRule(rule) });
-      expect(ruleOfDraft(draft, ctx)).toEqual({ ok: true, rule: normalizeProductRule(rule) });
-    }
+      }),
+    ).toMatchObject({ kind: 'years', direction: 'before', otherId: UHUD_ID, years: '3' });
+    // This person's age at another event.
+    expect(
+      draftFor({
+        kind: 'age_at_event',
+        lifespanEventId: EVENT_ID,
+        eventId: UHUD_ID,
+        years: 40,
+        calendar: 'hijri',
+      }),
+    ).toMatchObject({ kind: 'years', direction: 'before', form: 'aged', otherId: UHUD_ID });
   });
 
-  it('is kept when it compares endpoints the product rules never make', () => {
-    const rule = normalizeProductRule({ kind: 'before', x: EVENT_ID, y: UHUD_ID });
-    if (rule.kind !== 'endpoint_order') {
-      throw new Error('expected an order rule');
-    }
-    // Start before end, strictly: no product rule says this.
-    const odd = {
-      ...rule,
-      eventA: { eventId: EVENT_ID, endpoint: 'start' as const },
-      eventB: { eventId: UHUD_ID, endpoint: 'end' as const },
-    };
-    expect(bodyOfRule(odd, ctx)).toBeNull();
+  it('shows the friendly relation when the endpoints are the ones it fixes, and the endpoints otherwise', () => {
+    const strict = (a: 'start' | 'end', b: 'start' | 'end', mineFirst = true) =>
+      draftFor({
+        kind: 'strictly_before',
+        x: mineFirst ? { eventId: EVENT_ID, endpoint: a } : { eventId: UHUD_ID, endpoint: a },
+        y: mineFirst ? { eventId: UHUD_ID, endpoint: b } : { eventId: EVENT_ID, endpoint: b },
+      });
+    expect(strict('end', 'start')).toMatchObject({ relation: 'before' });
+    expect(strict('start', 'start')).toMatchObject({ relation: 'starts_before' });
+    expect(strict('start', 'end')).toMatchObject({
+      relation: 'strictly_before',
+      mine: 'start',
+      theirs: 'end',
+    });
+    expect(strict('end', 'end', false)).toMatchObject({
+      relation: 'strictly_after',
+      mine: 'end',
+      theirs: 'end',
+    });
+    expect(strict('start', 'start', false)).toMatchObject({ relation: 'starts_after' });
   });
 
-  it('keeps an exact instant, which the date form cannot show', () => {
-    const instant = normalizeProductRule({
-      kind: 'endpoint_date',
-      x: { eventId: EVENT_ID, endpoint: 'start' },
-      date: {
-        originalText: 'x',
-        normalizationState: 'normalized',
-        normalizationPolicyVersion: 'civil-axis-v1',
-        definition: {
-          original: {
-            form: 'date',
-            calendar: 'gregorian',
-            precision: 'instant',
-            year: 1970,
-            month: 1,
-            day: 1,
-            secondOfDay: 5,
-          },
-          bound: { lower: '5', lowerInclusive: true, upper: '5', upperInclusive: true },
-          approximate: false,
-        },
+  it('reads the same-time rules from either side, and remembers which event the rule names first', () => {
+    const equal = (x: 'start' | 'end', y: 'start' | 'end', mineFirst: boolean) =>
+      draftFor({
+        kind: 'same_instant',
+        x: { eventId: mineFirst ? EVENT_ID : UHUD_ID, endpoint: x },
+        y: { eventId: mineFirst ? UHUD_ID : EVENT_ID, endpoint: y },
+      });
+    expect(equal('start', 'start', true)).toMatchObject({ relation: 'same_time', reversed: false });
+    expect(equal('start', 'start', false)).toMatchObject({ relation: 'same_time', reversed: true });
+    expect(equal('end', 'start', true)).toMatchObject({ relation: 'meets' });
+    expect(equal('end', 'start', false)).toMatchObject({ relation: 'met_by' });
+    expect(equal('start', 'end', true)).toMatchObject({
+      relation: 'same_instant',
+      mine: 'start',
+      theirs: 'end',
+      reversed: false,
+    });
+    expect(equal('start', 'end', false)).toMatchObject({
+      relation: 'same_instant',
+      mine: 'end',
+      theirs: 'start',
+      reversed: true,
+    });
+  });
+
+  it('reads a rule that names this event twice with this event first', () => {
+    expect(
+      draftFor({
+        kind: 'gap',
+        x: EVENT_ID,
+        y: EVENT_ID,
+        elapsed: { unit: 'days', min: '1', max: null },
+      }),
+    ).toMatchObject({
+      kind: 'gap',
+      direction: 'before',
+      otherId: EVENT_ID,
+      mine: 'end',
+      theirs: 'start',
+    });
+  });
+
+  it('shows a rule that does not name this event for what it is: a mistake in the caller', () => {
+    expect(() => draftFor({ kind: 'before', x: UHUD_ID, y: BADR_ID })).toThrow(/does not name/);
+  });
+
+  it('shows an exact instant, and a date with only its words', () => {
+    const instant = dateRuleFields({
+      ...emptyDateForm(),
+      calendar: 'gregorian',
+      from: {
+        ...emptyDateParts(),
+        precision: 'instant',
+        year: '1970',
+        month: '1',
+        day: '1',
+        time: '00:00:05',
       },
     });
-    expect(bodyOfRule(instant, ctx)).toBeNull();
+    const words = dateRuleFields({
+      ...emptyDateForm(),
+      mode: 'around',
+      wording: 'about the time of the treaty',
+    });
+    for (const date of [instant, words]) {
+      if (!date.ok) {
+        throw new Error(date.message);
+      }
+      const rule = normalizeProductRule({
+        kind: 'endpoint_date',
+        x: { eventId: EVENT_ID, endpoint: 'start' },
+        date: date.fields,
+      });
+      const draft = draftOfRule({ ruleId: EVENT_RULE_ID, rule, citations: [] }, ctx);
+      expect(draft.kind).toBe('date');
+      expect(ruleOfDraft(draft, ctx)).toEqual({ ok: true, rule });
+    }
   });
 });
 
@@ -373,12 +559,14 @@ describe('what stops a rule from being saved', () => {
     return result.ok ? null : result.message;
   };
 
-  it('needs the other event, and not this one', () => {
+  it('needs the other event', () => {
     expect(message(order('after', { otherId: '' }))).toBe(text.chooseEvent);
-    expect(message(order('after', { otherId: EVENT_ID }))).toBe(text.itself);
-    expect(message({ kind: 'gap', direction: 'after', otherId: '', elapsed: days('1', '') })).toBe(
-      text.chooseEvent,
-    );
+    expect(message(gap({ otherId: '', elapsed: days('1', '') }))).toBe(text.chooseEvent);
+  });
+
+  it('lets a rule name this event twice, for its own start and end', () => {
+    expect(message(order('strictly_before', { otherId: EVENT_ID, theirs: 'end' }))).toBeNull();
+    expect(message(gap({ otherId: EVENT_ID, elapsed: days('1', '') }))).toBeNull();
   });
 
   it('needs a date, with the calendar module’s reason when it is impossible', () => {
@@ -388,86 +576,58 @@ describe('what stops a rule from being saved', () => {
   });
 
   it('needs an amount in digits, not below 0, and the least not above the most', () => {
-    const gap = (min: string, max: string) =>
-      message({ kind: 'gap', direction: 'after', otherId: UHUD_ID, elapsed: days(min, max) });
-    expect(gap('', '')).toBe(text.noAmount);
-    expect(gap('soon', '')).toBe(text.amount);
-    expect(gap('-1', '')).toBe(text.amount);
-    expect(gap('1e3', '')).toBe(text.amount);
-    expect(gap('5', '3')).toBe(text.minOverMax);
-    expect(gap('0.5', '')).toBeNull();
-    expect(gap('3', '3')).toBeNull();
+    const amounts = (min: string, max: string) => message(gap({ elapsed: days(min, max) }));
+    expect(amounts('', '')).toBe(text.noAmount);
+    expect(amounts('soon', '')).toBe(text.amount);
+    expect(amounts('-1', '')).toBe(text.amount);
+    expect(amounts('1e3', '')).toBe(text.amount);
+    expect(amounts('5', '3')).toBe(text.minOverMax);
+    expect(amounts('0.5', '')).toBeNull();
+    expect(amounts('3', '3')).toBeNull();
   });
 
   it('needs an age to be a whole number of years within the calendar, for a person and a calendar', () => {
-    const age = (patch: Partial<Extract<EventRuleBody, { kind: 'age' }>>) =>
-      message({
-        kind: 'age',
-        lifespanEventId: ALI_LIFE_ID,
-        calendar: 'hijri',
-        years: '63',
-        ...patch,
-      });
+    const age = (patch: Partial<Extract<EventRuleBody, { kind: 'years' }>>) =>
+      message(years({ otherId: ALI_LIFE_ID, form: 'aged', years: '63', ...patch }));
     expect(age({})).toBeNull();
-    expect(age({ lifespanEventId: '' })).toBe(text.choosePerson);
+    expect(age({ otherId: '' })).toBe(text.choosePerson);
     expect(age({ calendar: '' })).toBe(text.chooseCalendar);
     expect(age({ years: 'sixty' })).toMatch(/^Enter the years as a whole number from 0 to \d+\.$/);
     expect(age({ years: '-3' })).toMatch(/whole number/);
   });
 
   describe('“N years after”: a form and a calendar are required, never defaulted (plan 5.9)', () => {
-    const years = (patch: Partial<Extract<EventRuleBody, { kind: 'years' }>>) =>
-      message({
-        kind: 'years',
-        otherId: HIJRA_ID,
-        theirs: 'start',
-        mine: 'start',
-        form: 'age',
-        calendar: 'hijri',
-        years: '3',
-        ...patch,
-      });
+    const yearsMessage = (patch: Partial<Extract<EventRuleBody, { kind: 'years' }>>) =>
+      message(years(patch));
 
     it('starts with neither chosen, so a new one cannot be saved as it is', () => {
       const fresh = newEventRuleDraft('years', EVENT_RULE_ID);
       expect(fresh).toMatchObject({ kind: 'years', form: '', calendar: '' });
-      const filledIn = draftOf({
-        kind: 'years',
-        otherId: HIJRA_ID,
-        theirs: 'start',
-        mine: 'start',
-        form: '',
-        calendar: '',
-        years: '3',
-      });
-      expect(ruleOfDraft(filledIn, ctx)).toEqual({
+      expect(ruleOfDraft(draftOf(years({ form: '', calendar: '' })), ctx)).toEqual({
         ok: false,
         message: text.chooseForm,
       });
     });
 
+    it('starts an age with the “aged” form chosen, and no calendar', () => {
+      expect(newEventRuleDraft('age', EVENT_RULE_ID)).toMatchObject({
+        kind: 'years',
+        form: 'aged',
+        calendar: '',
+      });
+    });
+
     it('refuses a missing form and a missing calendar, each with its own message', () => {
-      expect(years({})).toBeNull();
-      expect(years({ form: '' })).toBe(text.chooseForm);
-      expect(years({ calendar: '' })).toBe(text.chooseCalendar);
-      expect(years({ form: '', calendar: '' })).toBe(text.chooseForm);
+      expect(yearsMessage({})).toBeNull();
+      expect(yearsMessage({ form: '' })).toBe(text.chooseForm);
+      expect(yearsMessage({ calendar: '' })).toBe(text.chooseCalendar);
+      expect(yearsMessage({ form: '', calendar: '' })).toBe(text.chooseForm);
     });
 
     it('stores the form and calendar the author chose', () => {
       for (const form of ['age', 'era'] as const) {
         for (const calendar of ['hijri', 'julian', 'gregorian'] as const) {
-          const result = ruleOfDraft(
-            draftOf({
-              kind: 'years',
-              otherId: HIJRA_ID,
-              theirs: 'start',
-              mine: 'start',
-              form,
-              calendar,
-              years: '2',
-            }),
-            ctx,
-          );
+          const result = ruleOfDraft(draftOf(years({ form, calendar, years: '2' })), ctx);
           expect(result).toMatchObject({
             ok: true,
             rule: { kind: 'elapsed_calendar_years', yearCountForm: form, sourceCalendar: calendar },
@@ -477,13 +637,13 @@ describe('what stops a rule from being saved', () => {
     });
 
     it('counts the Nth year from 1, and keeps the years within the calendar', () => {
-      expect(years({ form: 'era', years: '0' })).toMatch(/from 1 to/);
-      expect(years({ form: 'age', years: '0' })).toBeNull();
-      expect(years({ years: '100000' })).toMatch(/whole number from 0 to/);
+      expect(yearsMessage({ form: 'era', years: '0' })).toMatch(/from 1 to/);
+      expect(yearsMessage({ form: 'age', years: '0' })).toBeNull();
+      expect(yearsMessage({ years: '100000' })).toMatch(/whole number from 0 to/);
     });
 
     it('needs the other event', () => {
-      expect(years({ otherId: '' })).toBe(text.chooseEvent);
+      expect(yearsMessage({ otherId: '' })).toBe(text.chooseEvent);
     });
   });
 });
@@ -492,8 +652,15 @@ describe('newEventRuleDraft', () => {
   it('starts each kind of rule empty, with nothing chosen for the author', () => {
     for (const kind of ['date', 'order', 'gap', 'duration', 'age', 'years'] as const) {
       const draft = newEventRuleDraft(kind, EVENT_RULE_ID);
-      expect(draft).toMatchObject({ kind, id: EVENT_RULE_ID, citations: [] });
+      expect(draft).toMatchObject({ id: EVENT_RULE_ID, citations: [] });
       expect(ruleOfDraft(draft, ctx).ok).toBe(false);
     }
+  });
+
+  it('makes “inside a period” ready to save', () => {
+    expect(ruleOfDraft(insideRuleDraft(EVENT_RULE_ID, UHUD_ID), ctx)).toEqual({
+      ok: true,
+      rule: normalizeProductRule({ kind: 'contained_in', x: EVENT_ID, y: UHUD_ID }),
+    });
   });
 });

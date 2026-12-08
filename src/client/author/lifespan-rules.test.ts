@@ -5,20 +5,27 @@ import { AXIS_POLICY_ID } from '@/shared/calendar';
 import { normalizeProductRule, timingRuleSchema } from '@/shared/model';
 import type { DateRuleFields, TimingRule } from '@/shared/model';
 
-import { draftOfRule, newRuleDraft, ownRuleIds, ruleOfDraft } from './lifespan-rules';
+import {
+  LINK_RULE_KINDS,
+  draftOfRule,
+  newLinkRuleDraft,
+  newRuleDraft,
+  ownRuleIds,
+  ruleOfDraft,
+} from './lifespan-rules';
 import type { LifespanRuleDraft } from './lifespan-rules';
 import {
   AGE_RULE_ID,
   BIRTH_RULE_ID,
   LIFESPAN_ID,
   SOURCE_ID,
-  birthRule,
   storedAge,
   storedBirth,
   storedRules,
 } from './testing/builders';
 
 const ID = '00000000-0000-4000-8000-0000000000f1';
+const OTHER_EVENT = '00000000-0000-4000-8000-0000000000e9';
 
 describe('newRuleDraft', () => {
   it('starts a date rule on the start or the end of the lifespan, and an age rule', () => {
@@ -95,12 +102,17 @@ describe('ruleOfDraft', () => {
     ).toBe(true);
   });
 
-  it('gives a kept rule back as it is', () => {
+  it('makes a rule with another event, from the lifespan’s side, as the event editor does', () => {
+    const draft = newLinkRuleDraft('order', ID);
+    expect(ruleOfDraft(draft, LIFESPAN_ID).ok).toBe(false);
+    if (draft.kind !== 'order') {
+      throw new Error('expected an order rule');
+    }
     expect(
-      ruleOfDraft({ kind: 'kept', id: ID, citations: [], rule: birthRule }, LIFESPAN_ID),
+      ruleOfDraft({ ...draft, otherId: OTHER_EVENT, relation: 'before' }, LIFESPAN_ID),
     ).toEqual({
       ok: true,
-      rule: birthRule,
+      rule: normalizeProductRule({ kind: 'before', x: LIFESPAN_ID, y: OTHER_EVENT }),
     });
   });
 });
@@ -131,7 +143,7 @@ describe('draftOfRule', () => {
     });
   });
 
-  it('shows an age stored as the age rule kind the same way', () => {
+  it('shows an age stored as the age rule kind as a rule of its own, so it is saved as it was found', () => {
     const rule: TimingRule = {
       kind: 'age',
       eventA: { eventId: LIFESPAN_ID, endpoint: 'start' },
@@ -145,11 +157,9 @@ describe('draftOfRule', () => {
       sourcePrecision: null,
       yearCountForm: 'age',
     };
-    expect(draftOfRule({ ruleId: ID, rule, citations: [] }, LIFESPAN_ID)).toMatchObject({
-      kind: 'age',
-      calendar: 'hijri',
-      years: '63',
-    });
+    const draft = draftOfRule({ ruleId: ID, rule, citations: [] }, LIFESPAN_ID);
+    expect(draft).toMatchObject({ kind: 'years', form: 'aged', otherId: LIFESPAN_ID, years: '63' });
+    expect(ruleOfDraft(draft, LIFESPAN_ID)).toEqual({ ok: true, rule });
   });
 
   it('turns a draft back into the stored rule it came from', () => {
@@ -188,7 +198,7 @@ describe('draftOfRule', () => {
     }
   });
 
-  it('keeps every other rule as it is: one the editor does not know is never rewritten', () => {
+  it('shows every other rule on the lifespan as a rule the event editor edits, and saves it as found', () => {
     const birth = { eventId: LIFESPAN_ID, endpoint: 'start' } as const;
     const date = (fields: DateRuleFields): TimingRule =>
       normalizeProductRule({ kind: 'endpoint_date', x: birth, date: fields });
@@ -200,9 +210,9 @@ describe('draftOfRule', () => {
         normalizationPolicyVersion: null,
         definition: { original: null, bound: null, approximate: false },
       }),
-      // A normalized date that does not read as the editor's own (it names no original).
+      // An exact instant.
       date({
-        originalText: 'x',
+        originalText: '1 January 1970 CE, 00:00:05',
         normalizationState: 'normalized',
         normalizationPolicyVersion: AXIS_POLICY_ID,
         definition: {
@@ -219,13 +229,18 @@ describe('draftOfRule', () => {
           approximate: false,
         },
       }),
-      // Birth before another event.
+      // Birth at or before another event, and the other way round.
       normalizeProductRule({
         kind: 'at_or_before',
         x: birth,
-        y: { eventId: ID, endpoint: 'start' },
+        y: { eventId: OTHER_EVENT, endpoint: 'start' },
       }),
-      // An age counted as an era, not as full years.
+      normalizeProductRule({
+        kind: 'at_or_before',
+        x: { eventId: OTHER_EVENT, endpoint: 'start' },
+        y: birth,
+      }),
+      // An age counted as an era, not as full years, from birth to death.
       normalizeProductRule({
         kind: 'calendar_years_after',
         from: birth,
@@ -234,21 +249,34 @@ describe('draftOfRule', () => {
         calendar: 'hijri',
         form: 'era',
       }),
+      // Their age at another event.
+      normalizeProductRule({
+        kind: 'age_at_event',
+        lifespanEventId: LIFESPAN_ID,
+        eventId: OTHER_EVENT,
+        years: 40,
+        calendar: 'hijri',
+      }),
     ];
     for (const rule of others) {
-      expect(draftOfRule({ ruleId: ID, rule, citations: [] }, LIFESPAN_ID)).toEqual({
-        kind: 'kept',
-        id: ID,
-        citations: [],
-        rule,
-      });
+      const draft = draftOfRule({ ruleId: ID, rule, citations: [] }, LIFESPAN_ID);
+      expect(draft).toMatchObject({ id: ID, citations: [] });
+      expect(draft.kind).not.toBe('age');
+      expect(ruleOfDraft(draft, LIFESPAN_ID)).toEqual({ ok: true, rule });
     }
+  });
+
+  it('offers each kind of rule with another event, from the lifespan’s side', () => {
+    expect(LINK_RULE_KINDS.map((kind) => newLinkRuleDraft(kind, ID))).toMatchObject([
+      { kind: 'order' },
+      { kind: 'gap' },
+      { kind: 'years', form: 'aged', direction: 'before' },
+      { kind: 'years', form: '' },
+    ]);
   });
 });
 
 describe('ownRuleIds', () => {
-  const OTHER_EVENT = '00000000-0000-4000-8000-0000000000e9';
-
   it('lists the rules that name only the lifespan, and leaves out one tied to another event', () => {
     const tied = normalizeProductRule({
       kind: 'before',
@@ -257,7 +285,7 @@ describe('ownRuleIds', () => {
     });
     const drafts: LifespanRuleDraft[] = [
       ...storedRules.map((stored) => draftOfRule(stored, LIFESPAN_ID)),
-      { kind: 'kept', id: ID, citations: [], rule: tied },
+      draftOfRule({ ruleId: ID, rule: tied, citations: [] }, LIFESPAN_ID),
     ];
     expect(ownRuleIds(drafts, LIFESPAN_ID)).toEqual(storedRules.map((stored) => stored.ruleId));
   });

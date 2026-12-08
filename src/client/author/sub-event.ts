@@ -9,7 +9,7 @@ import { participationOperation, ruleOperation } from './event-edit';
 import type { EventForm } from './event-form';
 import { participationVersionOf } from './event-participants';
 import type { ParticipantDraft } from './event-participants';
-import type { EventRuleDraft } from './event-rules';
+import { insideRuleDraft } from './event-rules';
 
 const text = strings.author.event.editor.who.subEvent;
 
@@ -67,15 +67,7 @@ export function planSubEvent(
   if (!split.ok) {
     return fail(text.errors[split.reason]);
   }
-  const inside: EventRuleDraft = {
-    kind: 'order',
-    relation: 'inside',
-    otherId: parentId,
-    mine: 'start',
-    theirs: 'end',
-    id: ids.ruleId,
-    citations: [],
-  };
+  const inside = insideRuleDraft(ids.ruleId, parentId);
   return {
     ok: true,
     kept: split.kept,

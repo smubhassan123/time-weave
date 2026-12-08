@@ -1,4 +1,4 @@
-import { dateFormOfOriginal, dateRuleFields, emptyDateForm } from '@/shared/authoring';
+import { dateFormOfRule, dateRuleFields, emptyDateForm } from '@/shared/authoring';
 import type { DateForm } from '@/shared/authoring';
 import { getCalendar } from '@/shared/calendar';
 import {
@@ -18,7 +18,6 @@ import type {
   ProductRule,
   SourceCalendar,
   TimingRule,
-  YearCountForm,
 } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -27,14 +26,14 @@ const text = strings.author.event.rules;
 /**
  * The timing rules of an event that the event editor edits (plan 7.1), as the author fills them
  * in, seen from the event being edited. Each draft is turned into a stored rule by `ruleOfDraft`
- * and a stored rule into a draft by `draftOfRule`; the two are inverse for every rule the editor
- * offers. A rule the editor does not know how to show is a `kept` draft: it is shown, and it can
- * be removed, but never rewritten here.
+ * and a stored rule into a draft by `draftOfRule`; the two are inverse for every rule that names
+ * the event, so no rule is shown read-only: every stored shape has a draft, from either of its
+ * events (and from both, when a rule names one event twice).
  *
- * The twelve product rules of plan 5.8 each have a draft: before, after, starts before, at or
- * before, same time, meets, and contained in are the `order` relations (from either side of the
- * rule, so a rule reads right from both of its events); gap, duration, endpoint date, age at
- * event, and N calendar years after have their own.
+ * The product rules of plan 5.8 each have a draft, and so does every shape the model stores:
+ * order and same-time between the named endpoints, the friendly relations among them (before,
+ * after, starts before, meets, inside) with their endpoints fixed; a gap between any two
+ * endpoints; N years or an age between any two endpoints; the event's own dates and duration.
  */
 
 export interface EventRuleContext {
@@ -48,14 +47,29 @@ export const ORDER_RELATIONS = [
   'before',
   'starts_before',
   'starts_after',
-  'at_or_before',
   'same_time',
   'meets',
   'met_by',
   'inside',
   'contains',
+  'strictly_before',
+  'strictly_after',
+  'at_or_before',
+  'at_or_after',
+  'same_instant',
 ] as const;
 export type OrderRelation = (typeof ORDER_RELATIONS)[number];
+
+/** The relations that compare the two endpoints the author chooses, not fixed ones. */
+const ENDPOINT_RELATIONS: readonly OrderRelation[] = [
+  'strictly_before',
+  'strictly_after',
+  'at_or_before',
+  'at_or_after',
+  'same_instant',
+];
+export const comparesEndpoints = (relation: OrderRelation): boolean =>
+  ENDPOINT_RELATIONS.includes(relation);
 
 export const ELAPSED_UNITS = ['seconds', 'minutes', 'hours', 'days'] as const;
 export type ElapsedUnit = (typeof ELAPSED_UNITS)[number];
@@ -69,6 +83,14 @@ export interface ElapsedForm {
 
 export const emptyElapsed = (): ElapsedForm => ({ unit: 'days', min: '', max: '' });
 
+/** `after`: the other event's point comes first, and this event's after it. `before`: the reverse. */
+export const DIRECTIONS = ['after', 'before'] as const;
+export type Direction = (typeof DIRECTIONS)[number];
+
+/** How the years count: the two forms the sources use, or "aged N" from a lifespan (plan 5.9). */
+export const YEAR_FORMS = ['age', 'era', 'aged'] as const;
+export type YearForm = (typeof YEAR_FORMS)[number];
+
 /** The shapes of rule the editor offers, without the id and sources every draft carries. */
 export type EventRuleBody =
   | {
@@ -80,36 +102,38 @@ export type EventRuleBody =
   | {
       readonly kind: 'order';
       readonly relation: OrderRelation;
+      /** Any event, this one too (its own start against its own end). */
       readonly otherId: string;
-      /** The endpoints compared by "at or before": this event's, and the other event's. */
+      /** The endpoints the endpoint relations compare: this event's, and the other event's. */
       readonly mine: Endpoint;
       readonly theirs: Endpoint;
+      /**
+       * Same time reads the same from either event. This remembers which one the stored rule
+       * names first, so a rule is saved as it was found.
+       */
+      readonly reversed: boolean;
     }
   | {
-      /** The time between the end of one event and the start of the next. */
+      /** The time between a point of one event and a point of the other. */
       readonly kind: 'gap';
-      /** `after`: this event began a while after the other ended. `before`: it ended before. */
-      readonly direction: 'after' | 'before';
+      readonly direction: Direction;
       readonly otherId: string;
+      /** The endpoints the gap runs between: this event's, and the other event's. */
+      readonly mine: Endpoint;
+      readonly theirs: Endpoint;
       readonly elapsed: ElapsedForm;
     }
   | { readonly kind: 'duration'; readonly elapsed: ElapsedForm }
   | {
-      /** "Aged N at this event": N full years from the start of a lifespan to this event. */
-      readonly kind: 'age';
-      readonly lifespanEventId: string;
-      /** Empty until the author chooses: a missing calendar is an error, never a default. */
-      readonly calendar: SourceCalendar | '';
-      readonly years: string;
-    }
-  | {
-      /** "N years after" another event's endpoint, in the form and calendar the author chose. */
+      /** N years, or an age, from a point of one event to a point of the other. */
       readonly kind: 'years';
+      readonly direction: Direction;
       readonly otherId: string;
-      readonly theirs: Endpoint;
       readonly mine: Endpoint;
-      /** Empty until the author chooses: "N full years after" or "in the Nth year after". */
-      readonly form: YearCountForm | '';
+      readonly theirs: Endpoint;
+      /** Empty until the author chooses: a missing form is an error, never a default. */
+      readonly form: YearForm | '';
+      /** Empty until the author chooses: a missing calendar is an error, never a default. */
       readonly calendar: SourceCalendar | '';
       readonly years: string;
     };
@@ -119,31 +143,57 @@ interface Identity {
   readonly citations: readonly Citation[];
 }
 
-export type EventRuleDraft =
-  (EventRuleBody & Identity) | (Identity & { readonly kind: 'kept'; readonly rule: TimingRule });
+export type EventRuleDraft = EventRuleBody & Identity;
 
-/** What "+ Add a timing rule" can add. */
+/** What "+ Add a timing rule" can add. "Age" is "N years" in the form that counts from a lifespan. */
 export const NEW_RULE_KINDS = ['date', 'order', 'gap', 'duration', 'age', 'years'] as const;
 export type NewEventRuleKind = (typeof NEW_RULE_KINDS)[number];
+
+/** The endpoints of a gap that read most naturally: the end of the first event to the start of the next. */
+export const gapEndpointsOf = (direction: Direction): { mine: Endpoint; theirs: Endpoint } =>
+  direction === 'after' ? { mine: 'start', theirs: 'end' } : { mine: 'end', theirs: 'start' };
 
 function newBody(kind: NewEventRuleKind): EventRuleBody {
   switch (kind) {
     case 'date':
       return { kind, endpoint: 'start', date: emptyDateForm() };
     case 'order':
-      return { kind, relation: 'after', otherId: '', mine: 'start', theirs: 'end' };
+      return {
+        kind,
+        relation: 'after',
+        otherId: '',
+        mine: 'start',
+        theirs: 'end',
+        reversed: false,
+      };
     case 'gap':
-      return { kind, direction: 'after', otherId: '', elapsed: emptyElapsed() };
+      return {
+        kind,
+        direction: 'after',
+        otherId: '',
+        ...gapEndpointsOf('after'),
+        elapsed: emptyElapsed(),
+      };
     case 'duration':
       return { kind, elapsed: emptyElapsed() };
     case 'age':
-      return { kind, lifespanEventId: '', calendar: '', years: '' };
+      return {
+        kind: 'years',
+        direction: 'after',
+        otherId: '',
+        mine: 'start',
+        theirs: 'start',
+        form: 'aged',
+        calendar: '',
+        years: '',
+      };
     case 'years':
       return {
         kind,
+        direction: 'after',
         otherId: '',
-        theirs: 'start',
         mine: 'start',
+        theirs: 'start',
         form: '',
         calendar: '',
         years: '',
@@ -155,6 +205,11 @@ function newBody(kind: NewEventRuleKind): EventRuleBody {
 
 export function newEventRuleDraft(kind: NewEventRuleKind, id: string): EventRuleDraft {
   return { ...newBody(kind), id, citations: [] };
+}
+
+/** "Inside a period": this event happened inside `otherId` (a phase, a period). */
+export function insideRuleDraft(id: string, otherId: string): EventRuleDraft {
+  return { ...order('inside', otherId), id, citations: [] };
 }
 
 export type RuleResult =
@@ -221,35 +276,64 @@ function wholeYears(value: string, min: number, max: number): number | null {
 
 // Drafts to rules ------------------------------------------------------------------------------
 
+interface Point {
+  readonly eventId: string;
+  readonly endpoint: Endpoint;
+}
+
+/**
+ * The two points of a rule between this event and another, in the order the rule names them:
+ * this event's point first when `meFirst`.
+ */
+function pointsOf(
+  meFirst: boolean,
+  ctx: EventRuleContext,
+  body: { readonly otherId: string; readonly mine: Endpoint; readonly theirs: Endpoint },
+): { readonly first: Point; readonly second: Point } {
+  const mine = { eventId: ctx.eventId, endpoint: body.mine };
+  const theirs = { eventId: body.otherId, endpoint: body.theirs };
+  return meFirst ? { first: mine, second: theirs } : { first: theirs, second: mine };
+}
+
 /** The product rule that says `relation` between this event (`x`) and another. */
-function orderRule(body: Extract<EventRuleBody, { kind: 'order' }>, eventId: string): ProductRule {
-  const me = eventId;
+function orderRule(body: Extract<EventRuleBody, { kind: 'order' }>, ctx: EventRuleContext) {
+  const me = ctx.eventId;
   const other = body.otherId;
+  const mineFirst = pointsOf(true, ctx, body);
+  const theirsFirst = pointsOf(false, ctx, body);
   switch (body.relation) {
     case 'after':
-      return { kind: 'after', x: me, y: other };
+      return { kind: 'after', x: me, y: other } as const;
     case 'before':
-      return { kind: 'before', x: me, y: other };
+      return { kind: 'before', x: me, y: other } as const;
     case 'starts_before':
-      return { kind: 'starts_before', x: me, y: other };
+      return { kind: 'starts_before', x: me, y: other } as const;
     case 'starts_after':
-      return { kind: 'starts_before', x: other, y: me };
-    case 'at_or_before':
-      return {
-        kind: 'at_or_before',
-        x: { eventId: me, endpoint: body.mine },
-        y: { eventId: other, endpoint: body.theirs },
-      };
+      return { kind: 'starts_before', x: other, y: me } as const;
     case 'same_time':
-      return { kind: 'same_time', x: me, y: other };
+      return body.reversed
+        ? ({ kind: 'same_time', x: other, y: me } as const)
+        : ({ kind: 'same_time', x: me, y: other } as const);
     case 'meets':
-      return { kind: 'meets', x: me, y: other };
+      return { kind: 'meets', x: me, y: other } as const;
     case 'met_by':
-      return { kind: 'meets', x: other, y: me };
+      return { kind: 'meets', x: other, y: me } as const;
     case 'inside':
-      return { kind: 'contained_in', x: me, y: other };
+      return { kind: 'contained_in', x: me, y: other } as const;
     case 'contains':
-      return { kind: 'contained_in', x: other, y: me };
+      return { kind: 'contained_in', x: other, y: me } as const;
+    case 'strictly_before':
+      return { kind: 'strictly_before', x: mineFirst.first, y: mineFirst.second } as const;
+    case 'strictly_after':
+      return { kind: 'strictly_before', x: theirsFirst.first, y: theirsFirst.second } as const;
+    case 'at_or_before':
+      return { kind: 'at_or_before', x: mineFirst.first, y: mineFirst.second } as const;
+    case 'at_or_after':
+      return { kind: 'at_or_before', x: theirsFirst.first, y: theirsFirst.second } as const;
+    case 'same_instant': {
+      const { first, second } = body.reversed ? theirsFirst : mineFirst;
+      return { kind: 'same_instant', x: first, y: second } as const;
+    }
     default:
       return assertNever(body.relation);
   }
@@ -270,24 +354,24 @@ function productRuleOf(body: EventRuleBody, ctx: EventRuleContext): ProductRule 
       return { kind: 'endpoint_date', x, date: date.fields };
     }
     case 'order':
-      if (body.otherId === '') {
-        return text.errors.chooseEvent;
-      }
-      return body.otherId === ctx.eventId ? text.errors.itself : orderRule(body, ctx.eventId);
+      return body.otherId === '' ? text.errors.chooseEvent : orderRule(body, ctx);
     case 'gap': {
       if (body.otherId === '') {
         return text.errors.chooseEvent;
-      }
-      if (body.otherId === ctx.eventId) {
-        return text.errors.itself;
       }
       const elapsed = elapsedOf(body.elapsed);
       if (!elapsed.ok) {
         return elapsed.message;
       }
-      return body.direction === 'after'
-        ? { kind: 'gap', x: body.otherId, y: ctx.eventId, elapsed: elapsed.elapsed }
-        : { kind: 'gap', x: ctx.eventId, y: body.otherId, elapsed: elapsed.elapsed };
+      const { first, second } = pointsOf(body.direction === 'before', ctx, body);
+      return {
+        kind: 'gap',
+        x: first.eventId,
+        xEndpoint: first.endpoint,
+        y: second.eventId,
+        yEndpoint: second.endpoint,
+        elapsed: elapsed.elapsed,
+      };
     }
     case 'duration': {
       const elapsed = elapsedOf(body.elapsed);
@@ -295,28 +379,9 @@ function productRuleOf(body: EventRuleBody, ctx: EventRuleContext): ProductRule 
         ? { kind: 'duration', x: ctx.eventId, elapsed: elapsed.elapsed }
         : elapsed.message;
     }
-    case 'age': {
-      if (body.lifespanEventId === '') {
-        return text.errors.choosePerson;
-      }
-      if (body.calendar === '') {
-        return text.errors.chooseCalendar;
-      }
-      const max = getCalendar(body.calendar).maxElapsedYears;
-      const years = wholeYears(body.years, 0, max);
-      return years === null
-        ? fillTemplate(text.errors.years, { min: 0, max })
-        : {
-            kind: 'age_at_event',
-            lifespanEventId: body.lifespanEventId,
-            eventId: ctx.eventId,
-            years,
-            calendar: body.calendar,
-          };
-    }
     case 'years': {
       if (body.otherId === '') {
-        return text.errors.chooseEvent;
+        return body.form === 'aged' ? text.errors.choosePerson : text.errors.chooseEvent;
       }
       // Both are required, and neither has a default (plan 5.9).
       if (body.form === '') {
@@ -328,12 +393,24 @@ function productRuleOf(body: EventRuleBody, ctx: EventRuleContext): ProductRule 
       const min = body.form === 'era' ? 1 : 0;
       const max = getCalendar(body.calendar).maxElapsedYears;
       const years = wholeYears(body.years, min, max);
-      return years === null
-        ? fillTemplate(text.errors.years, { min, max })
+      if (years === null) {
+        return fillTemplate(text.errors.years, { min, max });
+      }
+      const { first, second } = pointsOf(body.direction === 'before', ctx, body);
+      return body.form === 'aged'
+        ? {
+            kind: 'age_at_event',
+            lifespanEventId: first.eventId,
+            lifespanEndpoint: first.endpoint,
+            eventId: second.eventId,
+            eventEndpoint: second.endpoint,
+            years,
+            calendar: body.calendar,
+          }
         : {
             kind: 'calendar_years_after',
-            from: { eventId: body.otherId, endpoint: body.theirs },
-            to: { eventId: ctx.eventId, endpoint: body.mine },
+            from: first,
+            to: second,
             years,
             calendar: body.calendar,
             form: body.form,
@@ -346,9 +423,6 @@ function productRuleOf(body: EventRuleBody, ctx: EventRuleContext): ProductRule 
 
 /** The rule a draft stands for, or what is wrong with it. */
 export function ruleOfDraft(draft: EventRuleDraft, ctx: EventRuleContext): RuleResult {
-  if (draft.kind === 'kept') {
-    return { ok: true, rule: draft.rule };
-  }
   const product = productRuleOf(draft, ctx);
   return typeof product === 'string'
     ? fail(product)
@@ -363,129 +437,146 @@ function order(
   relation: OrderRelation,
   otherId: string,
   patch: Partial<OrderBody> = {},
-): EventRuleBody {
-  return { kind: 'order', relation, otherId, mine: 'start', theirs: 'end', ...patch };
+): OrderBody {
+  return {
+    kind: 'order',
+    relation,
+    otherId,
+    mine: 'start',
+    theirs: 'end',
+    reversed: false,
+    ...patch,
+  };
 }
 
-/** An order rule from the point of view of `eventId`, or `null` when it has no such reading. */
-function orderBodyOf(rule: TimingRule, eventId: string): EventRuleBody | null {
-  if (rule.kind === 'containment') {
-    const { eventA: inner, eventB: outer } = rule;
-    if (inner.eventId === outer.eventId) {
-      return null;
-    }
-    if (inner.eventId === eventId) {
-      return order('inside', outer.eventId);
-    }
-    return outer.eventId === eventId ? order('contains', inner.eventId) : null;
+/**
+ * Where this event stands in a rule that names two points: whether it is the first, which of its
+ * points and which of the other event's, and the other event. A rule that names this event twice
+ * is read with this event first.
+ */
+function sidesOf(a: Point, b: Point, eventId: string) {
+  if (a.eventId === eventId) {
+    return { meFirst: true, mine: a.endpoint, theirs: b.endpoint, otherId: b.eventId };
   }
-  if (rule.kind !== 'endpoint_order' && rule.kind !== 'equality') {
-    return null;
-  }
-  const { eventA: a, eventB: b } = rule;
-  if (a.eventId === b.eventId || (a.eventId !== eventId && b.eventId !== eventId)) {
-    return null;
-  }
-  const mineIsA = a.eventId === eventId;
-  const other = mineIsA ? b.eventId : a.eventId;
+  return b.eventId === eventId
+    ? { meFirst: false, mine: b.endpoint, theirs: a.endpoint, otherId: a.eventId }
+    : null;
+}
+
+type Sides = NonNullable<ReturnType<typeof sidesOf>>;
+
+/** An order or same-time rule: the friendly relation when its endpoints are the ones it fixes. */
+function orderBodyOf(
+  rule: Extract<TimingRule, { kind: 'endpoint_order' | 'equality' }>,
+  sides: Sides,
+): OrderBody {
+  const { meFirst, mine, theirs, otherId } = sides;
+  const endpoints = { mine, theirs };
+  const bothStart = mine === 'start' && theirs === 'start';
   if (rule.kind === 'equality') {
-    if (b.endpoint !== 'start') {
-      return null;
+    const reversed = !meFirst;
+    if (bothStart) {
+      return order('same_time', otherId, { reversed });
     }
-    if (a.endpoint === 'start') {
-      return order('same_time', other);
+    if (meFirst ? mine === 'end' && theirs === 'start' : mine === 'start' && theirs === 'end') {
+      return order(meFirst ? 'meets' : 'met_by', otherId);
     }
-    return order(mineIsA ? 'meets' : 'met_by', other);
+    return order('same_instant', otherId, { ...endpoints, reversed });
   }
   if (!rule.definition.strict) {
-    // "At or before" compares the endpoints it names, from the first event's side only.
-    return mineIsA ? order('at_or_before', other, { mine: a.endpoint, theirs: b.endpoint }) : null;
+    return order(meFirst ? 'at_or_before' : 'at_or_after', otherId, endpoints);
   }
-  if (a.endpoint === 'end' && b.endpoint === 'start') {
-    return order(mineIsA ? 'before' : 'after', other);
+  if (bothStart) {
+    return order(meFirst ? 'starts_before' : 'starts_after', otherId);
   }
-  if (a.endpoint === 'start' && b.endpoint === 'start') {
-    return order(mineIsA ? 'starts_before' : 'starts_after', other);
+  // "Before" and "after" both compare the end of the earlier event with the start of the later.
+  if (meFirst ? mine === 'end' && theirs === 'start' : mine === 'start' && theirs === 'end') {
+    return order(meFirst ? 'before' : 'after', otherId);
   }
-  return null;
+  return order(meFirst ? 'strictly_before' : 'strictly_after', otherId, endpoints);
 }
 
-/** The rule as the editor shows it from `ctx.eventId`, or `null` for a rule it only keeps. */
-export function bodyOfRule(rule: TimingRule, ctx: EventRuleContext): EventRuleBody | null {
-  const { eventId } = ctx;
+function notThisEvent(rule: TimingRule, eventId: string): never {
+  throw new Error(`The ${rule.kind} rule does not name event ${eventId}`);
+}
+
+type DateRule = Extract<TimingRule, { kind: 'occurrence_window' | 'endpoint_window' }>;
+type ShapeRule = Exclude<TimingRule, DateRule>;
+export type ShapeBody = Exclude<EventRuleBody, { kind: 'date' }>;
+
+export const isDateRule = (rule: TimingRule): rule is DateRule =>
+  rule.kind === 'occurrence_window' || rule.kind === 'endpoint_window';
+
+/** Every rule that is not a date, as the editor shows it from the event `eventId`, which it names. */
+export function shapeBodyOf(rule: ShapeRule, eventId: string): ShapeBody {
   switch (rule.kind) {
-    case 'occurrence_window':
-    case 'endpoint_window': {
-      const { original, approximate, note } = rule.definition;
-      if (rule.eventA.eventId !== eventId || original === null) {
-        return null;
-      }
-      const date = dateFormOfOriginal(original, approximate, note);
-      return date === null
-        ? null
-        : {
-            kind: 'date',
-            endpoint: rule.kind === 'endpoint_window' ? rule.eventA.endpoint : 'start',
-            date,
-          };
-    }
-    case 'endpoint_order':
-    case 'equality':
-    case 'containment':
-      return orderBodyOf(rule, eventId);
-    case 'elapsed_gap': {
-      const { eventA: a, eventB: b } = rule;
-      if (a.eventId === b.eventId || a.endpoint !== 'end' || b.endpoint !== 'start') {
-        return null;
-      }
-      const elapsed = elapsedFormOf(rule.definition);
-      if (a.eventId === eventId) {
-        return { kind: 'gap', direction: 'before', otherId: b.eventId, elapsed };
-      }
-      return b.eventId === eventId
-        ? { kind: 'gap', direction: 'after', otherId: a.eventId, elapsed }
-        : null;
-    }
     case 'duration':
       return rule.eventA.eventId === eventId
         ? { kind: 'duration', elapsed: elapsedFormOf(rule.definition) }
-        : null;
-    case 'age': {
-      const { eventA: a, eventB: b } = rule;
-      return b.eventId === eventId &&
-        a.eventId !== eventId &&
-        a.endpoint === 'start' &&
-        b.endpoint === 'start'
-        ? {
-            kind: 'age',
-            lifespanEventId: a.eventId,
-            calendar: rule.sourceCalendar,
-            years: String(rule.definition.years),
-          }
-        : null;
+        : notThisEvent(rule, eventId);
+    case 'containment': {
+      const { eventA: inner, eventB: outer } = rule;
+      if (inner.eventId === eventId) {
+        return order('inside', outer.eventId);
+      }
+      return outer.eventId === eventId
+        ? order('contains', inner.eventId)
+        : notThisEvent(rule, eventId);
     }
+    case 'endpoint_order':
+    case 'equality': {
+      const sides = sidesOf(rule.eventA, rule.eventB, eventId);
+      return sides === null ? notThisEvent(rule, eventId) : orderBodyOf(rule, sides);
+    }
+    case 'elapsed_gap': {
+      const sides = sidesOf(rule.eventA, rule.eventB, eventId);
+      return sides === null
+        ? notThisEvent(rule, eventId)
+        : {
+            kind: 'gap',
+            direction: sides.meFirst ? 'before' : 'after',
+            otherId: sides.otherId,
+            mine: sides.mine,
+            theirs: sides.theirs,
+            elapsed: elapsedFormOf(rule.definition),
+          };
+    }
+    case 'age':
     case 'elapsed_calendar_years': {
-      const { eventA: a, eventB: b } = rule;
-      return b.eventId === eventId && a.eventId !== eventId
-        ? {
+      const sides = sidesOf(rule.eventA, rule.eventB, eventId);
+      return sides === null
+        ? notThisEvent(rule, eventId)
+        : {
             kind: 'years',
-            otherId: a.eventId,
-            theirs: a.endpoint,
-            mine: b.endpoint,
-            form: rule.yearCountForm,
+            direction: sides.meFirst ? 'before' : 'after',
+            otherId: sides.otherId,
+            mine: sides.mine,
+            theirs: sides.theirs,
+            form: rule.kind === 'age' ? 'aged' : rule.yearCountForm,
             calendar: rule.sourceCalendar,
             years: String(rule.definition.years),
-          }
-        : null;
+          };
     }
     default:
       return assertNever(rule);
   }
 }
 
-/** The draft that shows a stored rule: editable when this editor knows its shape. */
+/** The rule as the editor shows it from `ctx.eventId`, which the rule must name. */
+export function bodyOfRule(rule: TimingRule, ctx: EventRuleContext): EventRuleBody {
+  if (!isDateRule(rule)) {
+    return shapeBodyOf(rule, ctx.eventId);
+  }
+  return rule.eventA.eventId === ctx.eventId
+    ? {
+        kind: 'date',
+        endpoint: rule.kind === 'endpoint_window' ? rule.eventA.endpoint : 'start',
+        date: dateFormOfRule(rule),
+      }
+    : notThisEvent(rule, ctx.eventId);
+}
+
+/** The draft that shows a stored rule. The rule must name `ctx.eventId`. */
 export function draftOfRule(stored: AuthoredRule, ctx: EventRuleContext): EventRuleDraft {
-  const { ruleId: id, citations, rule } = stored;
-  const body = bodyOfRule(rule, ctx);
-  return body === null ? { kind: 'kept', id, citations, rule } : { ...body, id, citations };
+  return { ...bodyOfRule(stored.rule, ctx), id: stored.ruleId, citations: stored.citations };
 }
