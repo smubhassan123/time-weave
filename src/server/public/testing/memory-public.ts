@@ -147,6 +147,11 @@ const containmentRule = (inner: string, outer: string): TimingRule => ({
   yearCountForm: null,
 });
 
+/** What the Hijra says of itself: in the world the builder reads, and in the content repository below. */
+const HIJRA_SUMMARY = 'The migration to Medina.';
+const HIJRA_BODY = storyOf(textNode('After '), mentionNode(ALI), textNode(' left.'));
+const ALI_ABOUT = storyOf(textNode('A cousin of the Prophet.'));
+
 type Row = Record<string, unknown>;
 
 interface Participation {
@@ -174,11 +179,17 @@ const ALI_NARRATIVE = accountOf(textNode('Ali held the line at Badr.'));
 
 /** Stands for what the author saved: people, events, parts, and the rules between them. */
 function seed(world: MemoryRelease): Participation[] {
-  world.entity(ALI, ALI_LIFE, { version: entityVersion(ALI, 'Ali') });
-  world.entity(ABU_BAKR, ABU_BAKR_LIFE, { version: entityVersion(ABU_BAKR, 'Abu Bakr') });
+  world.entity(ALI, ALI_LIFE, { version: { ...entityVersion(ALI, 'Ali'), about: ALI_ABOUT } });
+  world.entity(ABU_BAKR, ABU_BAKR_LIFE, {
+    version: { ...entityVersion(ABU_BAKR, 'Abu Bakr'), aliases: ['al-Ṣiddīq'] },
+  });
   world.entity(CAROL, CAROL_LIFE, { version: entityVersion(CAROL, 'Carol') });
   world.entity(DAVE, DAVE_LIFE, { version: { ...entityVersion(DAVE, 'Dave'), isOngoing: true } });
-  world.event(HIJRA, eventVersion(HIJRA, 'The Hijra'));
+  world.event(HIJRA, {
+    ...eventVersion(HIJRA, 'The Hijra'),
+    summary: HIJRA_SUMMARY,
+    body: HIJRA_BODY,
+  });
   world.event(BADR, eventVersion(BADR, 'The Battle of Badr'));
   world.event(PERIOD, eventVersion(PERIOD, 'The Medinan period', 'period'), {
     slug: MEDINAN_PHASE,
@@ -193,6 +204,9 @@ function seed(world: MemoryRelease): Participation[] {
   const passage = (reference: PassageVersion['reference'], translation: string, extra = {}) =>
     passageVersion({ reference, translation, ...extra });
   world.source(SOURCE, 'Sira');
+  // The events the content repository below says cite it.
+  world.link(SOURCE, 'event', HIJRA);
+  world.link(SOURCE, 'event', BADR);
   world.passage(
     PASSAGE_BADR,
     passage({ kind: 'quran', surah: 8, firstAyah: 9, lastAyah: 9 }, 'When you sought help', {
@@ -240,6 +254,20 @@ function seed(world: MemoryRelease): Participation[] {
     [{ eventId: HIJRA, relation: 'said_during' }],
     { readiness: 'draft' },
   );
+
+  world.path(
+    LIFE_OF_ALI_PATH,
+    [
+      { eventId: BADR, itemId: id(51) },
+      { eventId: HIJRA, itemId: id(52) },
+    ],
+    {
+      title: 'The life of Ali',
+      summary: 'Ali, from Badr to the Hijra.',
+      perspectiveEntityId: ALI,
+    },
+  );
+  world.comparison(FEATURED, [ABU_BAKR, ALI], { title: 'The first two caliphs' });
 
   const rules: [string, TimingRule][] = [
     [id(40), occurrenceDateAt(HIJRA, instant('100'))],
@@ -667,7 +695,6 @@ function memoryContent(
     kind: event.kind as string,
     display_class: event.display_class as string,
   });
-  const hijraBody = storyOf(textNode('After '), mentionNode(ALI), textNode(' left.'));
 
   /**
    * The 300 who fill the big event are entities a point lookup finds (the lists of the home page
@@ -730,7 +757,7 @@ function memoryContent(
               names: (person.version?.names ?? { version: 1, english: person.name }) as never,
               aliases: person.version?.aliases ?? [],
               summary: person.version?.summary ?? null,
-              ...about(person.id === ALI ? storyOf(textNode('A cousin of the Prophet.')) : null, {
+              ...about(person.id === ALI ? ALI_ABOUT : null, {
                 entities: [],
                 events: [],
                 sources: [],
@@ -752,10 +779,10 @@ function memoryContent(
               ...summaryOf(event),
               slug: event.slug as string,
               title_ar: null,
-              summary: 'The migration to Medina.',
+              summary: eventId === HIJRA ? HIJRA_SUMMARY : null,
               place_id: null,
               look: 'default',
-              ...doc(eventId === HIJRA ? hijraBody : null, {
+              ...doc(eventId === HIJRA ? HIJRA_BODY : null, {
                 entities: [ALI],
                 events: [],
                 sources: [],
@@ -965,7 +992,14 @@ function memoryContent(
               entityIds.includes(row.entityId) &&
               (eventId === undefined || row.eventId === eventId),
           )
-          .sort(byOrder)
+          // The order of `tw_released_participations`: entity, editorial order, event, participation.
+          .sort(
+            (a, b) =>
+              a.entityId.localeCompare(b.entityId) ||
+              a.editorialOrder - b.editorialOrder ||
+              a.eventId.localeCompare(b.eventId) ||
+              a.id.localeCompare(b.id),
+          )
           .map(entityParticipation),
       ),
     participants: (_release, eventId, options) => {

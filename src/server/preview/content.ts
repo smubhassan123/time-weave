@@ -26,6 +26,7 @@ import type {
 } from '@/server/repo/public-content';
 import { SEARCH_GROUPS } from '@/shared/editor';
 import { compareText } from '@/shared/helpers';
+import type { Json } from '@/shared/types';
 
 /**
  * The content of the author's preview (M70): `PublicContentRepo` answered from the manifest of a
@@ -63,6 +64,19 @@ export function createPreviewContent(
   const passages = pinned(manifest.passages);
   const paths = pinned(manifest.readingPaths);
   const participations = manifest.participations.map(({ version }) => version);
+  /**
+   * What a text refers to, as the plan derived it from the text itself. A release reads the same
+   * from the `*_refs` column its revision was saved with, which the save derived the same way;
+   * the plan's own is used so a preview never depends on a column that is stale or empty.
+   */
+  const derivedRefs = new Map(
+    manifest.texts.map(({ owner, where, derived }) => [
+      `${owner.type}:${owner.id}:${where}`,
+      { ...derived.refs },
+    ]),
+  );
+  const refsOf = (type: string, id: string, where: string, stored: Json): Json =>
+    derivedRefs.get(`${type}:${id}:${where}`) ?? stored;
   const documents = (() => {
     let all: ReturnType<typeof searchDocuments> | undefined;
     return () => (all ??= searchDocuments(manifest));
@@ -87,7 +101,7 @@ export function createPreviewContent(
         summary: version.summary,
         about: version.about,
         about_schema_version: version.about_schema_version,
-        about_refs: version.about_refs,
+        about_refs: refsOf('entity', row.id, 'about', version.about_refs),
         is_ongoing: version.is_ongoing,
         honorific_key: version.honorific_key,
       },
@@ -126,7 +140,12 @@ export function createPreviewContent(
         perspective_entity_id: item.perspective_entity_id,
         narrative: item.narrative,
         narrative_schema_version: item.narrative_schema_version,
-        narrative_refs: item.narrative_refs,
+        narrative_refs: refsOf(
+          'reading_path',
+          version.path_id,
+          `note of step ${String(item.position + 1)}`,
+          item.narrative_refs,
+        ),
       })),
   });
   const releasedPaths = (): ReleasedPath[] =>
@@ -295,7 +314,7 @@ export function createPreviewContent(
         summary: version.summary,
         body: version.body,
         body_schema_version: version.body_schema_version,
-        body_refs: version.body_refs,
+        body_refs: refsOf('event', id, 'story', version.body_refs),
         kind: version.kind,
         display_class: version.display_class,
         place_id: version.place_id,
@@ -413,7 +432,7 @@ export function createPreviewContent(
       return Promise.resolve(new Map([...roles].filter(([key]) => wanted.has(key))));
     },
 
-    // Ordered by participation id, as the repository's `.order('participation_id')` leaves it.
+    // In the order of `tw_released_participations`: entity, editorial order, event, participation.
     participations: (_release, entityIds, eventId) => {
       const wanted = new Set(entityIds);
       return Promise.resolve(
@@ -423,7 +442,13 @@ export function createPreviewContent(
               wanted.has(version.entity_id) &&
               (eventId === undefined || version.event_id === eventId),
           )
-          .sort(byText((version) => version.participation_id))
+          .sort(
+            (a, b) =>
+              compareText(a.entity_id, b.entity_id) ||
+              a.editorial_order - b.editorial_order ||
+              compareText(a.event_id, b.event_id) ||
+              compareText(a.participation_id, b.participation_id),
+          )
           .map((version): EntityParticipation => ({
             ...released(version),
             implied_rules_enabled: version.implied_rules_enabled,
@@ -511,7 +536,12 @@ export function createPreviewContent(
             participation_id: version.participation_id,
             narrative: version.narrative,
             narrative_schema_version: version.narrative_schema_version,
-            narrative_refs: version.narrative_refs,
+            narrative_refs: refsOf(
+              'participation',
+              version.participation_id,
+              'account',
+              version.narrative_refs,
+            ),
           })),
       );
     },
@@ -544,7 +574,7 @@ export function createPreviewContent(
           : {
               note: version.note,
               note_schema_version: version.note_schema_version,
-              note_refs: version.note_refs,
+              note_refs: refsOf('passage', passageId, 'note', version.note_refs),
             },
       );
     },
