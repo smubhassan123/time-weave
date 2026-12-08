@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { currentSettings } from '@/client/reader/current-settings';
@@ -8,8 +8,8 @@ import { defaultDisplaySettings } from '@/shared/model';
 import type { DisplaySettings } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { DialogShell } from './dialog-shell';
 import { ShareSection } from './share-section';
+import { Sheet } from './sheet';
 
 export interface ShareButtonProps {
   /**
@@ -22,7 +22,7 @@ export interface ShareButtonProps {
 
 /** A button that opens the share dialog (W12, M14): the link to this page as it is now. */
 export function ShareButton({ summary, children = strings.share.button }: ShareButtonProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [opened, setOpened] = useState(false);
   const [view, setView] = useState<{
     address: string;
     origin: string;
@@ -37,7 +37,7 @@ export function ShareButton({ summary, children = strings.share.button }: ShareB
       settings: currentSettings(),
       lines: summary?.() ?? [],
     });
-    dialogRef.current?.showModal();
+    setOpened(true);
   }
 
   return (
@@ -45,9 +45,16 @@ export function ShareButton({ summary, children = strings.share.button }: ShareB
       <button type="button" onClick={open}>
         {children}
       </button>
-      <DialogShell dialogRef={dialogRef} title={strings.share.heading} wide>
+      <Sheet
+        open={opened}
+        onClose={() => {
+          setOpened(false);
+        }}
+        title={strings.share.heading}
+        wide
+      >
         <ShareSection {...view} />
-      </DialogShell>
+      </Sheet>
     </>
   );
 }

@@ -1,0 +1,216 @@
+/*
+ * The one overlay of the public pages (M69). A card from 720px (W12) and a bottom sheet on a phone
+ * (M14): a handle and header to pull down, a body that scrolls inside, and a footer that stays.
+ * It is never taller than the screen.
+ */
+
+.sheet {
+  width: min(460px, calc(100vw - 2 * var(--space-4)));
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--space-4));
+  padding: 0;
+  border: none;
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 18px 44px rgb(42 36 32 / 16%);
+  overflow: hidden;
+}
+
+.wide {
+  width: min(520px, calc(100vw - 2 * var(--space-4)));
+}
+
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet::backdrop {
+  background: rgb(42 36 32 / 45%);
+}
+
+/* The part a finger pulls the sheet down by. */
+.top {
+  position: relative;
+  flex: none;
+  touch-action: none;
+}
+
+.handle {
+  display: none;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 500;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.close,
+.done {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: 22px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.close {
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+}
+
+.done {
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+  font-weight: 500;
+}
+
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-3) var(--space-5) var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.footer {
+  flex: none;
+  border-top: 1px solid var(--border);
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 719px) {
+  .sheet,
+  .wide {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - var(--space-8));
+    margin: auto 0 0;
+    border-radius: 22px 22px 0 0;
+    transition: transform 200ms ease-out;
+  }
+
+  /* As high as a phone allows, so a sheet whose content changes does not jump. */
+  .tall {
+    height: calc(100dvh - var(--space-8));
+  }
+
+  /* Set while a finger has hold of the sheet, so that it follows the finger and only springs back after. */
+  .sheet[data-dragging] {
+    transition: none;
+  }
+
+  .handle {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-2) 0 0;
+  }
+
+  .handle::before {
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: currentcolor;
+    content: '';
+    opacity: 0.3;
+  }
+
+  /* With a header of its own (the weave's plate) the handle lies over it, in its colour. */
+  .over .handle {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    color: #faf7f2;
+    pointer-events: none;
+  }
+
+  .over .handle::before {
+    opacity: 0.5;
+  }
+
+  .header {
+    padding: var(--space-1) var(--space-4) var(--space-2);
+  }
+
+  .title {
+    font-size: 24px;
+  }
+
+  /* The sheet has "Done"; the extra close button is for the web card. */
+  .close {
+    display: none;
+  }
+
+  .done {
+    padding: 0 var(--space-1);
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .body {
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4) var(--space-4);
+  }
+
+  .last {
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
+
+  .footer {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (max-width: 719px) and (prefers-reduced-motion: no-preference) {
+  .sheet[open] {
+    animation: rise 240ms ease-out;
+  }
+
+  .sheet[open]::backdrop {
+    animation: dim 240ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    transition: none;
+  }
+}

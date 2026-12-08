@@ -1,12 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { hrefs } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { DialogShell } from './dialog-shell';
 import { LifeMeta } from './life-card';
 import { visibleLives } from './life-filter';
 import { LifeGlyph } from './life-glyph';
@@ -15,13 +14,14 @@ import { LifeName } from './life-name';
 import { STARTER_LIVES } from './life-picker';
 import { LifeSearchBox } from './life-search-box';
 import styles from './life-switcher.module.css';
+import { Sheet } from './sheet';
 
 const text = strings.reading.bar.switch;
 
 /**
  * The life being read as a button that opens a list of the others (W2's life switcher): a search
- * box over every life of the release, each row opening that life from its start. It is the one
- * dialog of the public pages (`DialogShell`), so it opens, dims the page and closes as they do.
+ * box over every life of the release, each row opening that life from its start. It is the `Sheet`
+ * of the public pages, so it opens, dims the page and closes as they do.
  */
 export function LifeSwitcher({
   release,
@@ -33,7 +33,7 @@ export function LifeSwitcher({
   readonly current: Pick<LifeListItem, 'id' | 'name' | 'arabic' | 'honorific'>;
   readonly lives: readonly LifeListItem[];
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const { shown } = visibleLives(
     lives.filter((life) => life.id !== current.id),
@@ -46,7 +46,7 @@ export function LifeSwitcher({
         type="button"
         className={styles.button}
         onClick={() => {
-          dialogRef.current?.showModal();
+          setOpen(true);
         }}
       >
         <LifeName name={current.name} arabic={current.arabic} honorific={current.honorific} />
@@ -55,7 +55,13 @@ export function LifeSwitcher({
           ▾
         </span>
       </button>
-      <DialogShell dialogRef={dialogRef} title={text.title}>
+      <Sheet
+        open={open}
+        onClose={() => {
+          setOpen(false);
+        }}
+        title={text.title}
+      >
         <div className={styles.body}>
           <LifeSearchBox
             label={strings.picker.searchLabel}
@@ -75,7 +81,7 @@ export function LifeSwitcher({
                     href={hrefs.lifeReading(release, life.id)}
                     className={styles.row}
                     onClick={() => {
-                      dialogRef.current?.close();
+                      setOpen(false);
                     }}
                   >
                     <LifeGlyph id={life.id} name={life.name} arabic={life.arabic} />
@@ -95,7 +101,7 @@ export function LifeSwitcher({
             </ul>
           )}
         </div>
-      </DialogShell>
+      </Sheet>
     </>
   );
 }

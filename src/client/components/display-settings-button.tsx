@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 
 import { rovingIndex } from '@/client/helpers/roving-index';
@@ -20,9 +20,9 @@ import {
 import { strings } from '@/shared/strings';
 
 import { ArabicText } from './arabic-text';
-import { DialogShell } from './dialog-shell';
 import styles from './display-settings-button.module.css';
 import { ShareButton } from './share-button';
+import { Sheet } from './sheet';
 
 /** Compile-time check that the strings label every value the cookie schema allows. */
 const optionLabels: { [K in DisplaySettingKey]: Record<DisplaySettings[K], string> } = {
@@ -70,12 +70,12 @@ export function DisplaySettingsButton({
   summary,
   shareable = true,
 }: DisplaySettingsButtonProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [opened, setOpened] = useState(false);
   const [settings, setSettings] = useState<DisplaySettings>(defaultDisplaySettings);
 
   function open() {
     setSettings(currentSettings());
-    dialogRef.current?.showModal();
+    setOpened(true);
   }
 
   function choose(key: DisplaySettingKey, value: string) {
@@ -122,7 +122,13 @@ export function DisplaySettingsButton({
       <button type="button" onClick={open}>
         {children}
       </button>
-      <DialogShell dialogRef={dialogRef} title={strings.settings.title}>
+      <Sheet
+        open={opened}
+        onClose={() => {
+          setOpened(false);
+        }}
+        title={strings.settings.title}
+      >
         {GROUPS.map((group) => (
           <div key={group.key} className={styles.group}>
             <span className={styles.groupLabel}>{group.label}</span>
@@ -157,7 +163,7 @@ export function DisplaySettingsButton({
             <span className={styles.note}>{group.note}</span>
           </div>
         ))}
-      </DialogShell>
+      </Sheet>
       {shareable ? <ShareButton summary={summary} /> : null}
     </>
   );
