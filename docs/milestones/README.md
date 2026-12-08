@@ -245,6 +245,12 @@ From comparing every public reader screen on production with the v2 boards ([rep
 | M68 | [Reader details: How dates work, hadith index](m68-reader-details.md) | public UI | M48, M55 | Marks on How dates work, hadith breadcrumb and index. |
 | M69 | [Phone sheets and no clipped text](m69-phone-sheets.md) | public UI | M61, M64, M66 | One bottom sheet for every phone overlay, scroll lock, no cut-off text, phone bars on reading paths. |
 
+### Author tools (after M69; Mubashir, 2026-12-08)
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M70 | [Preview edits as a reader sees them](m70-preview-edits.md) | server, public UI, author UI | M29, M38–M41, M64–M66 | Every reader page built in memory from the workspace (drafts included), for the author only, refreshed after each save. |
+
 ### Testing
 
 | # | Milestone | Module | Depends on | What it does |
