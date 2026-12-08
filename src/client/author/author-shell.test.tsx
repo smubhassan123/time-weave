@@ -18,9 +18,7 @@ const text = strings.author.shell;
 function current(pathname: string): string[] {
   navigation.pathname = pathname;
   const html = renderToStaticMarkup(
-    <AuthorShell signOut={() => Promise.resolve()} previewHref={null}>
-      {null}
-    </AuthorShell>,
+    <AuthorShell signOut={() => Promise.resolve()}>{null}</AuthorShell>,
   );
   return [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>([^<]*)</g)].map(
     (match) => match[1] ?? '',
@@ -45,21 +43,10 @@ describe('the navigation of the author shell', () => {
 });
 
 describe('the preview link of the author shell', () => {
-  const shell = (previewHref: string | null) =>
-    renderToStaticMarkup(
-      <AuthorShell signOut={() => Promise.resolve()} previewHref={previewHref}>
-        {null}
-      </AuthorShell>,
+  it('opens the preview in the tab the preview uses', () => {
+    const html = renderToStaticMarkup(
+      <AuthorShell signOut={() => Promise.resolve()}>{null}</AuthorShell>,
     );
-
-  it('opens the preview it is given in the tab the preview uses', () => {
-    const html = shell('/author/preview/weave?entities=a1&mode=lanes');
-    expect(html).toMatch(
-      /<a href="\/author\/preview\/weave\?entities=a1&amp;mode=lanes" target="tw-preview"[^>]*>Preview<\/a>/,
-    );
-  });
-
-  it('is left out when there is nothing to preview', () => {
-    expect(shell(null)).not.toContain('tw-preview');
+    expect(html).toMatch(/<a href="\/author\/preview" target="tw-preview"[^>]*>Preview<\/a>/);
   });
 });

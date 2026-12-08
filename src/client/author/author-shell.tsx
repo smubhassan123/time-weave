@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { PREVIEW_PATH } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { AuthorCheckProvider, useAuthorCheck } from './author-check';
@@ -70,12 +71,9 @@ function CheckStatus() {
  */
 export function AuthorShell({
   signOut,
-  previewHref,
   children,
 }: {
   readonly signOut: () => Promise<void>;
-  /** Where the header's "Preview" opens, or `null` when there is nothing to preview yet. */
-  readonly previewHref: string | null;
   readonly children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -98,9 +96,7 @@ export function AuthorShell({
           </nav>
           <div className={styles.actions}>
             <CheckStatus />
-            {previewHref === null ? null : (
-              <PreviewLink href={previewHref} className={styles.preview} />
-            )}
+            <PreviewLink href={PREVIEW_PATH} className={styles.preview} />
             <Link href={authorRoutes.publish} className={styles.publish}>
               {text.publish.button}
             </Link>

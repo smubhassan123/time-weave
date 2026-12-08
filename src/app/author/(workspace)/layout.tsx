@@ -2,8 +2,6 @@ import type { ReactNode } from 'react';
 
 import { AuthorShell } from '@/client/author/author-shell';
 import { requireAuthorPage } from '@/server/auth';
-import { previewEntryHref } from '@/server/preview';
-import { createRepositories } from '@/server/repo';
 
 import { signOutAction } from './actions';
 
@@ -17,11 +15,6 @@ export const dynamic = 'force-dynamic';
  * routes check on their own (`authorRoute`).
  */
 export default async function WorkspaceLayout({ children }: { children: ReactNode }) {
-  const author = await requireAuthorPage();
-  const previewHref = await previewEntryHref(createRepositories(author.db));
-  return (
-    <AuthorShell signOut={signOutAction} previewHref={previewHref}>
-      {children}
-    </AuthorShell>
-  );
+  await requireAuthorPage();
+  return <AuthorShell signOut={signOutAction}>{children}</AuthorShell>;
 }
