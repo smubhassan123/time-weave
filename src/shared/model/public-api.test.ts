@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { PREVIEW_RELEASE } from './preview';
 import {
   comparisonResponseSchema,
   crossSectionAtSchema,
@@ -16,7 +17,6 @@ import {
   releaseNumberSchema,
   releaseParamSchema,
 } from './public-api';
-import { PREVIEW_RELEASE } from './preview';
 import { uuid } from './testing/ids';
 
 const HIJRA = uuid(10);
