@@ -15,7 +15,7 @@ export { arabicRuns } from './arabic-runs';
 export { behaviorsFor, possibleMentionAt } from './behaviors';
 export type { BehaviorOptions, HonorificTable } from './behaviors';
 export { fieldOfEditorDoc } from './editor-field';
-export { findMatches, searchWords, snippetOf } from './find-matches';
+export { findMatches, searchWords, snippetOf, startsEveryWord } from './find-matches';
 export type { MatchRange, Segment } from './find-matches';
 export {
   MATCH_LEVELS,
