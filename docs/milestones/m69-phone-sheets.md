@@ -28,7 +28,7 @@ From the mobile pass over the reader screens (Mubashir, 2026-12-08): "Mobile UI 
 - **No cut-off text:** below 720px no reader text that carries meaning ends in an ellipsis or is cut by `overflow: hidden`: the docked card title wraps (two lines, then the card grows), the zoom name wraps or uses its short form, the View menu's Jump row stacks; the "labels left out" note sits clear of the zoom buttons. Labels drawn on the weave canvas itself may still shorten (tapping them opens the event whole).
 - **Reading path on a phone** uses the phone reading chrome (`ReadingChrome` compact top bar, slider, ‹ Contents › bottom bar) like a life (closes FU-221).
 
-**Decisions:** One overlay component and one scroll lock, reused everywhere (AGENTS.md §3). No new dependency: the swipe is pointer events and a CSS transform. The close threshold is a pure function (distance > 25% of the sheet's height or a fast flick) so it can be unit tested. The weave canvas labels are out of scope for the no-ellipsis rule, since the canvas places them by room (M65).
+**Decisions:** One overlay component and one scroll lock, reused everywhere (AGENTS.md §3). No new dependency: the swipe is touch events (a browser takes a touch that starts a scroll away from pointer events, so the body's swipe could not work with them) and a CSS transform. The close threshold is a pure function (distance > 25% of the sheet's height, or a flick faster than 0.5 px/ms that went at least 24px) so it can be unit tested. The weave canvas labels are out of scope for the no-ellipsis rule, since the canvas places them by room (M65).
 
 **Unit tests:** the swipe decision (distance and velocity → close or spring back); the scroll lock counts nested sheets and restores the page's own overflow; `Sheet` renders handle, title, body and footer, and Escape/scrim/handle close it; the weave sheet's step buttons carry the event titles as names and the body has no clip class; a CSS scan (like `src/app/spacing.test.ts`) fails on `text-overflow: ellipsis` or `line-clamp` in public reader CSS outside an allowlist (canvas labels, the search field).
 
@@ -38,3 +38,5 @@ From the mobile pass over the reader screens (Mubashir, 2026-12-08): "Mobile UI 
 - [ ] Scrolling inside any open sheet never scrolls the page behind it.
 - [ ] No reader text on a phone ends in "…" except labels on the weave canvas.
 - [ ] A reading path on a phone has the same bars as reading a life.
+
+**Decisions made in the build:** the reading Contents is a `Sheet` below 900px (a bottom sheet on a phone, the centred card from 720px), and the rail from 900px, as the rail was only ever a sheet below 900px. A reading path keeps the site header on the web (its web bar has no way home) and loses it, and the tab bar, on a phone only. The scroll lock is counted in `data-` attributes on `<html>`, so it needs no module state. The zoom name stays words for a screen reader only on a phone, as it was.
