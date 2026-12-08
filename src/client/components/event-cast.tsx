@@ -13,6 +13,7 @@ import { strings } from '@/shared/strings';
 import { groupByRole } from './cast-groups';
 import { compositionText } from './composition-text';
 import styles from './event-cast.module.css';
+import { Spinner } from './loading';
 import { glyphOf, PersonName } from './person-name';
 import { readAsHref } from './read-as';
 import type { EventPlace } from './read-as';
@@ -339,9 +340,11 @@ export function EventCast(props: EventCastProps) {
 
         <div className={styles.foot}>
           <span className={styles.note} aria-live="polite">
-            {pending
-              ? text.loading
-              : fillTemplate(text.showing, { shown: shown.length, total: loaded.total })}
+            {pending ? (
+              <Spinner label={text.loading} />
+            ) : (
+              fillTemplate(text.showing, { shown: shown.length, total: loaded.total })
+            )}
           </span>
           {hasMore ? (
             <button

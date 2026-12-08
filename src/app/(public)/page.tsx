@@ -1,4 +1,5 @@
 import { ContinueReading } from '@/client/components/continue-reading';
+import { HomeHero } from '@/client/components/home-hero';
 import { HowItWorks } from '@/client/components/how-it-works';
 import { LifeCard } from '@/client/components/life-card';
 import { LifeTabs } from '@/client/components/life-tabs';
@@ -23,13 +24,7 @@ export default async function HomePage() {
   const { home: text } = strings;
   return (
     <div className={styles.home}>
-      <section className={styles.hero}>
-        <span className={styles.eyebrow}>{text.eyebrow}</span>
-        <h1 className={styles.heading}>
-          {text.headingLead} <span className={styles.emphasis}>{text.headingEmphasis}</span>
-        </h1>
-        <p className={styles.intro}>{text.intro}</p>
-      </section>
+      <HomeHero />
 
       {home === null ? null : (
         <div className={styles.continue}>

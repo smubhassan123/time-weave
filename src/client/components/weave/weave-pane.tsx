@@ -12,6 +12,7 @@ import { strings } from '@/shared/strings';
 import { ArabicText } from '../arabic-text';
 import { DateLabel } from '../date-label';
 import { IsolatedText } from '../isolated-text';
+import { LoadingArea } from '../loading';
 import { PersonName } from '../person-name';
 import { Passages } from '../reading-article';
 import { RichText } from '../rich-text';
@@ -269,11 +270,7 @@ export function WeavePane(props: WeavePaneProps) {
   let body: ReactNode;
   switch (loaded.status) {
     case 'loading':
-      body = (
-        <p className={styles.quiet} role="status">
-          {text.loading}
-        </p>
-      );
+      body = <LoadingArea label={text.loading} />;
       break;
     case 'failed':
       body = (
