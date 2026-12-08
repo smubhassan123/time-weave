@@ -145,7 +145,6 @@ describe('creating a passage', () => {
       {
         source_id: SOURCE,
         note_schema_version: RICH_TEXT_SCHEMA_VERSION,
-        note_text: 'Revealed about the Confederates',
         note_refs: { entities: [], events: [], sources: [], assets: [] },
       },
     ]);
