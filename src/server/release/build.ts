@@ -1,6 +1,8 @@
 import 'server-only';
 
 import { hashJson } from '@/server/helpers/canonical-hash';
+import { createStageTimer } from '@/server/helpers/stage-timer';
+import type { StageTimer } from '@/server/helpers/stage-timer';
 import type { NewReleaseItem } from '@/server/repo/releases';
 import { NORMALIZER_VERSION } from '@/shared/calendar';
 import { CONVENTIONS_VERSION } from '@/shared/conventions';
@@ -21,6 +23,8 @@ export interface BuildRequest {
   readonly notes: string | null;
   /** Without it, nothing is limited (the publish service always passes it). */
   readonly limits?: BuildLimits;
+  /** Times the stages of the build (the plan's, and `write`); without one they are not kept. */
+  readonly timer?: StageTimer;
 }
 
 /** The revision of every item the release pins, in a stable order (`release_items`). */
@@ -100,35 +104,38 @@ export async function buildRelease(
   deps: ReleaseDeps,
   request: BuildRequest,
 ): Promise<BuildOutcome> {
-  const limits = request.limits;
-  const plan = await planRelease(deps.repos, limits);
+  const { limits, timer = createStageTimer() } = request;
+  const plan = await planRelease(deps.repos, limits, { timer });
   if (plan.status === 'blocked') {
     return plan.outcome;
   }
   const { manifest, compiled, solved, stats } = plan;
 
   limits?.checkRuntime();
-  const results = await writeResults(deps, compiled, solved);
+  const { release, results } = await timer.time('write', async () => {
+    const results = await writeResults(deps, compiled, solved);
 
-  const items = releaseItems(manifest);
-  const versions = {
-    conventions_version: CONVENTIONS_VERSION,
-    normalizer_version: NORMALIZER_VERSION,
-    compiler_version: COMPILER_VERSION,
-    solver_version: SOLVER_VERSION,
-  };
-  const { releases } = deps.repos;
-  const release = await releases.insertCandidate({
-    ...versions,
-    input_hash: hashJson({ versions, items }),
-    parent_release_id: request.parentReleaseId,
-    notes: request.notes,
+    const items = releaseItems(manifest);
+    const versions = {
+      conventions_version: CONVENTIONS_VERSION,
+      normalizer_version: NORMALIZER_VERSION,
+      compiler_version: COMPILER_VERSION,
+      solver_version: SOLVER_VERSION,
+    };
+    const { releases } = deps.repos;
+    const release = await releases.insertCandidate({
+      ...versions,
+      input_hash: hashJson({ versions, items }),
+      parent_release_id: request.parentReleaseId,
+      notes: request.notes,
+    });
+    await releases.addItems(release.id, items);
+    await releases.addSearchDocuments(
+      searchDocuments(manifest).map((document) => ({ ...document, release_id: release.id })),
+    );
+    await releases.linkComponents(release.id, results.resultIds);
+    return { release, results };
   });
-  await releases.addItems(release.id, items);
-  await releases.addSearchDocuments(
-    searchDocuments(manifest).map((document) => ({ ...document, release_id: release.id })),
-  );
-  await releases.linkComponents(release.id, results.resultIds);
 
   const warnings: BuildWarning[] = plan.pendingRuleIds.map((ruleId) => ({
     code: 'normalization_pending',

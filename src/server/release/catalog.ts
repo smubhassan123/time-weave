@@ -3,6 +3,10 @@ import 'server-only';
 import { inChunks } from '@/server/helpers/in-chunks';
 import { RepoError } from '@/server/repo';
 import type { TableRow } from '@/server/repo';
+import type { EntityPlanVersion } from '@/server/repo/entities';
+import type { EventPlanVersion } from '@/server/repo/events';
+import type { PlacePlanVersion } from '@/server/repo/places';
+import type { SourcePlanVersion } from '@/server/repo/sources';
 
 import type { ItemType } from './types';
 
@@ -12,10 +16,10 @@ export interface Entry<R, V> {
   readonly version: V;
 }
 
-export type EntityEntry = Entry<TableRow<'entities'>, TableRow<'entity_versions'>>;
-export type EventEntry = Entry<TableRow<'events'>, TableRow<'event_versions'>>;
-export type SourceEntry = Entry<TableRow<'sources'>, TableRow<'source_versions'>>;
-export type PlaceEntry = Entry<TableRow<'places'>, TableRow<'place_versions'>>;
+export type EntityEntry = Entry<TableRow<'entities'>, EntityPlanVersion>;
+export type EventEntry = Entry<TableRow<'events'>, EventPlanVersion>;
+export type SourceEntry = Entry<TableRow<'sources'>, SourcePlanVersion>;
+export type PlaceEntry = Entry<TableRow<'places'>, PlacePlanVersion>;
 
 /**
  * Every record of a kind, in any state, with its current version. The builder reads them all so

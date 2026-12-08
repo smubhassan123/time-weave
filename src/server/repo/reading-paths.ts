@@ -2,13 +2,26 @@ import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
 
-import type { Db, TableInsert, TableRow, TableUpdate } from './db';
+import { listCurrent } from './current-versions';
+import type { Db, SelectedRow, TableInsert, TableRow, TableUpdate } from './db';
 import { done, listAll, maybeRow, row, rows } from './outcome';
 
 export type ReadingPathRow = TableRow<'reading_paths'>;
 export type ReadingPathVersionRow = TableRow<'reading_path_versions'>;
+
+/** What the release plan reads of a current version: the columns below, and no others. */
+export const PATH_PLAN_COLUMNS = 'path_id,revision,title,summary,perspective_entity_id';
+export type ReadingPathPlanVersion = SelectedRow<'reading_path_versions', typeof PATH_PLAN_COLUMNS>;
 export type NewReadingPathVersion = TableInsert<'reading_path_versions'>;
 export type ReadingPathItemRow = TableRow<'reading_path_items'>;
+
+/** What the release plan reads of a path's step: the columns below, and no others. */
+export const PATH_ITEM_PLAN_COLUMNS =
+  'path_id,revision,item_id,position,event_id,endpoint,perspective_entity_id,narrative,narrative_schema_version,narrative_refs';
+export type ReadingPathItemPlanRow = SelectedRow<
+  'reading_path_items',
+  typeof PATH_ITEM_PLAN_COLUMNS
+>;
 export type NewReadingPathItem = TableInsert<'reading_path_items'>;
 
 export type ReadingPathPatch = Pick<
@@ -98,6 +111,26 @@ export function createReadingPathRepo(db: Db) {
       );
     },
 
+    /**
+     * `getCurrentMany`, with only the columns the release plan reads (`PATH_PLAN_COLUMNS`): the
+     * workspace check, a publish and the preview read every current version, so the long
+     * derived texts they never use are left out.
+     */
+    async getCurrentManyForPlan(ids: readonly string[]): Promise<ReadingPathPlanVersion[]> {
+      return listCurrent(
+        ids,
+        (version) => version.path_id,
+        (chunk) =>
+          db
+            .from('reading_path_versions')
+            .select(PATH_PLAN_COLUMNS)
+            .in('path_id', chunk)
+            .order('path_id')
+            .order('revision', { ascending: false }),
+        at('reading_path_versions', 'getCurrentManyForPlan'),
+      );
+    },
+
     async getVersion(id: string, revision: number): Promise<ReadingPathVersionRow | null> {
       return maybeRow(
         await db
@@ -142,6 +175,20 @@ export function createReadingPathRepo(db: Db) {
             .eq('revision', revision)
             .order('position'),
         at('reading_path_items', 'listItems'),
+      );
+    },
+
+    /** `listItems`, with only the columns the release plan reads (`PATH_ITEM_PLAN_COLUMNS`). */
+    async listItemsForPlan(pathId: string, revision: number): Promise<ReadingPathItemPlanRow[]> {
+      return listAll(
+        () =>
+          db
+            .from('reading_path_items')
+            .select(PATH_ITEM_PLAN_COLUMNS)
+            .eq('path_id', pathId)
+            .eq('revision', revision)
+            .order('position'),
+        at('reading_path_items', 'listItemsForPlan'),
       );
     },
 

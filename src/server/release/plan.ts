@@ -1,9 +1,11 @@
 import 'server-only';
 
+import { createStageTimer } from '@/server/helpers/stage-timer';
 import { compileRules, solve } from '@/shared/timing';
 import type { CompileOutput, SolveResult } from '@/shared/timing';
 
 import { checkManifest } from './check';
+import { countReads } from './count-reads';
 import type { ReleaseRepos } from './deps';
 import { PublishLimitError } from './limits';
 import type { BuildLimits } from './limits';
@@ -62,16 +64,18 @@ function assertEveryEventInOneGroup(manifest: Manifest, compiled: CompileOutput)
  * With `limits`, the group-size limit is checked after compiling and before solving, and the
  * runtime limit between stages (see `BuildLimits`). Either throws `PublishLimitError`. With
  * `options.includeDrafts` the plan holds the drafts too (the author's preview, M70); a publish
- * and the workspace check never pass it.
+ * and the workspace check never pass it. With `options.timer` the plan records how long each
+ * stage took (`manifest`, `derive`, `check`, `compile`, `solve`) and how much it read (M74).
  */
 export async function planRelease(
   repos: ReleaseRepos,
   limits?: BuildLimits,
-  options?: ManifestOptions,
+  options: ManifestOptions = {},
 ): Promise<ReleasePlan> {
-  const manifest = await readManifest(repos, options);
+  const timer = options.timer ?? createStageTimer();
+  const manifest = await readManifest(countReads(repos, timer), { ...options, timer });
   limits?.checkRuntime();
-  const problems = checkManifest(manifest);
+  const problems = await timer.time('check', () => checkManifest(manifest));
   if (problems.length > 0) {
     return {
       status: 'blocked',
@@ -83,7 +87,7 @@ export async function planRelease(
 
   // The compiler's own refusals are checked after the references, so a missing event is not
   // reported twice.
-  const compiled = compileRules(compileInput(manifest));
+  const compiled = await timer.time('compile', () => compileRules(compileInput(manifest)));
   const unusable = compileProblems(manifest, compiled);
   if (unusable.length > 0) {
     return {
@@ -100,9 +104,8 @@ export async function planRelease(
     throw new PublishLimitError('group_points', size.largestGroupPoints, limits.maxGroupPoints);
   }
 
-  const solveStarted = performance.now();
-  const solved = solve(compiled);
-  const stats: BuildStats = { ...size, solveMs: performance.now() - solveStarted };
+  const solved = await timer.time('solve', () => solve(compiled));
+  const stats: BuildStats = { ...size, solveMs: timer.ms('solve') };
   const conflicts = solved.groups.flatMap((group) =>
     group.status === 'inconsistent' ? [contradictionOf(manifest, compiled, group)] : [],
   );

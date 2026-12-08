@@ -17,7 +17,7 @@ export interface Outcome<T> {
  */
 export const PAGE_SIZE = 1000;
 
-interface Pageable<T> {
+export interface Pageable<T> {
   range(from: number, to: number): PromiseLike<Outcome<T[]>>;
 }
 

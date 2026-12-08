@@ -12,24 +12,28 @@ export type BoundsState =
 
 /**
  * What the rules solve one event to (and one entity's age at it), from `GET /author/bounds`. It
- * asks again when `eventId`, `entityId`, or `savedAt` changes; pass the latest check as `savedAt`
- * so the words follow every save. `eventId` is `null` for an event that is not saved yet, which
- * has no bounds to ask for.
+ * asks when `eventId` or `entityId` changes (when the editor opens). A save that was made with
+ * `bounds` answers with them from the plan of its check, so the editor passes the latest as
+ * `saved` and they replace the read, with no second plan. `eventId` is `null` for an event that
+ * is not saved yet, which has no bounds to ask for.
  */
 export function useBounds(
   eventId: string | null,
   entityId: string | null,
-  savedAt: unknown = null,
+  saved: BoundsResponse | null = null,
 ): BoundsState | null {
   const [state, load] = useApiAction(authorApi.bounds);
   useEffect(() => {
     if (eventId !== null) {
       void load(entityId === null ? { eventId } : { eventId, entityId });
     }
-  }, [load, eventId, entityId, savedAt]);
+  }, [load, eventId, entityId]);
 
   if (eventId === null) {
     return null;
+  }
+  if (saved !== null) {
+    return saved;
   }
   if (state.status !== 'done') {
     return { status: 'loading' };

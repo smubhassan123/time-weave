@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { createParticipationRepo } from './participations';
+import { PARTICIPATION_PLAN_COLUMNS, createParticipationRepo } from './participations';
 import { createMockClient, expectedQuery, respond } from './testing/mock-client';
 import { describeVersionedRepo } from './testing/versioned-contract';
 
 describeVersionedRepo('participations', {
   create: createParticipationRepo,
+  planColumns: PARTICIPATION_PLAN_COLUMNS,
   versionTable: 'participation_versions',
   currentFunction: 'tw_current_participation_versions',
   keyColumn: 'participation_id',

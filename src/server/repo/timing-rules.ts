@@ -2,12 +2,18 @@ import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
 
-import type { Db, TableInsert, TableRow } from './db';
+import { listCurrent } from './current-versions';
+import type { Db, SelectedRow, TableInsert, TableRow } from './db';
 import { RepoError } from './errors';
 import { listAll, maybeRow, row, rows } from './outcome';
 
 export type TimingRuleRow = TableRow<'timing_rules'>;
 export type TimingRuleVersionRow = TableRow<'timing_rule_versions'>;
+
+/** What the release plan reads of a current version: the columns below, and no others. */
+export const RULE_PLAN_COLUMNS =
+  'rule_id,revision,kind,event_a_id,event_a_endpoint,event_b_id,event_b_endpoint,definition,definition_schema_version,original_text,source_calendar,source_precision,year_count_form,normalization_state,normalization_policy_version';
+export type TimingRulePlanVersion = SelectedRow<'timing_rule_versions', typeof RULE_PLAN_COLUMNS>;
 export type NewTimingRuleVersion = TableInsert<'timing_rule_versions'>;
 
 const at = (table: string, operation: string) => ({ table, operation });
@@ -75,6 +81,26 @@ export function createTimingRuleRepo(db: Db) {
       return listAll(
         () => db.rpc('tw_current_timing_rule_versions', { p_ids: [...ids] }).order('rule_id'),
         at('timing_rule_versions', 'getCurrentMany'),
+      );
+    },
+
+    /**
+     * `getCurrentMany`, with only the columns the release plan reads (`RULE_PLAN_COLUMNS`): the
+     * workspace check, a publish and the preview read every current version, so the long
+     * derived texts they never use are left out.
+     */
+    async getCurrentManyForPlan(ids: readonly string[]): Promise<TimingRulePlanVersion[]> {
+      return listCurrent(
+        ids,
+        (version) => version.rule_id,
+        (chunk) =>
+          db
+            .from('timing_rule_versions')
+            .select(RULE_PLAN_COLUMNS)
+            .in('rule_id', chunk)
+            .order('rule_id')
+            .order('revision', { ascending: false }),
+        at('timing_rule_versions', 'getCurrentManyForPlan'),
       );
     },
 

@@ -2,11 +2,17 @@ import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
 
-import type { Db, TableInsert, TableRow, TableUpdate } from './db';
+import { listCurrent } from './current-versions';
+import type { Db, SelectedRow, TableInsert, TableRow, TableUpdate } from './db';
 import { done, maybeRow, row, listAll, rows } from './outcome';
 
 export type EntityRow = TableRow<'entities'>;
 export type EntityVersionRow = TableRow<'entity_versions'>;
+
+/** What the release plan reads of a current version: the columns below, and no others. */
+export const ENTITY_PLAN_COLUMNS =
+  'entity_id,revision,display_name,names,aliases,summary,about,about_schema_version,about_refs,is_ongoing,honorific_key,imagery_policy,name_search';
+export type EntityPlanVersion = SelectedRow<'entity_versions', typeof ENTITY_PLAN_COLUMNS>;
 export type NewEntityVersion = TableInsert<'entity_versions'>;
 
 /**
@@ -100,6 +106,26 @@ export function createEntityRepo(db: Db) {
       return listAll(
         () => db.rpc('tw_current_entity_versions', { p_ids: [...ids] }).order('entity_id'),
         at('entity_versions', 'getCurrentMany'),
+      );
+    },
+
+    /**
+     * `getCurrentMany`, with only the columns the release plan reads (`ENTITY_PLAN_COLUMNS`): the
+     * workspace check, a publish and the preview read every current version, so the long
+     * derived texts they never use are left out.
+     */
+    async getCurrentManyForPlan(ids: readonly string[]): Promise<EntityPlanVersion[]> {
+      return listCurrent(
+        ids,
+        (version) => version.entity_id,
+        (chunk) =>
+          db
+            .from('entity_versions')
+            .select(ENTITY_PLAN_COLUMNS)
+            .in('entity_id', chunk)
+            .order('entity_id')
+            .order('revision', { ascending: false }),
+        at('entity_versions', 'getCurrentManyForPlan'),
       );
     },
 

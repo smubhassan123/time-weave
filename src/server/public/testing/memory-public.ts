@@ -962,7 +962,7 @@ function memoryContent(
       ),
     dateRules: async (_release, eventIds) => {
       const { timingRules } = world.deps.repos;
-      const versions = await timingRules.getCurrentMany(
+      const versions = await timingRules.getCurrentManyForPlan(
         (await timingRules.list()).map((rule) => rule.id),
       );
       return versions

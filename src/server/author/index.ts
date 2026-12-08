@@ -24,7 +24,7 @@ export {
 export { loadAuthorEntityEvents } from './entity-events';
 export { listAuthorEvents, loadAuthorEventEditor } from './events';
 export { deleteAuthorEntity } from './delete-entity';
-export { saveAuthorEdit } from './edit';
+export { saveAuthorEdit, saveAuthorEditUnchecked } from './edit';
 export { addAuthorHadithCollection, loadAuthorPassageEditor } from './passages';
 export { listAuthorPassages } from './passage-catalog';
 export { listAuthorPaths, loadAuthorComparisonEditor, loadAuthorPathEditor } from './paths';

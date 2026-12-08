@@ -1,17 +1,28 @@
 import 'server-only';
 
-import { checkWorkspace } from '@/server/release';
+import { logMetric } from '@/server/helpers/log-metric';
+import { createStageTimer } from '@/server/helpers/stage-timer';
+import type { StageTimer } from '@/server/helpers/stage-timer';
+import { checkOfPlan, planRelease } from '@/server/release';
 import { createRepositories } from '@/server/repo';
 import type { Repositories } from '@/server/repo';
 import type { SessionClient } from '@/server/supabase/session-client';
 import { saveEdit } from '@/server/workspace';
-import type { EditResponse, EditSaved, WorkspaceEdit } from '@/shared/model';
+import type {
+  BoundsQuery,
+  EditResponse,
+  EditSaved,
+  EditQuery,
+  WorkspaceEdit,
+} from '@/shared/model';
+
+import { boundsOfPlan } from './bounds';
 
 /**
  * Saves the batch (plan 7.3) and says what it wrote, without the workspace check. The workspace
- * screen asks for no check here: it reads one again when it refreshes. A refused edit throws
- * `WorkspaceEditError`, which the route wrapper maps. The import and "Mark all ready" save
- * their one edit this way.
+ * screen's Draft/Ready toggle saves this way (`POST /author/edits/unchecked`): it reads a check
+ * when it refreshes. A refused edit throws `WorkspaceEditError`, which the route wrapper maps.
+ * The import and "Mark all ready" save their one edit this way too.
  */
 export async function saveEditWithoutCheck(
   repos: Repositories,
@@ -28,15 +39,43 @@ export async function saveEditWithoutCheck(
 /**
  * Saves the batch and answers with the workspace check (plan 7.2) of the workspace as it now
  * stands. The save never depends on the check: a contradiction is a finding, not a refusal.
+ * With `bounds` (an editor that shows an event's dates) the answer also says what the rules
+ * solve that event to, read from the same plan as the check, so one save runs one plan (M74).
  */
 export async function saveEditFrom(
   repos: Repositories,
   edit: WorkspaceEdit,
+  options: { readonly bounds?: BoundsQuery; readonly timer?: StageTimer } = {},
 ): Promise<EditResponse> {
-  return { ...(await saveEditWithoutCheck(repos, edit)), check: await checkWorkspace(repos) };
+  const { bounds, timer = createStageTimer() } = options;
+  const saved = await timer.time('save', () => saveEditWithoutCheck(repos, edit));
+  const plan = await planRelease(repos, undefined, { timer });
+  const response = { ...saved, check: checkOfPlan(plan) };
+  return bounds === undefined ? response : { ...response, bounds: boundsOfPlan(plan, bounds) };
 }
 
 /** `POST /author/edits`. */
-export function saveAuthorEdit(db: SessionClient, edit: WorkspaceEdit): Promise<EditResponse> {
-  return saveEditFrom(createRepositories(db), edit);
+export async function saveAuthorEdit(
+  db: SessionClient,
+  edit: WorkspaceEdit,
+  bounds: EditQuery,
+  timer: StageTimer,
+): Promise<EditResponse> {
+  const response = await saveEditFrom(createRepositories(db), edit, {
+    ...(bounds === undefined ? {} : { bounds }),
+    timer,
+  });
+  logMetric('author_save', { checked: true, bounds: bounds !== undefined, ...timer.fields() });
+  return response;
+}
+
+/** `POST /author/edits/unchecked`. */
+export async function saveAuthorEditUnchecked(
+  db: SessionClient,
+  edit: WorkspaceEdit,
+  timer: StageTimer,
+): Promise<EditSaved> {
+  const saved = await timer.time('save', () => saveEditWithoutCheck(createRepositories(db), edit));
+  logMetric('author_save', { checked: false, bounds: false, ...timer.fields() });
+  return saved;
 }

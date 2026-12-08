@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { createStageTimer } from '@/server/helpers/stage-timer';
+import type { StageTimings } from '@/server/helpers/stage-timer';
 import { RepoError } from '@/server/repo';
 
 import { beforeRule, entityVersion, eventVersion, id } from '../workspace/testing/builders';
@@ -112,6 +114,8 @@ describe('publishing a release', () => {
       reusedResults: 0,
       newResults: 3,
       warnings: [],
+      // The stage timings are checked below.
+      timings: expect.anything() as unknown,
     });
 
     // The next publish reuses every stored result.
@@ -171,6 +175,54 @@ describe('two publishes from the same parent', () => {
     expect(operation).toMatchObject({ status: 'failed', failure_reason: 'stale_parent' });
     expect(operation?.report).toMatchObject({ currentReleaseId: winner.releaseId });
     expect(purgeCache).toHaveBeenCalledTimes(1); // only the winner purges
+  });
+});
+
+describe('the stage timings in the operation report (M74)', () => {
+  const STAGES = ['manifest', 'derive', 'check', 'compile', 'solve', 'write'];
+  const timingsOf = (world: MemoryRelease) =>
+    (world.operations[0]?.report as { timings: StageTimings }).timings;
+
+  it('holds each stage and what was read, on a publish that went through', async () => {
+    const world = smallWorld();
+    published(await publish(world.publishDeps, REQUEST));
+    const timings = timingsOf(world);
+    expect(Object.keys(timings.stages)).toEqual(expect.arrayContaining(STAGES));
+    expect(timings.requests).toBeGreaterThan(0);
+    expect(timings.rows).toBeGreaterThan(0);
+  });
+
+  it('holds the stages the build reached when the data blocks it', async () => {
+    const world = smallWorld();
+    world.rule(id(21), beforeRule(BADR, HIJRA));
+    expect(await publish(world.publishDeps, REQUEST)).toMatchObject({ status: 'blocked' });
+    const stages = Object.keys(timingsOf(world).stages);
+    expect(stages).toEqual(expect.arrayContaining(['manifest', 'check', 'compile', 'solve']));
+    // Nothing was written, so there is no write stage.
+    expect(stages).not.toContain('write');
+  });
+
+  it('holds the stages when the publish fails, and the write that failed is timed too', async () => {
+    const world = smallWorld();
+    const deps = world.publishDeps;
+    const crashing: PublishDeps = {
+      ...deps,
+      repos: {
+        ...deps.repos,
+        results: { ...deps.repos.results, write: () => Promise.reject(new Error('reset')) },
+      },
+    };
+    failed(await publish(crashing, REQUEST));
+    expect(Object.keys(timingsOf(world).stages)).toEqual(expect.arrayContaining(STAGES));
+  });
+
+  it('records into the timer the caller passes, so its metric line holds the same numbers', async () => {
+    const world = smallWorld();
+    const timer = createStageTimer();
+    published(await publish({ ...world.publishDeps, timer }, REQUEST));
+    expect(Object.keys(timer.fields())).toEqual(
+      expect.arrayContaining(['totalMs', 'manifestMs', 'solveMs', 'writeMs', 'advanceMs']),
+    );
   });
 });
 

@@ -2,11 +2,17 @@ import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
 
-import type { Db, TableInsert, TableRow } from './db';
+import { listCurrent } from './current-versions';
+import type { Db, SelectedRow, TableInsert, TableRow } from './db';
 import { maybeRow, row, listAll, rows } from './outcome';
 
 export type PlaceRow = TableRow<'places'>;
 export type PlaceVersionRow = TableRow<'place_versions'>;
+
+/** What the release plan reads of a current version: the columns below, and no others. */
+export const PLACE_PLAN_COLUMNS =
+  'place_id,revision,name,original_script_name,approx_lat,approx_lon';
+export type PlacePlanVersion = SelectedRow<'place_versions', typeof PLACE_PLAN_COLUMNS>;
 export type NewPlaceVersion = TableInsert<'place_versions'>;
 
 const at = (table: string, operation: string) => ({ table, operation });
@@ -71,6 +77,26 @@ export function createPlaceRepo(db: Db) {
       return listAll(
         () => db.rpc('tw_current_place_versions', { p_ids: [...ids] }).order('place_id'),
         at('place_versions', 'getCurrentMany'),
+      );
+    },
+
+    /**
+     * `getCurrentMany`, with only the columns the release plan reads (`PLACE_PLAN_COLUMNS`): the
+     * workspace check, a publish and the preview read every current version, so the long
+     * derived texts they never use are left out.
+     */
+    async getCurrentManyForPlan(ids: readonly string[]): Promise<PlacePlanVersion[]> {
+      return listCurrent(
+        ids,
+        (version) => version.place_id,
+        (chunk) =>
+          db
+            .from('place_versions')
+            .select(PLACE_PLAN_COLUMNS)
+            .in('place_id', chunk)
+            .order('place_id')
+            .order('revision', { ascending: false }),
+        at('place_versions', 'getCurrentManyForPlan'),
       );
     },
 

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { createPlaceRepo } from './places';
+import { PLACE_PLAN_COLUMNS, createPlaceRepo } from './places';
 import { createMockClient, expectedQuery, respond } from './testing/mock-client';
 import { describeVersionedRepo } from './testing/versioned-contract';
 
 describeVersionedRepo('places', {
   create: createPlaceRepo,
+  planColumns: PLACE_PLAN_COLUMNS,
   versionTable: 'place_versions',
   currentFunction: 'tw_current_place_versions',
   keyColumn: 'place_id',

@@ -1,5 +1,6 @@
 import 'server-only';
 
+import type { StageTimer } from '@/server/helpers/stage-timer';
 import type { CheckResponse } from '@/shared/model';
 
 import type { ReleaseRepos } from './deps';
@@ -17,8 +18,11 @@ import type { ReleasePlan } from './plan';
  * (`contradictions`), and otherwise `consistent`. The rules still waiting for a date
  * normalization are listed in every case the engine ran in (`pendingRuleIds`).
  */
-export async function checkWorkspace(repos: ReleaseRepos): Promise<CheckResponse> {
-  return checkOfPlan(await planRelease(repos));
+export async function checkWorkspace(
+  repos: ReleaseRepos,
+  timer?: StageTimer,
+): Promise<CheckResponse> {
+  return checkOfPlan(await planRelease(repos, undefined, timer === undefined ? {} : { timer }));
 }
 
 /** The check of a plan already made, for a caller that needs the plan as well. */

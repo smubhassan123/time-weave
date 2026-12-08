@@ -2,11 +2,20 @@ import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
 
-import type { Db, TableInsert, TableRow } from './db';
+import { listCurrent } from './current-versions';
+import type { Db, SelectedRow, TableInsert, TableRow } from './db';
 import { maybeRow, row, listAll, rows } from './outcome';
 
 export type ParticipationRow = TableRow<'participations'>;
 export type ParticipationVersionRow = TableRow<'participation_versions'>;
+
+/** What the release plan reads of a current version: the columns below, and no others. */
+export const PARTICIPATION_PLAN_COLUMNS =
+  'participation_id,revision,entity_id,event_id,role_key,role_label,headline,editorial_order,implied_rules_enabled,narrative,narrative_schema_version,narrative_refs';
+export type ParticipationPlanVersion = SelectedRow<
+  'participation_versions',
+  typeof PARTICIPATION_PLAN_COLUMNS
+>;
 export type NewParticipationVersion = TableInsert<'participation_versions'>;
 
 const at = (table: string, operation: string) => ({ table, operation });
@@ -128,6 +137,26 @@ export function createParticipationRepo(db: Db) {
             .rpc('tw_current_participation_versions', { p_ids: [...ids] })
             .order('participation_id'),
         at('participation_versions', 'getCurrentMany'),
+      );
+    },
+
+    /**
+     * `getCurrentMany`, with only the columns the release plan reads (`PARTICIPATION_PLAN_COLUMNS`): the
+     * workspace check, a publish and the preview read every current version, so the long
+     * derived texts they never use are left out.
+     */
+    async getCurrentManyForPlan(ids: readonly string[]): Promise<ParticipationPlanVersion[]> {
+      return listCurrent(
+        ids,
+        (version) => version.participation_id,
+        (chunk) =>
+          db
+            .from('participation_versions')
+            .select(PARTICIPATION_PLAN_COLUMNS)
+            .in('participation_id', chunk)
+            .order('participation_id')
+            .order('revision', { ascending: false }),
+        at('participation_versions', 'getCurrentManyForPlan'),
       );
     },
 

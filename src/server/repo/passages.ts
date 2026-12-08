@@ -4,11 +4,17 @@ import { FILTERS_PER_REQUEST, inChunks } from '@/server/helpers/in-chunks';
 import { passageReferenceSchema } from '@/shared/model';
 import type { PassageReference } from '@/shared/model';
 
-import type { Db, TableInsert, TableRow } from './db';
+import { listCurrent } from './current-versions';
+import type { Db, SelectedRow, TableInsert, TableRow } from './db';
 import { done, listAll, maybeRow, row, rows } from './outcome';
 
 export type PassageRow = TableRow<'passages'>;
 export type PassageVersionRow = TableRow<'passage_versions'>;
+
+/** What the release plan reads of a current version: the columns below, and no others. */
+export const PASSAGE_PLAN_COLUMNS =
+  'passage_id,revision,kind,surah,first_ayah,last_ayah,collection_key,hadith_number,arabic,transliteration,translation,source_id,era_key,note,note_schema_version,note_refs';
+export type PassagePlanVersion = SelectedRow<'passage_versions', typeof PASSAGE_PLAN_COLUMNS>;
 export type NewPassageVersion = TableInsert<'passage_versions'>;
 export type PassageLinkRow = TableRow<'passage_links'>;
 export type NewPassageLink = TableInsert<'passage_links'>;
@@ -126,6 +132,26 @@ export function createPassageRepo(db: Db) {
       return listAll(
         () => db.rpc('tw_current_passage_versions', { p_ids: [...ids] }).order('passage_id'),
         at('passage_versions', 'getCurrentMany'),
+      );
+    },
+
+    /**
+     * `getCurrentMany`, with only the columns the release plan reads (`PASSAGE_PLAN_COLUMNS`): the
+     * workspace check, a publish and the preview read every current version, so the long
+     * derived texts they never use are left out.
+     */
+    async getCurrentManyForPlan(ids: readonly string[]): Promise<PassagePlanVersion[]> {
+      return listCurrent(
+        ids,
+        (version) => version.passage_id,
+        (chunk) =>
+          db
+            .from('passage_versions')
+            .select(PASSAGE_PLAN_COLUMNS)
+            .in('passage_id', chunk)
+            .order('passage_id')
+            .order('revision', { ascending: false }),
+        at('passage_versions', 'getCurrentManyForPlan'),
       );
     },
 

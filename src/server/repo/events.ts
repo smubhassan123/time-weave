@@ -2,11 +2,17 @@ import 'server-only';
 
 import { FILTERS_PER_REQUEST, inChunks } from '@/server/helpers/in-chunks';
 
-import type { Db, TableInsert, TableRow, TableUpdate } from './db';
+import { listCurrent } from './current-versions';
+import type { Db, SelectedRow, TableInsert, TableRow, TableUpdate } from './db';
 import { done, listAll, maybeRow, row, rows } from './outcome';
 
 export type EventRow = TableRow<'events'>;
 export type EventVersionRow = TableRow<'event_versions'>;
+
+/** What the release plan reads of a current version: the columns below, and no others. */
+export const EVENT_PLAN_COLUMNS =
+  'event_id,revision,title,title_ar,summary,body,body_schema_version,body_refs,kind,display_class,place_id,look';
+export type EventPlanVersion = SelectedRow<'event_versions', typeof EVENT_PLAN_COLUMNS>;
 export type NewEventVersion = TableInsert<'event_versions'>;
 export type EventAssetRow = TableRow<'event_assets'>;
 export type NewEventAsset = TableInsert<'event_assets'>;
@@ -90,6 +96,26 @@ export function createEventRepo(db: Db) {
       return listAll(
         () => db.rpc('tw_current_event_versions', { p_ids: [...ids] }).order('event_id'),
         at('event_versions', 'getCurrentMany'),
+      );
+    },
+
+    /**
+     * `getCurrentMany`, with only the columns the release plan reads (`EVENT_PLAN_COLUMNS`): the
+     * workspace check, a publish and the preview read every current version, so the long
+     * derived texts they never use are left out.
+     */
+    async getCurrentManyForPlan(ids: readonly string[]): Promise<EventPlanVersion[]> {
+      return listCurrent(
+        ids,
+        (version) => version.event_id,
+        (chunk) =>
+          db
+            .from('event_versions')
+            .select(EVENT_PLAN_COLUMNS)
+            .in('event_id', chunk)
+            .order('event_id')
+            .order('revision', { ascending: false }),
+        at('event_versions', 'getCurrentManyForPlan'),
       );
     },
 

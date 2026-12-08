@@ -7,8 +7,8 @@ import { publishRequestSchema } from '@/shared/model';
 export const maxDuration = 120;
 
 /** Publishes the ready items; answers with how the publish ended, and its operation id. */
-export const POST = authorRoute({ body: publishRequestSchema }, ({ author, body }) =>
-  publishAsAuthor(author.db, body),
+export const POST = authorRoute({ body: publishRequestSchema }, ({ author, body, timer }) =>
+  publishAsAuthor(author.db, body, timer),
 );
 
 /** The release history with its notes, newest first. */

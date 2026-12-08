@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { createReadingPathRepo } from './reading-paths';
+import { PATH_ITEM_PLAN_COLUMNS, PATH_PLAN_COLUMNS, createReadingPathRepo } from './reading-paths';
 import { createMockClient, expectedQuery, respond } from './testing/mock-client';
-import { describeVersionedRepo } from './testing/versioned-contract';
+import { DROPPED_COLUMNS, describeVersionedRepo } from './testing/versioned-contract';
 
 describeVersionedRepo('reading paths', {
   create: createReadingPathRepo,
+  planColumns: PATH_PLAN_COLUMNS,
   versionTable: 'reading_path_versions',
   currentFunction: 'tw_current_reading_path_versions',
   keyColumn: 'path_id',
@@ -63,6 +64,28 @@ describe('reading path items', () => {
         ['range', 0, 999],
       ),
     ]);
+  });
+
+  it('listItemsForPlan reads the same items with only the plan columns, none of them derived text', async () => {
+    const { db, queries } = createMockClient(respond([{ item_id: 'i1' }]));
+    expect(await createReadingPathRepo(db).listItemsForPlan('r1', 2)).toEqual([{ item_id: 'i1' }]);
+    expect(queries).toEqual([
+      expectedQuery(
+        'reading_path_items',
+        ['select', PATH_ITEM_PLAN_COLUMNS],
+        ['eq', 'path_id', 'r1'],
+        ['eq', 'revision', 2],
+        ['order', 'position'],
+        ['range', 0, 999],
+      ),
+    ]);
+    const columns = PATH_ITEM_PLAN_COLUMNS.split(',');
+    expect(columns).toEqual(
+      expect.arrayContaining(['path_id', 'revision', 'position', 'event_id']),
+    );
+    for (const dropped of DROPPED_COLUMNS) {
+      expect(columns).not.toContain(dropped);
+    }
   });
 
   it('listItemsReferencingEvent finds every item that points at an event', async () => {

@@ -8,6 +8,17 @@ import { PAGE_SIZE } from '../outcome';
 
 import { createMockClient, expectedQuery, respond, respondError } from './mock-client';
 
+/** The derived text columns that M75 drops: the plan never reads them. */
+export const DROPPED_COLUMNS = [
+  'body_text',
+  'body_search',
+  'about_text',
+  'about_search',
+  'note_text',
+  'note_search',
+  'narrative_search',
+];
+
 interface VersionRow {
   readonly revision: number;
 }
@@ -15,6 +26,7 @@ interface VersionRow {
 interface VersionedRepo {
   getCurrent(id: string): Promise<unknown>;
   getCurrentMany(ids: readonly string[]): Promise<unknown>;
+  getCurrentManyForPlan(ids: readonly string[]): Promise<unknown>;
   getVersion(id: string, revision: number): Promise<unknown>;
   listVersions(id: string): Promise<unknown>;
   appendVersion(version: never): Promise<unknown>;
@@ -27,6 +39,8 @@ interface Contract<Repo extends VersionedRepo> {
   readonly currentFunction: string;
   /** The column of the version table that holds the identity id. */
   readonly keyColumn: string;
+  /** The select list `getCurrentManyForPlan` asks for: the columns the release plan reads. */
+  readonly planColumns: string;
   /** A complete version row as the database returns it, for revision 2 of `key`. */
   readonly sample: (key: string, revision: number) => VersionRow;
 }
@@ -41,7 +55,7 @@ export function describeVersionedRepo<Repo extends VersionedRepo>(
   name: string,
   contract: Contract<Repo>,
 ): void {
-  const { create, versionTable, currentFunction, keyColumn, sample } = contract;
+  const { create, versionTable, currentFunction, keyColumn, sample, planColumns } = contract;
   const calls = (...list: readonly (readonly [string, ...unknown[]])[]) =>
     expectedQuery(versionTable, ...list);
 
@@ -79,6 +93,37 @@ export function describeVersionedRepo<Repo extends VersionedRepo>(
       const { db, rpcs } = createMockClient(respond(page), respond([sample('z', 1)]));
       expect(await create(db).getCurrentMany(['a', 'z'])).toHaveLength(PAGE_SIZE + 1);
       expect(rpcs).toHaveLength(2);
+    });
+
+    it('getCurrentManyForPlan asks for the named plan columns only, with the same current revisions', async () => {
+      const found = [sample('a', 2), sample('a', 1), sample('b', 4), sample('b', 3)];
+      const { db, queries } = createMockClient(respond(found));
+      expect(await create(db).getCurrentManyForPlan(['a', 'b'])).toEqual([
+        sample('a', 2),
+        sample('b', 4),
+      ]);
+      expect(queries).toEqual([
+        calls(
+          ['select', planColumns],
+          ['in', keyColumn, ['a', 'b']],
+          ['order', keyColumn],
+          ['order', 'revision', { ascending: false }],
+          ['range', 0, 999],
+        ),
+      ]);
+      // Never every column, and never a derived text column a parallel change drops (M75).
+      const columns = planColumns.split(',');
+      expect(columns).not.toContain('*');
+      expect(columns).toEqual(expect.arrayContaining([keyColumn, 'revision']));
+      for (const dropped of DROPPED_COLUMNS) {
+        expect(columns).not.toContain(dropped);
+      }
+    });
+
+    it('getCurrentManyForPlan sends no request for no ids', async () => {
+      const { db, queries } = createMockClient();
+      expect(await create(db).getCurrentManyForPlan([])).toEqual([]);
+      expect(queries).toEqual([]);
     });
 
     it('getVersion reads one exact revision', async () => {

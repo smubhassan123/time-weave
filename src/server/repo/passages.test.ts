@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { createPassageRepo } from './passages';
+import { PASSAGE_PLAN_COLUMNS, createPassageRepo } from './passages';
 import { createMockClient, expectedQuery, respond } from './testing/mock-client';
 import { describeVersionedRepo } from './testing/versioned-contract';
 
 describeVersionedRepo('passages', {
   create: createPassageRepo,
+  planColumns: PASSAGE_PLAN_COLUMNS,
   versionTable: 'passage_versions',
   currentFunction: 'tw_current_passage_versions',
   keyColumn: 'passage_id',

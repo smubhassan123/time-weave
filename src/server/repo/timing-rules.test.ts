@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { createMockClient, expectedQuery, respond } from './testing/mock-client';
 import { describeVersionedRepo } from './testing/versioned-contract';
-import { createTimingRuleRepo } from './timing-rules';
+import { RULE_PLAN_COLUMNS, createTimingRuleRepo } from './timing-rules';
 
 const EVENT = '0b6f3f0e-1c6e-4f3a-9d57-3a5c1b0e8a11';
 
 describeVersionedRepo('timing rules', {
   create: createTimingRuleRepo,
+  planColumns: RULE_PLAN_COLUMNS,
   versionTable: 'timing_rule_versions',
   currentFunction: 'tw_current_timing_rule_versions',
   keyColumn: 'rule_id',

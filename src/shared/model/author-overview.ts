@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { checkResponseSchema, releaseSummarySchema } from './author-api';
 import { readinessTypeSchema } from './edits';
-import { dateWordsSchema, idSchema, readinessSchema } from './primitives';
+import { idSchema, readinessSchema } from './primitives';
 
 /**
  * What the workspace screen (W13) reads: the attention list, what changed since the live
@@ -103,33 +103,3 @@ export const overviewSchema = z.strictObject({
   releases: z.array(releaseSummarySchema),
 });
 export type Overview = z.infer<typeof overviewSchema>;
-
-// Bounds (FU-41, FU-82) -------------------------------------------------------------------------
-
-/** `GET /author/bounds?eventId=&entityId=`: the event, and optionally whose age at it is wanted. */
-export const boundsQuerySchema = z.strictObject({
-  eventId: idSchema,
-  entityId: idSchema.optional(),
-});
-export type BoundsQuery = z.infer<typeof boundsQuerySchema>;
-
-/**
- * What the engine says about one event as the next release would hold it, in the reading page's
- * own words: `available`; `draft` when the event is not part of the next release; `unavailable`
- * when the check found problems or a contradiction, so nothing is solved yet.
- */
-export const boundsResponseSchema = z.discriminatedUnion('status', [
-  z.strictObject({
-    status: z.literal('available'),
-    /** `null` when the rules give the event no calendar bound at all. */
-    dates: dateWordsSchema.nullable(),
-    /** The age of the asked entity at the event; `null` when there is none to say. */
-    age: z.strictObject({ lunar: z.string(), solar: z.string() }).nullable(),
-  }),
-  z.strictObject({ status: z.literal('draft') }),
-  z.strictObject({
-    status: z.literal('unavailable'),
-    reason: z.enum(['validation', 'contradiction']),
-  }),
-]);
-export type BoundsResponse = z.infer<typeof boundsResponseSchema>;
