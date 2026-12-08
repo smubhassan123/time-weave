@@ -197,7 +197,7 @@ export async function loadOverviewFrom(repos: Repositories): Promise<Overview> {
   const live = releases.releases.find((release) => release.id === site.current_release_id);
   const pinned =
     live === undefined ? new Map<string, number>() : await pinnedRevisions(repos, live.id);
-  const found = changedSince(items, pinned);
+  const { ready, ...found } = changedSince(items, pinned);
   const changes = {
     ...found,
     items: await withPathDetails(
@@ -210,7 +210,7 @@ export async function loadOverviewFrom(repos: Repositories): Promise<Overview> {
 
   return overviewSchema.parse({
     check,
-    ready: items.filter((item) => item.readiness === 'ready').length,
+    ready,
     drafts: draftItems(items).length,
     attention: attentionList({
       check,

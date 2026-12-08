@@ -531,6 +531,7 @@ export const en = {
         heading: 'Needs attention before publishing',
         empty: 'Nothing needs attention.',
         invalidNote: 'Clashes between rules are checked once these problems are fixed.',
+        filter: { label: 'Show one kind', all: 'All ({count})', kind: '{kind} ({count})' },
         kinds: {
           clash: 'Clash',
           draft_link: 'Draft link',
@@ -645,9 +646,10 @@ export const en = {
         notes: 'Notes for readers (optional)',
         checks: {
           ok: {
-            one: '1 ready item, all references found',
-            other: '{count} ready items, all references found',
+            one: '1 change ready, all references found',
+            other: '{count} changes ready, all references found',
           },
+          nothingNew: 'Nothing new to publish, all references found',
           clashes: {
             one: '1 set of rules can’t all be true',
             other: '{count} sets of rules can’t all be true',
