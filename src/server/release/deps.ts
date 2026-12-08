@@ -2,13 +2,15 @@ import 'server-only';
 
 import type { ArtifactRepo, Repositories } from '@/server/repo';
 
-/** The repository methods the builder uses, so a test can supply a smaller in-memory set. */
+/**
+ * The repository methods the builder uses (the plan reads versions with `getCurrentManyForPlan`,
+ * which selects only the columns it uses), so a test can supply a smaller in-memory set. */
 type Methods<Name extends keyof Repositories, Method extends keyof Repositories[Name]> = Pick<
   Repositories[Name],
   Method
 >;
 
-type Readable = 'list' | 'getCurrentMany';
+type Readable = 'list' | 'getCurrentManyForPlan';
 
 /**
  * Deliberately has no site state, operations, or workspace-edit repository: building a release
@@ -21,7 +23,7 @@ export interface ReleaseRepos {
   readonly timingRules: Methods<'timingRules', Readable>;
   readonly sources: Methods<'sources', Readable | 'listLinksForTargetType'>;
   readonly places: Methods<'places', Readable>;
-  readonly readingPaths: Methods<'readingPaths', Readable | 'listItems'>;
+  readonly readingPaths: Methods<'readingPaths', Readable | 'listItemsForPlan'>;
   readonly featuredComparisons: Methods<'featuredComparisons', Readable>;
   readonly passages: Methods<'passages', Readable | 'listAllLinks' | 'listCollections'>;
   readonly assets: Methods<'assets', 'get'>;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createFeaturedComparisonRepo } from './featured-comparisons';
+import { COMPARISON_PLAN_COLUMNS, createFeaturedComparisonRepo } from './featured-comparisons';
 import { createMockClient, expectedQuery, respond } from './testing/mock-client';
 
 function stored(revision: number, viewWindow: unknown, id = 'f1') {
@@ -131,6 +131,38 @@ describe('featured comparison versions', () => {
     ]);
     const none = createMockClient();
     expect(await createFeaturedComparisonRepo(none.db).getCurrentMany([])).toEqual([]);
+    expect(none.queries).toEqual([]);
+  });
+
+  it('getCurrentManyForPlan asks for the plan columns only and decodes the window', async () => {
+    const { db, queries } = createMockClient(
+      respond([
+        { featured_comparison_id: 'a', revision: 2, title: 'T', view_window: '[1,2)' },
+        { featured_comparison_id: 'a', revision: 1, title: 'T', view_window: null },
+      ]),
+    );
+    const found = await createFeaturedComparisonRepo(db).getCurrentManyForPlan(['a']);
+    expect(found).toEqual([
+      {
+        featured_comparison_id: 'a',
+        revision: 2,
+        title: 'T',
+        view_window: { lower: '1', lowerInclusive: true, upper: '2', upperInclusive: false },
+      },
+    ]);
+    expect(queries).toEqual([
+      expectedQuery(
+        'featured_comparison_versions',
+        ['select', COMPARISON_PLAN_COLUMNS],
+        ['in', 'featured_comparison_id', ['a']],
+        ['order', 'featured_comparison_id'],
+        ['order', 'revision', { ascending: false }],
+        ['range', 0, 999],
+      ),
+    ]);
+    expect(COMPARISON_PLAN_COLUMNS).not.toContain('*');
+    const none = createMockClient();
+    expect(await createFeaturedComparisonRepo(none.db).getCurrentManyForPlan([])).toEqual([]);
     expect(none.queries).toEqual([]);
   });
 

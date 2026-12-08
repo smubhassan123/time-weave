@@ -2,6 +2,15 @@ import 'server-only';
 
 import { parseNonEmptyNumrange } from '@/server/codec/numrange';
 import type { ResolvedEvent, ResultExplanation, TableName, TableRow } from '@/server/repo';
+import { ENTITY_PLAN_COLUMNS } from '@/server/repo/entities';
+import { EVENT_PLAN_COLUMNS } from '@/server/repo/events';
+import { COMPARISON_PLAN_COLUMNS } from '@/server/repo/featured-comparisons';
+import { PARTICIPATION_PLAN_COLUMNS } from '@/server/repo/participations';
+import { PASSAGE_PLAN_COLUMNS } from '@/server/repo/passages';
+import { PLACE_PLAN_COLUMNS } from '@/server/repo/places';
+import { PATH_ITEM_PLAN_COLUMNS, PATH_PLAN_COLUMNS } from '@/server/repo/reading-paths';
+import { SOURCE_PLAN_COLUMNS } from '@/server/repo/sources';
+import { RULE_PLAN_COLUMNS } from '@/server/repo/timing-rules';
 import { starterRoles } from '@/shared/conventions';
 import { STARTER_HADITH_COLLECTIONS } from '@/shared/model';
 import type {
@@ -194,7 +203,14 @@ export function createMemoryRelease(): MemoryRelease {
       ),
     );
 
-  const currentMany = <T extends TableName>(table: T, owner: string) => {
+  /**
+   * The current version of each of `ids`. With `columns` (a repository's select list), only
+   * those columns are kept, as the database answers, so a read of one that was left out fails a test.
+   */
+  const currentMany = <T extends TableName>(table: T, owner: string, columns?: string) => {
+    const keep = columns?.split(',');
+    const only = (row: Row): Row =>
+      keep === undefined ? row : Object.fromEntries(keep.map((column) => [column, row[column]]));
     return (ids: readonly string[]) => {
       const best = new Map<string, Row>();
       for (const row of rowsOf(table)) {
@@ -207,8 +223,63 @@ export function createMemoryRelease(): MemoryRelease {
           best.set(id, row);
         }
       }
-      return Promise.resolve(typed(table, [...best.values()]));
+      return Promise.resolve(typed(table, [...best.values()].map(only)));
     };
+  };
+
+  /**
+   * Both reads of a version table: the whole row (`getCurrentMany`, which the author services
+   * use) and the plan's columns only (`getCurrentManyForPlan`, which the release plan uses).
+   */
+  const versions = <T extends TableName>(table: T, owner: string, columns: string) => ({
+    getCurrentMany: currentMany(table, owner),
+    getCurrentManyForPlan: currentMany(table, owner, columns),
+  });
+
+  const itemsOf = (pathId: string, revision: number): Row[] =>
+    rowsOf('reading_path_items')
+      .filter((row) => row.path_id === pathId && row.revision === revision)
+      .sort((a, b) => Number(a.position) - Number(b.position));
+
+  const decodedWindows = <R extends { readonly view_window: unknown }>(found: R[]) =>
+    found.map((row) => ({
+      ...row,
+      view_window:
+        typeof row.view_window === 'string' ? parseNonEmptyNumrange(row.view_window) : null,
+    }));
+
+  // The author services read the whole items and versions, which the plan's repositories also offer
+  // with only the plan's columns.
+  const pathItems = {
+    listItems: (pathId: string, revision: number) =>
+      Promise.resolve(typed('reading_path_items', itemsOf(pathId, revision))),
+    listItemsForPlan: (pathId: string, revision: number) =>
+      Promise.resolve(
+        typed(
+          'reading_path_items',
+          itemsOf(pathId, revision).map((row) =>
+            Object.fromEntries(
+              PATH_ITEM_PLAN_COLUMNS.split(',').map((column) => [column, row[column]]),
+            ),
+          ),
+        ),
+      ),
+  };
+
+  // A window a test saved through the workspace is range text, which the repository reads as bounds.
+  const comparisonVersions = {
+    getCurrentMany: async (ids: readonly string[]) =>
+      decodedWindows(
+        await currentMany('featured_comparison_versions', 'featured_comparison_id')(ids),
+      ),
+    getCurrentManyForPlan: async (ids: readonly string[]) =>
+      decodedWindows(
+        await currentMany(
+          'featured_comparison_versions',
+          'featured_comparison_id',
+          COMPARISON_PLAN_COLUMNS,
+        )(ids),
+      ),
   };
 
   const identity = (table: string, id: string, extra: Row = {}) => {
@@ -263,24 +334,24 @@ export function createMemoryRelease(): MemoryRelease {
       repos: {
         entities: {
           list: (options) => live('entities', options),
-          getCurrentMany: currentMany('entity_versions', 'entity_id'),
+          ...versions('entity_versions', 'entity_id', ENTITY_PLAN_COLUMNS),
         },
         events: {
           list: (options) => live('events', options),
-          getCurrentMany: currentMany('event_versions', 'event_id'),
+          ...versions('event_versions', 'event_id', EVENT_PLAN_COLUMNS),
           listAllAssets: () => Promise.resolve(typed('event_assets', rowsOf('event_assets'))),
         },
         participations: {
           list: (options) => live('participations', options),
-          getCurrentMany: currentMany('participation_versions', 'participation_id'),
+          ...versions('participation_versions', 'participation_id', PARTICIPATION_PLAN_COLUMNS),
         },
         timingRules: {
           list: (options) => live('timing_rules', options),
-          getCurrentMany: currentMany('timing_rule_versions', 'rule_id'),
+          ...versions('timing_rule_versions', 'rule_id', RULE_PLAN_COLUMNS),
         },
         sources: {
           list: (options) => live('sources', options),
-          getCurrentMany: currentMany('source_versions', 'source_id'),
+          ...versions('source_versions', 'source_id', SOURCE_PLAN_COLUMNS),
           listLinksForTargetType: (targetType) =>
             Promise.resolve(
               typed(
@@ -291,38 +362,20 @@ export function createMemoryRelease(): MemoryRelease {
         },
         places: {
           list: (options) => live('places', options),
-          getCurrentMany: currentMany('place_versions', 'place_id'),
+          ...versions('place_versions', 'place_id', PLACE_PLAN_COLUMNS),
         },
         readingPaths: {
           list: (options) => live('reading_paths', options),
-          getCurrentMany: currentMany('reading_path_versions', 'path_id'),
-          listItems: (pathId, revision) =>
-            Promise.resolve(
-              typed(
-                'reading_path_items',
-                rowsOf('reading_path_items')
-                  .filter((row) => row.path_id === pathId && row.revision === revision)
-                  .sort((a, b) => Number(a.position) - Number(b.position)),
-              ),
-            ),
+          ...versions('reading_path_versions', 'path_id', PATH_PLAN_COLUMNS),
+          ...pathItems,
         },
         featuredComparisons: {
           list: (options) => live('featured_comparisons', options),
-          getCurrentMany: async (ids) =>
-            // A window a test saved through the workspace is range text, which the repository reads as bounds.
-            (await currentMany('featured_comparison_versions', 'featured_comparison_id')(ids)).map(
-              (row) => ({
-                ...row,
-                view_window:
-                  typeof row.view_window === 'string'
-                    ? parseNonEmptyNumrange(row.view_window)
-                    : null,
-              }),
-            ),
+          ...comparisonVersions,
         },
         passages: {
           list: (options) => live('passages', options),
-          getCurrentMany: currentMany('passage_versions', 'passage_id'),
+          ...versions('passage_versions', 'passage_id', PASSAGE_PLAN_COLUMNS),
           listAllLinks: () => Promise.resolve(typed('passage_links', rowsOf('passage_links'))),
           listCollections: () =>
             Promise.resolve(typed('hadith_collections', rowsOf('hadith_collections'))),

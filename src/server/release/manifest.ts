@@ -1,8 +1,13 @@
 import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
+import { createStageTimer } from '@/server/helpers/stage-timer';
+import type { StageTimer } from '@/server/helpers/stage-timer';
 import type { TableRow } from '@/server/repo';
-import type { FeaturedComparisonVersion } from '@/server/repo/featured-comparisons';
+import type { FeaturedComparisonPlanVersion } from '@/server/repo/featured-comparisons';
+import type { ParticipationPlanVersion } from '@/server/repo/participations';
+import type { ReadingPathItemPlanRow, ReadingPathPlanVersion } from '@/server/repo/reading-paths';
+import type { TimingRulePlanVersion } from '@/server/repo/timing-rules';
 import { roleTimingPropertySchema, timingRuleSchema } from '@/shared/model';
 import type { RoleTimingProperty, TimingRule } from '@/shared/model';
 
@@ -24,17 +29,17 @@ import { createDeriveLookup, readText } from './rich-text';
 import type { TextDoc } from './rich-text';
 import type { ItemRef, ValidationProblem } from './types';
 
-export type ParticipationEntry = Entry<
-  TableRow<'participations'>,
-  TableRow<'participation_versions'>
->;
-export type RuleEntry = Entry<TableRow<'timing_rules'>, TableRow<'timing_rule_versions'>> & {
+export type ParticipationEntry = Entry<TableRow<'participations'>, ParticipationPlanVersion>;
+export type RuleEntry = Entry<TableRow<'timing_rules'>, TimingRulePlanVersion> & {
   readonly rule: TimingRule;
 };
-export type PathEntry = Entry<TableRow<'reading_paths'>, TableRow<'reading_path_versions'>> & {
-  readonly items: readonly TableRow<'reading_path_items'>[];
+export type PathEntry = Entry<TableRow<'reading_paths'>, ReadingPathPlanVersion> & {
+  readonly items: readonly ReadingPathItemPlanRow[];
 };
-export type ComparisonEntry = Entry<TableRow<'featured_comparisons'>, FeaturedComparisonVersion>;
+export type ComparisonEntry = Entry<
+  TableRow<'featured_comparisons'>,
+  FeaturedComparisonPlanVersion
+>;
 
 /**
  * Plan 7.5 step 2: the current version of every item a release holds, read from the workspace.
@@ -92,6 +97,8 @@ export interface Manifest {
  */
 export interface ManifestOptions {
   readonly includeDrafts?: boolean;
+  /** Where the stages are timed (`manifest`, the reads; `derive`, the rich text). Without one they are not kept. */
+  readonly timer?: StageTimer;
 }
 
 const byId = <T extends { readonly row: { readonly id: string } }>(entries: Iterable<T>): T[] =>
@@ -111,9 +118,7 @@ function known<R extends { readonly archived_at: string | null }, V>(
 }
 
 /** The stored rule of a version row, or the reasons it does not match the model's schema. */
-export function timingRuleOfVersion(
-  version: TableRow<'timing_rule_versions'>,
-): TimingRule | string {
+export function timingRuleOfVersion(version: TimingRulePlanVersion): TimingRule | string {
   const eventA =
     version.event_a_endpoint === null
       ? { eventId: version.event_a_id }
@@ -160,7 +165,7 @@ async function readParticipations(repos: ReleaseRepos): Promise<ParticipationEnt
     (
       await inChunks(
         rows.map((row) => row.id),
-        (ids) => repos.participations.getCurrentMany(ids),
+        (ids) => repos.participations.getCurrentManyForPlan(ids),
       )
     ).map((version) => [version.participation_id, version]),
   );
@@ -175,7 +180,7 @@ export async function readManifest(
   options: ManifestOptions = {},
 ): Promise<Manifest> {
   const problems: ValidationProblem[] = [];
-  const { includeDrafts = false } = options;
+  const { includeDrafts = false, timer = createStageTimer() } = options;
   /** A record is in when it is not archived and, unless drafts are in, ready. */
   const isIn = (row: { readonly archived_at: string | null; readonly readiness: string }) =>
     row.archived_at === null && (includeDrafts || row.readiness === 'ready');
@@ -197,56 +202,58 @@ export async function readManifest(
     allEventAssets,
     linksByType,
     roleRows,
-  ] = await Promise.all([
-    readEntries(
-      'entities',
-      () => repos.entities.list({ includeArchived: true }),
-      (ids) => repos.entities.getCurrentMany(ids),
-      (version) => version.entity_id,
-    ),
-    readEntries(
-      'events',
-      () => repos.events.list({ includeArchived: true }),
-      (ids) => repos.events.getCurrentMany(ids),
-      (version) => version.event_id,
-    ),
-    readEntries(
-      'reading_paths',
-      () => repos.readingPaths.list({ includeArchived: true }),
-      (ids) => repos.readingPaths.getCurrentMany(ids),
-      (version) => version.path_id,
-    ),
-    readEntries(
-      'featured_comparisons',
-      () => repos.featuredComparisons.list({ includeArchived: true }),
-      (ids) => repos.featuredComparisons.getCurrentMany(ids),
-      (version) => version.featured_comparison_id,
-    ),
-    readEntries(
-      'sources',
-      () => repos.sources.list({ includeArchived: true }),
-      (ids) => repos.sources.getCurrentMany(ids),
-      (version) => version.source_id,
-    ),
-    readEntries(
-      'places',
-      () => repos.places.list({ includeArchived: true }),
-      (ids) => repos.places.getCurrentMany(ids),
-      (version) => version.place_id,
-    ),
-    readPassages(repos, problems, includeDrafts),
-    readParticipations(repos),
-    // A rule is in when its event A is. One that does not read as a rule is a problem, not an item.
-    readEntries(
-      'timing_rules',
-      () => repos.timingRules.list(),
-      (ids) => repos.timingRules.getCurrentMany(ids),
-      (version) => version.rule_id,
-    ),
-    repos.events.listAllAssets(),
-    Promise.all(SOURCE_LINK_TARGETS.map((type) => repos.sources.listLinksForTargetType(type))),
-    repos.roles.list({ includeArchived: true }),
-  ]);
+  ] = await timer.time('manifest', () =>
+    Promise.all([
+      readEntries(
+        'entities',
+        () => repos.entities.list({ includeArchived: true }),
+        (ids) => repos.entities.getCurrentManyForPlan(ids),
+        (version) => version.entity_id,
+      ),
+      readEntries(
+        'events',
+        () => repos.events.list({ includeArchived: true }),
+        (ids) => repos.events.getCurrentManyForPlan(ids),
+        (version) => version.event_id,
+      ),
+      readEntries(
+        'reading_paths',
+        () => repos.readingPaths.list({ includeArchived: true }),
+        (ids) => repos.readingPaths.getCurrentManyForPlan(ids),
+        (version) => version.path_id,
+      ),
+      readEntries(
+        'featured_comparisons',
+        () => repos.featuredComparisons.list({ includeArchived: true }),
+        (ids) => repos.featuredComparisons.getCurrentManyForPlan(ids),
+        (version) => version.featured_comparison_id,
+      ),
+      readEntries(
+        'sources',
+        () => repos.sources.list({ includeArchived: true }),
+        (ids) => repos.sources.getCurrentManyForPlan(ids),
+        (version) => version.source_id,
+      ),
+      readEntries(
+        'places',
+        () => repos.places.list({ includeArchived: true }),
+        (ids) => repos.places.getCurrentManyForPlan(ids),
+        (version) => version.place_id,
+      ),
+      readPassages(repos, problems, includeDrafts),
+      readParticipations(repos),
+      // A rule is in when its event A is. One that does not read as a rule is a problem, not an item.
+      readEntries(
+        'timing_rules',
+        () => repos.timingRules.list(),
+        (ids) => repos.timingRules.getCurrentManyForPlan(ids),
+        (version) => version.rule_id,
+      ),
+      repos.events.listAllAssets(),
+      Promise.all(SOURCE_LINK_TARGETS.map((type) => repos.sources.listLinksForTargetType(type))),
+      repos.roles.list({ includeArchived: true }),
+    ]),
+  );
 
   const liveEntities = new Map([...entities].filter(([, { row }]) => isIn(row)));
   const liveEvents = new Map(
@@ -321,11 +328,13 @@ export async function readManifest(
     }
   }
 
-  const readingPaths: PathEntry[] = await Promise.all(
-    [...livePaths.values()].map(async (entry) => ({
-      ...entry,
-      items: await repos.readingPaths.listItems(entry.row.id, entry.version.revision),
-    })),
+  const readingPaths: PathEntry[] = await timer.time('manifest', () =>
+    Promise.all(
+      [...livePaths.values()].map(async (entry) => ({
+        ...entry,
+        items: await repos.readingPaths.listItemsForPlan(entry.row.id, entry.version.revision),
+      })),
+    ),
   );
 
   const pinned = {
@@ -353,6 +362,7 @@ export async function readManifest(
 
   // Rich text, from every item that is in, read with every entity's names (any state) so that
   // a mention of a draft entity can be named in the problem rather than failing to read.
+  const stopDerive = timer.start('derive');
   const lookup = createDeriveLookup(entities);
   const texts: TextDoc[] = [];
   const add = (text: TextDoc | null) => {
@@ -390,6 +400,8 @@ export async function readManifest(
     add(readText('passage', owner, 'note', stored, lookup, problems));
   }
 
+  stopDerive();
+
   // Sources and places that items in the release refer to.
   const sourceIds = new Set([
     ...sourceLinks.map((link) => link.sourceId),
@@ -409,7 +421,9 @@ export async function readManifest(
     ]),
   ];
   const assets = new Map(
-    await Promise.all(assetIds.map(async (id) => [id, await repos.assets.get(id)] as const)),
+    await timer.time('manifest', () =>
+      Promise.all(assetIds.map(async (id) => [id, await repos.assets.get(id)] as const)),
+    ),
   );
 
   const roles = new Map(

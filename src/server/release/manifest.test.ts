@@ -1,17 +1,33 @@
 import { describe, expect, it } from 'vitest';
 
+import { createStageTimer } from '@/server/helpers/stage-timer';
+import { ENTITY_PLAN_COLUMNS } from '@/server/repo/entities';
+import { EVENT_PLAN_COLUMNS } from '@/server/repo/events';
+import { PARTICIPATION_PLAN_COLUMNS } from '@/server/repo/participations';
+import { PASSAGE_PLAN_COLUMNS } from '@/server/repo/passages';
+import { PLACE_PLAN_COLUMNS } from '@/server/repo/places';
+import { PATH_ITEM_PLAN_COLUMNS, PATH_PLAN_COLUMNS } from '@/server/repo/reading-paths';
+import { SOURCE_PLAN_COLUMNS } from '@/server/repo/sources';
+import { RULE_PLAN_COLUMNS } from '@/server/repo/timing-rules';
+
 import {
+  accountOf,
   beforeRule,
   entityVersion,
   eventVersion,
   id,
+  mentionNode,
   passageVersion,
+  storyOf,
+  textNode,
 } from '../workspace/testing/builders';
 
 import type { ReleaseRepos } from './deps';
 import { readManifest } from './manifest';
 import { planRelease } from './plan';
+import { searchDocuments } from './search';
 import { createMemoryRelease } from './testing/memory-release';
+import { checkOfPlan } from './workspace-check';
 
 const [ALI, ALI_LIFE] = [id(3), id(4)] as const;
 const [HIJRA, BADR] = [id(10), id(11)] as const;
@@ -146,5 +162,120 @@ describe('reading the manifest with drafts', () => {
     const preview = await planRelease(repos, undefined, { includeDrafts: true });
     expect(published.manifest.events.map(({ row }) => row.id)).not.toContain(DRAFT_EVENT);
     expect(preview.manifest.events.map(({ row }) => row.id)).toContain(DRAFT_EVENT);
+  });
+});
+
+describe('reading only the columns the plan uses (M74)', () => {
+  const [SOURCE, PLACE, PATH, COMPARISON, PASSAGE, SPOKEN] = [
+    id(50),
+    id(51),
+    id(52),
+    id(53),
+    id(54),
+    id(55),
+  ];
+
+  /** One of everything the manifest reads, with rich text, so every column the plan uses is read. */
+  function richWorld() {
+    const world = smallWorld();
+    world.place(PLACE, 'Medina');
+    world.source(SOURCE, 'The Sira');
+    world.event(SPOKEN, {
+      ...eventVersion(SPOKEN, 'The Farewell'),
+      placeId: PLACE,
+      body: storyOf(textNode('Left with '), mentionNode(ALI)),
+    });
+    world.participation(id(40), {
+      entityId: ALI,
+      eventId: HIJRA,
+      roleKey: 'participant',
+      roleLabel: 'Companion',
+      headline: 'Went along',
+      narrative: accountOf(textNode('He went.')),
+      editorialOrder: 1,
+      impliedRulesEnabled: true,
+    });
+    world.link(SOURCE, 'event', HIJRA);
+    world.path(PATH, [{ eventId: HIJRA }, { eventId: BADR }], { title: 'The road' });
+    world.comparison(COMPARISON, [ALI], { title: 'One life' });
+    world.passage(PASSAGE, passageVersion(), [{ eventId: HIJRA, relation: 'about' }], {
+      readiness: 'ready',
+    });
+    return world;
+  }
+
+  /** The same repositories, with every plan read answered with the whole row, as before M74. */
+  function wholeRows(world: ReturnType<typeof richWorld>): ReleaseRepos {
+    const repos = world.deps.repos as unknown as Record<string, Record<string, unknown>>;
+    return Object.fromEntries(
+      Object.entries(repos).map(([name, repo]) => [
+        name,
+        {
+          ...repo,
+          ...('getCurrentMany' in repo ? { getCurrentManyForPlan: repo.getCurrentMany } : {}),
+          ...('listItems' in repo ? { listItemsForPlan: repo.listItems } : {}),
+        },
+      ]),
+    ) as unknown as ReleaseRepos;
+  }
+
+  it('hands every entry back with exactly the plan columns of its version', async () => {
+    const manifest = await readManifest(richWorld().deps.repos);
+    const keys = (entries: readonly { readonly version: object }[]) =>
+      Object.keys(entries[0]?.version ?? {}).sort();
+    expect(keys(manifest.entities)).toEqual(ENTITY_PLAN_COLUMNS.split(',').sort());
+    expect(keys(manifest.events)).toEqual(EVENT_PLAN_COLUMNS.split(',').sort());
+    expect(keys(manifest.participations)).toEqual(PARTICIPATION_PLAN_COLUMNS.split(',').sort());
+    expect(keys(manifest.rules)).toEqual(RULE_PLAN_COLUMNS.split(',').sort());
+    expect(keys(manifest.sources)).toEqual(SOURCE_PLAN_COLUMNS.split(',').sort());
+    expect(keys(manifest.places)).toEqual(PLACE_PLAN_COLUMNS.split(',').sort());
+    expect(keys(manifest.readingPaths)).toEqual(PATH_PLAN_COLUMNS.split(',').sort());
+    expect(keys(manifest.passages)).toEqual(PASSAGE_PLAN_COLUMNS.split(',').sort());
+    expect(manifest.comparisons).toHaveLength(1);
+    expect(Object.keys(manifest.readingPaths[0]?.items[0] ?? {}).sort()).toEqual(
+      PATH_ITEM_PLAN_COLUMNS.split(',').sort(),
+    );
+  });
+
+  it('plans exactly what it planned from whole rows: the check, the solution, the texts, the search', async () => {
+    const world = richWorld();
+    const narrow = await planRelease(world.deps.repos);
+    const whole = await planRelease(wholeRows(world));
+
+    expect(narrow.status).toBe('ready');
+    expect(whole.status).toBe('ready');
+    if (narrow.status !== 'ready' || whole.status !== 'ready') {
+      return;
+    }
+    expect(checkOfPlan(narrow)).toEqual(checkOfPlan(whole));
+    expect(narrow.compiled).toEqual(whole.compiled);
+    // What each group solved to (the group's functions are closures, which are never equal).
+    const answers = (plan: typeof narrow) =>
+      plan.solved.groups.map((group) =>
+        group.status === 'consistent'
+          ? { status: group.status, windows: [...group.windows], potential: [...group.potential] }
+          : group,
+      );
+    expect(answers(narrow)).toEqual(answers(whole));
+    expect(narrow.solved.pendingRuleIds).toEqual(whole.solved.pendingRuleIds);
+    expect(narrow.manifest.texts).toEqual(whole.manifest.texts);
+    expect(narrow.manifest.problems).toEqual(whole.manifest.problems);
+    expect(searchDocuments(narrow.manifest)).toEqual(searchDocuments(whole.manifest));
+    expect({ ...narrow.stats, solveMs: 0 }).toEqual({ ...whole.stats, solveMs: 0 });
+    // Something was read of each kind, so the equality above is not of empty plans.
+    expect(narrow.manifest.texts.length).toBeGreaterThan(1);
+    expect(narrow.manifest.passages).toHaveLength(1);
+    expect(narrow.manifest.readingPaths[0]?.items).toHaveLength(2);
+  });
+
+  it('records the stages of the plan and what it read on the timer it is given', async () => {
+    const timer = createStageTimer();
+    await planRelease(richWorld().deps.repos, undefined, { timer });
+    const { stages, requests, rows } = timer.timings();
+    expect(Object.keys(stages).sort()).toEqual(
+      ['check', 'compile', 'derive', 'manifest', 'solve'].sort(),
+    );
+    expect(requests).toBeGreaterThan(10);
+    expect(rows).toBeGreaterThan(requests);
   });
 });

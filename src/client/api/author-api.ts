@@ -41,6 +41,10 @@ async function written<T>(call: Promise<ApiResult<T>>): Promise<ApiResult<T>> {
   return result;
 }
 
+/** The query string that names an event (and an entity whose age is wanted): `?eventId=&entityId=`. */
+const boundsQueryString = (query: BoundsQuery): string =>
+  `?${new URLSearchParams({ eventId: query.eventId, ...(query.entityId === undefined ? {} : { entityId: query.entityId }) }).toString()}`;
+
 /**
  * The author API's calls, each with its path and response schema stated once. Components use
  * these, never `apiFetch` with a path of their own.
@@ -62,16 +66,33 @@ export const authorApi = {
 
   /**
    * Saves a batch of changes; answers with what changed and the check after it. `keepalive`
-   * lets a save made as the page closes finish.
+   * lets a save made as the page closes finish. With `bounds` (an editor that shows an event's
+   * dates) the answer also holds what the rules solve that event to, from the same plan as the
+   * check, so the editor does not ask for it again.
    */
-  saveEdit: (edit: WorkspaceEdit, options: { readonly keepalive?: boolean } = {}) =>
+  saveEdit: (
+    edit: WorkspaceEdit,
+    options: { readonly keepalive?: boolean; readonly bounds?: BoundsQuery } = {},
+  ) =>
     written(
-      apiFetch('/author/edits', {
-        method: 'POST',
-        body: edit,
-        schema: editResponseSchema,
-        ...(options.keepalive === true ? { keepalive: true } : {}),
-      }),
+      apiFetch(
+        `/author/edits${options.bounds === undefined ? '' : boundsQueryString(options.bounds)}`,
+        {
+          method: 'POST',
+          body: edit,
+          schema: editResponseSchema,
+          ...(options.keepalive === true ? { keepalive: true } : {}),
+        },
+      ),
+    ),
+
+  /**
+   * Saves a batch of changes and answers with what changed and no check: the workspace screen's
+   * Draft/Ready toggle, which reads a check when it refreshes.
+   */
+  saveEditUnchecked: (edit: WorkspaceEdit) =>
+    written(
+      apiFetch('/author/edits/unchecked', { method: 'POST', body: edit, schema: editSavedSchema }),
     ),
 
   /**
@@ -122,10 +143,10 @@ export const authorApi = {
    * word it, or why that cannot be said yet.
    */
   bounds: (query: BoundsQuery) =>
-    apiFetch(
-      `/author/bounds?${new URLSearchParams({ eventId: query.eventId, ...(query.entityId === undefined ? {} : { entityId: query.entityId }) }).toString()}`,
-      { method: 'GET', schema: boundsResponseSchema },
-    ),
+    apiFetch(`/author/bounds${boundsQueryString(query)}`, {
+      method: 'GET',
+      schema: boundsResponseSchema,
+    }),
 
   /**
    * What the rules solve every event of the next release to, so a reading path can date its

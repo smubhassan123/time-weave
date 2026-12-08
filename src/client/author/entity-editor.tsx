@@ -17,6 +17,7 @@ import { fillTemplate } from '@/shared/helpers';
 import { entityTypeSchema } from '@/shared/model';
 import type {
   AssetSummary,
+  BoundsResponse,
   EntityEditorData,
   EntityType,
   EventListItem,
@@ -215,6 +216,8 @@ export function EntityEditor({
     data === null ? null : formOfEditor(data),
   );
   const [errors, setErrors] = useState<FormErrors | null>(null);
+  // The lifespan's bounds the latest save answered with.
+  const [bounds, setBounds] = useState<BoundsResponse | null>(null);
   // The revision the saved version is at: the About's working copy starts from it.
   const [revision, setRevision] = useState<number | null>(data?.revision ?? null);
   const [aboutProblem, setAboutProblem] = useState<string | null>(null);
@@ -274,12 +277,17 @@ export function EntityEditor({
     }
     const saved = form;
     const edit = withNew(plan.edit);
-    const result = await save(edit);
+    // A saved entity's aside shows its lifespan's dates, which the save answers with.
+    const result = await save(
+      edit,
+      baseline === null ? {} : { bounds: { eventId: ids.lifespanEventId } },
+    );
     if (!result.ok) {
       return;
     }
     sourcesSaved(edit);
     report(result.data.check);
+    setBounds(result.data.bounds ?? null);
     setRevision(
       result.data.edit.changedRecords.find(
         (record) => record.type === 'entity' && record.id === ids.entityId,
@@ -570,6 +578,7 @@ export function EntityEditor({
         lifespanEventId={data === null ? null : ids.lifespanEventId}
         others={others}
         check={check}
+        bounds={bounds}
         canArchive={baseline !== null && sameForm(form, baseline) && !saving}
       />
     </div>

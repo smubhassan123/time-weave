@@ -74,6 +74,20 @@ describe('authorRoute', () => {
     expect(handler).toHaveBeenCalledWith(expect.objectContaining({ author: AUTHOR, request }));
   });
 
+  it('gives the handler a timer that already holds how long the sign-in took', async () => {
+    let timings: unknown;
+    const route = authorRoute({}, ({ timer }) => {
+      timings = timer.timings();
+      return Promise.resolve({});
+    });
+    await route(post(''), context());
+    expect(timings).toEqual({
+      stages: { signIn: expect.any(Number) as number },
+      requests: 0,
+      rows: 0,
+    });
+  });
+
   it.each([
     [
       'params',

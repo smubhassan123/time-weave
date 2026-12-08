@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { createSourceRepo } from './sources';
+import { SOURCE_PLAN_COLUMNS, createSourceRepo } from './sources';
 import { createMockClient, expectedQuery, respond } from './testing/mock-client';
 import { describeVersionedRepo } from './testing/versioned-contract';
 
 describeVersionedRepo('sources', {
   create: createSourceRepo,
+  planColumns: SOURCE_PLAN_COLUMNS,
   versionTable: 'source_versions',
   keyColumn: 'source_id',
   sample: (key, revision) => ({

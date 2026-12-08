@@ -1,7 +1,9 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useOptimistic, useTransition } from 'react';
 
+import type { ApiResult } from '@/client/api/api-fetch';
 import { authorApi } from '@/client/api/author-api';
 import { useApiAction } from '@/client/api/use-api-action';
 import { fillTemplate, plural } from '@/shared/helpers';
@@ -9,29 +11,46 @@ import { readinessTypeSchema } from '@/shared/model';
 import type { ChangeItem, MarkAllReadyRequest, Overview } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { useAuthorCheck } from './author-check';
 import styles from './overview.module.css';
 import { readinessEdit } from './publish-readiness';
 
 const text = strings.author.workspace.changes;
 
+/**
+ * A save of the workspace screen that is followed by a refresh of the screen (the refresh reads
+ * the check). `pending` holds from the click until the save and the refresh have both finished,
+ * so the buttons stay locked for as long as the screen shows the old state. `run` starts it, and
+ * `optimistic` (called at once, inside the same transition) shows the new state meanwhile: it
+ * falls back to the screen's own value when the transition ends, which is how a refused save
+ * flips back. `failed` is the refusal's message.
+ */
+function useSaveThenRefresh<Request>(save: (request: Request) => Promise<ApiResult<unknown>>) {
+  const router = useRouter();
+  const [state, run] = useApiAction(save);
+  const [pending, start] = useTransition();
+  const failed = state.status === 'done' && !state.result.ok ? state.result.error.message : null;
+  const saveThenRefresh = (request: Request, optimistic?: () => void) => {
+    start(async () => {
+      optimistic?.();
+      if ((await run(request)).ok) {
+        router.refresh();
+      }
+    });
+  };
+  return { pending, failed, saveThenRefresh };
+}
+
 /** Draft or Ready for one item, saved with the same `set_readiness` operation the editors use. */
 function ReadinessToggle({ item }: { readonly item: ChangeItem }) {
-  const router = useRouter();
-  const { report } = useAuthorCheck();
-  const [state, save] = useApiAction(authorApi.saveEdit);
-  const pending = state.status === 'pending';
-  const set = async (readiness: ChangeItem['readiness']) => {
-    if (readiness === item.readiness) {
-      return;
-    }
-    const result = await save(readinessEdit(item, readiness));
-    if (result.ok) {
-      report(result.data.check);
-      router.refresh();
+  const { pending, failed, saveThenRefresh } = useSaveThenRefresh(authorApi.saveEditUnchecked);
+  const [shown, showOptimistically] = useOptimistic(item.readiness);
+  const set = (readiness: ChangeItem['readiness']) => {
+    if (readiness !== shown) {
+      saveThenRefresh(readinessEdit(item, readiness), () => {
+        showOptimistically(readiness);
+      });
     }
   };
-  const failed = state.status === 'done' && !state.result.ok ? state.result.error.message : null;
   return (
     <>
       <div
@@ -44,10 +63,10 @@ function ReadinessToggle({ item }: { readonly item: ChangeItem }) {
             key={readiness}
             type="button"
             className={styles.toggleButton}
-            aria-pressed={item.readiness === readiness}
+            aria-pressed={shown === readiness}
             disabled={pending}
             onClick={() => {
-              void set(readiness);
+              set(readiness);
             }}
           >
             {text[readiness]}
@@ -68,21 +87,15 @@ function ReadinessToggle({ item }: { readonly item: ChangeItem }) {
  * of `set_readiness` operations, so the edit history can undo it whole.
  */
 function MarkAllReady({ counts }: { readonly counts: Overview['changes']['draftCounts'] }) {
-  const router = useRouter();
-  const [state, save] = useApiAction(authorApi.markAllReady);
-  const pending = state.status === 'pending';
+  const { pending, failed, saveThenRefresh } = useSaveThenRefresh(authorApi.markAllReady);
   const types = readinessTypeSchema.options.filter((type) => counts[type] > 0);
   const total = types.reduce((sum, type) => sum + counts[type], 0);
   if (total === 0) {
     return null;
   }
-  const markAll = async (request: MarkAllReadyRequest) => {
-    const result = await save(request);
-    if (result.ok) {
-      router.refresh();
-    }
+  const markAll = (request: MarkAllReadyRequest) => {
+    saveThenRefresh(request);
   };
-  const failed = state.status === 'done' && !state.result.ok ? state.result.error.message : null;
   return (
     <div className={styles.markAll}>
       <button
@@ -90,7 +103,7 @@ function MarkAllReady({ counts }: { readonly counts: Overview['changes']['draftC
         className={styles.markAllButton}
         disabled={pending}
         onClick={() => {
-          void markAll({});
+          markAll({});
         }}
       >
         {fillTemplate(text.markAll.button, { count: total })}
@@ -103,7 +116,7 @@ function MarkAllReady({ counts }: { readonly counts: Overview['changes']['draftC
             className={styles.markAllButton}
             disabled={pending}
             onClick={() => {
-              void markAll({ type });
+              markAll({ type });
             }}
           >
             {fillTemplate(text.markAll.typeButton, {

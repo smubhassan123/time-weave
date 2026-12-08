@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { createEventRepo } from './events';
+import { EVENT_PLAN_COLUMNS, createEventRepo } from './events';
 import { createMockClient, expectedQuery, respond, respondError } from './testing/mock-client';
 import { describeVersionedRepo } from './testing/versioned-contract';
 
 describeVersionedRepo('events', {
   create: createEventRepo,
+  planColumns: EVENT_PLAN_COLUMNS,
   versionTable: 'event_versions',
   keyColumn: 'event_id',
   sample: (key, revision) => ({

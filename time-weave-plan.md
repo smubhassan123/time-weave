@@ -1026,7 +1026,8 @@ For momentary pairs, return `before`, `after`, `same_time`, or `unknown`. For du
 
 | Endpoint | Responsibility |
 |---|---|
-| `POST /author/edits` | Save a batch of changes; returns the check status |
+| `POST /author/edits` | Save a batch of changes; returns the check status. With `?eventId=` (and optionally `entityId=`) it also returns what the rules solve that event to, from the same plan as the check (M74) |
+| `POST /author/edits/unchecked` | The same save, returning no check: the workspace screen's Draft/Ready toggle, which reads a check when it refreshes (M74) |
 | `GET /author/check` | Current consistency status, contradictions, and pending interpretations |
 | `POST /author/imports` | Import a JSON or CSV file into the workspace as drafts |
 | `POST /author/releases` | Publish; returns an operation ID |

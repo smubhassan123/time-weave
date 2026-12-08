@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { createEntityRepo } from './entities';
+import { ENTITY_PLAN_COLUMNS, createEntityRepo } from './entities';
 import { createMockClient, expectedQuery, respond, respondError } from './testing/mock-client';
 import { describeVersionedRepo } from './testing/versioned-contract';
 
 describeVersionedRepo('entities', {
   create: createEntityRepo,
+  planColumns: ENTITY_PLAN_COLUMNS,
   versionTable: 'entity_versions',
   keyColumn: 'entity_id',
   sample: (key, revision) => ({

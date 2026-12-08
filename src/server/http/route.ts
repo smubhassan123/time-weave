@@ -7,6 +7,8 @@ import type { Author } from '@/server/auth/require-author';
 import { CACHE_CONTROL, cacheHeaders } from '@/server/helpers/cache-headers';
 import type { CachePolicy } from '@/server/helpers/cache-headers';
 import { logMetric, routeName } from '@/server/helpers/log-metric';
+import { createStageTimer } from '@/server/helpers/stage-timer';
+import type { StageTimer } from '@/server/helpers/stage-timer';
 import { PREVIEW_SEGMENT } from '@/shared/model';
 
 import { AppError, errorResponse } from './errors';
@@ -38,7 +40,11 @@ export type AuthorRouteInput<P extends Schema, Q extends Schema, B extends Schem
   P,
   Q,
   B
-> & { readonly author: Author };
+> & {
+  readonly author: Author;
+  /** Times the stages of this request; the sign-in is in it already (`signIn`). */
+  readonly timer: StageTimer;
+};
 
 /** A public route's options: it is cached by `cache` (plan 9.1). */
 export interface PublicRouteOptions<
@@ -118,7 +124,8 @@ function handle<P extends Schema, Q extends Schema, B extends Schema, Access ext
 /**
  * The route wrapper for an author route (AGENTS.md §3; ADR 0004). It checks the author before
  * anything else (401 with no session, 403 for anyone else), then parses the path, query, and
- * body with the given schemas and runs the handler. The answer is never stored.
+ * body with the given schemas and runs the handler, which gets a timer that already holds how long
+ * the sign-in took (M74). The answer is never stored.
  *
  * ```ts
  * export const GET = authorRoute({ params: z.object({ id: idSchema }) },
@@ -133,7 +140,18 @@ export function authorRoute<
   options: RouteOptions<P, Q, B>,
   handler: (input: AuthorRouteInput<P, Q, B>) => Promise<unknown>,
 ): RouteHandler {
-  return handle(options, 'noStore', async () => ({ author: await requireAuthor() }), handler);
+  return handle(
+    options,
+    'noStore',
+    async () => {
+      const timer = createStageTimer();
+      const stopSignIn = timer.start('signIn');
+      const author = await requireAuthor();
+      stopSignIn();
+      return { author, timer };
+    },
+    handler,
+  );
 }
 
 /**

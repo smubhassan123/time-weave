@@ -2,9 +2,8 @@ import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
 import { timingRuleOfVersion } from '@/server/release';
-import type { ReleaseRepos } from '@/server/release';
 import { citationsOf } from '@/server/repo';
-import type { SourceLinkRow } from '@/server/repo';
+import type { Repositories, SourceLinkRow } from '@/server/repo';
 import { entityTypeSchema } from '@/shared/model';
 import type {
   CollectionNames,
@@ -32,20 +31,27 @@ import {
 } from '../paths';
 import { sourceVersionOfRow } from '../sources';
 
-/** The repository methods an import reads: every record in any state, with its current version. */
-export type ImportRepos = Pick<
-  ReleaseRepos,
-  | 'entities'
-  | 'events'
-  | 'participations'
-  | 'passages'
-  | 'places'
-  | 'timingRules'
-  | 'sources'
-  | 'roles'
-  | 'readingPaths'
-  | 'featuredComparisons'
+type Methods<Name extends keyof Repositories, Method extends keyof Repositories[Name]> = Pick<
+  Repositories[Name],
+  Method
 >;
+
+/** The repository methods an import reads: every record in any state, with its current version. */
+export interface ImportRepos {
+  readonly entities: Methods<'entities', 'list' | 'getCurrentMany'>;
+  readonly events: Methods<'events', 'list' | 'getCurrentMany'>;
+  readonly participations: Methods<'participations', 'list' | 'getCurrentMany'>;
+  readonly passages: Methods<
+    'passages',
+    'list' | 'getCurrentMany' | 'listAllLinks' | 'listCollections'
+  >;
+  readonly places: Methods<'places', 'list' | 'getCurrentMany'>;
+  readonly timingRules: Methods<'timingRules', 'list' | 'getCurrentMany'>;
+  readonly sources: Methods<'sources', 'list' | 'getCurrentMany' | 'listLinksForTargetType'>;
+  readonly roles: Methods<'roles', 'list'>;
+  readonly readingPaths: Methods<'readingPaths', 'list' | 'getCurrentMany' | 'listItems'>;
+  readonly featuredComparisons: Methods<'featuredComparisons', 'list' | 'getCurrentMany'>;
+}
 
 interface Held {
   readonly id: string;
