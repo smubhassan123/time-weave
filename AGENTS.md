@@ -77,6 +77,7 @@ A module imports only what its row lists. Modules at the same rank can't import 
 - **`src/shared` is pure.** It has no I/O and doesn't touch `next/*`, Supabase, `fetch`, `process.env`, `window`, or `document`. The same code runs in the browser and on the server.
 - Every file in `src/server` begins with `import 'server-only'`. Every client component lives in `src/client` and begins with `'use client'`.
 - Public pages (`src/app/(public)`) never trigger solving or read workspace data. Every page under `src/app/author` requires the author role.
+  - **The one exception is the author's preview (M70, ADR 0004 rule 4):** `/author/preview/…` is the public pages read as release `PREVIEW_RELEASE`, with the workspace planned in memory (`src/server/preview`) for the signed-in author only. Nothing else in `src/app/(public)` plans, solves, or reads workspace data.
 
 ### What each module is for
 
@@ -132,7 +133,7 @@ Write code the way a senior engineer would for a production app that one person 
 **Next.js (App Router)**
 - Use Server Components by default. Pages in `src/app` stay server components; anything that needs state, effects, or browser APIs is a small client component in `src/client/components`.
 - Fetch data on the server through `src/server`, never from client components.
-- Public read routes are pinned to a release (`/r/{release}/…`) and cached per release, so they must not depend on cookies or auth.
+- Public read routes are pinned to a release (`/r/{release}/…`) and cached per release, so they must not depend on cookies or auth. The author's preview is the exception: it is the release `PREVIEW_RELEASE`, answers only to the author, and is never cached (`cachePerRelease`, `publicRoute`).
 - Only `NEXT_PUBLIC_*` variables reach the browser. List each new variable in `.env.example`.
 - Use default exports only where Next.js requires them (`page`, `layout`, `route`, and so on).
 - Every action has a visible button, and nothing works by gesture alone. Arabic names are bidi-isolated (plan §10.9).
