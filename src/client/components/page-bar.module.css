@@ -1,0 +1,40 @@
+/* The phone's top bar for a page that is a card on the web (M69); nothing from 720px. */
+
+.bar {
+  display: none;
+}
+
+@media (max-width: 719px) {
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 48px;
+    border-bottom: 1px solid var(--border);
+    background: var(--ground);
+  }
+
+  .back {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: var(--ink);
+    font-size: 22px;
+    text-decoration: none;
+  }
+
+  .title {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-serif);
+    font-size: 17px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+}
