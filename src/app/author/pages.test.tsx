@@ -21,6 +21,8 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/author/entities',
 }));
 vi.mock('@/server/supabase/session-client', () => ({ createSessionClient: vi.fn() }));
+const entry = vi.hoisted(() => vi.fn<() => Promise<string | null>>());
+vi.mock('@/server/preview', () => ({ previewEntryHref: () => entry() }));
 vi.mock('@/server/author', () => ({
   loadAuthorOverview: () => Promise.resolve(overview({ check: CONTRADICTION })),
   listPublishedReleases: () => Promise.resolve({ releases: RELEASES }),
@@ -63,6 +65,8 @@ describe('the workspace', () => {
   beforeEach(() => {
     requireAuthor.mockReset();
     requireAuthor.mockResolvedValue({ userId: 'u', db: {} });
+    entry.mockReset();
+    entry.mockResolvedValue('/author/preview/weave?entities=a1&mode=lanes');
   });
 
   it('shows the workspace screen: counts, attention, changes, and the publish panel', async () => {
@@ -79,6 +83,15 @@ describe('the workspace', () => {
     const html = renderToStaticMarkup(await ReleaseHistoryPage());
     expect(html).toContain(text.workspace.history.heading);
     expect([...html.matchAll(/Release (\d+)/g)].map((match) => match[1])).toEqual(['3', '2', '1']);
+  });
+
+  it('gives the shell the preview of the first life, or none before there is one', async () => {
+    const html = renderToStaticMarkup(await WorkspaceLayout({ children: null }));
+    expect(html).toContain('href="/author/preview/weave?entities=a1&amp;mode=lanes"');
+    entry.mockResolvedValue(null);
+    expect(renderToStaticMarkup(await WorkspaceLayout({ children: null }))).not.toContain(
+      'tw-preview',
+    );
   });
 
   it('renders the shell for the author: navigation, check status, publish, and sign out', async () => {

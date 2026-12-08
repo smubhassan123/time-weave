@@ -10,6 +10,7 @@ import { AuthorCheckProvider, useAuthorCheck } from './author-check';
 import { authorRoutes } from './author-routes';
 import styles from './author-shell.module.css';
 import { summarizeCheck } from './check-summary';
+import { PreviewLink } from './preview-link';
 
 const text = strings.author.shell;
 
@@ -63,14 +64,18 @@ function CheckStatus() {
 
 /**
  * The shell of every author page (W13, W14): the dark header with the navigation, the
- * consistency status, a link to the publish panel ("Publish release"), and sign out, over the page. `signOut` is a server
- * action, passed in because client code cannot import the server.
+ * consistency status, a link to the preview, a link to the publish panel ("Publish release"), and
+ * sign out, over the page. `signOut` is a server action, passed in because client code cannot
+ * import the server.
  */
 export function AuthorShell({
   signOut,
+  previewHref,
   children,
 }: {
   readonly signOut: () => Promise<void>;
+  /** Where the header's "Preview" opens, or `null` when there is nothing to preview yet. */
+  readonly previewHref: string | null;
   readonly children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -93,6 +98,9 @@ export function AuthorShell({
           </nav>
           <div className={styles.actions}>
             <CheckStatus />
+            {previewHref === null ? null : (
+              <PreviewLink href={previewHref} className={styles.preview} />
+            )}
             <Link href={authorRoutes.publish} className={styles.publish}>
               {text.publish.button}
             </Link>

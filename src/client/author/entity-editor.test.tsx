@@ -153,3 +153,16 @@ describe('the entity editor for a saved entity', () => {
     expect(html).toContain(`href="${newEventWithRoute(data.id)}"`);
   });
 });
+
+describe('the preview link of the entity editor', () => {
+  it('opens the life’s reading page in the preview tab, once the person is saved', () => {
+    const data = savedPerson();
+    const html = render({ entityType: 'person', data, others: [] });
+    expect(html).toContain(`href="/author/preview/lives/${data.id}/read"`);
+    expect(html).toMatch(/target="tw-preview"[^>]*>Preview<\/a>/);
+  });
+
+  it('is not there for a person that is not saved, which the preview does not have', () => {
+    expect(render({ entityType: 'person', data: null, others: [] })).not.toContain('tw-preview');
+  });
+});

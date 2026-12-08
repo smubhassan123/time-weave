@@ -147,6 +147,14 @@
   border: 1px solid var(--rule);
 }
 
+/* A link that looks like a pill button: the editors' "Preview" (M70). */
+.pillLink {
+  composes: pillButton;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 /* The red pill: something that cannot be undone. */
 .dangerButton {
   min-height: 38px;

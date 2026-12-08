@@ -38,6 +38,8 @@ import { SelectField, TextField, choose, optionsOf } from './form-fields';
 import { LifespanSection } from './lifespan-section';
 import { useNewPeople } from './new-person';
 import { PersonEventsSection } from './person-events-section';
+import { previewOfLife } from './preview-href';
+import { PreviewLink } from './preview-link';
 import { SourceCitations } from './source-citations-field';
 import { StorySection } from './story-section';
 import { useSaveOnLeave } from './use-save-on-leave';
@@ -328,6 +330,9 @@ export function EntityEditor({
             >
               {form.readiness === 'ready' ? text.readiness.markDraft : text.readiness.markReady}
             </button>
+          )}
+          {baseline !== null && (
+            <PreviewLink href={previewOfLife(ids.entityId)} className={controls.pillLink} />
           )}
         </div>
 

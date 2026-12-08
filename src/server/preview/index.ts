@@ -20,6 +20,7 @@ import { includeDraftsSetting } from './include-drafts';
 import { readPreview } from './preview';
 import type { Preview } from './preview';
 
+export { previewEntryHref } from './entry';
 export { INCLUDE_DRAFTS_COOKIE, includeDraftsSetting, saveIncludeDrafts } from './include-drafts';
 export type { Preview } from './preview';
 
