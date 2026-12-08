@@ -11,6 +11,8 @@ const prophetHonorific = {
 
 export const en = {
   appName: 'Siyar',
+  // What a screen reader hears while a page, or part of one, is loading, where nothing more specific fits.
+  loading: 'Loading…',
   nav: {
     label: 'Main',
     skip: 'Skip to the page',
