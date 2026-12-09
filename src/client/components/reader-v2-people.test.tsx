@@ -12,7 +12,9 @@ import type { ReaderV2PeopleProps } from './reader-v2-people';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 // The avatar's drawing is LifeGlyph's own; here only which kind of life it is asked for.
 vi.mock('./life-glyph', () => ({
-  LifeGlyph: ({ entityType }: { entityType: string }) => <i data-glyph={entityType} />,
+  LifeGlyph: ({ entityType, avatarKey }: { entityType: string; avatarKey: string | null }) => (
+    <i data-glyph={entityType} data-avatar={avatarKey ?? undefined} />
+  ),
 }));
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -24,7 +26,8 @@ const entityOf = (
   name: string,
   type: 'person' | 'polity' | 'group' = 'person',
   honorificKey: string | null = null,
-) => ({ id: id(n), type, name, arabic: null, honorificKey });
+  avatarKey: string | null = null,
+) => ({ id: id(n), type, name, arabic: null, honorificKey, avatarKey });
 const item = (n: number, role: string, roleLabel: string) => ({
   entityId: id(n),
   eventId: EVENT,
@@ -53,7 +56,7 @@ const page = (count: number): ParticipantsPage => ({
     ),
   ],
   entities: [
-    entityOf(1, 'Abu Bakr', 'person', 'prophet-peace'),
+    entityOf(1, 'Abu Bakr', 'person', 'prophet-peace', 'companion-ruby'),
     entityOf(2, 'Quraysh', 'group'),
     entityOf(3, 'The Caliphate', 'polity'),
     ...Array.from({ length: Math.min(count, 20) - 3 }, (_, index) =>
@@ -118,6 +121,8 @@ describe('People in this event, in the side column', () => {
       'person',
       'person',
     ]);
+    // The avatar the author chose is passed on.
+    expect(side).toContain('data-avatar="companion-ruby"');
     const styles = readFileSync(new URL('./event-cast.module.css', import.meta.url), 'utf8');
     expect(styles).toMatch(/\.avatar\s*\{[^}]*--glyph-size: 18px/);
   });

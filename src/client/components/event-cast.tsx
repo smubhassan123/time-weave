@@ -23,7 +23,12 @@ import type { EventPlace } from './read-as';
 export function CastAvatar({ entity }: { readonly entity: ParticipantEntity }) {
   return (
     <span className={styles.avatar}>
-      <LifeGlyph id={entity.id} entityType={entity.type} honorificKey={entity.honorificKey} />
+      <LifeGlyph
+        id={entity.id}
+        entityType={entity.type}
+        honorificKey={entity.honorificKey}
+        avatarKey={entity.avatarKey}
+      />
     </span>
   );
 }
