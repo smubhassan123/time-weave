@@ -182,6 +182,38 @@ describe('switching the perspective of an event', () => {
   });
 });
 
+describe('who reader v2 offers to read an event as', () => {
+  const offered = async (eventId: string, life: string | undefined) =>
+    (
+      await getReadingEvent(scenario.deps, scenario.release, eventId, {
+        perspective: life,
+        life,
+      })
+    ).readAsText.map((entity) => entity.id);
+
+  it('lists the life in view first, then everyone else whose part has text, in the author’s order', async () => {
+    expect(await offered(BADR, ALI)).toEqual([ALI, ABU_BAKR]);
+    expect(await offered(BADR, ABU_BAKR)).toEqual([ABU_BAKR, ALI]);
+  });
+
+  it('leaves out a life that takes no part, and a part with neither a headline nor an account', async () => {
+    expect(await offered(BADR, CAROL)).toEqual([ALI, ABU_BAKR]);
+    // Carol takes part in the undated event with nothing to read: only she, as the life in view.
+    expect(await offered(UNKNOWN_A, CAROL)).toEqual([CAROL]);
+    expect(await offered(UNKNOWN_A, ALI)).toEqual([]);
+  });
+
+  it('is not capped as the cast of v1’s "Read as" is, and leaves what v1 offers alone', async () => {
+    const reading = await getReadingEvent(scenario.deps, scenario.release, BIG, {
+      perspective: ALI,
+      life: ALI,
+    });
+    expect(reading.readAsText).toHaveLength(301);
+    expect(reading.readAsText[0]?.id).toBe(ALI);
+    expect(reading.readAs.length).toBeLessThan(5);
+  });
+});
+
 describe('the claims behind an event', () => {
   it('says a participant was alive and present, for a role whose timing property says so', async () => {
     const claims = (await event(ALI, BADR)).claims;

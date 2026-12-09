@@ -78,6 +78,11 @@ export interface ReadingEvent {
   readonly claims: readonly HowWeKnowClaim[];
   /** Who the event can be read as besides everyone: the life in view, who leads, a few of the cast. */
   readonly readAs: readonly ParticipantEntity[];
+  /**
+   * Who reader v2's "Read as" offers (M79): the life in view when it takes part, then everyone
+   * else whose part has a headline or an account, in the author's order. Not capped, unlike `readAs`.
+   */
+  readonly readAsText: readonly ParticipantEntity[];
   readonly within: readonly SubEvent[];
   readonly comparisons: readonly OrderComparison[];
   /** The first page of the others, and how everyone in the event is made up. */

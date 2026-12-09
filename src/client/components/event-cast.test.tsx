@@ -39,6 +39,14 @@ describe('readAsHref', () => {
     );
   });
 
+  it('keeps a life’s reading page in reader v2 when the place is v2’s', () => {
+    const v2: EventPlace = { ...place, order: 'time', v2: true };
+    expect(readAsHref(v2, EVENT, person(1))).toBe(
+      `/r/5/v2/lives/${LIFE}/read/${EVENT}?order=time&as=${person(1)}`,
+    );
+    expect(readAsHref(v2, EVENT, LIFE)).toBe(`/r/5/v2/lives/${LIFE}/read/${EVENT}?order=time`);
+  });
+
   it('reads an event as someone on its own page, and as everyone with no query', () => {
     const own: EventPlace = { release: 5, lifeId: null };
     expect(readAsHref(own, EVENT, person(1))).toBe(`/r/5/events/${EVENT}?as=${person(1)}`);

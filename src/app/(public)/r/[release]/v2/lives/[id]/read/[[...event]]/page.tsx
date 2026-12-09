@@ -21,7 +21,7 @@ import { strings } from '@/shared/strings';
 import type { Query } from '../../../../../link-address';
 import { openReading, readingMetadata } from '../../../../../open-reading';
 
-import { EventArticle, EventSources } from './event-parts';
+import { EventArticle, EventPeople, EventSources } from './event-parts';
 
 // A release is read from the database, which the build has none of; every answer is kept per
 // release by the loaders, so this only decides what to do with it.
@@ -49,7 +49,12 @@ export default async function ReadLifeV2Page({
   params: Promise<{ release: string; id: string; event?: string[] }>;
   searchParams: Promise<Query>;
 }) {
-  const opened = await openReading({ params, searchParams, href: hrefs.lifeReadingV2 });
+  const opened = await openReading({
+    params,
+    searchParams,
+    href: hrefs.lifeReadingV2,
+    everyoneIsLife: true,
+  });
   if (opened.kind === 'archived') {
     return <ArchivedLink title={opened.title} />;
   }
@@ -68,7 +73,7 @@ export default async function ReadLifeV2Page({
   const rowOf = (row: (typeof contents.items)[number]) => ({ ...row, href: hrefOf(row.id) });
   const turns = { previous: neighbour(place.previous), next: neighbour(place.next) };
   // A fresh boundary for each event (and whose part leads), so a turn shows the spinner again.
-  const eventPlace = { release, lifeId, order: contents.order };
+  const eventPlace = { release, lifeId, order: contents.order, v2: true };
   const turn = `${current.id}-${perspective ?? 'everyone'}`;
 
   return (
@@ -116,6 +121,7 @@ export default async function ReadLifeV2Page({
               nextHref={turns.next?.href ?? null}
             />
             <Suspense key={turn} fallback={null}>
+              <EventPeople reading={reading} place={eventPlace} />
               <EventSources reading={reading} />
             </Suspense>
             <ReaderV2DatesLink />

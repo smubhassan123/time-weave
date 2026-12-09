@@ -13,6 +13,13 @@
   background: var(--paper);
 }
 
+/* In reader v2's sheet (M79) the sheet is the card. */
+.castBare {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
 /* Under an article the list only fits beside the contents; below that, a link takes its place. */
 .castWide {
   display: none;
@@ -195,6 +202,19 @@
   border-radius: 50%;
   font-family: var(--font-arabic);
   font-size: 17px;
+}
+
+/* The avatar of a life in the sheet is as large as the text beside it, never larger. */
+.avatar {
+  --glyph-size: 18px;
+
+  display: flex;
+  flex: none;
+}
+
+.personLink {
+  color: inherit;
+  text-decoration: none;
 }
 
 .glyphGroup {

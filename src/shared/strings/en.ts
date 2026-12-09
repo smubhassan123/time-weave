@@ -2315,6 +2315,12 @@ export const en = {
         weaveTitle: 'Open in the weave',
         events: { one: '{count} event', other: '{count} events' },
       },
+      // The side column's list of who took part (M79), and the pill that picks whose part leads.
+      people: {
+        heading: 'People in this event',
+        all: 'All {count} people',
+      },
+      readAs: { choose: 'Choose' },
     },
   },
   // How the start and end of a lifespan are worded for each kind of entity (plan 11.1).

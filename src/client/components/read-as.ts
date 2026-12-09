@@ -13,6 +13,8 @@ export interface EventPlace {
    * central figure); absent or `null` for everyone. Only the event's own page has one.
    */
   readonly defaultAs?: string | null;
+  /** The life's reading page is reader v2's (M79), so its links stay in v2. */
+  readonly v2?: boolean;
 }
 
 /**
@@ -26,7 +28,7 @@ export function readAsHref(place: EventPlace, eventId: string, as: string): stri
     const bare = as === EVERYONE && (place.defaultAs ?? null) === null;
     return hrefs.event(place.release, eventId, bare ? undefined : as);
   }
-  return hrefs.lifeReading(
+  return (place.v2 === true ? hrefs.lifeReadingV2 : hrefs.lifeReading)(
     place.release,
     place.lifeId,
     eventId,
