@@ -41,12 +41,14 @@ afterEach(() => {
   root = null;
 });
 
-function render(): HTMLElement {
+function render(v2 = false): HTMLElement {
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
   act(() => {
-    root?.render(<LifeSwitcher release={4} current={LIVES[0] ?? life('x', 'x')} lives={LIVES} />);
+    root?.render(
+      <LifeSwitcher release={4} current={LIVES[0] ?? life('x', 'x')} lives={LIVES} v2={v2} />,
+    );
   });
   return container;
 }
@@ -63,6 +65,12 @@ describe('the life switcher', () => {
     expect(links).toHaveLength(8);
     expect(linkTexts(page).join(' ')).not.toContain('Abu Bakr');
     expect(links[0]?.getAttribute('href')).toBe('/r/4/lives/a2/read');
+  });
+
+  it('opens the life chosen in reader v2 when it is the v2 breadcrumb’s', () => {
+    const page = render(true);
+    expect(page.querySelector('li a')?.getAttribute('href')).toBe('/r/4/v2/lives/a2/read');
+    expect(page.querySelector('button')?.textContent).toContain('Abu Bakr');
   });
 
   it('finds a life by what is typed, among every life and not only the first few', () => {

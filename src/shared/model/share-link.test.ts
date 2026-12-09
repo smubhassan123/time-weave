@@ -229,6 +229,9 @@ describe('/latest', () => {
   it('names a release path with the same query', () => {
     expect(latestAddress(['lives', A], '?dates=ce', 12)).toBe(`/r/12/lives/${A}?dates=ce`);
     expect(latestAddress(['weave'], '', 3)).toBe('/r/3/weave');
+    expect(latestAddress(['v2', 'lives', A, 'read', B], '?order=time&as=everyone', 12)).toBe(
+      `/r/12/v2/lives/${A}/read/${B}?order=time&as=everyone`,
+    );
   });
 
   it.each([[[]], [['..']], [['.']], [['%2e%2e']], [['a', '']], [['a/b']], [['x?y']]])(
@@ -240,6 +243,7 @@ describe('/latest', () => {
 
   it('takes ids, slugs, and page names', () => {
     expect(latestPathSchema.safeParse(['lives', A, 'read', 'abu-bakr_2']).success).toBe(true);
+    expect(latestPathSchema.safeParse(['v2', 'lives', A, 'read', A]).success).toBe(true);
   });
 });
 

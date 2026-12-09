@@ -60,6 +60,22 @@ describe('isReadingRoute', () => {
   });
 });
 
+describe('isReadingRoute for reader v2', () => {
+  it('is false for a v2 reading page, so it keeps the site header and the phone tab bar, in a release and in the preview', () => {
+    for (const pathname of [
+      '/r/7/v2/lives/abc/read',
+      '/r/7/v2/lives/abc/read/def',
+      '/r/7/v2/lives/abc/read/def?order=time&as=everyone',
+      '/author/preview/v2/lives/abc/read/def',
+    ]) {
+      expect(isReadingRoute(pathname)).toBe(false);
+      expect(isReadingPathRoute(pathname)).toBe(false);
+      expect(isFullScreenRoute(pathname)).toBe(false);
+    }
+    expect(isPreviewRoute('/author/preview/v2/lives/abc/read/def')).toBe(true);
+  });
+});
+
 describe('isReadingPathRoute', () => {
   it('is true for a reading path being read, at a step, with or without a query', () => {
     expect(isReadingPathRoute('/r/7/paths/abc/read')).toBe(true);

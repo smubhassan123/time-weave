@@ -1,0 +1,66 @@
+/*
+ * Reader v2's page (M77): a breadcrumb over a main column and a side column of 400px, the
+ * columns the board draws. Phones (M80) get one column for now.
+ */
+
+.page {
+  /* The gap between the columns, which grows with the window. */
+  --column-gap: clamp(40px, 5vw, 80px);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+  color: var(--faded-ink);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.here {
+  color: var(--ink);
+}
+
+.switch {
+  margin-inline-start: auto;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.main,
+.side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.main {
+  gap: var(--space-5);
+}
+
+.side {
+  gap: var(--space-6);
+}
+
+@media (min-width: 900px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    column-gap: var(--column-gap);
+    align-items: start;
+  }
+}
+
+.dates {
+  color: var(--faded-ink);
+  font-size: 13px;
+}

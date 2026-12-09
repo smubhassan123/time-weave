@@ -2274,6 +2274,11 @@ export const en = {
       next: 'Next',
       tip: 'Tip: the ← and → keys turn the page.',
     },
+    // Reader v2 (M77): the same event read in a second reader beside the current one, each linking to the other.
+    v2: {
+      try: 'Try the new reader',
+      back: 'Back to the current reader',
+    },
   },
   // How the start and end of a lifespan are worded for each kind of entity (plan 11.1).
   lifespanVerbs: {

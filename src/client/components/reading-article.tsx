@@ -35,20 +35,27 @@ interface Neighbour {
   readonly href: string;
 }
 
+/** The events either side of the one being read, which the page turns to. */
+export interface ReadingTurns {
+  readonly previous: Neighbour | null;
+  readonly next: Neighbour | null;
+}
+
 export interface ReadingArticleProps {
   readonly reading: ReadingEvent;
   readonly place: EventPlace;
   /** The line above the title: where the event is in the life being read. */
   readonly eyebrow: string | null;
   /** The ways to turn the page of a life or a path; the event's own page has none. */
-  readonly turns: { readonly previous: Neighbour | null; readonly next: Neighbour | null } | null;
+  readonly turns: ReadingTurns | null;
   /** The author's note on a step of a reading path, as published HTML. */
   readonly note?: string | null | undefined;
   /** What a life being read puts first in the aside: where the event sits in the life, and who else was alive. */
   readonly asideLead?: ReactNode;
 }
 
-function SourcesSection({
+/** One list of sources in the aside, with its heading; nothing when there are none. */
+export function SourcesSection({
   heading,
   sources,
   notAnchored,
@@ -235,20 +242,27 @@ const PASSAGE_SECTIONS: readonly { relation: PassageRelation; heading: string }[
   { relation: 'about', heading: strings.passages.onEvent.about },
 ];
 
-/** Each links to the passage's own page, in the order the release gives them (the Qur’an by ayah, then hadith). */
+/**
+ * Each links to the passage's own page, in the order the release gives them (the Qur’an by ayah,
+ * then hadith). `cards` is reader v2's look (M77): a tinted card with the reference above the
+ * meaning, and "Open ›" at the far right.
+ */
 export function Passages({
   release,
   passages,
+  cards = false,
 }: {
   release: number;
   passages: readonly EventPassage[];
+  cards?: boolean;
 }) {
+  const open = strings.passages.onEvent.open;
   return PASSAGE_SECTIONS.map(({ relation, heading }, index) => {
     const listed = passages.filter((passage) => passage.relation === relation);
     return listed.length === 0 ? null : (
       <section
         key={relation}
-        className={styles.within}
+        className={cards ? [styles.within, styles.cards].join(' ') : styles.within}
         aria-labelledby={`passages-${String(index)}`}
       >
         <h2 id={`passages-${String(index)}`} className={styles.label}>
@@ -266,7 +280,7 @@ export function Passages({
                     <IsolatedText>{passage.translation}</IsolatedText>
                   </span>
                 </span>
-                <span className={styles.withinOpen}>{strings.passages.onEvent.open}</span>
+                <span className={styles.withinOpen}>{cards ? `${open} ›` : open}</span>
               </Link>
             </li>
           ))}
@@ -300,6 +314,19 @@ function Turn({
   );
 }
 
+/** ‹ Previous and Next › with the titles of the events either side. `plain` is reader v2's: one rule above, no boxes. */
+export function Turns({ turns, plain = false }: { turns: ReadingTurns; plain?: boolean }) {
+  return (
+    <nav
+      className={plain ? [styles.turns, styles.turnsPlain].join(' ') : styles.turns}
+      aria-label={strings.reading.bar.pageControls}
+    >
+      <Turn neighbour={turns.previous} direction="previous" />
+      <Turn neighbour={turns.next} direction="next" />
+    </nav>
+  );
+}
+
 /** Whether a part has anything to read besides its role: a headline or an account. */
 export function partHasText(
   part: Pick<ParticipationDetail, 'headline' | 'narrativeHtml'>,
@@ -311,9 +338,12 @@ export function partHasText(
  * One part of an event, led by its role: the headline, and the account. The author's preview of
  * an event read as someone draws parts with it too, so what is previewed is what is published.
  */
-export function PartSection({ part, index, children }: PartProps) {
+export function PartSection({ part, index, quiet = false, children }: PartProps) {
   return (
-    <section className={styles.part} aria-labelledby={`part-${String(index)}`}>
+    <section
+      className={quiet ? [styles.part, styles.partQuiet].join(' ') : styles.part}
+      aria-labelledby={`part-${String(index)}`}
+    >
       <div className={styles.partHead}>
         <h2 id={`part-${String(index)}`} className={styles.partHeading}>
           {fillTemplate(strings.reading.part.heading, { role: part.roleLabel })}
@@ -321,7 +351,7 @@ export function PartSection({ part, index, children }: PartProps) {
         {children}
       </div>
       {part.headline === null ? null : <p className={styles.partHeadline}>{part.headline}</p>}
-      {part.narrativeHtml === null ? null : <RichText html={part.narrativeHtml} />}
+      {part.narrativeHtml === null ? null : <RichText html={part.narrativeHtml} quiet={quiet} />}
     </section>
   );
 }
@@ -329,7 +359,111 @@ export function PartSection({ part, index, children }: PartProps) {
 interface PartProps {
   readonly part: Pick<ParticipationDetail, 'roleLabel' | 'headline' | 'narrativeHtml'>;
   readonly index: number;
+  /** Reader v2's look (M77): small and faded under a thin rule, with no box. */
+  readonly quiet?: boolean;
   readonly children?: ReactNode;
+}
+
+/**
+ * The sources of an event: its parts' and its own (with the date's). A source is anchored once on
+ * the page, in the part's list, then the event's if not already there.
+ */
+export function sourcesOf(reading: ReadingEvent) {
+  const part = distinctSources(reading.parts.flatMap((each) => each.sources));
+  return {
+    part,
+    event: distinctSources([...reading.event.sources, ...reading.dateSources]),
+    notAnchored: new Set(part.map((source) => source.id)),
+  };
+}
+
+/**
+ * The title plate: the event's title and headline on its page look (plan 11.9). `plate` is reader
+ * v2's (M77): sized as the board has it, with no Arabic title line.
+ */
+export function EventHero({ reading, plate = false }: { reading: ReadingEvent; plate?: boolean }) {
+  const { event } = reading;
+  // The look from an image draws the event's first image behind its title (plan 11.9).
+  const lookImage =
+    pageLookOf(event.look) === 'event_image'
+      ? event.attachments.find((file) => file.mediaType.startsWith('image/'))
+      : undefined;
+  return (
+    <header
+      className={[
+        styles.hero,
+        lookImage === undefined ? '' : styles.heroImage,
+        plate ? styles.plate : '',
+      ].join(' ')}
+      style={
+        lookImage === undefined
+          ? undefined
+          : ({
+              '--look-image': `url("${hrefs.asset(reading.release, lookImage.assetId)}")`,
+            } as CSSProperties)
+      }
+    >
+      {event.titleAr === null || plate ? null : (
+        <span className={styles.heroArabic}>
+          <ArabicText>{event.titleAr}</ArabicText>
+        </span>
+      )}
+      <h1 className={styles.heroTitle}>
+        <IsolatedText>{event.title}</IsolatedText>
+      </h1>
+      {event.summary === null ? null : (
+        <p className={styles.heroSummary}>
+          <IsolatedText>{event.summary}</IsolatedText>
+        </p>
+      )}
+    </header>
+  );
+}
+
+/** The chips under the title: the date, the age and the place; `children` follow them in the row. */
+export function EventChips({ reading, children }: { reading: ReadingEvent; children?: ReactNode }) {
+  const { event, dates, age } = reading;
+  return (
+    <div className={styles.meta}>
+      <span className={styles.chip}>
+        {dates === null ? strings.reading.undated : <DateLabel ah={dates.ah} ce={dates.ce} />}
+      </span>
+      {age === null ? null : (
+        <span className={styles.chip}>
+          <span className="age-lunar">{age.lunar}</span>
+          <span className="age-solar">{age.solar}</span>
+        </span>
+      )}
+      {event.place === null ? null : (
+        <span className={styles.chip}>
+          {event.place.name}
+          {event.place.originalScriptName === null ? null : (
+            <>
+              {' '}
+              {containsArabicScript(event.place.originalScriptName) ? (
+                <ArabicText>{event.place.originalScriptName}</ArabicText>
+              ) : (
+                event.place.originalScriptName
+              )}
+            </>
+          )}
+        </span>
+      )}
+      {children}
+    </div>
+  );
+}
+
+/** The event's own story, the same whoever it is read as. */
+export function EventStory({ html }: { html: string }) {
+  return (
+    <section aria-labelledby="event-heading" className={styles.story}>
+      <h2 id="event-heading" className={styles.label}>
+        {strings.reading.event.heading}
+      </h2>
+      <RichText html={html} dropCap />
+    </section>
+  );
 }
 
 /**
@@ -348,81 +482,25 @@ export function ReadingArticle({
   note,
   asideLead,
 }: ReadingArticleProps) {
-  const { event, parts, dates, dateWordings, dateSources, age } = reading;
+  const { event, parts, dateWordings, dateSources } = reading;
   const text = strings.reading;
   const switcher = <ReadAs reading={reading} place={place} />;
-  // The look from an image draws the event's first image behind its title (plan 11.9).
-  const lookImage =
-    pageLookOf(event.look) === 'event_image'
-      ? event.attachments.find((file) => file.mediaType.startsWith('image/'))
-      : undefined;
   const documents = event.attachments.filter((file) => file.mediaType === 'application/pdf');
-  // A source is anchored once on the page: in the part's list, then the event's if not already.
-  const partSources = distinctSources(parts.flatMap((part) => part.sources));
+  const sources = sourcesOf(reading);
   // A part with neither a headline nor an account is left out, not shown as a lone role.
   const written = parts.filter(partHasText);
-  const listedFirst = new Set(partSources.map((source) => source.id));
   return (
     <>
       <SearchHighlight />
       <article className={styles.article}>
         {eyebrow === null ? null : <span className={styles.eyebrow}>{eyebrow}</span>}
-        <header
-          className={
-            lookImage === undefined ? styles.hero : [styles.hero, styles.heroImage].join(' ')
-          }
-          style={
-            lookImage === undefined
-              ? undefined
-              : ({
-                  '--look-image': `url("${hrefs.asset(reading.release, lookImage.assetId)}")`,
-                } as CSSProperties)
-          }
-        >
-          {event.titleAr === null ? null : (
-            <span className={styles.heroArabic}>
-              <ArabicText>{event.titleAr}</ArabicText>
-            </span>
-          )}
-          <h1 className={styles.heroTitle}>
-            <IsolatedText>{event.title}</IsolatedText>
-          </h1>
-          {event.summary === null ? null : (
-            <p className={styles.heroSummary}>
-              <IsolatedText>{event.summary}</IsolatedText>
-            </p>
-          )}
-        </header>
+        <EventHero reading={reading} />
 
-        <div className={styles.meta}>
-          <span className={styles.chip}>
-            {dates === null ? text.undated : <DateLabel ah={dates.ah} ce={dates.ce} />}
-          </span>
-          {age === null ? null : (
-            <span className={styles.chip}>
-              <span className="age-lunar">{age.lunar}</span>
-              <span className="age-solar">{age.solar}</span>
-            </span>
-          )}
-          {event.place === null ? null : (
-            <span className={styles.chip}>
-              {event.place.name}
-              {event.place.originalScriptName === null ? null : (
-                <>
-                  {' '}
-                  {containsArabicScript(event.place.originalScriptName) ? (
-                    <ArabicText>{event.place.originalScriptName}</ArabicText>
-                  ) : (
-                    event.place.originalScriptName
-                  )}
-                </>
-              )}
-            </span>
-          )}
+        <EventChips reading={reading}>
           <a href="#how" className={styles.howAnchor}>
             {text.howLink}
           </a>
-        </div>
+        </EventChips>
         <DateWordings wordings={dateWordings} />
         <DateSources sources={dateSources} />
 
@@ -445,14 +523,7 @@ export function ReadingArticle({
 
         <Within reading={reading} place={place} />
 
-        {event.bodyHtml === null ? null : (
-          <section aria-labelledby="event-heading" className={styles.story}>
-            <h2 id="event-heading" className={styles.label}>
-              {text.event.heading}
-            </h2>
-            <RichText html={event.bodyHtml} dropCap />
-          </section>
-        )}
+        {event.bodyHtml === null ? null : <EventStory html={event.bodyHtml} />}
 
         <Passages release={reading.release} passages={event.passages} />
 
@@ -479,11 +550,11 @@ export function ReadingArticle({
         {asideLead}
         <HowWeKnow claims={reading.claims} />
         <OrderTabs eventTitle={event.title} comparisons={reading.comparisons} />
-        <SourcesSection heading={text.sources.part} sources={partSources} />
+        <SourcesSection heading={text.sources.part} sources={sources.part} />
         <SourcesSection
           heading={text.sources.event}
-          sources={distinctSources([...event.sources, ...dateSources])}
-          notAnchored={listedFirst}
+          sources={sources.event}
+          notAnchored={sources.notAnchored}
         />
       </aside>
 
@@ -502,10 +573,7 @@ export function ReadingArticle({
         )}
         {turns === null ? null : (
           <>
-            <nav className={styles.turns} aria-label={text.bar.pageControls}>
-              <Turn neighbour={turns.previous} direction="previous" />
-              <Turn neighbour={turns.next} direction="next" />
-            </nav>
+            <Turns turns={turns} />
             <p className={styles.tip}>{text.turn.tip}</p>
           </>
         )}

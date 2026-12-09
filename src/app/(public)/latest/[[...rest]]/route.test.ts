@@ -27,6 +27,20 @@ describe('/latest', () => {
     expect(response.headers.get('Location')).toBe(`/r/12/lives/${A}/read?as=${A}&dates=ce`);
   });
 
+  it('forwards the address of reader v2 like any other page', async () => {
+    const response = await call(`/v2/lives/${A}/read/${A}?order=time&as=everyone`, [
+      'v2',
+      'lives',
+      A,
+      'read',
+      A,
+    ]);
+    expect(response.status).toBe(307);
+    expect(response.headers.get('Location')).toBe(
+      `/r/12/v2/lives/${A}/read/${A}?order=time&as=everyone`,
+    );
+  });
+
   it('keeps a query exactly as it was written, commas and all', async () => {
     const response = await call(`/weave?entities=${A},${A}&mode=lanes`, ['weave']);
     expect(response.headers.get('Location')).toBe(`/r/12/weave?entities=${A},${A}&mode=lanes`);

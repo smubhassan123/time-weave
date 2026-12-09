@@ -1,0 +1,5 @@
+.link {
+  align-self: flex-start;
+  color: var(--faded-ink);
+  font-size: 13px;
+}

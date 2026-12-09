@@ -52,7 +52,12 @@ describe('the proxy', () => {
 
   it('answers 404 to the preview asked for directly, before it counts the request', async () => {
     const { proxy } = await import('./proxy');
-    for (const path of ['/r/preview', '/r/preview/weave', '/api/r/preview/events/x']) {
+    for (const path of [
+      '/r/preview',
+      '/r/preview/weave',
+      '/r/preview/v2/lives/x/read/y',
+      '/api/r/preview/events/x',
+    ]) {
       expect(proxy(request(path)).status).toBe(404);
     }
     // Only the preview is refused: its look-alikes are other addresses, and nothing above was counted.

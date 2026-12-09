@@ -21,20 +21,24 @@ const text = strings.reading.bar.switch;
 /**
  * The life being read as a button that opens a list of the others (W2's life switcher): a search
  * box over every life of the release, each row opening that life from its start. It is the `Sheet`
- * of the public pages, so it opens, dims the page and closes as they do.
+ * of the public pages, so it opens, dims the page and closes as they do. In reader v2's
+ * breadcrumb (`v2`, M77) it is plain underlined text with a caret, and a life opens in v2.
  */
 export function LifeSwitcher({
   release,
   current,
   lives,
+  v2 = false,
 }: {
   readonly release: number;
   /** The life being read, as the button shows it. */
   readonly current: Pick<LifeListItem, 'id' | 'name' | 'arabic' | 'honorific'>;
   readonly lives: readonly LifeListItem[];
+  readonly v2?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const readingHref = v2 ? hrefs.lifeReadingV2 : hrefs.lifeReading;
   const { shown } = visibleLives(
     lives.filter((life) => life.id !== current.id),
     query,
@@ -44,12 +48,18 @@ export function LifeSwitcher({
     <>
       <button
         type="button"
-        className={styles.button}
+        className={v2 ? styles.crumb : styles.button}
         onClick={() => {
           setOpen(true);
         }}
       >
-        <LifeName name={current.name} arabic={current.arabic} honorific={current.honorific} />
+        {v2 ? (
+          <span className={styles.crumbName}>
+            <LifeName name={current.name} arabic={current.arabic} honorific={current.honorific} />
+          </span>
+        ) : (
+          <LifeName name={current.name} arabic={current.arabic} honorific={current.honorific} />
+        )}
         <span className="visually-hidden"> · {text.open}</span>
         <span className={styles.caret} aria-hidden="true">
           ▾
@@ -78,7 +88,7 @@ export function LifeSwitcher({
               {shown.map((life) => (
                 <li key={life.id}>
                   <Link
-                    href={hrefs.lifeReading(release, life.id)}
+                    href={readingHref(release, life.id)}
                     className={styles.row}
                     onClick={() => {
                       setOpen(false);

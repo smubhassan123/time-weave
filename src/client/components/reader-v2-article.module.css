@@ -1,0 +1,17 @@
+/* The main column of reader v2 (M77): the pieces of the article, one after another. */
+
+.article {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/* The chips, with room at the right end for Read as (M79). */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
