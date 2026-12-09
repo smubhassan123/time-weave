@@ -16,6 +16,7 @@ import type { Operation } from '@/shared/model';
 
 import { boundsFrom } from './bounds';
 import { saveEditFrom, saveEditWithoutCheck } from './edit';
+import { eventOrderFrom } from './event-order';
 import { createImportWorld } from './import/testing/import-world';
 
 // Every whole-workspace plan that runs, counted, so a test can say how many a save made.
@@ -101,6 +102,37 @@ describe('saving an edit with the check', () => {
     expect(plans.made).toBe(1);
     expect(response.check).toEqual(await checkWorkspace(repos));
     expect(response).not.toHaveProperty('bounds');
+    expect(response).not.toHaveProperty('order');
+  });
+
+  it("answers with the open event's order too, from the same plan, equal to what eventOrderFrom says", async () => {
+    const { repos } = await setup();
+    const response = await saveEditFrom(
+      repos,
+      { summary: 'Date it', operations: dateTheHijra },
+      { order: { eventId: HIJRA } },
+    );
+
+    // One plan made the check and the order.
+    expect(plans.made).toBe(1);
+    expect(response.check.status).toBe('consistent');
+    expect(response).not.toHaveProperty('bounds');
+    expect(response.order).toMatchObject({ status: 'available' });
+    expect(response.order).toEqual(await eventOrderFrom(repos, { eventId: HIJRA }));
+  });
+
+  it('says so when the saved data stops the plan: the order is unavailable, the save stands', async () => {
+    const { repos } = await setup();
+    const response = await saveEditFrom(
+      repos,
+      {
+        summary: 'Draft the Badr',
+        operations: [{ op: 'set_readiness', type: 'event', id: BADR, readiness: 'draft' }],
+      },
+      { order: { eventId: HIJRA } },
+    );
+    expect(plans.made).toBe(1);
+    expect(response.order).toEqual({ status: 'unavailable', reason: 'validation' });
   });
 
   it("answers with the open event's bounds too, from the same plan, equal to what boundsFrom says", async () => {

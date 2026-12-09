@@ -4,7 +4,13 @@ import Link from 'next/link';
 
 import { IsolatedText } from '@/client/components/isolated-text';
 import { assertNever, fillTemplate } from '@/shared/helpers';
-import type { EventListItem, OrderAnswer, OrderRule, RelatedEventOrder } from '@/shared/model';
+import type {
+  EventListItem,
+  EventOrderResponse,
+  OrderAnswer,
+  OrderRule,
+  RelatedEventOrder,
+} from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { participationAnchor, ruleAnchor, targetRoute } from './author-routes';
@@ -41,7 +47,7 @@ function ruleLine(
         words: fillTemplate(text.implied, {
           name: rule.entityName,
           title: rule.eventTitle,
-          implication: text.impliedProperty[rule.property],
+          implication: strings.author.event.editor.who.impliedRules[rule.property],
         }),
         href: `${targetRoute(rule.editor)}#${participationAnchor(rule.participationId)}`,
       };
@@ -158,22 +164,22 @@ export function EventOrderView({
 }
 
 /**
- * "How its order was worked out": asks for the order when the event is open and again after each
- * save (`saves`). A new event that was not saved yet has none to show.
+ * "How its order was worked out": asks for the order when the event is open, then shows the one
+ * each save answers with (`savedOrder`). A new event that was not saved yet has none to show.
  */
 export function EventOrderSection({
   eventId,
   saved,
-  saves,
+  savedOrder,
   events,
 }: {
   readonly eventId: string;
   /** Whether the event is saved; only a saved event is in the workspace's check. */
   readonly saved: boolean;
-  /** How many edits have been saved since the editor opened. */
-  readonly saves: number;
+  /** The order the latest save answered with, if any. */
+  readonly savedOrder: EventOrderResponse | null;
   readonly events: readonly EventListItem[];
 }) {
-  const state = useEventOrder(saved ? eventId : null, saves);
+  const state = useEventOrder(saved ? eventId : null, savedOrder);
   return state === null ? null : <EventOrderView state={state} events={events} eventId={eventId} />;
 }

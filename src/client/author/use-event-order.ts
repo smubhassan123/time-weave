@@ -12,20 +12,28 @@ export type EventOrderState =
 
 /**
  * How the rules order one event against the events near it, from `GET /author/event-order`. It
- * asks when the editor opens and again whenever `saves` changes (the editor counts its saved
- * edits), so the section follows what the author just changed. `eventId` is `null` for an event
- * that is not saved yet, which has no order to ask for.
+ * asks when the editor opens. A save that was made with `order` answers
+ * with it from the plan of its check, so the editor passes the latest as `saved` and it replaces
+ * the read, with no second plan. `eventId` is `null` for an event that is not saved yet, which
+ * has no order to ask for.
  */
-export function useEventOrder(eventId: string | null, saves: number): EventOrderState | null {
+export function useEventOrder(
+  eventId: string | null,
+  saved: EventOrderResponse | null = null,
+): EventOrderState | null {
   const [state, load] = useApiAction(authorApi.eventOrder);
+  const answered = saved !== null;
   useEffect(() => {
-    if (eventId !== null) {
+    if (eventId !== null && !answered) {
       void load({ eventId });
     }
-  }, [load, eventId, saves]);
+  }, [load, eventId, answered]);
 
   if (eventId === null) {
     return null;
+  }
+  if (saved !== null) {
+    return saved;
   }
   if (state.status !== 'done') {
     return { status: 'loading' };

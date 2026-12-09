@@ -8,15 +8,10 @@ import { createRepositories } from '@/server/repo';
 import type { Repositories } from '@/server/repo';
 import type { SessionClient } from '@/server/supabase/session-client';
 import { saveEdit } from '@/server/workspace';
-import type {
-  BoundsQuery,
-  EditResponse,
-  EditSaved,
-  EditQuery,
-  WorkspaceEdit,
-} from '@/shared/model';
+import type { EditResponse, EditSaved, EditQuery, WorkspaceEdit } from '@/shared/model';
 
 import { boundsOfPlan } from './bounds';
+import { eventOrderOfPlan } from './event-order';
 
 /**
  * Saves the batch (plan 7.3) and says what it wrote, without the workspace check. The workspace
@@ -39,33 +34,40 @@ export async function saveEditWithoutCheck(
 /**
  * Saves the batch and answers with the workspace check (plan 7.2) of the workspace as it now
  * stands. The save never depends on the check: a contradiction is a finding, not a refusal.
- * With `bounds` (an editor that shows an event's dates) the answer also says what the rules
- * solve that event to, read from the same plan as the check, so one save runs one plan (M74).
+ * With `bounds` (an editor that shows an event's dates) or `order` (one that shows how its order
+ * was worked out) the answer also says what the rules solve that event to, or how they order it,
+ * read from the same plan as the check, so one save runs one plan (M74).
  */
 export async function saveEditFrom(
   repos: Repositories,
   edit: WorkspaceEdit,
-  options: { readonly bounds?: BoundsQuery; readonly timer?: StageTimer } = {},
+  options: EditQuery & { readonly timer?: StageTimer } = {},
 ): Promise<EditResponse> {
-  const { bounds, timer = createStageTimer() } = options;
+  const { bounds, order, timer = createStageTimer() } = options;
   const saved = await timer.time('save', () => saveEditWithoutCheck(repos, edit));
   const plan = await planRelease(repos, undefined, { timer });
-  const response = { ...saved, check: checkOfPlan(plan) };
-  return bounds === undefined ? response : { ...response, bounds: boundsOfPlan(plan, bounds) };
+  return {
+    ...saved,
+    check: checkOfPlan(plan),
+    ...(bounds === undefined ? {} : { bounds: boundsOfPlan(plan, bounds) }),
+    ...(order === undefined ? {} : { order: eventOrderOfPlan(plan, order) }),
+  };
 }
 
 /** `POST /author/edits`. */
 export async function saveAuthorEdit(
   db: SessionClient,
   edit: WorkspaceEdit,
-  bounds: EditQuery,
+  query: EditQuery,
   timer: StageTimer,
 ): Promise<EditResponse> {
-  const response = await saveEditFrom(createRepositories(db), edit, {
-    ...(bounds === undefined ? {} : { bounds }),
-    timer,
+  const response = await saveEditFrom(createRepositories(db), edit, { ...query, timer });
+  logMetric('author_save', {
+    checked: true,
+    bounds: query.bounds !== undefined,
+    order: query.order !== undefined,
+    ...timer.fields(),
   });
-  logMetric('author_save', { checked: true, bounds: bounds !== undefined, ...timer.fields() });
   return response;
 }
 
@@ -76,6 +78,6 @@ export async function saveAuthorEditUnchecked(
   timer: StageTimer,
 ): Promise<EditSaved> {
   const saved = await timer.time('save', () => saveEditWithoutCheck(createRepositories(db), edit));
-  logMetric('author_save', { checked: false, bounds: false, ...timer.fields() });
+  logMetric('author_save', { checked: false, bounds: false, order: false, ...timer.fields() });
   return saved;
 }

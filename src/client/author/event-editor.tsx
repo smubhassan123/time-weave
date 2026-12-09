@@ -15,6 +15,7 @@ import type {
   AssetSummary,
   EventEditorData,
   EventEditorOptions,
+  EventOrderResponse,
   HadithCollection,
   ImportDraft,
   PassageOption,
@@ -99,8 +100,8 @@ export function EventEditor({
   const [saveState, save] = useApiAction(authorApi.saveEdit);
   const [subEventState, saveSubEvent] = useApiAction(authorApi.saveEdit);
   const [eventId, setEventId] = useState(() => data?.id ?? crypto.randomUUID());
-  // How many edits were saved since the editor opened: the order section asks again after each.
-  const [saves, setSaves] = useState(0);
+  // How the event's order was worked out, as the latest save answered it.
+  const [order, setOrder] = useState<EventOrderResponse | null>(null);
   // A markdown file dropped on a new event (M58): what its first save writes beyond the form.
   const [imported, setImported] = useState<EventImport | null>(null);
   const [form, setForm] = useState<EventForm>(() =>
@@ -255,13 +256,13 @@ export function EventEditor({
       baseline === null && imported !== null
         ? withImport(withNew(plan.edit), imported)
         : withNew(plan.edit);
-    const result = await save(edit);
+    const result = await save(edit, { order: { eventId } });
     if (!result.ok) {
       return;
     }
     sourcesSaved(edit);
     report(result.data.check);
-    setSaves((count) => count + 1);
+    setOrder(result.data.order ?? null);
     setRevision(
       result.data.edit.changedRecords.find(
         (record) => record.type === 'event' && record.id === eventId,
@@ -294,12 +295,12 @@ export function EventEditor({
     if (!plan.ok) {
       return plan.message;
     }
-    const result = await saveSubEvent(plan.edit);
+    const result = await saveSubEvent(plan.edit, { order: { eventId } });
     if (!result.ok) {
       return fillTemplate(text.error, { message: result.error.message });
     }
     report(result.data.check);
-    setSaves((count) => count + 1);
+    setOrder(result.data.order ?? null);
     setRevisions((current) => ({
       ...current,
       ...participationRevisions(result.data.edit.changedRecords),
@@ -443,7 +444,7 @@ export function EventEditor({
         <EventOrderSection
           eventId={eventId}
           saved={baseline !== null}
-          saves={saves}
+          savedOrder={order}
           events={options.events}
         />
 

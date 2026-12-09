@@ -364,6 +364,34 @@ describe('POST /author/edits?eventId=', () => {
     });
   });
 
+  it("answers with the event's order, from the same plan as the check, for ?order=", async () => {
+    signIn('author');
+    saveEdit.mockResolvedValue(SAVED);
+    const response = await postEdit(
+      request('POST', EDIT, `http://localhost/author/edits?order=${HIJRA}`),
+      none,
+    );
+
+    expect(response.status).toBe(200);
+    const body = editResponseSchema.parse(await json(response));
+    expect(body.check.status).toBe('consistent');
+    expect(body).not.toHaveProperty('bounds');
+    expect(eventOrderResponseSchema.parse(body.order).status).toBe('available');
+    expect(metrics()).toContainEqual(
+      expect.objectContaining({ metric: 'author_save', checked: true, bounds: false, order: true }),
+    );
+  });
+
+  it('answers 400 for a query that names both an event for its bounds and one for its order', async () => {
+    signIn('author');
+    const response = await postEdit(
+      request('POST', EDIT, `http://localhost/author/edits?eventId=${HIJRA}&order=${HIJRA}`),
+      none,
+    );
+    expect(response.status).toBe(400);
+    expect(saveEdit).not.toHaveBeenCalled();
+  });
+
   it('answers 400 for a query that names an entity but no event, and saves nothing', async () => {
     signIn('author');
     const response = await postEdit(
@@ -393,7 +421,12 @@ describe('POST /author/edits/unchecked', () => {
     expect(read).not.toHaveBeenCalled();
     expect(world.log).toEqual([]);
     expect(metrics()).toEqual([
-      expect.objectContaining({ metric: 'author_save', checked: false, bounds: false }),
+      expect.objectContaining({
+        metric: 'author_save',
+        checked: false,
+        bounds: false,
+        order: false,
+      }),
     ]);
   });
 
@@ -448,6 +481,7 @@ describe('the stage timing lines', () => {
     expect(lines[1]).toMatchObject({
       checked: true,
       bounds: false,
+      order: false,
       saveMs: expect.any(Number) as number,
     });
     expect(lines[2]).toMatchObject({ status: 'published', writeMs: expect.any(Number) as number });

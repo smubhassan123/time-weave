@@ -129,7 +129,7 @@ describe('How its order was worked out', () => {
   it('words a rule that follows from taking part, and the two that every event has', () => {
     const html = view(available);
     expect(html).toContain(
-      'ʿAlī took part in The Battle of the Trench, which means their life ended before it began.',
+      'ʿAlī took part in The Battle of the Trench. Implies their life ended before the event began.',
     );
     expect(html).toContain(`href="/author/events/${EVENT_ID}#participation-${PARTICIPATION_ID}"`);
     expect(html).toContain('The Hijra is a moment, so it begins and ends together.');
@@ -161,7 +161,12 @@ describe('How its order was worked out', () => {
   it('shows nothing for an event that is not saved yet, which the check does not know', () => {
     const section = (saved: boolean) =>
       renderToStaticMarkup(
-        <EventOrderSection eventId={EVENT_ID} saved={saved} saves={0} events={otherEvents} />,
+        <EventOrderSection
+          eventId={EVENT_ID}
+          saved={saved}
+          savedOrder={null}
+          events={otherEvents}
+        />,
       );
     expect(section(false)).toBe('');
     expect(section(true)).toContain(text.heading);

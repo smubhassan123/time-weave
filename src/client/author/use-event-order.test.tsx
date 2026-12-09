@@ -20,8 +20,8 @@ const OPENED: EventOrderResponse = { status: 'available', related: [] };
 let container: HTMLElement;
 let root: Root;
 
-function Probe(props: { eventId: string | null; saves: number }) {
-  return <span>{JSON.stringify(useEventOrder(props.eventId, props.saves))}</span>;
+function Probe(props: { eventId: string | null; saved?: EventOrderResponse | null }) {
+  return <span>{JSON.stringify(useEventOrder(props.eventId, props.saved))}</span>;
 }
 
 const seen = (): EventOrderState | null =>
@@ -48,24 +48,30 @@ afterEach(() => {
 
 describe('useEventOrder', () => {
   it('asks when the editor opens, and says nothing for an event that is not saved', async () => {
-    await render({ eventId: null, saves: 0 });
+    await render({ eventId: null });
     expect(seen()).toBeNull();
     expect(api.eventOrder).not.toHaveBeenCalled();
 
-    await render({ eventId: EVENT, saves: 0 });
+    await render({ eventId: EVENT });
     expect(api.eventOrder).toHaveBeenCalledExactlyOnceWith({ eventId: EVENT });
     expect(seen()).toEqual(OPENED);
   });
 
-  it('asks again after each save, and not when nothing was saved', async () => {
-    await render({ eventId: EVENT, saves: 0 });
-    await render({ eventId: EVENT, saves: 0 });
+  it('shows the order the latest save answered with, and does not ask again for it', async () => {
+    await render({ eventId: EVENT });
     expect(api.eventOrder).toHaveBeenCalledOnce();
 
-    api.eventOrder.mockResolvedValue({ ok: true, data: { status: 'draft' } });
-    await render({ eventId: EVENT, saves: 1 });
-    expect(api.eventOrder).toHaveBeenCalledTimes(2);
+    await render({ eventId: EVENT, saved: { status: 'draft' } });
     expect(seen()).toEqual({ status: 'draft' });
+    await render({ eventId: EVENT, saved: { status: 'unavailable', reason: 'validation' } });
+    expect(seen()).toEqual({ status: 'unavailable', reason: 'validation' });
+    expect(api.eventOrder).toHaveBeenCalledOnce();
+  });
+
+  it('does not ask for an event whose first save already answered', async () => {
+    await render({ eventId: EVENT, saved: OPENED });
+    expect(api.eventOrder).not.toHaveBeenCalled();
+    expect(seen()).toEqual(OPENED);
   });
 
   it('says it could not read the order when the read fails', async () => {
@@ -73,7 +79,7 @@ describe('useEventOrder', () => {
       ok: false,
       error: { code: 'internal', message: 'x', details: [] },
     });
-    await render({ eventId: EVENT, saves: 0 });
+    await render({ eventId: EVENT });
     expect(seen()).toEqual({ status: 'error' });
   });
 });

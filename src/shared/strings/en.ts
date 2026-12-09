@@ -1793,13 +1793,8 @@ export const en = {
           rule: '{sentence} ({subject})',
           momentary: '{title} is a moment, so it begins and ends together.',
           positive: '{title} cannot end before it begins.',
-          implied: '{name} took part in {title}, which means {implication}.',
-          impliedProperty: {
-            exists_during: 'they were alive at some point during it',
-            ends_in_event: 'their life ended during it',
-            begins_in_event: 'their life began during it',
-            after_end: 'their life ended before it began',
-          },
+          // The implication is the participants section's wording of the role's timing rule.
+          implied: '{name} took part in {title}. {implication}',
         },
         when: {
           empty: 'No timing rules yet. A missing date stays missing; nothing is guessed.',
