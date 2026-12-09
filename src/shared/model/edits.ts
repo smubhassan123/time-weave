@@ -222,6 +222,17 @@ const setReadinessSchema = z.strictObject({
 });
 
 /**
+ * Puts an item back to what the live release shows (M83): a new revision that copies the one the
+ * release pins, the same for the parts the item owns, and the item ready again. It reads the
+ * release itself, so it names only the item.
+ */
+const revertToReleaseSchema = z.strictObject({
+  op: z.literal('revert_to_release'),
+  type: readinessTypeSchema,
+  id: idSchema,
+});
+
+/**
  * Archives an entity, event, reading path, featured comparison, source, or passage. `redirectTo` archives
  * an entity or event as a duplicate of that item. A source that is still cited is archived all
  * the same: the check then reports every citation of it until the author removes it or restores
@@ -252,6 +263,7 @@ export const operationSchema = z.discriminatedUnion('op', [
   saveReadingPathSchema,
   saveFeaturedComparisonSchema,
   setReadinessSchema,
+  revertToReleaseSchema,
   archiveSchema,
 ]);
 export type Operation = z.infer<typeof operationSchema>;

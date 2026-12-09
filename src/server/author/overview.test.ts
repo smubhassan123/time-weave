@@ -106,6 +106,23 @@ describe('the workspace overview', () => {
     ]);
   });
 
+  it('does not list an item whose newer revision holds what the release holds, as after a discard', async () => {
+    const memory = world();
+    expect((await publish(memory.publishDeps, { notes: 'First' })).status).toBe('published');
+    memory.clock.ms += 1000;
+
+    memory.revise('event_versions', BADR, { title: 'Badr' });
+    expect((await overviewOf(memory)).changes.items.map((row) => [row.title, row.what])).toEqual([
+      ['Badr', 'changed'],
+    ]);
+
+    // The discard writes a new revision that copies the one the release pins.
+    memory.revise('event_versions', BADR, { title: 'The Battle of Badr' });
+    const overview = await overviewOf(memory);
+    expect(overview.changes.items).toEqual([]);
+    expect(overview.ready).toBe(0);
+  });
+
   it('puts a contradiction in the attention list, and counts the check the same way', async () => {
     const memory = world();
     memory.rule(id(21), endpointDateAt({ eventId: HIJRA, endpoint: 'start' }, instant('0')));

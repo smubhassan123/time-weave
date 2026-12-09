@@ -45,12 +45,12 @@ describe('the entity editor for a new entity', () => {
     expect(html).toMatch(/<input[^>]*dir="rtl"[^>]*lang="ar"/);
     expect(html).toContain('New person');
     expect(html).toContain(text.notSaved);
-    expect(html).toContain(text.readiness.draft);
+    expect(html).toContain(strings.author.readiness.badge.draftNew);
     expect(html).toContain('3 · Birth and death');
     expect(html).toContain('+ Birth date');
     expect(html).toContain('+ Death date');
     expect(html).toContain('+ Age at death');
-    expect(html).not.toContain(text.readiness.markReady);
+    expect(html).not.toContain(strings.author.readiness.markReady);
   });
 
   it('has no Their events section until the entity is saved', () => {
@@ -103,7 +103,7 @@ describe('the entity editor for a saved person', () => {
     expect(html).toContain('<h1');
     expect(html).toContain('>Abu Bakr</h1>');
     expect(html).toContain(text.saved);
-    expect(html).toContain(text.readiness.markReady);
+    expect(html).toContain(strings.author.readiness.markReady);
   });
 
   it('offers to archive or merge a saved entity, and not a new one', () => {

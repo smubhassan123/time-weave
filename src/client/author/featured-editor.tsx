@@ -9,6 +9,7 @@ import { authorApi } from '@/client/api/author-api';
 import { useApiAction } from '@/client/api/use-api-action';
 import { DateLabel } from '@/client/components/date-label';
 import { moveItem } from '@/client/helpers/move-item';
+import { reloadPage } from '@/client/helpers/reload-page';
 import { chosenSlug } from '@/shared/authoring';
 import { labelDates } from '@/shared/calendar';
 import { fillTemplate } from '@/shared/helpers';
@@ -36,7 +37,9 @@ import type { FeaturedForm, FeaturedFormErrors } from './featured-form';
 import controls from './form-controls.module.css';
 import { SegmentedField, SelectField, TextField, choose, optionsOf } from './form-fields';
 import pathStyles from './path-editor.module.css';
+import { ReadinessBadge, ReadinessControls } from './readiness-controls';
 import { SlugField } from './slug-field';
+import { useReleasePin } from './use-release-pin';
 
 const text = strings.author.featured.editor;
 
@@ -74,6 +77,7 @@ export function FeaturedEditor({
   );
   const [errors, setErrors] = useState<FeaturedFormErrors | null>(null);
   const [choice, setChoice] = useState('');
+  const [pin, pinSaved] = useReleasePin(data?.pin ?? null);
 
   const saving = saveState.status === 'pending';
   const unchanged = baseline !== null && sameFeaturedForm(form, baseline);
@@ -91,6 +95,14 @@ export function FeaturedEditor({
     entities.find((entity) => entity.id === id)?.displayName ?? text.lives.unknown;
   const addable = entities.filter((entity) => !form.entityIds.includes(entity.id));
   const kept = form.window.kind === 'kept' ? labelDates(form.window.bounds) : null;
+
+  // "Discard unsaved edits": the form is as last saved again.
+  function resetForm() {
+    if (baseline !== null) {
+      setForm(baseline);
+      setErrors(null);
+    }
+  }
 
   function update(change: Partial<FeaturedForm>) {
     setForm({ ...form, ...change });
@@ -113,6 +125,7 @@ export function FeaturedEditor({
       return;
     }
     report(result.data.check);
+    pinSaved(plan.edit);
     setBaseline(saved);
     if (baseline === null) {
       router.replace(featuredRoute(comparisonId));
@@ -129,9 +142,7 @@ export function FeaturedEditor({
             </nav>
             <div className={styles.titleRow}>
               <h1 className={styles.title}>{title}</h1>
-              <span className={form.readiness === 'ready' ? styles.ready : styles.draft}>
-                {text.readiness[form.readiness]}
-              </span>
+              <ReadinessBadge pin={pin} readiness={form.readiness} />
             </div>
           </div>
           <span role="status" className={styles.status}>
@@ -140,19 +151,22 @@ export function FeaturedEditor({
         </header>
 
         <div className={styles.readiness}>
-          {data === null ? (
-            <p className={controls.note}>{text.readiness.newNote}</p>
-          ) : (
-            <button
-              type="button"
-              className={controls.pillButton}
-              onClick={() => {
-                update({ readiness: form.readiness === 'ready' ? 'draft' : 'ready' });
-              }}
-            >
-              {form.readiness === 'ready' ? text.readiness.markDraft : text.readiness.markReady}
-            </button>
-          )}
+          <ReadinessControls
+            item={
+              data === null || baseline === null
+                ? null
+                : { type: 'featured_comparison', id: comparisonId, title: baseline.title.trim() }
+            }
+            newNote={text.readiness.newNote}
+            pin={pin}
+            readiness={form.readiness}
+            onReadiness={(readiness) => {
+              update({ readiness });
+            }}
+            unsaved={baseline !== null && !unchanged}
+            onResetForm={resetForm}
+            onDiscarded={reloadPage}
+          />
         </div>
 
         <section aria-labelledby="about-title" className={controls.card}>

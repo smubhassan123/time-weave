@@ -4,6 +4,7 @@ import {
   boundsResponseSchema,
   checkResponseSchema,
   deleteEntityResponseSchema,
+  discardPreviewSchema,
   drawingResponseSchema,
   editResponseSchema,
   eventOrderResponseSchema,
@@ -14,8 +15,10 @@ import {
   publishResponseSchema,
   releaseVerificationSchema,
   uploadTicketSchema,
+  workingCopyDroppedSchema,
   workingCopySavedSchema,
   type BoundsQuery,
+  type DiscardQuery,
   type EventOrderQuery,
   type Drawing,
   type ImportRequest,
@@ -23,6 +26,7 @@ import {
   type NewHadithCollection,
   type PublishRequest,
   type UploadRequest,
+  type WorkingCopyKey,
   type WorkingCopyRequest,
   type WorkspaceEdit,
 } from '@/shared/model';
@@ -150,6 +154,24 @@ export const authorApi = {
       method: 'PUT',
       body: copy,
       schema: workingCopySavedSchema,
+    }),
+
+  /** Forgets the kept text of one field, when the author discards what they typed (M83). */
+  dropWorkingCopy: (key: WorkingCopyKey) =>
+    apiFetch('/author/working-copies/drop', {
+      method: 'POST',
+      body: key,
+      schema: workingCopyDroppedSchema,
+    }),
+
+  /**
+   * What "Discard changes" would do to an item: the release it goes back to, what differs, and the
+   * parts put back or taken out. It writes nothing (M83).
+   */
+  discardPreview: (query: DiscardQuery) =>
+    apiFetch(`/author/discard-preview?${new URLSearchParams(query).toString()}`, {
+      method: 'GET',
+      schema: discardPreviewSchema,
     }),
 
   /**

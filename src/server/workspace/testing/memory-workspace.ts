@@ -265,6 +265,19 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
       list: (options) =>
         list('roles', (row) => options?.includeArchived === true || row.archived_at === null),
     },
+    siteState: {
+      get: () =>
+        Promise.resolve({
+          singleton: true,
+          updated_at: '2026-06-01T00:00:00.000Z',
+          current_release_id:
+            (rowsOf('site_state')[0]?.current_release_id as string | null) ?? null,
+        }),
+    },
+    releases: {
+      get: (id) => list('releases', (row) => row.id === id).then((rows) => rows[0] ?? null),
+      listItems: (releaseId) => list('release_items', (row) => row.release_id === releaseId),
+    },
     workspaceEdits: {
       get: (id) => list('workspace_edits', (row) => row.id === id).then((rows) => rows[0] ?? null),
       findUndoOf: (editId) =>
@@ -369,6 +382,73 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
     keep('events', (row) => row.id === eventId);
   }
 
+  /**
+   * Publishes what the workspace holds, as `publish` records it: a release that pins every ready,
+   * unarchived item at its current revision with its parts (a lifespan with its entity, a
+   * participation whose entity and event are in, a rule whose first event is in), and becomes the
+   * live one. Nothing is built or solved.
+   */
+  function publishPins(number: number): string {
+    const releaseId = `00000000-0000-4000-8000-${String(800000 + number).padStart(12, '0')}`;
+    const live = (row: Row) => row.archived_at === null && row.readiness !== 'draft';
+    const revisionOf = (table: string, key: string, id: unknown): number =>
+      Math.max(
+        0,
+        ...rowsOf(table)
+          .filter((row) => row[key] === id)
+          .map((row) => Number(row.revision)),
+      );
+    const pin = (itemType: string, itemId: unknown, table: string, key: string) => {
+      rowsOf('release_items').push({
+        release_id: releaseId,
+        item_type: itemType,
+        item_id: itemId,
+        revision: revisionOf(table, key, itemId),
+      });
+    };
+    rowsOf('releases').push({ id: releaseId, number, published_at: '2026-06-01T00:00:00.000Z' });
+    const people = rowsOf('entities').filter(live);
+    const personIds = new Set(people.map((row) => row.id));
+    for (const row of people) {
+      pin('entity', row.id, 'entity_versions', 'entity_id');
+    }
+    const events = rowsOf('events').filter((row) =>
+      row.owner_entity_id === null
+        ? live(row)
+        : row.archived_at === null && personIds.has(row.owner_entity_id),
+    );
+    const eventIds = new Set(events.map((row) => row.id));
+    for (const row of events) {
+      pin('event', row.id, 'event_versions', 'event_id');
+    }
+    for (const row of rowsOf('participations')) {
+      if (row.archived_at === null && personIds.has(row.entity_id) && eventIds.has(row.event_id)) {
+        pin('participation', row.id, 'participation_versions', 'participation_id');
+      }
+    }
+    for (const row of rowsOf('timing_rules').filter((rule) => rule.archived_at === null)) {
+      const current = rowsOf('timing_rule_versions').find(
+        (version) =>
+          version.rule_id === row.id &&
+          version.revision === revisionOf('timing_rule_versions', 'rule_id', row.id),
+      );
+      if (current !== undefined && eventIds.has(current.event_a_id)) {
+        pin('timing_rule', row.id, 'timing_rule_versions', 'rule_id');
+      }
+    }
+    for (const row of rowsOf('passages').filter(live)) {
+      pin('passage', row.id, 'passage_versions', 'passage_id');
+    }
+    for (const row of rowsOf('reading_paths').filter(live)) {
+      pin('reading_path', row.id, 'reading_path_versions', 'path_id');
+    }
+    for (const row of rowsOf('featured_comparisons').filter(live)) {
+      pin('featured_comparison', row.id, 'featured_comparison_versions', 'featured_comparison_id');
+    }
+    tables.site_state = [{ singleton: true, current_release_id: releaseId }];
+    return releaseId;
+  }
+
   const deleteDeps: DeleteDeps = {
     repos: {
       entities: {
@@ -399,6 +479,8 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
     deleteDeps,
     /** Every plan the service applied, oldest first. */
     applied,
+    /** Publishes the workspace as release `number`: the live pointer and the pins of what is ready. */
+    publishPins,
     /** The rows of a table, as stored. */
     rows: (table: TableName): Row[] => [...rowsOf(table)],
     /** Puts a row straight into a table, the way an earlier edit or an import would have. */

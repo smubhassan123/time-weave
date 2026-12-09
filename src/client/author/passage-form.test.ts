@@ -27,6 +27,7 @@ const verse = (patch: Partial<PassageForm> = {}): PassageForm => ({
 const saved: PassageEditorData = {
   id: '00000000-0000-4000-8000-0000000000d1',
   readiness: 'ready',
+  pin: null,
   revision: 2,
   version: {
     reference: { kind: 'quran', surah: 33, firstAyah: 9, lastAyah: 9 },

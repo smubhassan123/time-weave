@@ -25,6 +25,7 @@ export {
 export { loadAuthorEntityEvents } from './entity-events';
 export { listAuthorEvents, loadAuthorEventEditor } from './events';
 export { deleteAuthorEntity } from './delete-entity';
+export { previewAuthorDiscard } from './discard';
 export { saveAuthorEdit, saveAuthorEditUnchecked } from './edit';
 export { addAuthorHadithCollection, loadAuthorPassageEditor } from './passages';
 export { listAuthorPassages } from './passage-catalog';
@@ -34,7 +35,7 @@ export { markAllAuthorReady } from './mark-all-ready';
 export { loadAuthorOverview } from './overview';
 export { listAuthorSourceOptions } from './source-options';
 export { listAuthorSources, loadAuthorSourceEditor } from './sources';
-export { saveAuthorWorkingCopy } from './working-copies';
+export { dropAuthorWorkingCopy, saveAuthorWorkingCopy } from './working-copies';
 export { getPublishOperation } from './operations';
 export { publishAsAuthor } from './publish';
 export { listPublishedReleases } from './releases';

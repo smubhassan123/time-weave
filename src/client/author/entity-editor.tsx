@@ -8,6 +8,7 @@ import type { SyntheticEvent } from 'react';
 import { authorApi } from '@/client/api/author-api';
 import { useApiAction } from '@/client/api/use-api-action';
 import { AvatarPicker } from '@/client/components/avatar-picker';
+import { reloadPage } from '@/client/helpers/reload-page';
 import {
   entityTypeConventions,
   honorifics,
@@ -49,8 +50,10 @@ import { useNewPeople } from './new-person';
 import { PersonEventsSection } from './person-events-section';
 import { previewOfLife } from './preview-href';
 import { PreviewLink } from './preview-link';
+import { ReadinessBadge, ReadinessControls } from './readiness-controls';
 import { SourceCitations } from './source-citations-field';
 import { StorySection } from './story-section';
+import { useReleasePin } from './use-release-pin';
 import { useSaveOnLeave } from './use-save-on-leave';
 import { useSourceCatalog } from './use-source-catalog';
 
@@ -224,6 +227,7 @@ export function EntityEditor({
     data === null ? null : formOfEditor(data),
   );
   const [errors, setErrors] = useState<FormErrors | null>(null);
+  const [pin, pinSaved] = useReleasePin(data?.pin ?? null);
   // The avatar the last change of honorific or type took away, for the picker's note.
   const [droppedAvatar, setDroppedAvatar] = useState<string | null>(null);
   // The lifespan's bounds the latest save answered with.
@@ -269,6 +273,15 @@ export function EntityEditor({
     }
   }
 
+  // "Discard unsaved edits": the form is as last saved again; the About follows it.
+  function resetForm() {
+    if (baseline !== null) {
+      setForm(baseline);
+      setErrors(null);
+      setDroppedAvatar(null);
+    }
+  }
+
   // Leaving with an About that was never saved writes it as a version; the rest of the form
   // stays as it was last saved.
   useSaveOnLeave(() => {
@@ -304,6 +317,7 @@ export function EntityEditor({
       return;
     }
     sourcesSaved(edit);
+    pinSaved(edit);
     report(result.data.check);
     setBounds(result.data.bounds ?? null);
     setRevision(
@@ -331,9 +345,7 @@ export function EntityEditor({
                   ? fillTemplate(text.newTitle, { kind: lowerKind })
                   : displayName}
               </h1>
-              <span className={form.readiness === 'ready' ? styles.ready : styles.draft}>
-                {text.readiness[form.readiness]}
-              </span>
+              <ReadinessBadge pin={pin} readiness={form.readiness} />
             </div>
           </div>
           <span role="status" className={styles.status}>
@@ -342,24 +354,26 @@ export function EntityEditor({
         </header>
 
         <div className={styles.readiness}>
-          {data === null ? (
-            <p className={controls.note}>
-              {fillTemplate(text.readiness.newNote, { kind: lowerKind })}
-            </p>
-          ) : (
-            <button
-              type="button"
-              className={controls.pillButton}
-              onClick={() => {
-                update({ readiness: form.readiness === 'ready' ? 'draft' : 'ready' });
-              }}
-            >
-              {form.readiness === 'ready' ? text.readiness.markDraft : text.readiness.markReady}
-            </button>
-          )}
-          {baseline !== null && (
-            <PreviewLink href={previewOfLife(ids.entityId)} className={controls.pillLink} />
-          )}
+          <ReadinessControls
+            item={
+              data === null || baseline === null
+                ? null
+                : { type: 'entity', id: ids.entityId, title: baseline.names.english.trim() }
+            }
+            newNote={fillTemplate(text.readiness.newNote, { kind: lowerKind })}
+            pin={pin}
+            readiness={form.readiness}
+            onReadiness={(readiness) => {
+              update({ readiness });
+            }}
+            unsaved={baseline !== null && !sameForm(form, baseline)}
+            onResetForm={resetForm}
+            onDiscarded={reloadPage}
+          >
+            {baseline !== null && (
+              <PreviewLink href={previewOfLife(ids.entityId)} className={controls.pillLink} />
+            )}
+          </ReadinessControls>
         </div>
 
         <section aria-labelledby="names-title" className={controls.card}>

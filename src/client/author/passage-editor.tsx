@@ -8,6 +8,7 @@ import type { SyntheticEvent } from 'react';
 import { authorApi } from '@/client/api/author-api';
 import { useApiAction } from '@/client/api/use-api-action';
 import { RichTextFieldEditor } from '@/client/components/rich-text-editor/rich-text-field-editor';
+import { reloadPage } from '@/client/helpers/reload-page';
 import { passageLabel } from '@/shared/authoring';
 import { fillTemplate } from '@/shared/helpers';
 import { findSameReference, passageEraKeySchema } from '@/shared/model';
@@ -34,8 +35,10 @@ import {
   withNoteDraft,
 } from './passage-form';
 import type { PassageForm, PassageFormErrors } from './passage-form';
+import { ReadinessBadge, ReadinessControls } from './readiness-controls';
 import { ReferencePicker } from './reference-picker';
 import { SourceCitations } from './source-citations-field';
+import { useReleasePin } from './use-release-pin';
 import { useSaveOnLeave } from './use-save-on-leave';
 import { useSourceCatalog } from './use-source-catalog';
 
@@ -70,6 +73,7 @@ export function PassageEditor({
     data === null ? newPassageForm() : withNoteDraft(formOfPassage(data), data),
   );
   const [errors, setErrors] = useState<PassageFormErrors | null>(null);
+  const [pin, pinSaved] = useReleasePin(data?.pin ?? null);
   const [revision, setRevision] = useState<number | null>(data?.revision ?? null);
   const [noteProblem, setNoteProblem] = useState<string | null>(null);
   const [collections, setCollections] = useState<readonly HadithCollection[]>(
@@ -91,6 +95,8 @@ export function PassageEditor({
     saveState.status === 'done' && !saveState.result.ok ? saveState.result.error : null;
   const reference = referenceOfForm(form);
   const title = reference === null ? text.newTitle : passageLabel(reference, collections);
+  const savedReference = baseline === null ? null : referenceOfForm(baseline);
+  const savedTitle = savedReference === null ? title : passageLabel(savedReference, collections);
   const same =
     reference === null ? [] : findSameReference(reference, options.catalog.passages, passageId);
   const events = new Map(options.events.map((event) => [event.id, event.title]));
@@ -101,6 +107,14 @@ export function PassageEditor({
       state: status,
     }),
   };
+
+  // "Discard unsaved edits": the form is as last saved again; the note follows it.
+  function resetForm() {
+    if (baseline !== null) {
+      setForm(baseline);
+      setErrors(null);
+    }
+  }
 
   function update(change: Partial<PassageForm>) {
     setForm({ ...form, ...change });
@@ -141,6 +155,7 @@ export function PassageEditor({
       return;
     }
     report(answer.data.check);
+    pinSaved(edit);
     sourcesSaved(edit);
     setRevision(
       answer.data.edit.changedRecords.find(
@@ -163,9 +178,7 @@ export function PassageEditor({
             </nav>
             <div className={styles.titleRow}>
               <h1 className={styles.title}>{title}</h1>
-              <span className={form.readiness === 'ready' ? styles.ready : styles.draft}>
-                {strings.author.passage.readiness[form.readiness]}
-              </span>
+              <ReadinessBadge pin={pin} readiness={form.readiness} />
             </div>
           </div>
           <span role="status" className={styles.status}>
@@ -174,19 +187,22 @@ export function PassageEditor({
         </header>
 
         <div className={styles.readiness}>
-          {data === null ? (
-            <p className={controls.note}>{text.readiness.newNote}</p>
-          ) : (
-            <button
-              type="button"
-              className={controls.pillButton}
-              onClick={() => {
-                update({ readiness: form.readiness === 'ready' ? 'draft' : 'ready' });
-              }}
-            >
-              {form.readiness === 'ready' ? text.readiness.markDraft : text.readiness.markReady}
-            </button>
-          )}
+          <ReadinessControls
+            item={
+              data === null || baseline === null
+                ? null
+                : { type: 'passage', id: passageId, title: savedTitle }
+            }
+            newNote={text.readiness.newNote}
+            pin={pin}
+            readiness={form.readiness}
+            onReadiness={(readiness) => {
+              update({ readiness });
+            }}
+            unsaved={baseline !== null && !unchanged}
+            onResetForm={resetForm}
+            onDiscarded={reloadPage}
+          />
         </div>
 
         <section aria-labelledby="reference-title" className={controls.card}>

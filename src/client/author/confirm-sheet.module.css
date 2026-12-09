@@ -1,0 +1,31 @@
+/* The confirm of "Take off the site…", "Discard changes…" and "Discard unsaved edits" (M83). */
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.body p,
+.body ul {
+  margin: 0;
+}
+
+.body ul {
+  padding-left: 1.2em;
+}
+
+.error {
+  color: var(--rubric);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: var(--space-3) var(--space-4);
+}

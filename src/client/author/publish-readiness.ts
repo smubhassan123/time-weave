@@ -75,3 +75,14 @@ export function readinessEdit(
     operations: [{ op: 'set_readiness', type: item.type, id: item.id, readiness }],
   };
 }
+
+/**
+ * The edit that puts one published item back to what the live release shows (M83): the server
+ * copies the release's revision of the item and its parts forward and sets it ready again.
+ */
+export function discardEdit(item: Pick<ChangeItem, 'type' | 'id' | 'title'>): WorkspaceEdit {
+  return {
+    summary: fillTemplate(strings.author.discard.summary, { title: item.title }),
+    operations: [{ op: 'revert_to_release', type: item.type, id: item.id }],
+  };
+}

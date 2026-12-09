@@ -436,17 +436,35 @@ export function writeVersion(draft: Draft, write: VersionWrite): void {
   for (const link of write.links ?? []) {
     steps.push(insert('passage_links', link));
   }
+  dropWorkingCopies(
+    draft,
+    type,
+    id,
+    (write.items ?? []).map((item) => item.item_id),
+  );
+  draft.changes.push({ type, id, revision, change: write.change });
+}
+
+/**
+ * Plans the end of the editor's autosaved copies for a record: its own text, and the notes of
+ * the path steps `itemIds`. A saved version replaces them, and so does discarding changes.
+ */
+export function dropWorkingCopies(
+  draft: Draft,
+  type: RecordType,
+  id: string,
+  itemIds: readonly string[] = [],
+): void {
   if (type === 'entity' || type === 'event' || type === 'participation' || type === 'passage') {
-    steps.push({ op: 'delete_working_copies', target_type: type, target_id: id });
+    draft.steps.push({ op: 'delete_working_copies', target_type: type, target_id: id });
   }
-  for (const item of write.items ?? []) {
-    steps.push({
+  for (const itemId of itemIds) {
+    draft.steps.push({
       op: 'delete_working_copies',
       target_type: 'reading_path_item',
-      target_id: item.item_id,
+      target_id: itemId,
     });
   }
-  draft.changes.push({ type, id, revision, change: write.change });
 }
 
 /** Archives a record: sets `archived_at`. Its versions stay. `revision` is the current one. */

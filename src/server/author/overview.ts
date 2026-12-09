@@ -2,10 +2,11 @@ import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
 import { checkOfPlan, planRelease } from '@/server/release';
-import { createRepositories } from '@/server/repo';
+import { createRepositories, pinKey, readLivePins } from '@/server/repo';
 import type { Repositories } from '@/server/repo';
 import { lookupEntryOfVersion } from '@/server/rich-text-lookup';
 import type { SessionClient } from '@/server/supabase/session-client';
+import { unchangedSincePin, workspaceDepsOf } from '@/server/workspace';
 import { passageLabel } from '@/shared/authoring';
 import { createMentionIndex } from '@/shared/editor';
 import { entityTypeSchema, overviewSchema, readinessSchema } from '@/shared/model';
@@ -123,29 +124,6 @@ export async function workspaceItems(
 }
 
 /**
- * The revision each entity, event, reading path, featured comparison, and passage is pinned at
- * in the live release, by `type:id`.
- */
-async function pinnedRevisions(
-  repos: Repositories,
-  releaseId: string,
-): Promise<Map<string, number>> {
-  const pinned = new Map<string, number>();
-  for (const item of await repos.releases.listItems(releaseId)) {
-    if (
-      item.item_type === 'entity' ||
-      item.item_type === 'event' ||
-      item.item_type === 'reading_path' ||
-      item.item_type === 'featured_comparison' ||
-      item.item_type === 'passage'
-    ) {
-      pinned.set(`${item.item_type}:${item.item_id}`, item.revision);
-    }
-  }
-  return pinned;
-}
-
-/**
  * Says what changed in each reading path the live release holds at an older revision, from the
  * steps of the two revisions (FU-97). The other kinds say only that they changed.
  */
@@ -187,17 +165,25 @@ export async function loadOverviewFrom(repos: Repositories): Promise<Overview> {
     const entities = await readEntities(repos);
     return { entities, items: await workspaceItems(repos, entities) };
   };
-  const [plan, { entities, items }, releases, site] = await Promise.all([
+  const [plan, { entities, items }, releases, live] = await Promise.all([
     planRelease(repos),
     readItems(),
     releasesFrom(repos),
-    repos.siteState.get(),
+    readLivePins(repos),
   ]);
   const check = checkOfPlan(plan);
-  const live = releases.releases.find((release) => release.id === site.current_release_id);
-  const pinned =
-    live === undefined ? new Map<string, number>() : await pinnedRevisions(repos, live.id);
-  const { ready, ...found } = changedSince(items, pinned);
+  const pinned = live?.revisions ?? new Map<string, number>();
+  // A newer revision that holds what the release holds (after a discard) is no change.
+  const same = await unchangedSincePin(workspaceDepsOf(repos), items, pinned);
+  const { ready, ...found } = changedSince(
+    items.map((item) => {
+      const held = pinned.get(pinKey(item.type, item.id));
+      return held !== undefined && same.has(pinKey(item.type, item.id))
+        ? { ...item, revision: held }
+        : item;
+    }),
+    pinned,
+  );
   const changes = {
     ...found,
     items: await withPathDetails(

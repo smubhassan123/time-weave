@@ -76,6 +76,7 @@ export function savedPassage(patch: Partial<PassageEditorData> = {}): PassageEdi
   return {
     id: PASSAGE_ID,
     readiness: 'draft',
+    pin: null,
     revision: 2,
     version: {
       reference: verse.reference,

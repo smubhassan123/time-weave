@@ -241,7 +241,7 @@ describe('the featured comparison editor for a saved comparison', () => {
 
   it('sets readiness on its own', async () => {
     await mount({ data: savedComparison(), entities });
-    await click(button(text.readiness.markReady));
+    await click(button(strings.author.readiness.markReady));
     await click(button(text.save));
     expect(sentEdit()?.operations).toEqual([
       { op: 'set_readiness', type: 'featured_comparison', id: COMPARISON_ID, readiness: 'ready' },

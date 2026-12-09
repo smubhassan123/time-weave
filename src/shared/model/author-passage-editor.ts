@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { releasePinSchema } from './author-discard';
 import { similarEntityCandidateSchema } from './author-entities';
 import { eventListItemSchema } from './author-events';
 import { passageCatalogSchema } from './author-passages';
@@ -23,6 +24,8 @@ export type PassageEditorOptions = z.infer<typeof passageEditorOptionsSchema>;
 export const passageEditorDataSchema = z.strictObject({
   id: idSchema,
   readiness: readinessSchema,
+  /** The live release's hold on the passage, or `null` when it is not in it. */
+  pin: releasePinSchema.nullable(),
   version: passageVersionSchema,
   revision: z.int().min(1),
   /** The links of the current revision: they are changed from the event editor. */

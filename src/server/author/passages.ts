@@ -4,7 +4,7 @@ import { createRepositories } from '@/server/repo';
 import type { Repositories } from '@/server/repo';
 import type { SessionClient } from '@/server/supabase/session-client';
 import { hadithCollectionSchema, passageEditorPageSchema, readinessSchema } from '@/shared/model';
-import type { NewHadithCollection, PassageEditorPage } from '@/shared/model';
+import type { NewHadithCollection, PassageEditorPage, ReleasePin } from '@/shared/model';
 
 import { loadPassageNoteDraft } from './body-draft';
 import type { BodyDraftRepos } from './body-draft';
@@ -13,6 +13,7 @@ import { itemsOf, readEvents } from './events';
 import type { EventPageRepos } from './events';
 import { linkOfRow, listPassageCatalogFrom, passageVersionOfRow } from './passage-catalog';
 import type { PassageCatalogRepos } from './passage-catalog';
+import { readEditorPin } from './release-pin';
 import { listSourceOptionsFrom } from './source-options';
 
 /** The repository methods the passage pages read. A test can supply a smaller set. */
@@ -37,6 +38,7 @@ export interface PassagePageRepos extends EventPageRepos, BodyDraftRepos, Passag
 export async function loadPassageEditor(
   repos: PassagePageRepos,
   id: string | null,
+  pin: ReleasePin | null = null,
 ): Promise<PassageEditorPage | null> {
   const [events, entities, participations, sources, catalog] = await Promise.all([
     readEvents(repos),
@@ -62,6 +64,7 @@ export async function loadPassageEditor(
     data: {
       id,
       readiness: readinessSchema.parse(row.readiness),
+      pin,
       version: passageVersionOfRow(version),
       revision: version.revision,
       links: (await repos.passages.listLinks(id, version.revision)).map(linkOfRow),
@@ -71,11 +74,12 @@ export async function loadPassageEditor(
   });
 }
 
-export function loadAuthorPassageEditor(
+export async function loadAuthorPassageEditor(
   db: SessionClient,
   id: string | null,
 ): Promise<PassageEditorPage | null> {
-  return loadPassageEditor(createRepositories(db), id);
+  const repos = createRepositories(db);
+  return loadPassageEditor(repos, id, await readEditorPin(repos, 'passage', id));
 }
 
 /**

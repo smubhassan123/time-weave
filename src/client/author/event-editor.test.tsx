@@ -46,7 +46,7 @@ describe('the event editor for a new event', () => {
     expect(html).toContain(text.editor.newTitle);
     expect(html).toContain(text.editor.notSaved);
     expect(html).toContain(text.editor.readiness.newNote);
-    expect(html).not.toContain(text.editor.readiness.markReady);
+    expect(html).not.toContain(strings.author.readiness.markReady);
   });
 
   it('has the look of its page, plain vellum to start, and a way to cite sources for the event', () => {
@@ -116,7 +116,7 @@ describe('the event editor for a saved event', () => {
     expect(html).toContain('>The Battle of the Trench</h1>');
     expect(html).toMatch(/<bdi lang="ar"|value="غزوة الخندق"/);
     expect(html).toContain(text.editor.saved);
-    expect(html).toContain(text.editor.readiness.markReady);
+    expect(html).toContain(strings.author.readiness.markReady);
   });
 
   it('shows each rule as a sentence with what it means, and a way to change or remove it', () => {

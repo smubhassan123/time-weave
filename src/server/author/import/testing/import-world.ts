@@ -16,10 +16,12 @@ export function createImportWorld() {
   const workspace = createMemoryWorkspace(world.tables);
   const reads = authorRepositories(world) as unknown as Record<string, object>;
   const writes = workspace.deps.repos as unknown as Record<string, object>;
+  // The release world holds the live pointer and the releases, so its repositories win for those.
+  const ofWorld = new Set(['siteState', 'releases']);
   const repos = Object.fromEntries(
     [...new Set([...Object.keys(reads), ...Object.keys(writes)])].map((key) => [
       key,
-      { ...reads[key], ...writes[key] },
+      ofWorld.has(key) ? { ...writes[key], ...reads[key] } : { ...reads[key], ...writes[key] },
     ]),
   ) as unknown as Repositories;
   return { world, workspace, repos };

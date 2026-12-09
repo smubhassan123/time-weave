@@ -10,13 +10,18 @@ import { readLocalCopy } from './local-copy';
 import type { WorkingCopyTarget } from './local-copy';
 import { AUTOSAVE_PAUSE_MS, useWorkingCopy } from './use-working-copy';
 
-const { saveWorkingCopy, saveEdit } = vi.hoisted(() => ({
+const { saveWorkingCopy, saveEdit, dropWorkingCopy } = vi.hoisted(() => ({
   saveWorkingCopy: vi.fn((_request: unknown) =>
     Promise.resolve({ ok: true as const, data: { updatedAt: '2026-12-03T00:00:00Z' } }),
   ),
   saveEdit: vi.fn(),
+  dropWorkingCopy: vi.fn((_key: unknown) =>
+    Promise.resolve({ ok: true as const, data: { dropped: true } }),
+  ),
 }));
-vi.mock('@/client/api/author-api', () => ({ authorApi: { saveWorkingCopy, saveEdit } }));
+vi.mock('@/client/api/author-api', () => ({
+  authorApi: { saveWorkingCopy, saveEdit, dropWorkingCopy },
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -50,6 +55,7 @@ beforeEach(() => {
   window.localStorage.clear();
   saveWorkingCopy.mockClear();
   saveEdit.mockClear();
+  dropWorkingCopy.mockClear();
   root = createRoot(document.createElement('div'));
 });
 afterEach(() => {
@@ -127,6 +133,26 @@ describe('keeping a working copy while the author writes', () => {
     expect(saveWorkingCopy).toHaveBeenCalledTimes(1);
     expect(saveEdit).not.toHaveBeenCalled();
     root = createRoot(document.createElement('div'));
+  });
+
+  it('forgets a text the author threw away: nothing is written, and the server drops its copy', async () => {
+    mount(target);
+    act(() => {
+      keep.change(textOf('typed, then thrown away'));
+    });
+    act(() => {
+      keep.drop();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_PAUSE_MS * 2);
+    });
+    expect(saveWorkingCopy).not.toHaveBeenCalled();
+    expect(readLocalCopy(window.localStorage, target, 'story')).toBeNull();
+    expect(dropWorkingCopy).toHaveBeenCalledWith({
+      targetType: target.targetType,
+      targetId: target.targetId,
+      field: target.field,
+    });
   });
 
   it('writes nothing for a record that does not exist yet', async () => {

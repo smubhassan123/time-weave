@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { releasePinSchema } from './author-discard';
 import { entityListItemSchema, similarEntityCandidateSchema } from './author-entities';
 import { eventListItemSchema } from './author-events';
 import { accountDraftSchema, sourceOptionSchema } from './author-rich-text';
@@ -83,6 +84,8 @@ export const pathEditorDataSchema = z.strictObject({
   id: idSchema,
   slug: z.string(),
   readiness: readinessSchema,
+  /** The live release's hold on the path, or `null` when it is not in it. */
+  pin: releasePinSchema.nullable(),
   version: readingPathVersionSchema,
   revision: z.int().min(1),
   /** In reading order. */
@@ -101,6 +104,8 @@ export const comparisonEditorDataSchema = z.strictObject({
   id: idSchema,
   slug: z.string(),
   readiness: readinessSchema,
+  /** The live release's hold on the comparison, or `null` when it is not in it. */
+  pin: releasePinSchema.nullable(),
   version: featuredComparisonVersionSchema,
   revision: z.int().min(1),
 });

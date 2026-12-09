@@ -2,7 +2,7 @@ import 'server-only';
 
 import { createRepositories } from '@/server/repo';
 import type { SessionClient } from '@/server/supabase/session-client';
-import type { WorkingCopyRequest, WorkingCopySaved } from '@/shared/model';
+import type { WorkingCopyKey, WorkingCopyRequest, WorkingCopySaved } from '@/shared/model';
 
 /**
  * `PUT /author/working-copies`: keeps the text of one field of one record so nothing is lost if
@@ -25,4 +25,12 @@ export async function saveAuthorWorkingCopy(
     updated_at: new Date().toISOString(),
   });
   return { updatedAt: saved.updated_at };
+}
+
+/**
+ * `POST /author/working-copies/drop`: forgets the kept text of one field, for "Discard unsaved
+ * edits" (M83). It writes no version, and answers the same whether or not a copy was kept.
+ */
+export async function dropAuthorWorkingCopy(db: SessionClient, key: WorkingCopyKey): Promise<void> {
+  await createRepositories(db).workingCopies.remove(key.targetType, key.targetId, key.field);
 }

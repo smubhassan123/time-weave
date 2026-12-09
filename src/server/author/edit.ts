@@ -7,7 +7,7 @@ import { checkOfPlan, planRelease } from '@/server/release';
 import { createRepositories } from '@/server/repo';
 import type { Repositories } from '@/server/repo';
 import type { SessionClient } from '@/server/supabase/session-client';
-import { saveEdit } from '@/server/workspace';
+import { saveEdit, workspaceDepsOf } from '@/server/workspace';
 import type { EditResponse, EditSaved, EditQuery, WorkspaceEdit } from '@/shared/model';
 
 import { boundsOfPlan } from './bounds';
@@ -23,8 +23,7 @@ export async function saveEditWithoutCheck(
   repos: Repositories,
   edit: WorkspaceEdit,
 ): Promise<EditSaved> {
-  // The audit timestamp of the edit's log entry, the one place the service reads the clock.
-  const saved = await saveEdit({ repos, now: () => new Date().toISOString() }, edit);
+  const saved = await saveEdit(workspaceDepsOf(repos), edit);
   const { editId, changedRecords, readinessChanges } = saved;
   return {
     edit: { editId, changedRecords: [...changedRecords], readinessChanges: [...readinessChanges] },
