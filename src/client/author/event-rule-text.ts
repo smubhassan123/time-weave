@@ -11,6 +11,9 @@ import type { RuleText } from './rule-text';
 
 const text = strings.author.event.rules;
 
+/** The event a rule is worded from: the words never depend on its kind. */
+export type RuleSubject = Pick<EventRuleContext, 'eventId'>;
+
 /** "between 14 and 30 days", "at least 14 days", or "at most 30 days". */
 function spanWords({ unit, min, max }: ElapsedForm): string {
   const last = max === '' ? min : max;
@@ -34,7 +37,7 @@ const upperFirst = (words: string): string => words.charAt(0).toUpperCase() + wo
 
 type Body<Kind extends ShapeBody['kind']> = Extract<ShapeBody, { kind: Kind }>;
 
-function orderWords(body: Body<'order'>, ctx: EventRuleContext, labels: EventLabels): RuleText {
+function orderWords(body: Body<'order'>, ctx: RuleSubject, labels: EventLabels): RuleText {
   const relation = text.relations[body.relation];
   const values = {
     other: labels.title(body.otherId),
@@ -47,7 +50,7 @@ function orderWords(body: Body<'order'>, ctx: EventRuleContext, labels: EventLab
   };
 }
 
-function gapWords(body: Body<'gap'>, ctx: EventRuleContext, labels: EventLabels): RuleText {
+function gapWords(body: Body<'gap'>, ctx: RuleSubject, labels: EventLabels): RuleText {
   const usual = gapEndpointsOf(body.direction);
   const values = {
     span: spanWords(body.elapsed),
@@ -66,7 +69,7 @@ function gapWords(body: Body<'gap'>, ctx: EventRuleContext, labels: EventLabels)
   };
 }
 
-function yearsWords(body: Body<'years'>, ctx: EventRuleContext, labels: EventLabels): RuleText {
+function yearsWords(body: Body<'years'>, ctx: RuleSubject, labels: EventLabels): RuleText {
   const me = body.direction === 'after' ? 'second' : 'first';
   const years = Number(body.years);
   const mine = labels.point(ctx.eventId, body.mine);
@@ -104,7 +107,7 @@ function yearsWords(body: Body<'years'>, ctx: EventRuleContext, labels: EventLab
   };
 }
 
-function words(body: ShapeBody, ctx: EventRuleContext, labels: EventLabels): RuleText {
+function words(body: ShapeBody, ctx: RuleSubject, labels: EventLabels): RuleText {
   switch (body.kind) {
     case 'order':
       return orderWords(body, ctx, labels);
@@ -130,11 +133,7 @@ function words(body: ShapeBody, ctx: EventRuleContext, labels: EventLabels): Rul
  * so nothing here invents a bound or reads a window as one day (plan 1.5). A gap or a duration
  * is worded relative to the events it connects, never as a computed date.
  */
-export function eventRuleText(
-  rule: TimingRule,
-  ctx: EventRuleContext,
-  labels: EventLabels,
-): RuleText {
+export function eventRuleText(rule: TimingRule, ctx: RuleSubject, labels: EventLabels): RuleText {
   if (isDateRule(rule)) {
     const endpoint = rule.kind === 'occurrence_window' ? 'start' : rule.eventA.endpoint;
     const lifespan = labels.lifespanOf(ctx.eventId);

@@ -97,6 +97,19 @@ export type {
 } from './author-api';
 
 export {
+  eventOrderQuerySchema,
+  eventOrderResponseSchema,
+  orderRuleSchema,
+  relatedEventOrderSchema,
+} from './author-event-order';
+export type {
+  EventOrderQuery,
+  EventOrderResponse,
+  OrderRule,
+  RelatedEventOrder,
+} from './author-event-order';
+
+export {
   attentionItemSchema,
   attentionKindSchema,
   blocksPublishing,

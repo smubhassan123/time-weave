@@ -42,6 +42,7 @@ import type { EventImport } from './event-import';
 import { EventImportDrop } from './event-import-drop';
 import { attachFile, describeFile, inStoryIds } from './event-media';
 import { EventMediaSection } from './event-media-section';
+import { EventOrderSection } from './event-order-section';
 import { EventParticipantsSection } from './event-participants-section';
 import { EventPassagesSection } from './event-passages-section';
 import { EventRulesSection } from './event-rules-section';
@@ -98,6 +99,8 @@ export function EventEditor({
   const [saveState, save] = useApiAction(authorApi.saveEdit);
   const [subEventState, saveSubEvent] = useApiAction(authorApi.saveEdit);
   const [eventId, setEventId] = useState(() => data?.id ?? crypto.randomUUID());
+  // How many edits were saved since the editor opened: the order section asks again after each.
+  const [saves, setSaves] = useState(0);
   // A markdown file dropped on a new event (M58): what its first save writes beyond the form.
   const [imported, setImported] = useState<EventImport | null>(null);
   const [form, setForm] = useState<EventForm>(() =>
@@ -258,6 +261,7 @@ export function EventEditor({
     }
     sourcesSaved(edit);
     report(result.data.check);
+    setSaves((count) => count + 1);
     setRevision(
       result.data.edit.changedRecords.find(
         (record) => record.type === 'event' && record.id === eventId,
@@ -295,6 +299,7 @@ export function EventEditor({
       return fillTemplate(text.error, { message: result.error.message });
     }
     report(result.data.check);
+    setSaves((count) => count + 1);
     setRevisions((current) => ({
       ...current,
       ...participationRevisions(result.data.edit.changedRecords),
@@ -433,6 +438,13 @@ export function EventEditor({
           onRulesChange={(rules) => {
             update({ rules });
           }}
+        />
+
+        <EventOrderSection
+          eventId={eventId}
+          saved={baseline !== null}
+          saves={saves}
+          events={options.events}
         />
 
         <EventParticipantsSection

@@ -20,6 +20,7 @@ import {
   deleteEntityResponseSchema,
   editResponseSchema,
   editSavedSchema,
+  eventOrderResponseSchema,
   importResponseSchema,
   pathTimingResponseSchema,
   publishOperationResponseSchema,
@@ -37,6 +38,7 @@ import { POST as postReady, maxDuration as readyMaxDuration } from './edits/read
 import { POST as postEdit } from './edits/route';
 import { POST as postUnchecked } from './edits/unchecked/route';
 import { POST as postDeleteEntity } from './entities/[id]/delete/route';
+import { GET as getEventOrder } from './event-order/route';
 import { POST as postHadithCollection } from './hadith-collections/route';
 import { POST as postImport } from './imports/route';
 import { GET as getOperation } from './operations/[id]/route';
@@ -193,6 +195,14 @@ describe('every author route', () => {
       () => postHadithCollection(request('POST', COLLECTION), none),
     ],
     ['GET /author/check', () => getCheck(request('GET'), none)],
+    [
+      'GET /author/event-order',
+      () =>
+        getEventOrder(
+          request('GET', undefined, `http://localhost/author/x?eventId=${HIJRA}`),
+          none,
+        ),
+    ],
     ['GET /author/path-timing', () => getPathTiming(request('GET'), none)],
     ['GET /author/session', () => getSession(request('GET'), none)],
     ['POST /author/releases', () => postRelease(request('POST', {}), none)],
@@ -249,6 +259,28 @@ describe('GET /author/path-timing', () => {
     expect(body.status === 'available' && body.events.map((event) => event.eventId).sort()).toEqual(
       [ABU_BAKR_LIFE, HIJRA, BADR].sort(),
     );
+  });
+});
+
+describe('GET /author/event-order', () => {
+  it('answers how the rules order the event against the events near it', async () => {
+    signIn('author');
+    const response = await getEventOrder(
+      request('GET', undefined, `http://localhost/author/event-order?eventId=${HIJRA}`),
+      none,
+    );
+
+    expect(response.status).toBe(200);
+    const body = eventOrderResponseSchema.parse(await json(response));
+    expect(body.status === 'available' && body.related.map((event) => event.eventId)).toEqual([
+      BADR,
+    ]);
+  });
+
+  it('answers 400 for a request that names no event', async () => {
+    signIn('author');
+    const response = await getEventOrder(request('GET'), none);
+    expect(response.status).toBe(400);
   });
 });
 

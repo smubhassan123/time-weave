@@ -18,11 +18,17 @@ const saved = (changedRecords: EditResponse['edit']['changedRecords']) => ({
   data: { edit: { editId: 'edit-1', changedRecords, readinessChanges: [] }, check: consistent },
 });
 
-const { saveEdit } = vi.hoisted(() => ({ saveEdit: vi.fn() }));
+const { saveEdit, eventOrder } = vi.hoisted(() => ({
+  saveEdit: vi.fn(),
+  eventOrder: vi.fn(() =>
+    Promise.resolve({ ok: true, data: { status: 'available', related: [] } }),
+  ),
+}));
 vi.mock('@/client/api/author-api', () => ({
   authorApi: {
     saveEdit,
     check: vi.fn(() => Promise.resolve({ ok: true, data: consistent })),
+    eventOrder,
     saveWorkingCopy: vi.fn(() => Promise.resolve({ ok: true, data: { updatedAt: 'now' } })),
   },
 }));
@@ -132,8 +138,12 @@ describe('making a sub-event in the event editor', () => {
       ]),
     );
     await mount();
+    // How the event's order was worked out is read when the editor opens, and again after a save.
+    expect(eventOrder).toHaveBeenCalledExactlyOnceWith({ eventId: EVENT_ID });
+    expect(container.textContent).toContain(text.order.empty);
     await type(await openSubEventForm(), 'The Prophet meets Salmān');
     await click(button(text.who.subEvent.make));
+    expect(eventOrder).toHaveBeenCalledTimes(2);
 
     expect(saveEdit).toHaveBeenCalledTimes(1);
     const edit = saveEdit.mock.calls[0]?.[0] as WorkspaceEdit;

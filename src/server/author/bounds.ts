@@ -26,7 +26,7 @@ const NO_END: NumrangeBounds = {
 };
 
 /** What the rules solve each point of a `ready` plan to, by point id (`pointId`). */
-function solvedWindows(solved: SolveResult): ReadonlyMap<string, EndpointWindow> {
+export function solvedWindows(solved: SolveResult): ReadonlyMap<string, EndpointWindow> {
   return new Map(
     solved.groups.flatMap((group) => (group.status === 'consistent' ? [...group.windows] : [])),
   );

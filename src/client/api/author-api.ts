@@ -6,6 +6,7 @@ import {
   deleteEntityResponseSchema,
   drawingResponseSchema,
   editResponseSchema,
+  eventOrderResponseSchema,
   editSavedSchema,
   hadithCollectionSchema,
   importResponseSchema,
@@ -15,6 +16,7 @@ import {
   uploadTicketSchema,
   workingCopySavedSchema,
   type BoundsQuery,
+  type EventOrderQuery,
   type Drawing,
   type ImportRequest,
   type MarkAllReadyRequest,
@@ -146,6 +148,16 @@ export const authorApi = {
     apiFetch(`/author/bounds${boundsQueryString(query)}`, {
       method: 'GET',
       schema: boundsResponseSchema,
+    }),
+
+  /**
+   * How the rules order one event against the events near it, and the rules that decide each
+   * answer, or why that cannot be said yet.
+   */
+  eventOrder: (query: EventOrderQuery) =>
+    apiFetch(`/author/event-order?${new URLSearchParams({ eventId: query.eventId }).toString()}`, {
+      method: 'GET',
+      schema: eventOrderResponseSchema,
     }),
 
   /**
