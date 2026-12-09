@@ -7,6 +7,8 @@ These designs implement [`time-weave-plan.md`](../../time-weave-plan.md), includ
 
 **Reader v2** (an event reading page built beside the current one, agreed 9 December 2026) has its own boards and spec in [`reader-v2/`](reader-v2/README.md).
 
+**Brand** (the logo and the avatar for each kind of life, chosen 9 December 2026) has its own boards in [`brand/`](brand/README.md).
+
 ## How to read the files
 
 Each `*.dc.html` file is one artboard in the canvas's Design Component format: HTML with inline styles, `{{…}}` template holes, and a small `Component` class whose `renderVals()` supplies the data. They load `./support.js`, which is the canvas runtime and is not included here, so open the canvas link to see them rendered and to use the interactive ones. [`canvas/canvas.json`](canvas/canvas.json) is the canvas index: each board's title, position, size and page.

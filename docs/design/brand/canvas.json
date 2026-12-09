@@ -1,0 +1,42 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-08T19:06:45Z"
+ },
+ "title": "Siyar logos and avatars",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Avatars.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 3200,
+   "title": "Avatars"
+  },
+  "CompanionGroups.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1600,
+   "title": "Companions by group"
+  },
+  "Logos.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2320,
+   "title": "Logo options"
+  }
+ },
+ "order": [
+  "Logos.dc.html",
+  "Avatars.dc.html",
+  "CompanionGroups.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
