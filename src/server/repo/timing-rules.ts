@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
-import { latestBy } from '@/server/helpers/latest-by';
 
 import { listCurrent } from './current-versions';
 import type { Db, SelectedRow, TableInsert, TableRow } from './db';
@@ -70,32 +69,17 @@ export function createTimingRuleRepo(db: Db) {
 
     async getCurrent(id: string): Promise<TimingRuleVersionRow | null> {
       return maybeRow(
-        await db
-          .from('timing_rule_versions')
-          .select()
-          .eq('rule_id', id)
-          .order('revision', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        await db.rpc('tw_current_timing_rule_versions', { p_ids: [id] }).maybeSingle(),
         at('timing_rule_versions', 'getCurrent'),
       );
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<TimingRuleVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      const found = await listAll(
-        () =>
-          db
-            .from('timing_rule_versions')
-            .select()
-            .in('rule_id', [...ids])
-            .order('rule_id')
-            .order('revision', { ascending: false }),
+      return listCurrent(
+        ids,
+        (chunk) => db.rpc('tw_current_timing_rule_versions', { p_ids: chunk }).order('rule_id'),
         at('timing_rule_versions', 'getCurrentMany'),
       );
-      return latestBy(found, (version) => version.rule_id);
     },
 
     /**
@@ -106,14 +90,11 @@ export function createTimingRuleRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<TimingRulePlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.rule_id,
         (chunk) =>
           db
-            .from('timing_rule_versions')
+            .rpc('tw_current_timing_rule_versions', { p_ids: chunk })
             .select(RULE_PLAN_COLUMNS)
-            .in('rule_id', chunk)
-            .order('rule_id')
-            .order('revision', { ascending: false }),
+            .order('rule_id'),
         at('timing_rule_versions', 'getCurrentManyForPlan'),
       );
     },

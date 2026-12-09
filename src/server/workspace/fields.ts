@@ -19,12 +19,11 @@ import type { Draft } from './draft';
  * from the database.
  */
 
-/** The five columns of a rich-text field (ADR 0002). A field with no document has none. */
+/** What a rich-text field is stored as (ADR 0002). A field with no document has none. */
 export interface RichTextColumns {
   readonly doc: NonNullable<Json>;
   readonly schemaVersion: number;
   readonly text: string;
-  readonly search: string;
   readonly refs: Json;
 }
 
@@ -98,10 +97,10 @@ async function resolveEntity(draft: Draft, id: string): Promise<boolean> {
 }
 
 /**
- * Validates a rich-text field (every save does, plan 7.9) and derives its text, search text,
- * and references. The entities it mentions, the events it links to, and the sources it cites
- * must exist and not be archived. Returns null for an empty field, and also when a problem was
- * recorded (the edit is then refused, so nothing uses it).
+ * Validates a rich-text field (every save does, plan 7.9) and derives its text and references.
+ * The entities it mentions, the events it links to, and the sources it cites must exist and not
+ * be archived. Returns null for an empty field, and also when a problem was recorded (the edit is
+ * then refused, so nothing uses it).
  */
 export async function deriveField(
   draft: Draft,
@@ -150,7 +149,6 @@ export async function deriveField(
         doc: doc as unknown as NonNullable<Json>,
         schemaVersion,
         text: derived.text,
-        search: derived.search,
         refs: derived.refs as unknown as Json,
       };
     } catch (error) {

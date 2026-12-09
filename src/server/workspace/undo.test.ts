@@ -76,6 +76,17 @@ describe('undo', () => {
     });
   });
 
+  it('moves current_revision to the revision the undo wrote', async () => {
+    const { ws, edit, undo } = await setup();
+    const current = () => ws.rows('entities').find((row) => row.id === PERSON)?.current_revision;
+    const renamed = await edit([rename('Abu Bakr as-Siddiq')]);
+    expect(current()).toBe(2);
+
+    await undo(renamed.editId);
+
+    expect(current()).toBe(3);
+  });
+
   it('copies the sources and attachments of the restored revision', async () => {
     const { ws, edit, undo } = await setup();
     await edit([

@@ -8,6 +8,7 @@ describeVersionedRepo('sources', {
   create: createSourceRepo,
   planColumns: SOURCE_PLAN_COLUMNS,
   versionTable: 'source_versions',
+  currentFunction: 'tw_current_source_versions',
   keyColumn: 'source_id',
   sample: (key, revision) => ({
     source_id: key,

@@ -8,6 +8,7 @@ describeVersionedRepo('reading paths', {
   create: createReadingPathRepo,
   planColumns: PATH_PLAN_COLUMNS,
   versionTable: 'reading_path_versions',
+  currentFunction: 'tw_current_reading_path_versions',
   keyColumn: 'path_id',
   sample: (key, revision) => ({
     path_id: key,

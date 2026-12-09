@@ -37,58 +37,47 @@ function json(value: unknown): NonNullable<Json> {
   return value as NonNullable<Json>;
 }
 
-/** The five columns of a rich-text field (ADR 0002), all null for an empty field. */
-function columnsOf(field: RichTextColumns | null) {
-  return {
-    doc: field?.doc ?? null,
-    schemaVersion: field?.schemaVersion ?? null,
-    text: field?.text ?? null,
-    search: field?.search ?? null,
-    refs: field?.refs ?? null,
-  };
-}
-
+/**
+ * The columns of a rich-text field (ADR 0002): the document, its schema version, and its
+ * references, all null for an empty field. A participation's account also keeps its plain text,
+ * which the path editor shows an excerpt of.
+ */
 function bodyColumns(field: RichTextColumns | null) {
-  const body = columnsOf(field);
   return {
-    body: body.doc,
-    body_schema_version: body.schemaVersion,
-    body_text: body.text,
-    body_search: body.search,
-    body_refs: body.refs,
+    body: field?.doc ?? null,
+    body_schema_version: field?.schemaVersion ?? null,
+    body_refs: field?.refs ?? null,
   };
 }
 
 function aboutColumns(field: RichTextColumns | null) {
-  const about = columnsOf(field);
   return {
-    about: about.doc,
-    about_schema_version: about.schemaVersion,
-    about_text: about.text,
-    about_search: about.search,
-    about_refs: about.refs,
-  };
-}
-
-function narrativeColumns(field: RichTextColumns | null) {
-  const narrative = columnsOf(field);
-  return {
-    narrative: narrative.doc,
-    narrative_schema_version: narrative.schemaVersion,
-    narrative_text: narrative.text,
-    narrative_search: narrative.search,
-    narrative_refs: narrative.refs,
+    about: field?.doc ?? null,
+    about_schema_version: field?.schemaVersion ?? null,
+    about_refs: field?.refs ?? null,
   };
 }
 
 function noteColumns(field: RichTextColumns | null) {
-  const note = columnsOf(field);
   return {
-    note: note.doc,
-    note_schema_version: note.schemaVersion,
-    note_text: note.text,
-    note_search: note.search,
-    note_refs: note.refs,
+    note: field?.doc ?? null,
+    note_schema_version: field?.schemaVersion ?? null,
+    note_refs: field?.refs ?? null,
+  };
+}
+
+function pathNoteColumns(field: RichTextColumns | null) {
+  return {
+    narrative: field?.doc ?? null,
+    narrative_schema_version: field?.schemaVersion ?? null,
+    narrative_refs: field?.refs ?? null,
+  };
+}
+
+function accountColumns(field: RichTextColumns | null) {
+  return {
+    ...pathNoteColumns(field),
+    narrative_text: field?.text ?? null,
   };
 }
 
@@ -153,7 +142,7 @@ export function participationVersionRow(
     role_key: version.roleKey,
     role_label: version.roleLabel,
     headline: version.headline,
-    ...narrativeColumns(narrative),
+    ...accountColumns(narrative),
     editorial_order: version.editorialOrder,
     implied_rules_enabled: version.impliedRulesEnabled,
   };
@@ -301,7 +290,7 @@ export function readingPathItemRows(
     position: item.position,
     event_id: item.eventId,
     endpoint: item.endpoint,
-    ...narrativeColumns(narratives[index] ?? null),
+    ...pathNoteColumns(narratives[index] ?? null),
     perspective_entity_id: item.perspectiveEntityId,
   }));
 }

@@ -253,6 +253,7 @@ From comparing every public reader screen on production with the v2 boards ([rep
 | M70 | [Preview edits as a reader sees them](m70-preview-edits.md) | server, public UI, author UI | M29, M38–M41, M64–M66 | Every reader page built in memory from the workspace (drafts included), for the author only, refreshed after each save. |
 | M73 | [Author overview: what the next release changes](m73-author-overview-changes.md) | server, author UI | M29 | Count only what the next publish changes, list changes first, filter Needs attention by kind. |
 | M74 | [Faster Draft/Ready toggles and editor saves](m74-faster-saves.md) | server, author UI | M29, M73 | Toggle saves without the check, optimistic locked toggle, one plan per editor save, narrow manifest reads, stage timing logs. |
+| M75 | [Read only current revisions, drop unused derived columns](m75-current-revisions-and-columns.md) | server, database | M74 | `current_revision` on identity rows so current reads fetch one revision per item; drop derived text/search columns nothing reads. |
 
 ### Testing
 

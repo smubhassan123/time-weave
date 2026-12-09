@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { FILTERS_PER_REQUEST, inChunks } from '@/server/helpers/in-chunks';
-import { latestBy } from '@/server/helpers/latest-by';
 import { passageReferenceSchema } from '@/shared/model';
 import type { PassageReference } from '@/shared/model';
 
@@ -121,32 +120,17 @@ export function createPassageRepo(db: Db) {
 
     async getCurrent(id: string): Promise<PassageVersionRow | null> {
       return maybeRow(
-        await db
-          .from('passage_versions')
-          .select()
-          .eq('passage_id', id)
-          .order('revision', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        await db.rpc('tw_current_passage_versions', { p_ids: [id] }).maybeSingle(),
         at('passage_versions', 'getCurrent'),
       );
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<PassageVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      const found = await listAll(
-        () =>
-          db
-            .from('passage_versions')
-            .select()
-            .in('passage_id', [...ids])
-            .order('passage_id')
-            .order('revision', { ascending: false }),
+      return listCurrent(
+        ids,
+        (chunk) => db.rpc('tw_current_passage_versions', { p_ids: chunk }).order('passage_id'),
         at('passage_versions', 'getCurrentMany'),
       );
-      return latestBy(found, (version) => version.passage_id);
     },
 
     /**
@@ -157,14 +141,11 @@ export function createPassageRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<PassagePlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.passage_id,
         (chunk) =>
           db
-            .from('passage_versions')
+            .rpc('tw_current_passage_versions', { p_ids: chunk })
             .select(PASSAGE_PLAN_COLUMNS)
-            .in('passage_id', chunk)
-            .order('passage_id')
-            .order('revision', { ascending: false }),
+            .order('passage_id'),
         at('passage_versions', 'getCurrentManyForPlan'),
       );
     },

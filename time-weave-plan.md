@@ -573,6 +573,10 @@ reading_path_items: path_id, revision, position, target_type, target_id, narrati
 workspace_edits: id, created_at, summary, changed_records, readiness_changes
 ```
 
+**Current revision and derived columns (M75)**
+
+Every identity table that has versions (`entities`, `events`, `participations`, `timing_rules`, `sources`, `places`, `reading_paths`, `featured_comparisons`, `passages`) also has `current_revision`, the highest revision of its versions. The database keeps it (one trigger on each version table, so a save, an undo, and an import all keep it right), and a read of "the current version of these items" fetches one row per item through the table's `tw_current_*_versions` function instead of every revision of every item. A rich-text field is stored as the document, its schema version, and its references (`body`, `body_schema_version`, `body_refs`, and the same for `about`, `narrative`, and `note`). The plain-text and search copies that older versions also stored are gone, because nothing read them: reader search reads `release_search_documents` (Section 7.10), and the pickers read `name_search` and `title_search`. A participation keeps `narrative_text`, which the path editor shows an excerpt of. The identity rows and version tables above list the content columns, not these.
+
 **Releases and results**
 
 ```text
@@ -865,11 +869,10 @@ Names, honorifics, and URLs are never stored inside the text. A new node type re
 
 **Derived on save.** The server walks the JSON and stores:
 
-- a plain-text copy for search, excerpts (M6), CSV export, and the sub-event hint in W6t;
-- a normalized copy (diacritics and ʿ/ʾ removed) for the search index;
-- the referenced entity, event, source, and asset IDs.
+- the referenced entity, event, source, and asset IDs;
+- for a participation's account only, a plain-text copy, which the path editor shows an excerpt of.
 
-Mentions contribute every alias of the mentioned entity to the index, so a Latin query also finds prose that names someone in Arabic script. These copies are rebuilt at publish time, so a renamed entity is searchable under its new name.
+Until M75 every field also stored a plain-text copy and a normalized copy (diacritics and ʿ/ʾ removed) on its version row. Nothing read them, so they were dropped. The search index is built at publish time, from the field's JSON: mentions contribute every alias of the mentioned entity, so a Latin query also finds prose that names someone in Arabic script, and a renamed entity is searchable under its new name.
 
 **Publishing checks.** The publish step (Section 7.5) applies the imagery policy and the reference checks to the asset and entity IDs found inside rich text, as well as to `event_assets`. A mention or link to an item that is not in the release candidate blocks publishing with a clear message, just as a rule targeting a draft does. So does an image without a caption or classification.
 

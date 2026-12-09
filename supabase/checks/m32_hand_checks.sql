@@ -111,9 +111,9 @@ insert into participations (id, entity_id, event_id, role_key) values
 
 insert into participation_versions
   (participation_id, revision, entity_id, event_id, role_key, headline, editorial_order,
-   narrative, narrative_schema_version, narrative_text, narrative_search, narrative_refs)
+   narrative, narrative_schema_version, narrative_text, narrative_refs)
   select pg_temp.u('b1'), 1, pg_temp.u('e1'), pg_temp.u('a1'), 'combatant', 'b1-r1', 2,
-         '{"type":"doc","content":[]}'::jsonb, 1, 'secret narrative', 'secret narrative', '{}'::jsonb;
+         '{"type":"doc","content":[]}'::jsonb, 1, 'secret narrative', '{}'::jsonb;
 insert into participation_versions
   (participation_id, revision, entity_id, event_id, role_key, headline, editorial_order) values
   (pg_temp.u('b1'), 2, pg_temp.u('e1'), pg_temp.u('a1'), 'combatant', 'b1-r2', 1),

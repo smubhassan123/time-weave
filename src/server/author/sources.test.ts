@@ -28,6 +28,7 @@ const version = (
 
 const identity = (n: number, archived = false): TableRow<'sources'> => ({
   id: id(n),
+  current_revision: 1,
   archived_at: archived ? AT : null,
   created_at: AT,
 });

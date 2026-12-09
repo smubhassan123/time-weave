@@ -8,6 +8,7 @@ describeVersionedRepo('passages', {
   create: createPassageRepo,
   planColumns: PASSAGE_PLAN_COLUMNS,
   versionTable: 'passage_versions',
+  currentFunction: 'tw_current_passage_versions',
   keyColumn: 'passage_id',
   sample: (key, revision) => ({
     passage_id: key,

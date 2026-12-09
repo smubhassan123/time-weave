@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { FILTERS_PER_REQUEST, inChunks } from '@/server/helpers/in-chunks';
-import { latestBy } from '@/server/helpers/latest-by';
 
 import { listCurrent } from './current-versions';
 import type { Db, SelectedRow, TableInsert, TableRow, TableUpdate } from './db';
@@ -85,32 +84,17 @@ export function createEventRepo(db: Db) {
 
     async getCurrent(id: string): Promise<EventVersionRow | null> {
       return maybeRow(
-        await db
-          .from('event_versions')
-          .select()
-          .eq('event_id', id)
-          .order('revision', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        await db.rpc('tw_current_event_versions', { p_ids: [id] }).maybeSingle(),
         at('event_versions', 'getCurrent'),
       );
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<EventVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      const found = await listAll(
-        () =>
-          db
-            .from('event_versions')
-            .select()
-            .in('event_id', [...ids])
-            .order('event_id')
-            .order('revision', { ascending: false }),
+      return listCurrent(
+        ids,
+        (chunk) => db.rpc('tw_current_event_versions', { p_ids: chunk }).order('event_id'),
         at('event_versions', 'getCurrentMany'),
       );
-      return latestBy(found, (version) => version.event_id);
     },
 
     /**
@@ -121,14 +105,11 @@ export function createEventRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<EventPlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.event_id,
         (chunk) =>
           db
-            .from('event_versions')
+            .rpc('tw_current_event_versions', { p_ids: chunk })
             .select(EVENT_PLAN_COLUMNS)
-            .in('event_id', chunk)
-            .order('event_id')
-            .order('revision', { ascending: false }),
+            .order('event_id'),
         at('event_versions', 'getCurrentManyForPlan'),
       );
     },

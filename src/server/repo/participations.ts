@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
-import { latestBy } from '@/server/helpers/latest-by';
 
 import { listCurrent } from './current-versions';
 import type { Db, SelectedRow, TableInsert, TableRow } from './db';
@@ -123,32 +122,18 @@ export function createParticipationRepo(db: Db) {
 
     async getCurrent(id: string): Promise<ParticipationVersionRow | null> {
       return maybeRow(
-        await db
-          .from('participation_versions')
-          .select()
-          .eq('participation_id', id)
-          .order('revision', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        await db.rpc('tw_current_participation_versions', { p_ids: [id] }).maybeSingle(),
         at('participation_versions', 'getCurrent'),
       );
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<ParticipationVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      const found = await listAll(
-        () =>
-          db
-            .from('participation_versions')
-            .select()
-            .in('participation_id', [...ids])
-            .order('participation_id')
-            .order('revision', { ascending: false }),
+      return listCurrent(
+        ids,
+        (chunk) =>
+          db.rpc('tw_current_participation_versions', { p_ids: chunk }).order('participation_id'),
         at('participation_versions', 'getCurrentMany'),
       );
-      return latestBy(found, (version) => version.participation_id);
     },
 
     /**
@@ -159,14 +144,11 @@ export function createParticipationRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<ParticipationPlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.participation_id,
         (chunk) =>
           db
-            .from('participation_versions')
+            .rpc('tw_current_participation_versions', { p_ids: chunk })
             .select(PARTICIPATION_PLAN_COLUMNS)
-            .in('participation_id', chunk)
-            .order('participation_id')
-            .order('revision', { ascending: false }),
+            .order('participation_id'),
         at('participation_versions', 'getCurrentManyForPlan'),
       );
     },

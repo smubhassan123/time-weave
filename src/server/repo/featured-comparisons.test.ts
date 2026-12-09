@@ -57,7 +57,7 @@ describe('featured comparison versions', () => {
   });
 
   it('getCurrent decodes the view window and keeps every other column', async () => {
-    const { db, queries } = createMockClient(respond(stored(2, '[-42521587200,-42521500800)')));
+    const { db, rpcs } = createMockClient(respond(stored(2, '[-42521587200,-42521500800)')));
     const version = await createFeaturedComparisonRepo(db).getCurrent('f1');
     expect(version).toEqual({
       ...stored(2, null),
@@ -68,15 +68,8 @@ describe('featured comparison versions', () => {
         upperInclusive: false,
       },
     });
-    expect(queries).toEqual([
-      expectedQuery(
-        'featured_comparison_versions',
-        ['select'],
-        ['eq', 'featured_comparison_id', 'f1'],
-        ['order', 'revision', { ascending: false }],
-        ['limit', 1],
-        ['maybeSingle'],
-      ),
+    expect(rpcs).toEqual([
+      { fn: 'tw_current_featured_comparison_versions', args: { p_ids: ['f1'] } },
     ]);
   });
 
@@ -113,33 +106,27 @@ describe('featured comparison versions', () => {
     );
   });
 
-  it('getCurrentMany keeps the highest revision of each id and decodes it', async () => {
-    const { db, queries } = createMockClient(
-      respond([stored(2, '[1,2)', 'a'), stored(1, '[0,1)', 'a'), stored(1, null, 'b')]),
+  it('getCurrentMany asks once for the current version of each id and decodes it', async () => {
+    const { db, rpcs, queries } = createMockClient(
+      respond([stored(2, '[1,2)', 'a'), stored(1, null, 'b')]),
     );
     const found = await createFeaturedComparisonRepo(db).getCurrentMany(['a', 'b']);
     expect(found.map((version) => [version.featured_comparison_id, version.revision])).toEqual([
       ['a', 2],
       ['b', 1],
     ]);
-    expect(queries[0]?.calls.map((call) => call.method)).toEqual([
-      'select',
-      'in',
-      'order',
-      'order',
-      'range',
+    expect(rpcs).toEqual([
+      { fn: 'tw_current_featured_comparison_versions', args: { p_ids: ['a', 'b'] } },
     ]);
+    expect(queries).toEqual([]);
     const none = createMockClient();
     expect(await createFeaturedComparisonRepo(none.db).getCurrentMany([])).toEqual([]);
-    expect(none.queries).toEqual([]);
+    expect(none.rpcs).toEqual([]);
   });
 
-  it('getCurrentManyForPlan asks for the plan columns only and decodes the window', async () => {
-    const { db, queries } = createMockClient(
-      respond([
-        { featured_comparison_id: 'a', revision: 2, title: 'T', view_window: '[1,2)' },
-        { featured_comparison_id: 'a', revision: 1, title: 'T', view_window: null },
-      ]),
+  it('getCurrentManyForPlan asks the current-version function for the plan columns only and decodes the window', async () => {
+    const { db, queries, rpcs, rpcCalls } = createMockClient(
+      respond([{ featured_comparison_id: 'a', revision: 2, title: 'T', view_window: '[1,2)' }]),
     );
     const found = await createFeaturedComparisonRepo(db).getCurrentManyForPlan(['a']);
     expect(found).toEqual([
@@ -150,20 +137,21 @@ describe('featured comparison versions', () => {
         view_window: { lower: '1', lowerInclusive: true, upper: '2', upperInclusive: false },
       },
     ]);
-    expect(queries).toEqual([
-      expectedQuery(
-        'featured_comparison_versions',
-        ['select', COMPARISON_PLAN_COLUMNS],
-        ['in', 'featured_comparison_id', ['a']],
-        ['order', 'featured_comparison_id'],
-        ['order', 'revision', { ascending: false }],
-        ['range', 0, 999],
-      ),
+    expect(rpcs).toEqual([
+      { fn: 'tw_current_featured_comparison_versions', args: { p_ids: ['a'] } },
     ]);
+    expect(rpcCalls).toEqual([
+      [
+        { method: 'select', args: [COMPARISON_PLAN_COLUMNS] },
+        { method: 'order', args: ['featured_comparison_id'] },
+        { method: 'range', args: [0, 999] },
+      ],
+    ]);
+    expect(queries).toEqual([]);
     expect(COMPARISON_PLAN_COLUMNS).not.toContain('*');
     const none = createMockClient();
     expect(await createFeaturedComparisonRepo(none.db).getCurrentManyForPlan([])).toEqual([]);
-    expect(none.queries).toEqual([]);
+    expect(none.rpcs).toEqual([]);
   });
 
   it('listVersions decodes every revision, newest first', async () => {

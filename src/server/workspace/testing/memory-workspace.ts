@@ -4,6 +4,7 @@ import { parseNonEmptyNumrange } from '@/server/codec/numrange';
 import { RepoError } from '@/server/repo';
 import type { TableName, TableRow, WorkspaceEditPlan } from '@/server/repo';
 import type { FeaturedComparisonVersion } from '@/server/repo/featured-comparisons';
+import { advanceCurrentRevision } from '@/server/repo/testing/current-revision';
 import { STARTER_HADITH_COLLECTIONS } from '@/shared/model';
 
 import type { DeleteDeps, WorkspaceDeps, WorkspaceRepos } from '../deps';
@@ -278,6 +279,7 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
         for (const step of plan.steps) {
           if (step.op === 'insert') {
             rowsOf(step.table).push({ ...DEFAULTS[step.table], ...step.row });
+            advanceCurrentRevision(rowsOf, step.table, step.row);
           } else if (step.op === 'update') {
             const target = rowsOf(step.table).find((row) => row.id === step.id);
             if (target === undefined) {
@@ -402,6 +404,7 @@ export function createMemoryWorkspace(shared?: MemoryTables) {
     /** Puts a row straight into a table, the way an earlier edit or an import would have. */
     seed: (table: TableName, row: Row): void => {
       rowsOf(table).push({ ...DEFAULTS[table], ...row });
+      advanceCurrentRevision(rowsOf, table, row);
     },
   };
 }

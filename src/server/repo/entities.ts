@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
-import { latestBy } from '@/server/helpers/latest-by';
 
 import { listCurrent } from './current-versions';
 import type { Db, SelectedRow, TableInsert, TableRow, TableUpdate } from './db';
@@ -95,32 +94,17 @@ export function createEntityRepo(db: Db) {
 
     async getCurrent(id: string): Promise<EntityVersionRow | null> {
       return maybeRow(
-        await db
-          .from('entity_versions')
-          .select()
-          .eq('entity_id', id)
-          .order('revision', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        await db.rpc('tw_current_entity_versions', { p_ids: [id] }).maybeSingle(),
         at('entity_versions', 'getCurrent'),
       );
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<EntityVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      const found = await listAll(
-        () =>
-          db
-            .from('entity_versions')
-            .select()
-            .in('entity_id', [...ids])
-            .order('entity_id')
-            .order('revision', { ascending: false }),
+      return listCurrent(
+        ids,
+        (chunk) => db.rpc('tw_current_entity_versions', { p_ids: chunk }).order('entity_id'),
         at('entity_versions', 'getCurrentMany'),
       );
-      return latestBy(found, (version) => version.entity_id);
     },
 
     /**
@@ -131,14 +115,11 @@ export function createEntityRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<EntityPlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.entity_id,
         (chunk) =>
           db
-            .from('entity_versions')
+            .rpc('tw_current_entity_versions', { p_ids: chunk })
             .select(ENTITY_PLAN_COLUMNS)
-            .in('entity_id', chunk)
-            .order('entity_id')
-            .order('revision', { ascending: false }),
+            .order('entity_id'),
         at('entity_versions', 'getCurrentManyForPlan'),
       );
     },

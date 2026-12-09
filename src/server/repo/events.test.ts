@@ -8,6 +8,7 @@ describeVersionedRepo('events', {
   create: createEventRepo,
   planColumns: EVENT_PLAN_COLUMNS,
   versionTable: 'event_versions',
+  currentFunction: 'tw_current_event_versions',
   keyColumn: 'event_id',
   sample: (key, revision) => ({
     event_id: key,

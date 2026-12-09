@@ -8,6 +8,7 @@ describeVersionedRepo('places', {
   create: createPlaceRepo,
   planColumns: PLACE_PLAN_COLUMNS,
   versionTable: 'place_versions',
+  currentFunction: 'tw_current_place_versions',
   keyColumn: 'place_id',
   sample: (key, revision) => ({
     place_id: key,

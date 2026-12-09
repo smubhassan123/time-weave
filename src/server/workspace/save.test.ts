@@ -83,6 +83,24 @@ describe('saving an edit', () => {
     ]);
   });
 
+  it('sets current_revision with a first revision, and moves it with each save', async () => {
+    const { ws, edit } = setup();
+    await edit([createEntityOp(PERSON, LIFESPAN)]);
+    const current = (table: 'entities' | 'events', rowId: string) =>
+      ws.rows(table).find((row) => row.id === rowId)?.current_revision;
+    expect([current('entities', PERSON), current('events', LIFESPAN)]).toEqual([1, 1]);
+
+    await edit([
+      { op: 'save_entity', version: entityVersion(PERSON, 'Abu Bakr 2'), citations: [] },
+    ]);
+    await edit([
+      { op: 'save_entity', version: entityVersion(PERSON, 'Abu Bakr 3'), citations: [] },
+    ]);
+
+    expect(current('entities', PERSON)).toBe(3);
+    expect(current('events', LIFESPAN)).toBe(1);
+  });
+
   it('a contradictory edit still saves', async () => {
     const { ws, edit } = await withHistory();
     // A ends before B starts, and B ends before A starts: no timeline satisfies both.
@@ -239,13 +257,11 @@ describe('saving an edit', () => {
       {
         name_search: normalizeSearchText('Abu Bakr Atiq Abū Bakr'),
         about_schema_version: RICH_TEXT_SCHEMA_VERSION,
-        about_text: 'Here is Abū Bakr may God be pleased with him of Mecca.',
-        about_search: expect.stringContaining('here is abu bakr may god be pleased') as string,
         about_refs: { entities: [PERSON], events: [], sources: [], assets: [] },
       },
     ]);
     expect(ws.rows('event_versions')).toMatchObject([
-      { body: null, body_text: null, title_search: normalizeSearchText("Abu Bakr's life") },
+      { body: null, body_refs: null, title_search: normalizeSearchText("Abu Bakr's life") },
     ]);
   });
 
@@ -285,8 +301,82 @@ describe('saving an edit', () => {
       { narrative_text: 'With Abu Bakr', narrative_refs: { entities: [PERSON] } },
     ]);
     expect(ws.rows('reading_path_items')).toMatchObject([
-      { narrative_text: 'Abu Bakr', narrative_schema_version: RICH_TEXT_SCHEMA_VERSION },
+      {
+        narrative_schema_version: RICH_TEXT_SCHEMA_VERSION,
+        narrative_refs: { entities: [PERSON] },
+      },
     ]);
+  });
+
+  it('writes no derived text or search column that nothing reads', async () => {
+    const { ws, edit } = await withHistory();
+    await edit([
+      {
+        op: 'save_event',
+        version: { ...eventVersion(HIJRA), body: storyOf(textNode('The story')) },
+        citations: [],
+      },
+      {
+        ...participationOp(id(70), PERSON, HIJRA),
+        version: {
+          ...participationOp(id(70), PERSON, HIJRA).version,
+          narrative: accountOf(textNode('An account')),
+        },
+      },
+      {
+        op: 'save_reading_path',
+        pathId: id(50),
+        slug: 'early',
+        version: { title: 'Early', summary: null, perspectiveEntityId: null },
+        items: [
+          {
+            itemId: id(60),
+            position: 0,
+            eventId: HIJRA,
+            endpoint: null,
+            narrative: accountOf(textNode('A note')),
+            perspectiveEntityId: null,
+          },
+        ],
+      },
+    ]);
+    const entity = { ...entityVersion(PERSON), about: storyOf(textNode('About')) };
+    await edit([{ op: 'save_entity', version: entity, citations: [] }]);
+
+    const written = [
+      ...ws.rows('entity_versions'),
+      ...ws.rows('event_versions'),
+      ...ws.rows('participation_versions'),
+      ...ws.rows('reading_path_items'),
+    ];
+    for (const row of written) {
+      for (const dropped of [
+        'about_text',
+        'about_search',
+        'body_text',
+        'body_search',
+        'narrative_search',
+        'note_text',
+        'note_search',
+      ]) {
+        expect(row).not.toHaveProperty(dropped);
+      }
+    }
+    expect(
+      ws.rows('event_versions').find((row) => row.event_id === HIJRA && row.revision === 2),
+    ).toMatchObject({
+      body_schema_version: RICH_TEXT_SCHEMA_VERSION,
+      body_refs: { entities: [] },
+    });
+    expect(ws.rows('participation_versions').at(-1)).toMatchObject({
+      narrative_text: 'An account',
+    });
+    expect(ws.rows('reading_path_items')).not.toContainEqual(
+      expect.objectContaining({ narrative_text: expect.anything() as unknown }),
+    );
+    expect(ws.rows('entity_versions').at(-1)).toMatchObject({
+      about_schema_version: RICH_TEXT_SCHEMA_VERSION,
+    });
   });
 
   it('reads a mention of a duplicate as the entity it redirects to', async () => {
@@ -301,7 +391,7 @@ describe('saving an edit', () => {
         citations: [],
       },
     ]);
-    expect(ws.rows('event_versions').at(-1)).toMatchObject({ body_text: 'Abu Bakr' });
+    expect(ws.rows('event_versions').at(-1)).toMatchObject({ body_refs: { entities: [other] } });
 
     await edit([{ op: 'archive', type: 'entity', id: PERSON }]);
     const archived = await refusal([
@@ -351,7 +441,7 @@ describe('saving an edit', () => {
         version: { ...eventVersion(HIJRA), body: storyOf(mentionNode(PERSON)) },
       },
     ]);
-    expect(ws.rows('event_versions').at(-1)).toMatchObject({ body_text: 'Abu Bakr' });
+    expect(ws.rows('event_versions').at(-1)).toMatchObject({ body_refs: { entities: [PERSON] } });
   });
 
   it('checks every entity write against the conventions', async () => {

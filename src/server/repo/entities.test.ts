@@ -8,6 +8,7 @@ describeVersionedRepo('entities', {
   create: createEntityRepo,
   planColumns: ENTITY_PLAN_COLUMNS,
   versionTable: 'entity_versions',
+  currentFunction: 'tw_current_entity_versions',
   keyColumn: 'entity_id',
   sample: (key, revision) => ({
     entity_id: key,

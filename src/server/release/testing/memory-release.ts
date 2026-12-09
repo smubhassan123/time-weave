@@ -10,6 +10,7 @@ import { PASSAGE_PLAN_COLUMNS } from '@/server/repo/passages';
 import { PLACE_PLAN_COLUMNS } from '@/server/repo/places';
 import { PATH_ITEM_PLAN_COLUMNS, PATH_PLAN_COLUMNS } from '@/server/repo/reading-paths';
 import { SOURCE_PLAN_COLUMNS } from '@/server/repo/sources';
+import { advanceCurrentRevision, VERSION_OWNER } from '@/server/repo/testing/current-revision';
 import { RULE_PLAN_COLUMNS } from '@/server/repo/timing-rules';
 import { starterRoles } from '@/shared/conventions';
 import { STARTER_HADITH_COLLECTIONS } from '@/shared/model';
@@ -47,26 +48,13 @@ type Row = Record<string, unknown>;
 
 const TIME = '2026-01-01T00:00:00.000Z';
 
-/** Where a revision of each kind of record keeps the id of the record it belongs to. */
-const OWNER_COLUMN = {
-  entity_versions: 'entity_id',
-  event_versions: 'event_id',
-  participation_versions: 'participation_id',
-  timing_rule_versions: 'rule_id',
-  source_versions: 'source_id',
-  place_versions: 'place_id',
-  reading_path_versions: 'path_id',
-  featured_comparison_versions: 'featured_comparison_id',
-  passage_versions: 'passage_id',
-} as const;
-
-type VersionTable = keyof typeof OWNER_COLUMN;
+type VersionTable = keyof typeof VERSION_OWNER;
 
 /** A story or account of the body columns the builder reads (it derives the rest itself). */
 const columns = (field: StoryField | AccountField | null) =>
   field === null
     ? null
-    : { doc: field.doc, schemaVersion: field.schemaVersion, text: '', search: '', refs: {} };
+    : { doc: field.doc, schemaVersion: field.schemaVersion, text: '', refs: {} };
 
 export interface MemoryRelease {
   readonly deps: ReleaseDeps;
@@ -191,6 +179,7 @@ export function createMemoryRelease(): MemoryRelease {
   const typed = <T extends TableName>(_table: T, rows: Row[]) => rows as unknown as TableRow<T>[];
   const insert = (table: string, row: Row) => {
     rowsOf(table).push({ created_at: TIME, ...row });
+    advanceCurrentRevision(rowsOf, table, row);
   };
 
   const live = <T extends TableName>(table: T, options?: { includeArchived?: boolean }) =>
@@ -869,7 +858,7 @@ export function createMemoryRelease(): MemoryRelease {
     },
 
     revise(table, id, patch) {
-      const owner = OWNER_COLUMN[table];
+      const owner = VERSION_OWNER[table].key;
       const latest = rowsOf(table)
         .filter((row) => row[owner] === id)
         .sort((a, b) => Number(b.revision) - Number(a.revision))[0];

@@ -8,6 +8,7 @@ describeVersionedRepo('participations', {
   create: createParticipationRepo,
   planColumns: PARTICIPATION_PLAN_COLUMNS,
   versionTable: 'participation_versions',
+  currentFunction: 'tw_current_participation_versions',
   keyColumn: 'participation_id',
   sample: (key, revision) => ({
     participation_id: key,

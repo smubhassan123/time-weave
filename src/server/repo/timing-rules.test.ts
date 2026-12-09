@@ -10,6 +10,7 @@ describeVersionedRepo('timing rules', {
   create: createTimingRuleRepo,
   planColumns: RULE_PLAN_COLUMNS,
   versionTable: 'timing_rule_versions',
+  currentFunction: 'tw_current_timing_rule_versions',
   keyColumn: 'rule_id',
   sample: (key, revision) => ({
     rule_id: key,

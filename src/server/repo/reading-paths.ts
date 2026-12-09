@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
-import { latestBy } from '@/server/helpers/latest-by';
 
 import { listCurrent } from './current-versions';
 import type { Db, SelectedRow, TableInsert, TableRow, TableUpdate } from './db';
@@ -97,32 +96,17 @@ export function createReadingPathRepo(db: Db) {
 
     async getCurrent(id: string): Promise<ReadingPathVersionRow | null> {
       return maybeRow(
-        await db
-          .from('reading_path_versions')
-          .select()
-          .eq('path_id', id)
-          .order('revision', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        await db.rpc('tw_current_reading_path_versions', { p_ids: [id] }).maybeSingle(),
         at('reading_path_versions', 'getCurrent'),
       );
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<ReadingPathVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      const found = await listAll(
-        () =>
-          db
-            .from('reading_path_versions')
-            .select()
-            .in('path_id', [...ids])
-            .order('path_id')
-            .order('revision', { ascending: false }),
+      return listCurrent(
+        ids,
+        (chunk) => db.rpc('tw_current_reading_path_versions', { p_ids: chunk }).order('path_id'),
         at('reading_path_versions', 'getCurrentMany'),
       );
-      return latestBy(found, (version) => version.path_id);
     },
 
     /**
@@ -133,14 +117,11 @@ export function createReadingPathRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<ReadingPathPlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.path_id,
         (chunk) =>
           db
-            .from('reading_path_versions')
+            .rpc('tw_current_reading_path_versions', { p_ids: chunk })
             .select(PATH_PLAN_COLUMNS)
-            .in('path_id', chunk)
-            .order('path_id')
-            .order('revision', { ascending: false }),
+            .order('path_id'),
         at('reading_path_versions', 'getCurrentManyForPlan'),
       );
     },

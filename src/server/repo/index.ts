@@ -5,7 +5,9 @@ import 'server-only';
  *
  * - Every repository takes its client as an argument (`createXRepo(db)`). None creates one;
  *   the session-bound and service-role factories live elsewhere (ADR 0004).
- * - "Current" is the highest revision of a version table (ADR 0002). Version rows are
+ * - "Current" is the highest revision of a version table (ADR 0002), which the database keeps
+ *   in `current_revision` on the identity row. A current read asks the `tw_current_*_versions`
+ *   function of the table for one row per item, never for every revision. Version rows are
  *   append-only, so there is no update or delete for them.
  * - Creating a new identity (entity, event, participation, place, source, passage, path,
  *   comparison, rule) needs its identity row and revision 1 in one transaction, because deferred checks

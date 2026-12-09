@@ -17,23 +17,21 @@ The SQL below is a record of the decision, not the migration. The milestone that
 - **Slugs** are `text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$')`. A slug is only for readable URLs. Routes resolve by id, so a changed slug never breaks a link (plan §9.6).
 - **Audit instants** are `timestamptz`, and their names end in `_at`. No other column holds an instant (see [No guessed or display dates](#no-guessed-or-display-dates)).
 - **Identity and version.** Content that the author edits is split in two. The *identity* row holds what never changes (id, type, owner, slug) and the workspace state that is not content (readiness, archive, redirect). The *version* row holds the content and is immutable. A version table has primary key `(<thing>_id, revision)` with `revision integer not null check (revision >= 1)`, and a trigger rejects `update`, `delete`, and `truncate` on it.
-- **"Current" is the highest revision.** No pointer is stored. Saving writes revision *n + 1*, and undo writes a new revision that copies an earlier one (plan §7.3), so "highest revision" is always the current state. A rule is "active" when it is its identity's highest revision and the identity is not archived. Repositories read current versions through the primary key (`order by revision desc limit 1`, or `distinct on`), and M20 may add views for this.
+- **"Current" is the highest revision, and the identity row records it.** Saving writes revision *n + 1*, and undo writes a new revision that copies an earlier one (plan §7.3), so "highest revision" is always the current state. Since M75 each identity table that has versions (`entities`, `events`, `participations`, `timing_rules`, `sources`, `places`, `reading_paths`, `featured_comparisons`, `passages`) has `current_revision integer check (current_revision >= 1)`, kept by one trigger function, `tw_advance_current_revision`, which runs after every insert on the version tables and sets it to `greatest(current_revision, new.revision)`. It never goes down, and every writer (a save, an undo, an import) is covered without code changes. The column is nullable because an identity row is inserted before its first version in the same transaction (the version has a foreign key to it), and it is null only until then: `tw_check_first_revision` already refuses a commit with no revision 1, and that insert sets the column. A rule is "active" when it is its identity's current revision and the identity is not archived. Repositories read current versions with one request per batch, through `tw_current_<version table>(p_ids uuid[])`, a `security invoker` function that returns the version rows whose revision equals the identity's `current_revision` (the same columns as the table, one row per item, rows of the author only), so a read does not grow with edit history. The release path never needs it, because releases read pinned revisions.
 - **Child rows are copied forward.** Rows that belong to a version (source links, event attachments, reading-path items) carry the parent's `(id, revision)` and are copied into the next revision when it is written. This keeps releases immutable, because a release pins `(id, revision)` and finds exactly the children that existed then.
 - **Foreign keys are `on delete restrict`** unless a table below says otherwise. The only cascades are release pruning (release children), result children, reader data, and the `authors` and `readers` links to `auth.users`.
-- **Rich-text fields** (written `rt(f)` below) are a group of five columns, all null together or all present together:
+- **Rich-text fields** (written `rt(f)` below) are a group of columns, all null together or all present together:
 
   ```sql
   f                 jsonb,      -- ProseMirror document, {"type":"doc",...}
   f_schema_version  smallint,   -- version of the schema it was validated against
-  f_text            text,       -- plain text, for search excerpts, CSV, and the sub-event hint
-  f_search          text,       -- normalized: lowercase, diacritics and ʿ/ʾ removed, mention aliases included
   f_refs            jsonb,      -- {"entities":[...],"events":[...],"sources":[...],"assets":[...]} uuids
   check (f is null or (jsonb_typeof(f) = 'object' and f ->> 'type' = 'doc')),
   check (f_refs is null or jsonb_typeof(f_refs) = 'object'),
-  check (num_nonnulls(f, f_schema_version, f_text, f_search, f_refs) in (0, 5))
+  check (num_nonnulls(f, f_schema_version, f_refs) in (0, 3))
   ```
 
-  The server fills the derived columns when it writes the version (plan §7.10, M26b). Names, honorifics, and URLs are never stored inside the document. Because version rows are immutable, the copy that is rebuilt at publish time (so that a renamed entity is found under its new name) is kept in `release_search_documents`, not in the version.
+  The server fills `f_refs` when it writes the version (plan §7.10, M26b). Names, honorifics, and URLs are never stored inside the document. Until M75 the group also held a plain-text copy (`f_text`) and a normalized search copy (`f_search`), five columns in all. Nothing read them: reader search uses `release_search_documents`, which publishing rebuilds so that a renamed entity is found under its new name and a mention contributes its aliases, and the pickers use `name_search` and `title_search`. They were dropped from `entity_versions` (`about_text`, `about_search`), `event_versions` (`body_text`, `body_search`), `passage_versions` (`note_text`, `note_search`), and `reading_path_items` (`narrative_text`, `narrative_search`), and `participation_versions.narrative_search` was dropped too. **`participation_versions.narrative_text` stays**, because the path editor shows an excerpt of each account, so a participation's `rt(narrative)` is four columns, `num_nonnulls(narrative, narrative_schema_version, narrative_text, narrative_refs) in (0, 4)`.
 - **Readiness** is `readiness text not null default 'draft' check (readiness in ('ready','draft'))` on `entities`, `events`, `reading_paths`, `featured_comparisons`, and `passages` (plan §7.4). It is workspace state, so it is on the identity row and changes are logged in `workspace_edits.readiness_changes`. New and imported items start as `draft`. A lifespan event's readiness always equals its owner's: M20 changes both in one edit, and the release validator (M21) rejects a manifest where they differ.
 - **Archive and redirect** are `archived_at timestamptz` and, on entities and events, `redirect_to_*_id`, which may be set only when `archived_at` is set and never to the row itself.
 - **Row-level security** is enabled on every table in the migration that creates it, and anonymous grants are revoked ([ADR 0004](0004-access-model.md)).
@@ -111,6 +109,7 @@ create table entities (
   lifespan_event_id     uuid not null,
   readiness             text not null default 'draft' check (readiness in ('ready','draft')),
   created_at            timestamptz not null default now(),
+  current_revision integer check (current_revision >= 1),   -- the highest revision of its versions; null until the first is inserted (M75)
   archived_at           timestamptz,
   redirect_to_entity_id uuid references entities (id),
   check (redirect_to_entity_id is null or (archived_at is not null and redirect_to_entity_id <> id)),
@@ -150,6 +149,7 @@ create table events (
   owner_entity_id     uuid unique references entities (id) deferrable initially deferred,
   readiness           text not null default 'draft' check (readiness in ('ready','draft')),
   created_at          timestamptz not null default now(),
+  current_revision integer check (current_revision >= 1),   -- the highest revision of its versions; null until the first is inserted (M75)
   archived_at         timestamptz,
   redirect_to_event_id uuid references events (id),
   check (redirect_to_event_id is null or (archived_at is not null and redirect_to_event_id <> id)),
@@ -191,6 +191,7 @@ create table participations (
   event_id    uuid not null references events (id),
   role_key    text not null references roles (key),
   created_at  timestamptz not null default now(),
+  current_revision integer check (current_revision >= 1),   -- the highest revision of its versions; null until the first is inserted (M75)
   archived_at timestamptz,
   unique (id, entity_id, event_id, role_key)
 );
@@ -231,6 +232,7 @@ create index participation_versions_entity on participation_versions (entity_id)
 create table places (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
+  current_revision integer check (current_revision >= 1),   -- the highest revision of its versions; null until the first is inserted (M75)
   archived_at timestamptz
 );
 create table place_versions (
@@ -248,6 +250,7 @@ create table place_versions (
 create table sources (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
+  current_revision integer check (current_revision >= 1),   -- the highest revision of its versions; null until the first is inserted (M75)
   archived_at timestamptz
 );
 create table source_versions (
@@ -309,6 +312,7 @@ create table passages (
   kind        text not null check (kind in ('quran','hadith')),
   readiness   text not null default 'draft' check (readiness in ('ready','draft')),
   created_at  timestamptz not null default now(),
+  current_revision integer check (current_revision >= 1),   -- the highest revision of its versions; null until the first is inserted (M75)
   archived_at timestamptz,
   unique (id, kind)
 );
@@ -364,6 +368,7 @@ create table reading_paths (
   slug        text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   readiness   text not null default 'draft' check (readiness in ('ready','draft')),
   created_at  timestamptz not null default now(),
+  current_revision integer check (current_revision >= 1),   -- the highest revision of its versions; null until the first is inserted (M75)
   archived_at timestamptz
 );
 create table reading_path_versions (
@@ -402,6 +407,7 @@ create table featured_comparisons (
   slug        text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   readiness   text not null default 'draft' check (readiness in ('ready','draft')),
   created_at  timestamptz not null default now(),
+  current_revision integer check (current_revision >= 1),   -- the highest revision of its versions; null until the first is inserted (M75)
   archived_at timestamptz
 );
 create table featured_comparison_versions (
@@ -449,7 +455,7 @@ create table rich_text_working_copies (
 ```
 
 - Every edit is written by one function call, `tw_apply_workspace_edit(p_edit jsonb)` (M20, security invoker, `authenticated` only). It takes the log row and the ordered rows the service planned, writes them in one transaction, and returns the log row's id. It can insert only into the authored-content, version, and attachment tables and update only the readiness, archive, and redirect columns of identity rows, so it cannot reach releases, results, or site state. This is how an identity row, its revision 1, and an entity's lifespan event are written in one transaction.
-- `changed_records` lists each record touched as `{type, id, revision, change}`, with `change` one of `created`, `revised`, `archived`, `unarchived`, or `restored`, and each record at most once per edit. An `archived` entry that set a redirect (a duplicate) also carries `redirectTo`, the entity or event readers are sent to; undoing the archive copies it onto the `unarchived` entry, so undoing that undo archives the record again with the same redirect. The derived columns of a version (`body_text`, `body_search`, `body_refs`, `name_search`, `title_search`, ...) are computed by the service with the shared editor functions (`deriveRichText`, `normalizeSearchText`), never copied from the client. `readiness_changes` lists `{type, id, from, to}`. Together with the version tables it is the full history, and undo is a new edit that writes new revisions (`undoes_edit_id` says which edit it reverses, and the unique constraint stops a second undo of the same edit). `workspace_edits` is append-only.
+- `changed_records` lists each record touched as `{type, id, revision, change}`, with `change` one of `created`, `revised`, `archived`, `unarchived`, or `restored`, and each record at most once per edit. An `archived` entry that set a redirect (a duplicate) also carries `redirectTo`, the entity or event readers are sent to; undoing the archive copies it onto the `unarchived` entry, so undoing that undo archives the record again with the same redirect. The derived columns of a version (`body_refs`, `name_search`, `title_search`, a participation's `narrative_text`, ...) are computed by the service with the shared editor functions (`deriveRichText`, `normalizeSearchText`), never copied from the client. `readiness_changes` lists `{type, id, from, to}`. Together with the version tables it is the full history, and undo is a new edit that writes new revisions (`undoes_edit_id` says which edit it reverses, and the unique constraint stops a second undo of the same edit). `workspace_edits` is append-only.
 - A working copy is the editor's autosave (plan §7.9). It is overwritten in place, deleted when a version is written, and never read by releases.
 
 ### Deleting an entity for good
@@ -464,6 +470,7 @@ It deletes, in one transaction: the entity and its versions; the lifespan event,
 create table timing_rules (
   id          uuid primary key default gen_random_uuid(),
   created_at  timestamptz not null default now(),
+  current_revision integer check (current_revision >= 1),   -- the highest revision of its versions; null until the first is inserted (M75)
   archived_at timestamptz
 );
 
@@ -704,7 +711,7 @@ create index release_search_body_trgm on release_search_documents using gin (bod
 ```
 
 - `operations` records the status of a publish that runs inside the request (plan §7.6). `blocked` means the author's data stops the release (reason `contradiction` or `validation`), and `failed` means the system did (`resource_limit`, `processing_error`, or `stale_parent`), so a crash never looks like a historical contradiction. The row is updated only by the request that created it, while `running`, and is immutable afterwards. A succeeded operation must name its release when it is written or finishes. That rule is in the operation's guard trigger (`tw_guard_operation`) and not a check constraint, because pruning an old release (M48a) sets `release_id` and `parent_release_id` to null, and a check would then refuse the prune: the operation stays, with its report, and no longer names the release. Nothing claims or polls these rows, so it is a log, not a queue. `report` holds the contradiction chains or validation messages shown to the author.
-- `release_search_documents` is the publish-time rebuild of the search copies (plan §7.10), so a renamed entity is found under its new name and a mention contributes its aliases. The release builder (M21) writes it with the rest of the candidate. M43 reads it. Excerpts and highlights use the plain-text copies on the version rows. M43 may add a `tsvector` column without changing the structure.
+- `release_search_documents` is the publish-time rebuild of the search copies (plan §7.10), so a renamed entity is found under its new name and a mention contributes its aliases. The release builder (M21) writes it with the rest of the candidate. M43 reads it. Excerpts and highlights are made from the text of the search document itself, not from the version rows, which hold no plain-text copy. M43 may add a `tsvector` column without changing the structure.
 
 ### Reader tables (designed now, built in P2)
 
@@ -885,9 +892,9 @@ Acceptance criterion: no column stores a guessed or display date. This is true b
 
 ## Consequences
 
-- M5 and M6 can be written from this ADR without further design work. M7 generates types for the tables above, and its repositories read "current" by highest revision. M20 must copy child rows forward on every revision and write both the new participation and the archive when a role changes.
+- M5 and M6 can be written from this ADR without further design work. M7 generates types for the tables above, and its repositories read "current" by highest revision (since M75, through `current_revision`). M20 must copy child rows forward on every revision and write both the new participation and the archive when a role changes.
 - Featured weaves are stored as versioned `featured_comparisons`, so M35 has nothing to wait for. Authoring them is one small addition to M31.
 - Every version row is kept forever, so storage grows with each save. For one author and about 500 events this is small. A save writes a new version only when the author saves or leaves an editor, not on each autosave (plan §7.9).
-- Reading "current" by highest revision costs a lookup per item. The primary key serves it, and the release path never needs it, because releases read pinned revisions.
+- Reading "current" costs one lookup per item (the identity row, then the version by its primary key), however many revisions the item has. Before M75 it read every revision of every item and kept the newest in memory. The release path never needs it, because releases read pinned revisions.
 - The identity rows hold some mutable state (readiness, archive, redirect, slug) that is not part of a release. The public read API reads only the immutable and link-resolution columns of them (see ADR 0004), never readiness or any authored content.
 - Several rules cannot be written as foreign keys (polymorphic targets, "one component result per included event", lifespan display class). They are enforced by deferred constraint triggers where the database can see the whole picture, and by the release validator (M21) where it cannot. M5 and M6 list the checks run by hand for each.

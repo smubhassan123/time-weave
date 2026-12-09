@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
-import { latestBy } from '@/server/helpers/latest-by';
 import type { Citation } from '@/shared/model';
 
 import { listCurrent } from './current-versions';
@@ -78,32 +77,17 @@ export function createSourceRepo(db: Db) {
 
     async getCurrent(id: string): Promise<SourceVersionRow | null> {
       return maybeRow(
-        await db
-          .from('source_versions')
-          .select()
-          .eq('source_id', id)
-          .order('revision', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        await db.rpc('tw_current_source_versions', { p_ids: [id] }).maybeSingle(),
         at('source_versions', 'getCurrent'),
       );
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<SourceVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      const found = await listAll(
-        () =>
-          db
-            .from('source_versions')
-            .select()
-            .in('source_id', [...ids])
-            .order('source_id')
-            .order('revision', { ascending: false }),
+      return listCurrent(
+        ids,
+        (chunk) => db.rpc('tw_current_source_versions', { p_ids: chunk }).order('source_id'),
         at('source_versions', 'getCurrentMany'),
       );
-      return latestBy(found, (version) => version.source_id);
     },
 
     /**
@@ -114,14 +98,11 @@ export function createSourceRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<SourcePlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.source_id,
         (chunk) =>
           db
-            .from('source_versions')
+            .rpc('tw_current_source_versions', { p_ids: chunk })
             .select(SOURCE_PLAN_COLUMNS)
-            .in('source_id', chunk)
-            .order('source_id')
-            .order('revision', { ascending: false }),
+            .order('source_id'),
         at('source_versions', 'getCurrentManyForPlan'),
       );
     },

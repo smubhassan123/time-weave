@@ -98,7 +98,7 @@ language sql as $$
         'names', jsonb_build_object('version', 1), 'aliases', jsonb_build_array('Atiq', 'al-Siddiq'),
         'name_search', 'abu bakr atiq al-siddiq', 'summary', null,
         'about', jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object('type', 'paragraph'))),
-        'about_schema_version', 1, 'about_text', '', 'about_search', '', 'about_refs', jsonb_build_object(),
+        'about_schema_version', 1, 'about_refs', jsonb_build_object(),
         'is_ongoing', false, 'honorific_key', null, 'imagery_policy', 'default')),
     jsonb_build_object('op', 'insert', 'table', 'event_versions',
       'row', jsonb_build_object('event_id', p_life, 'revision', 1, 'title', 'Life of Abu Bakr',

@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { inChunks } from '@/server/helpers/in-chunks';
-import { latestBy } from '@/server/helpers/latest-by';
 
 import { listCurrent } from './current-versions';
 import type { Db, SelectedRow, TableInsert, TableRow } from './db';
@@ -66,32 +65,17 @@ export function createPlaceRepo(db: Db) {
 
     async getCurrent(id: string): Promise<PlaceVersionRow | null> {
       return maybeRow(
-        await db
-          .from('place_versions')
-          .select()
-          .eq('place_id', id)
-          .order('revision', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        await db.rpc('tw_current_place_versions', { p_ids: [id] }).maybeSingle(),
         at('place_versions', 'getCurrent'),
       );
     },
 
     async getCurrentMany(ids: readonly string[]): Promise<PlaceVersionRow[]> {
-      if (ids.length === 0) {
-        return [];
-      }
-      const found = await listAll(
-        () =>
-          db
-            .from('place_versions')
-            .select()
-            .in('place_id', [...ids])
-            .order('place_id')
-            .order('revision', { ascending: false }),
+      return listCurrent(
+        ids,
+        (chunk) => db.rpc('tw_current_place_versions', { p_ids: chunk }).order('place_id'),
         at('place_versions', 'getCurrentMany'),
       );
-      return latestBy(found, (version) => version.place_id);
     },
 
     /**
@@ -102,14 +86,11 @@ export function createPlaceRepo(db: Db) {
     async getCurrentManyForPlan(ids: readonly string[]): Promise<PlacePlanVersion[]> {
       return listCurrent(
         ids,
-        (version) => version.place_id,
         (chunk) =>
           db
-            .from('place_versions')
+            .rpc('tw_current_place_versions', { p_ids: chunk })
             .select(PLACE_PLAN_COLUMNS)
-            .in('place_id', chunk)
-            .order('place_id')
-            .order('revision', { ascending: false }),
+            .order('place_id'),
         at('place_versions', 'getCurrentManyForPlan'),
       );
     },
