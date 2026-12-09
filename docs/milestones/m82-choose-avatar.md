@@ -26,7 +26,7 @@ Designs: the canvas *Siyar logos and avatars* (https://claude.ai/artifact/XuXuL5
 
 | Group | Token | Light | Dark |
 |---|---|---|---|
-| Caliphs | `--rank-caliph` | `#b08a3e` | `#d1a94f` |
+| Caliphs | `--rank-caliph` | `#af893d` (board `#b08a3e`, see below) | `#d1a94f` |
 | Rest of the Ten | `--rank-ten` | `#2f6b4a` | `#5fae86` |
 | Family | `--rank-family` | `#8e3b46` | `#d97f8c` |
 | Mothers of the Believers | `--rank-mothers` | `#6b4c7e` | `#b492c8` |
@@ -60,5 +60,4 @@ The board's "everyone else in stone" is not part of this milestone: a companion 
 - **Where the warning shows.** `entityConventionWarnings` (`entity-checks.ts`) is separate from `entityConventionIssues`, which refuses a save; a key that does not fit is never refused (the editor drops it before saving, and an import never sets it). The release build lists it as a `BuildWarning` (`avatar_not_fitting`, with the entity id), so a publish answers "published, with N warnings" and the publish response carries its message.
 - **The drop happens in the editor, not in the picker.** The picker is a controlled component (`value`, `dropped`, `onChange`); the entity editor clears an avatar that no longer fits when the honorific or the type changes (`withFittingAvatar`) and passes the dropped key down for the note.
 - **An import update keeps the avatar** the author chose: the import has no avatar column, so it copies the current version's key forward.
-- **`--ground` on the caliph plate is 2.9997:1 in the light theme.** The milestone gives the gilt `#b08a3e` and asks for 3:1. The tokens test rounds contrast to two places, as contrast checkers do, so the design's colour stands; a stricter reading needs a one-digit change to the light `--rank-caliph`.
-
+- **The light caliph plate is `#af893d`, not the board's `#b08a3e`.** `--ground` on `#b08a3e` is 2.9997:1, just under the 3:1 the tokens test asks; one step darker in each channel reaches 3.04:1 and looks the same.

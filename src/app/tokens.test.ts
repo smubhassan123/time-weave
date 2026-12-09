@@ -102,7 +102,7 @@ describe('design tokens', () => {
   });
 
   const RANKS = {
-    '--rank-caliph': ['#b08a3e', '#d1a94f'],
+    '--rank-caliph': ['#af893d', '#d1a94f'],
     '--rank-ten': ['#2f6b4a', '#5fae86'],
     '--rank-family': ['#8e3b46', '#d97f8c'],
     '--rank-mothers': ['#6b4c7e', '#b492c8'],
@@ -119,10 +119,8 @@ describe('design tokens', () => {
       const tokens = { ...light, ...block(selector) };
       for (const [token, values] of Object.entries(RANKS)) {
         expect(tokens[token], token).toBe(values[side]);
-        // Contrast as a checker shows it, to two places: the light caliph plate is 2.9997:1,
-        // the gilt of the design, which the board shows as 3:1.
         expect(
-          Math.round(contrast(tokens['--ground'] ?? '', tokens[token] ?? '') * 100) / 100,
+          contrast(tokens['--ground'] ?? '', tokens[token] ?? ''),
           `--ground on ${token}`,
         ).toBeGreaterThanOrEqual(3);
       }
