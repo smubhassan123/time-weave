@@ -284,7 +284,7 @@ export function EntityEditor({
 
   // Leaving with an About that was never saved writes it as a version; the rest of the form
   // stays as it was last saved.
-  useSaveOnLeave(() => {
+  const skipLeaveSave = useSaveOnLeave(() => {
     if (baseline === null || aboutProblem !== null || sameAbout(form.about, baseline.about)) {
       return null;
     }
@@ -368,7 +368,10 @@ export function EntityEditor({
             }}
             unsaved={baseline !== null && !sameForm(form, baseline)}
             onResetForm={resetForm}
-            onDiscarded={reloadPage}
+            onDiscarded={() => {
+              skipLeaveSave();
+              reloadPage();
+            }}
           >
             {baseline !== null && (
               <PreviewLink href={previewOfLife(ids.entityId)} className={controls.pillLink} />

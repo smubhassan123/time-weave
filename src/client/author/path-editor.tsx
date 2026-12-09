@@ -131,7 +131,7 @@ export function PathEditor({
 
   // Leaving with a note that was never saved writes it as a version; the rest of the form
   // stays as it was last saved.
-  useSaveOnLeave(() => {
+  const skipLeaveSave = useSaveOnLeave(() => {
     if (baseline === null || noteProblem !== null) {
       return null;
     }
@@ -219,7 +219,10 @@ export function PathEditor({
             }}
             unsaved={baseline !== null && !unchanged}
             onResetForm={resetForm}
-            onDiscarded={reloadPage}
+            onDiscarded={() => {
+              skipLeaveSave();
+              reloadPage();
+            }}
           />
         </div>
 

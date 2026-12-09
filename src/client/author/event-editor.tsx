@@ -221,7 +221,7 @@ export function EventEditor({
 
   // Leaving with a story that was never saved writes it as a version; the rest of the form
   // stays as it was last saved.
-  useSaveOnLeave(() => {
+  const skipLeaveSave = useSaveOnLeave(() => {
     if (baseline === null || bodyProblem !== null || sameBody(form.body, baseline.body)) {
       return null;
     }
@@ -365,7 +365,10 @@ export function EventEditor({
             }}
             unsaved={baseline !== null && !sameEventForm(form, baseline)}
             onResetForm={resetForm}
-            onDiscarded={reloadPage}
+            onDiscarded={() => {
+              skipLeaveSave();
+              reloadPage();
+            }}
           >
             {baseline !== null && (
               <PreviewLink
