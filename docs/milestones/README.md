@@ -261,6 +261,18 @@ From comparing every public reader screen on production with the v2 boards ([rep
 |---|---|---|---|---|
 | M76 | [Logo and avatars for each kind of life](m76-logo-and-avatars.md) | public UI, author UI, server | M62, M66 | Shared-moment logo in the headers and as favicon; an avatar per kind of life replaces the first-letter glyph. |
 
+### Reader v2 (Mubashir, 2026-12-09)
+
+A second event reading page at `/r/{n}/v2/lives/{id}/read/…`, beside the current reader, to compare the two. Design: [`docs/design/reader-v2`](../design/reader-v2/README.md). The current reader stays unchanged apart from a link to v2.
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M77 | [Reader v2: the page, its address, and the main column](m77-reader-v2-page.md) | public UI, shared | M66, M69, M76 | v2 address and switch links, site header + breadcrumb that stay on page turns, two columns, title plate, quiet part, story, passage cards, Previous/Next. |
+| M78 | [Reader v2: the "In this life" card](m78-reader-v2-in-this-life.md) | public UI, shared | M77 | Periods that open and close, first 5 + more, sticky headers, small dots, ‹ N of M ›, weave button. |
+| M79 | [Reader v2: People in this event, and Read as](m79-reader-v2-people-read-as.md) | public UI, server | M77 | People with avatars and an All people sheet; Read as pill offering only lives with an account. |
+| M80 | [Reader v2: phones and share](m80-reader-v2-phone-share.md) | public UI | M77–M79 | One column on phones, Aa, share without "Keep this exact edition". |
+| M81 | [Event editor: how an event's order was worked out](m81-event-order-explained.md) | author UI, server | M25, M19, M29 | "Before or after?" moves from the reader to the event editor. Independent of M77–M80. |
+
 ### Testing
 
 | # | Milestone | Module | Depends on | What it does |

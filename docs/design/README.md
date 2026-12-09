@@ -5,6 +5,8 @@
 
 These designs implement [`time-weave-plan.md`](../../time-weave-plan.md), including [shared events and perspectives](../../time-weave-plan.md#29-shared-events-and-perspectives) (§2.9) and the Tiptap rich-text editor ([§7.9](../../time-weave-plan.md#79-rich-text-what-the-author-can-write) and [§7.10](../../time-weave-plan.md#710-rich-text-storage-checks-and-rendering)). The implementation order is in [`docs/milestones`](../milestones/README.md).
 
+**Reader v2** (an event reading page built beside the current one, agreed 9 December 2026) has its own boards and spec in [`reader-v2/`](reader-v2/README.md).
+
 ## How to read the files
 
 Each `*.dc.html` file is one artboard in the canvas's Design Component format: HTML with inline styles, `{{…}}` template holes, and a small `Component` class whose `renderVals()` supplies the data. They load `./support.js`, which is the canvas runtime and is not included here, so open the canvas link to see them rendered and to use the interactive ones. [`canvas/canvas.json`](canvas/canvas.json) is the canvas index: each board's title, position, size and page.
