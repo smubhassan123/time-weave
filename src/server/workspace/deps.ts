@@ -12,8 +12,9 @@ type Methods<Name extends keyof Repositories, Method extends keyof Repositories[
 type Versioned = 'get' | 'getMany' | 'getCurrent' | 'getCurrentMany' | 'getVersion';
 
 /**
- * Deliberately has no releases, results, site state, or operations repository: an edit cannot
- * reach them (acceptance: the service never touches releases).
+ * Deliberately has no results or operations repository, and reaches releases only to read: the
+ * live release's pinned revisions, for discarding changes (M83). An edit never writes a release
+ * (acceptance: the service never touches releases).
  */
 export interface WorkspaceRepos {
   readonly assets: Methods<'assets', 'get'>;
@@ -54,6 +55,8 @@ export interface WorkspaceRepos {
     Versioned | 'getBySlug' | 'getManyBySlug' | 'listVersionsWithEntity'
   >;
   readonly roles: Methods<'roles', 'list'>;
+  readonly siteState: Methods<'siteState', 'get'>;
+  readonly releases: Methods<'releases', 'get' | 'listItems'>;
   readonly workspaceEdits: Methods<'workspaceEdits', 'get' | 'findUndoOf' | 'apply'>;
 }
 
@@ -72,4 +75,12 @@ export interface DeleteDeps {
     readonly entities: Methods<'entities', 'get' | 'deletePermanently'>;
     readonly releases: Methods<'releases', 'listHolding'>;
   };
+}
+
+/**
+ * The service over these repositories, with the real clock. The audit timestamp of an edit's log
+ * entry is the one place the service reads the time.
+ */
+export function workspaceDepsOf(repos: WorkspaceRepos): WorkspaceDeps {
+  return { repos, now: () => new Date().toISOString() };
 }

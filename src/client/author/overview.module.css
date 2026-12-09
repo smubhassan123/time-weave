@@ -253,6 +253,19 @@
   cursor: pointer;
 }
 
+/* "Discard…" beside a row's Draft/Ready toggle (M83). */
+.discard {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .toggleButton[aria-pressed='true'] {
   background: var(--paper);
   color: var(--ink);

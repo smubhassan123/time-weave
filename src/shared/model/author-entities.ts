@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { assetSummarySchema } from './assets';
+import { releasePinSchema } from './author-discard';
 import { storyDraftSchema } from './author-rich-text';
 import { citationSchema, entityNamesSchema, entityVersionSchema } from './content';
 import { entityTypeSchema, identifierSchema, idSchema, readinessSchema } from './primitives';
@@ -47,6 +48,8 @@ export const entityEditorDataSchema = z.strictObject({
   id: idSchema,
   entityType: entityTypeSchema,
   readiness: readinessSchema,
+  /** The live release's hold on the entity, or `null` when it is not in it. */
+  pin: releasePinSchema.nullable(),
   lifespanEventId: idSchema,
   /** The current version, as the editor starts from it. */
   version: entityVersionSchema,

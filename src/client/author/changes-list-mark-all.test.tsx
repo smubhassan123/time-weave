@@ -65,16 +65,16 @@ describe('Mark all ready', () => {
 
   it('shows one button with the count, and none per type, when only one type has drafts', () => {
     mount({ ...NO_DRAFTS, event: 149 });
-    expect(buttons()).toEqual(['Mark all ready (149)']);
+    expect(buttons()).toEqual(['Mark all ready to publish (149)']);
   });
 
   it('adds a button for each type that has drafts when there are several', () => {
     mount({ ...NO_DRAFTS, entity: 302, event: 149, passage: 384 });
     expect(buttons()).toEqual([
-      'Mark all ready (835)',
-      'Mark all 302 entities ready',
-      'Mark all 149 events ready',
-      'Mark all 384 passages ready',
+      'Mark all ready to publish (835)',
+      'Mark all 302 entities ready to publish',
+      'Mark all 149 events ready to publish',
+      'Mark all 384 passages ready to publish',
     ]);
     expect(container.textContent).toContain('can be undone from the workspace history');
   });
@@ -82,7 +82,7 @@ describe('Mark all ready', () => {
   it('asks for every draft, then refreshes the page', async () => {
     api.markAllReady.mockResolvedValue({ ok: true, data: SAVED });
     mount({ ...NO_DRAFTS, entity: 2, event: 3 });
-    await press('Mark all ready (5)');
+    await press('Mark all ready to publish (5)');
 
     expect(api.markAllReady).toHaveBeenCalledWith({});
     expect(refresh).toHaveBeenCalledOnce();
@@ -91,7 +91,7 @@ describe('Mark all ready', () => {
   it('asks for the drafts of one type from its button', async () => {
     api.markAllReady.mockResolvedValue({ ok: true, data: SAVED });
     mount({ ...NO_DRAFTS, entity: 2, event: 3 });
-    await press('Mark all 3 events ready');
+    await press('Mark all 3 events ready to publish');
 
     expect(api.markAllReady).toHaveBeenCalledWith({ type: 'event' });
   });
@@ -99,7 +99,7 @@ describe('Mark all ready', () => {
   it('disables the buttons while it saves', async () => {
     api.markAllReady.mockReturnValue(new Promise(() => undefined));
     mount({ ...NO_DRAFTS, entity: 2, event: 3 });
-    await press('Mark all ready (5)');
+    await press('Mark all ready to publish (5)');
 
     const disabled = [...container.querySelectorAll('button')]
       .filter((button) => button.textContent.startsWith('Mark all'))
@@ -113,7 +113,7 @@ describe('Mark all ready', () => {
       error: { code: 'unprocessable', message: 'There are no drafts to mark ready.', details: [] },
     });
     mount({ ...NO_DRAFTS, event: 3 });
-    await press('Mark all ready (3)');
+    await press('Mark all ready to publish (3)');
 
     expect(container.querySelector('[role="alert"]')?.textContent).toBe(
       'The change was not saved. There are no drafts to mark ready.',

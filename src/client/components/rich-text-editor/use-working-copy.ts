@@ -38,11 +38,13 @@ function requestOf(target: WorkingCopyTarget, value: Value): WorkingCopyRequest 
  * Keeps a field's text as a working copy (plan 7.9): after a pause in typing, in the browser
  * and on the server, and when the page is hidden or the editor closes. It never writes a
  * version. `change` is called with every new text; `discard` is for when a version has been
- * written, so the copy is no longer needed. `target` is `null` where the record does not exist
+ * written, so the copy is no longer needed; `drop` is for when the author throws the text away
+ * unsaved (M83), so the server's copy goes too. `target` is `null` where the record does not exist
  * yet, and nothing is kept then.
  */
 export function useWorkingCopy(target: WorkingCopyTarget | null) {
   const [, save] = useApiAction(authorApi.saveWorkingCopy);
+  const [, forget] = useApiAction(authorApi.dropWorkingCopy);
   const [state, setState] = useState<KeepState>('idle');
   const autosaver = useRef<Autosaver<Value> | null>(null);
 
@@ -96,5 +98,12 @@ export function useWorkingCopy(target: WorkingCopyTarget | null) {
     setState('idle');
   }, [targetType, targetId, field, baseRevision]);
 
-  return { state, change, discard } as const;
+  const drop = useCallback(() => {
+    discard();
+    if (targetType !== undefined && targetId !== undefined && field !== undefined) {
+      void forget({ targetType, targetId, field });
+    }
+  }, [discard, forget, targetType, targetId, field]);
+
+  return { state, change, discard, drop } as const;
 }

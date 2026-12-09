@@ -2,7 +2,7 @@
 
 import type { JSONContent } from '@tiptap/core';
 import { EditorContent, useEditor } from '@tiptap/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   createMentionIndex,
@@ -89,6 +89,8 @@ export function RichTextFieldEditor<F extends RichTextField>(props: RichTextFiel
   const [fullScreen, setFullScreen] = useState(false);
   const [restoredFromBrowser, setRestoredFromBrowser] = useState(false);
   const keep = useWorkingCopy(workingCopy);
+  // The text last reported to the form: a `value` that is not it came from outside.
+  const reported = useRef(value);
 
   const peopleIndex = useMemo(() => createMentionIndex(people.map(personTargetOf)), [people]);
   const eventIndex = useMemo(() => createMentionIndex(events.map(eventTargetOf)), [events]);
@@ -194,10 +196,12 @@ export function RichTextFieldEditor<F extends RichTextField>(props: RichTextFiel
       if (result === null) {
         setProblem(null);
         now.onProblem?.(null);
+        reported.current = null;
         now.onChange(null);
       } else if (result.ok) {
         setProblem(null);
         now.onProblem?.(null);
+        reported.current = result.value;
         now.onChange(result.value);
         keeper.get().change(result.value);
       } else {
@@ -236,6 +240,24 @@ export function RichTextFieldEditor<F extends RichTextField>(props: RichTextFiel
       discard();
     }
   }, [saved, value, discard]);
+
+  // The form put another text in, as "Discard unsaved edits" does by going back to what was
+  // saved: the editor shows it, and the working copy of the text thrown away goes with it.
+  const { drop } = keep;
+  useEffect(() => {
+    if (editor === null || same(value, reported.current)) {
+      return;
+    }
+    reported.current = value;
+    editor.commands.setContent((value?.doc as JSONContent | undefined) ?? EMPTY_DOC, {
+      emitUpdate: false,
+    });
+    setProblem(null);
+    latest.get().props.onProblem?.(null);
+    if (saved !== null && same(saved, value) && workingCopy !== null) {
+      drop();
+    }
+  }, [editor, value, saved, workingCopy, drop, latest]);
 
   const dirty = !same(value, saved);
   const counts = useMemo(

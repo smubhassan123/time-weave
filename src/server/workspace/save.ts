@@ -29,6 +29,7 @@ import {
   setReadiness,
 } from './operations';
 import { preloadEdit } from './preload';
+import { revertToRelease } from './revert';
 
 async function run(draft: Draft, op: Operation): Promise<void> {
   switch (op.op) {
@@ -66,6 +67,9 @@ async function run(draft: Draft, op: Operation): Promise<void> {
       return saveFeaturedComparison(draft, op);
     case 'set_readiness':
       return setReadiness(draft, op);
+    case 'revert_to_release':
+      await revertToRelease(draft, op);
+      return;
     case 'archive':
       return archive(draft, op);
     default:

@@ -71,6 +71,7 @@ export function savedEvent(patch: Partial<EventEditorData> = {}): EventEditorDat
   return {
     id: EVENT_ID,
     readiness: 'draft',
+    pin: null,
     revision: 1,
     bodyDraft: null,
     assets: [],

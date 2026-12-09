@@ -13,11 +13,14 @@ import { RichTextFieldEditor } from './rich-text-field-editor';
 import type { RichTextFieldEditorProps } from './rich-text-field-editor';
 import { installLayoutStubs } from './testing/dom-stubs';
 
-const { saveWorkingCopy, saveEdit } = vi.hoisted(() => ({
+const { saveWorkingCopy, saveEdit, dropWorkingCopy } = vi.hoisted(() => ({
   saveWorkingCopy: vi.fn(() => Promise.resolve({ ok: true as const, data: { updatedAt: 'now' } })),
   saveEdit: vi.fn(),
+  dropWorkingCopy: vi.fn(() => Promise.resolve({ ok: true as const, data: { dropped: true } })),
 }));
-vi.mock('@/client/api/author-api', () => ({ authorApi: { saveWorkingCopy, saveEdit } }));
+vi.mock('@/client/api/author-api', () => ({
+  authorApi: { saveWorkingCopy, saveEdit, dropWorkingCopy },
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -130,6 +133,35 @@ describe('the rich-text editor', () => {
       value: { ...saved, doc: { type: 'doc', content: [{ type: 'paragraph' }] } },
     });
     expect(container.textContent).toContain('Restored from your working copy');
+  });
+
+  it('shows the text the form puts in from outside, and drops the working copy of what it replaces', async () => {
+    const working = {
+      targetType: 'event',
+      targetId: '00000000-0000-4000-8000-0000000000d1',
+      field: 'body',
+      baseRevision: 1,
+    } as const;
+    const typed: RichTextValue<'story'> = {
+      ...saved,
+      doc: {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Typed' }] }],
+      },
+    };
+    const surface = () => container.querySelector('[role="textbox"]')?.textContent;
+    const props = await mount('story', { value: typed, workingCopy: working });
+    expect(surface()).toBe('Typed');
+
+    // The form goes back to what was saved, as "Discard unsaved edits" does.
+    await mount('story', { ...props, value: saved, workingCopy: working });
+    expect(surface()).toBe('Hello');
+    expect(dropWorkingCopy).toHaveBeenCalledWith({
+      targetType: 'event',
+      targetId: working.targetId,
+      field: 'body',
+    });
+    expect(props.onChange).not.toHaveBeenCalled();
   });
 
   it('puts a quotation into the story from the toolbar, waiting for its translation', async () => {

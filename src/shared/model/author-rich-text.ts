@@ -60,5 +60,18 @@ export const workingCopyRequestSchema = z.discriminatedUnion('field', [
 ]);
 export type WorkingCopyRequest = z.infer<typeof workingCopyRequestSchema>;
 
+/**
+ * `POST /author/working-copies/drop`: forgets the kept text of one field of one record, when the
+ * author discards what they typed and did not save (M83).
+ */
+export const workingCopyKeySchema = z.strictObject({
+  targetType: workingCopyTargetSchema,
+  targetId: idSchema,
+  field: z.enum(['body', 'about', 'narrative', 'note']),
+});
+export type WorkingCopyKey = z.infer<typeof workingCopyKeySchema>;
+
+export const workingCopyDroppedSchema = z.strictObject({ dropped: z.literal(true) });
+
 export const workingCopySavedSchema = z.strictObject({ updatedAt: z.string() });
 export type WorkingCopySaved = z.infer<typeof workingCopySavedSchema>;

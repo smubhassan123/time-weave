@@ -5,6 +5,7 @@ import { fakeSession } from '@/server/auth/testing/fake-session';
 import type { Visitor } from '@/server/auth/testing/fake-session';
 import { authorRepositories } from '@/server/author/testing/author-repositories';
 import { DEFAULT_PUBLISH_LIMITS } from '@/server/release';
+import { publish } from '@/server/release/publish';
 import { createMemoryRelease } from '@/server/release/testing/memory-release';
 import type { MemoryRelease } from '@/server/release/testing/memory-release';
 import { instant, occurrenceDateAt } from '@/server/release/testing/rules';
@@ -20,6 +21,7 @@ import {
   deleteEntityResponseSchema,
   editResponseSchema,
   editSavedSchema,
+  discardPreviewSchema,
   eventOrderResponseSchema,
   importResponseSchema,
   pathTimingResponseSchema,
@@ -29,11 +31,13 @@ import {
   releaseVerificationSchema,
   hadithCollectionSchema,
   releasesResponseSchema,
+  workingCopyDroppedSchema,
   workingCopySavedSchema,
 } from '@/shared/model';
 import type { WorkspaceEdit } from '@/shared/model';
 
 import { GET as getCheck } from './check/route';
+import { GET as getDiscardPreview } from './discard-preview/route';
 import { POST as postReady, maxDuration as readyMaxDuration } from './edits/ready/route';
 import { POST as postEdit } from './edits/route';
 import { POST as postUnchecked } from './edits/unchecked/route';
@@ -46,6 +50,7 @@ import { GET as getPathTiming } from './path-timing/route';
 import { GET as getVerification } from './releases/[number]/verify/route';
 import { GET as getReleases, POST as postRelease, maxDuration } from './releases/route';
 import { GET as getSession } from './session/route';
+import { POST as postDropWorkingCopy } from './working-copies/drop/route';
 import { PUT as putWorkingCopy } from './working-copies/route';
 
 // The session the routes see, the repositories they read, and the services below the routes
@@ -127,6 +132,7 @@ const WORKING_COPY = {
     },
   },
 };
+const WORKING_COPY_KEY = { targetType: 'event', targetId: HIJRA, field: 'body' };
 const COLLECTION = { key: 'darimi', nameEn: 'Darimi' };
 const EDIT_ID = id(90);
 const SAVED = {
@@ -190,6 +196,18 @@ describe('every author route', () => {
     ['POST /author/edits/ready', () => postReady(request('POST', {}), none)],
     ['POST /author/imports', () => postImport(request('POST', IMPORT), none)],
     ['PUT /author/working-copies', () => putWorkingCopy(request('PUT', WORKING_COPY), none)],
+    [
+      'POST /author/working-copies/drop',
+      () => postDropWorkingCopy(request('POST', WORKING_COPY_KEY), none),
+    ],
+    [
+      'GET /author/discard-preview',
+      () =>
+        getDiscardPreview(
+          request('GET', undefined, `http://localhost/author/x?type=event&id=${HIJRA}`),
+          none,
+        ),
+    ],
     [
       'POST /author/hadith-collections',
       () => postHadithCollection(request('POST', COLLECTION), none),
@@ -709,6 +727,74 @@ describe('PUT /author/working-copies', () => {
       expect(response.status).toBe(400);
     }
     expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /author/working-copies/drop', () => {
+  const remove = vi.fn((..._key: string[]) => Promise.resolve());
+
+  beforeEach(() => {
+    remove.mockClear();
+    signIn('author');
+    state.repositories = { workingCopies: { remove } };
+  });
+
+  it('forgets the kept text of the field and writes no version', async () => {
+    const response = await postDropWorkingCopy(request('POST', WORKING_COPY_KEY), none);
+    expect(response.status).toBe(200);
+    expect(workingCopyDroppedSchema.parse(await json(response))).toEqual({ dropped: true });
+    expect(remove).toHaveBeenCalledWith('event', HIJRA, 'body');
+    expect(saveEdit).not.toHaveBeenCalled();
+  });
+
+  it('answers 400 and forgets nothing for a field or a record the model does not know', async () => {
+    for (const body of [
+      { ...WORKING_COPY_KEY, field: 'summary' },
+      { ...WORKING_COPY_KEY, targetType: 'source' },
+      { ...WORKING_COPY_KEY, targetId: 'not-an-id' },
+      { targetType: 'event', targetId: HIJRA },
+    ]) {
+      expect((await postDropWorkingCopy(request('POST', body), none)).status).toBe(400);
+    }
+    expect(remove).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /author/discard-preview', () => {
+  const previewOf = (query: string) =>
+    getDiscardPreview(request('GET', undefined, `http://localhost/author/x?${query}`), none);
+
+  it('says what discarding would do, from the release the item is pinned in', async () => {
+    const world = signIn('author');
+    expect((await publish(world.publishDeps, { notes: null })).status).toBe('published');
+    world.revise('event_versions', HIJRA, { title: 'The Migration' });
+
+    const response = await previewOf(`type=event&id=${HIJRA}`);
+
+    expect(response.status).toBe(200);
+    expect(discardPreviewSchema.parse(await json(response))).toEqual({
+      release: 1,
+      fields: ['Title'],
+      restored: [],
+      removed: [],
+      backOnSite: false,
+    });
+  });
+
+  it('answers 422 for an item with no changes, and for one the release never held', async () => {
+    const world = signIn('author');
+    expect((await publish(world.publishDeps, { notes: null })).status).toBe('published');
+    world.event(id(13), eventVersion(id(13), 'The Treaty'));
+
+    expect((await previewOf(`type=event&id=${BADR}`)).status).toBe(422);
+    expect((await previewOf(`type=event&id=${id(13)}`)).status).toBe(422);
+  });
+
+  it('answers 400 for a query that names no item, or a kind that has no readiness', async () => {
+    signIn('author');
+    for (const query of ['', `type=event`, `type=source&id=${HIJRA}`, `type=event&id=nope`]) {
+      expect((await previewOf(query)).status).toBe(400);
+    }
   });
 });
 

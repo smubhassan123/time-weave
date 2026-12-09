@@ -145,6 +145,8 @@ export {
   accountDraftSchema,
   sourceOptionSchema,
   storyDraftSchema,
+  workingCopyDroppedSchema,
+  workingCopyKeySchema,
   workingCopyRequestSchema,
   workingCopySavedSchema,
 } from './author-rich-text';
@@ -152,6 +154,7 @@ export type {
   AccountDraft,
   SourceOption,
   StoryDraft,
+  WorkingCopyKey,
   WorkingCopyRequest,
   WorkingCopySaved,
 } from './author-rich-text';
@@ -355,6 +358,9 @@ export type {
   MembershipAnswer,
   OrderAnswer,
 } from './engine-answers';
+
+export { discardPreviewSchema, discardQuerySchema, releasePinSchema } from './author-discard';
+export type { DiscardPreview, DiscardQuery, ReleasePin } from './author-discard';
 
 export {
   changedRecordSchema,

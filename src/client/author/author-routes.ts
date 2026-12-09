@@ -4,7 +4,7 @@ import type { WorkspaceTarget } from '@/shared/model';
 /**
  * The author pages the shell links to. The API routes sit beside them (`/author/edits`,
  * `/author/check`, `/author/bounds`, `/author/event-order`, `/author/path-timing`,
- * `/author/releases`, `/author/operations`), so no page can use those paths. Change a path only in this file.
+ * `/author/discard-preview`, `/author/releases`, `/author/operations`), so no page can use those paths. Change a path only in this file.
  */
 export const authorRoutes = {
   overview: '/author',

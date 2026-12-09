@@ -20,6 +20,7 @@ import type {
   EntityEditorData,
   EntityListItem,
   EntityVersion,
+  ReleasePin,
   SimilarEntityCandidate,
 } from '@/shared/model';
 
@@ -27,6 +28,7 @@ import { imageIdsOf, loadAssetFiles } from './asset-files';
 import type { AssetFileRepos } from './asset-files';
 import { loadAboutDraft } from './body-draft';
 import type { BodyDraftRepos } from './body-draft';
+import { readEditorPin } from './release-pin';
 
 /** The repository methods the entity pages read. A test can supply a smaller set. */
 export interface EntityPageRepos extends BodyDraftRepos, AssetFileRepos {
@@ -158,6 +160,7 @@ export async function listAuthorEntityCandidates(
 export async function loadEntityEditor(
   repos: EntityPageRepos,
   id: string,
+  pin: ReleasePin | null = null,
 ): Promise<EntityEditorData | null> {
   const entries = await readEntities(repos);
   const own = entries.find(({ row }) => row.id === id);
@@ -196,6 +199,7 @@ export async function loadEntityEditor(
     id,
     entityType: entityTypeSchema.parse(row.entity_type),
     readiness: readinessSchema.parse(row.readiness),
+    pin,
     lifespanEventId: row.lifespan_event_id,
     version: entityVersion,
     revision: version.revision,
@@ -210,9 +214,10 @@ export async function loadEntityEditor(
   });
 }
 
-export function loadAuthorEntityEditor(
+export async function loadAuthorEntityEditor(
   db: SessionClient,
   id: string,
 ): Promise<EntityEditorData | null> {
-  return loadEntityEditor(createRepositories(db), id);
+  const repos = createRepositories(db);
+  return loadEntityEditor(repos, id, await readEditorPin(repos, 'entity', id));
 }

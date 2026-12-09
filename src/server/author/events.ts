@@ -24,6 +24,7 @@ import type {
   EventListItem,
   EventVersion,
   ParticipationVersion,
+  ReleasePin,
 } from '@/shared/model';
 
 import { imageIdsOf, loadAssetFiles } from './asset-files';
@@ -33,6 +34,7 @@ import { candidateOf, readEntities } from './entities';
 import type { EntityEntry, EntityPageRepos } from './entities';
 import { listPassageCatalogFrom } from './passage-catalog';
 import type { PassageCatalogRepos } from './passage-catalog';
+import { readEditorPin } from './release-pin';
 import { listSourceOptionsFrom } from './source-options';
 
 /** The repository methods the event pages read. A test can supply a smaller set. */
@@ -305,6 +307,7 @@ async function loadParticipations(
 export async function loadEventEditor(
   repos: EventEditorRepos,
   id: string | null,
+  pin: ReleasePin | null = null,
 ): Promise<EventEditorPage | null> {
   const [events, entities, participations] = await Promise.all([
     readEvents(repos),
@@ -332,6 +335,7 @@ export async function loadEventEditor(
     data: {
       id,
       readiness: readinessSchema.parse(row.readiness),
+      pin,
       version: eventVersion,
       revision: version.revision,
       bodyDraft,
@@ -354,9 +358,10 @@ export async function loadEventEditor(
   });
 }
 
-export function loadAuthorEventEditor(
+export async function loadAuthorEventEditor(
   db: SessionClient,
   id: string | null,
 ): Promise<EventEditorPage | null> {
-  return loadEventEditor(createRepositories(db), id);
+  const repos = createRepositories(db);
+  return loadEventEditor(repos, id, await readEditorPin(repos, 'event', id));
 }

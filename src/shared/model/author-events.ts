@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { assetSummarySchema, eventAssetsSchema } from './assets';
+import { releasePinSchema } from './author-discard';
 import { authoredRuleSchema, similarEntityCandidateSchema } from './author-entities';
 import { passageCatalogSchema } from './author-passages';
 import { accountDraftSchema, sourceOptionSchema, storyDraftSchema } from './author-rich-text';
@@ -82,6 +83,8 @@ export type AuthoredParticipation = z.infer<typeof authoredParticipationSchema>;
 export const eventEditorDataSchema = z.strictObject({
   id: idSchema,
   readiness: readinessSchema,
+  /** The live release's hold on the event, or `null` when it is not in it. */
+  pin: releasePinSchema.nullable(),
   /** The current version, as the editor starts from it. */
   version: eventVersionSchema,
   revision: z.int().min(1),

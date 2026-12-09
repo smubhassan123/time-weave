@@ -59,6 +59,8 @@ export { RepoError } from './errors';
 export type { RepoErrorKind } from './errors';
 export { createEventRepo } from './events';
 export { createFeaturedComparisonRepo } from './featured-comparisons';
+export { pinKey, readLivePins } from './live-pins';
+export type { LivePinRepos, LivePins } from './live-pins';
 export { createOperationRepo } from './operations';
 export type { JsonObject } from './operations';
 export { createParticipationRepo } from './participations';

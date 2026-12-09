@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useOptimistic, useTransition } from 'react';
+import { useOptimistic, useState, useTransition } from 'react';
 
 import type { ApiResult } from '@/client/api/api-fetch';
 import { authorApi } from '@/client/api/author-api';
@@ -11,10 +11,13 @@ import { readinessTypeSchema } from '@/shared/model';
 import type { ChangeItem, MarkAllReadyRequest, Overview } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { ConfirmSheet } from './confirm-sheet';
+import { DiscardChangesSheet } from './discard-changes';
 import styles from './overview.module.css';
 import { readinessEdit } from './publish-readiness';
 
 const text = strings.author.workspace.changes;
+const takeOff = strings.author.readiness.takeOffConfirm;
 
 /**
  * A save of the workspace screen that is followed by a refresh of the screen (the refresh reads
@@ -40,15 +43,28 @@ function useSaveThenRefresh<Request>(save: (request: Request) => Promise<ApiResu
   return { pending, failed, saveThenRefresh };
 }
 
-/** Draft or Ready for one item, saved with the same `set_readiness` operation the editors use. */
+/**
+ * Draft or Ready for one item, saved with the same `set_readiness` operation the editors use.
+ * A draft of something the release holds takes it off the site at the next publish, so that one
+ * asks first (M83).
+ */
 function ReadinessToggle({ item }: { readonly item: ChangeItem }) {
   const { pending, failed, saveThenRefresh } = useSaveThenRefresh(authorApi.saveEditUnchecked);
   const [shown, showOptimistically] = useOptimistic(item.readiness);
+  const [confirming, setConfirming] = useState(false);
+  const save = (readiness: ChangeItem['readiness']) => {
+    saveThenRefresh(readinessEdit(item, readiness), () => {
+      showOptimistically(readiness);
+    });
+  };
   const set = (readiness: ChangeItem['readiness']) => {
-    if (readiness !== shown) {
-      saveThenRefresh(readinessEdit(item, readiness), () => {
-        showOptimistically(readiness);
-      });
+    if (readiness === shown) {
+      return;
+    }
+    if (readiness === 'draft' && item.what !== 'new') {
+      setConfirming(true);
+    } else {
+      save(readiness);
     }
   };
   return (
@@ -73,10 +89,58 @@ function ReadinessToggle({ item }: { readonly item: ChangeItem }) {
           </button>
         ))}
       </div>
+      {confirming && (
+        <ConfirmSheet
+          title={takeOff.title}
+          keep={takeOff.keep}
+          confirm={takeOff.confirm}
+          onClose={() => {
+            setConfirming(false);
+          }}
+          onConfirm={() => {
+            setConfirming(false);
+            save('draft');
+          }}
+        >
+          <p>{fillTemplate(takeOff.body, { title: item.title })}</p>
+        </ConfirmSheet>
+      )}
       {failed !== null && (
         <p className={styles.error} role="alert">
           {fillTemplate(text.error, { message: failed })}
         </p>
+      )}
+    </>
+  );
+}
+
+/** "Discard…" on a row the release holds: puts the item back to what readers see (M83). */
+function DiscardAction({ item }: { readonly item: ChangeItem }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.discard}
+        aria-label={fillTemplate(text.discardLabel, { title: item.title })}
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        {text.discard}
+      </button>
+      {open && (
+        <DiscardChangesSheet
+          item={item}
+          onClose={() => {
+            setOpen(false);
+          }}
+          onDone={() => {
+            setOpen(false);
+            router.refresh();
+          }}
+        />
       )}
     </>
   );
@@ -157,12 +221,16 @@ export function ChangesList({ changes }: { readonly changes: Overview['changes']
             <li key={`${item.type}:${item.id}`} className={styles.row}>
               <span className={styles.changeKind}>{text.kinds[item.kind]}</span>
               <span className={styles.changeText}>
-                {item.title} <span className={styles.changeWhat}>· {text.what[item.what]}</span>
+                {item.title}{' '}
+                <span className={styles.changeWhat}>
+                  · {item.what === 'new' ? text.what.new[item.readiness] : text.what[item.what]}
+                </span>
                 {item.detail !== null && (
                   <span className={styles.changeWhat}> · {item.detail}</span>
                 )}
               </span>
               <ReadinessToggle item={item} />
+              {item.what !== 'new' && <DiscardAction item={item} />}
             </li>
           ))}
         </ul>

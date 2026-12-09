@@ -208,6 +208,12 @@ function wantedBy(operations: readonly Operation[]): Wanted {
           wanted.lifespanOf.add(op.id);
         }
         break;
+      case 'revert_to_release':
+        change(op.type, op.id);
+        if (op.type === 'entity') {
+          wanted.lifespanOf.add(op.id);
+        }
+        break;
       case 'archive':
         change(op.type, op.id);
         point(op.type, op.redirectTo);

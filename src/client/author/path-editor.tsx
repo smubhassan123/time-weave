@@ -8,6 +8,7 @@ import type { SyntheticEvent } from 'react';
 import { authorApi } from '@/client/api/author-api';
 import { useApiAction } from '@/client/api/use-api-action';
 import type { TextWorld } from '@/client/components/rich-text-editor/text-summary';
+import { reloadPage } from '@/client/helpers/reload-page';
 import { chosenSlug } from '@/shared/authoring';
 import { fillTemplate } from '@/shared/helpers';
 import { stepPerspective } from '@/shared/model';
@@ -35,8 +36,10 @@ import type { PathForm, PathFormErrors, StepDraft } from './path-form';
 import { PathStepPreview } from './path-step-preview';
 import { nameOfEntity, sharedStepExample } from './path-steps';
 import { PathStepsSection } from './path-steps-section';
+import { ReadinessBadge, ReadinessControls } from './readiness-controls';
 import { SlugField } from './slug-field';
 import { usePathTiming } from './use-path-timing';
+import { useReleasePin } from './use-release-pin';
 import { useSaveOnLeave } from './use-save-on-leave';
 
 const text = strings.author.path.editor;
@@ -79,6 +82,7 @@ export function PathEditor({
   const [openId, setOpenId] = useState<string | null>(null);
   const [noteProblem, setNoteProblem] = useState<string | null>(null);
   const [errors, setErrors] = useState<PathFormErrors | null>(null);
+  const [pin, pinSaved] = useReleasePin(data?.pin ?? null);
   const { timing, status: timingStatus } = usePathTiming(check);
 
   const saving = saveState.status === 'pending';
@@ -113,13 +117,21 @@ export function PathEditor({
     }),
   };
 
+  // "Discard unsaved edits": the form is as last saved again; the step notes follow it.
+  function resetForm() {
+    if (baseline !== null) {
+      setForm(baseline);
+      setErrors(null);
+    }
+  }
+
   function update(change: Partial<PathForm>) {
     setForm({ ...form, ...change });
   }
 
   // Leaving with a note that was never saved writes it as a version; the rest of the form
   // stays as it was last saved.
-  useSaveOnLeave(() => {
+  const skipLeaveSave = useSaveOnLeave(() => {
     if (baseline === null || noteProblem !== null) {
       return null;
     }
@@ -147,6 +159,7 @@ export function PathEditor({
       return;
     }
     report(result.data.check);
+    pinSaved(plan.edit);
     setRevision(
       result.data.edit.changedRecords.find(
         (record) => record.type === 'reading_path' && record.id === pathId,
@@ -183,9 +196,7 @@ export function PathEditor({
             </nav>
             <div className={styles.titleRow}>
               <h1 className={styles.title}>{title}</h1>
-              <span className={form.readiness === 'ready' ? styles.ready : styles.draft}>
-                {text.readiness[form.readiness]}
-              </span>
+              <ReadinessBadge pin={pin} readiness={form.readiness} />
             </div>
           </div>
           <span role="status" className={styles.status}>
@@ -194,19 +205,25 @@ export function PathEditor({
         </header>
 
         <div className={styles.readiness}>
-          {data === null ? (
-            <p className={controls.note}>{text.readiness.newNote}</p>
-          ) : (
-            <button
-              type="button"
-              className={controls.pillButton}
-              onClick={() => {
-                update({ readiness: form.readiness === 'ready' ? 'draft' : 'ready' });
-              }}
-            >
-              {form.readiness === 'ready' ? text.readiness.markDraft : text.readiness.markReady}
-            </button>
-          )}
+          <ReadinessControls
+            item={
+              data === null || baseline === null
+                ? null
+                : { type: 'reading_path', id: pathId, title: baseline.title.trim() }
+            }
+            newNote={text.readiness.newNote}
+            pin={pin}
+            readiness={form.readiness}
+            onReadiness={(readiness) => {
+              update({ readiness });
+            }}
+            unsaved={baseline !== null && !unchanged}
+            onResetForm={resetForm}
+            onDiscarded={() => {
+              skipLeaveSave();
+              reloadPage();
+            }}
+          />
         </div>
 
         <section aria-labelledby="about-title" className={controls.card}>

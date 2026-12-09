@@ -201,7 +201,7 @@ describe('the reading path editor for a saved path', () => {
     expect(container.querySelector('h1')?.textContent).toBe('The road to Badr');
     expect(container.textContent).toContain(text.saved);
     expect(addressField()).toMatchObject({ value: 'the-road-to-badr', readOnly: true });
-    expect(container.textContent).toContain(text.readiness.markReady);
+    expect(container.textContent).toContain(strings.author.readiness.markReady);
     expect(container.textContent).toContain(
       'At The Hijra, readers of this path see ʿAlī’s part first.',
     );
@@ -232,7 +232,7 @@ describe('the reading path editor for a saved path', () => {
   it('marks it ready, which is saved with the next save', async () => {
     vi.mocked(authorApi.saveEdit).mockResolvedValue(saved(2) as never);
     await mount({ data: savedPath(), options: pathOptions() });
-    await click(button(text.readiness.markReady));
+    await click(button(strings.author.readiness.markReady));
     await click(button(text.save));
     expect(vi.mocked(authorApi.saveEdit).mock.calls[0]?.[0].operations).toEqual([
       { op: 'set_readiness', type: 'reading_path', id: PATH_ID, readiness: 'ready' },

@@ -25,12 +25,14 @@ import type {
   PathPart,
   ReadingPathItem,
   ReadingPathVersion,
+  ReleasePin,
 } from '@/shared/model';
 
 import { loadPathNoteDraft } from './body-draft';
 import { candidateOf, listEntitiesFrom, readEntities } from './entities';
 import { itemsOf, readEvents } from './events';
 import type { EventPageRepos } from './events';
+import { readEditorPin } from './release-pin';
 import { listSourceOptionsFrom } from './source-options';
 
 /** The longest account text a part carries to the path editor; a longer one is cut. */
@@ -198,6 +200,7 @@ async function readPathOptions(repos: PathPageRepos): Promise<PathEditorOptions>
 export async function loadPathEditor(
   repos: PathPageRepos,
   id: string | null,
+  pin: ReleasePin | null = null,
 ): Promise<PathEditorPage | null> {
   const options = await readPathOptions(repos);
   if (id === null) {
@@ -222,6 +225,7 @@ export async function loadPathEditor(
       id,
       slug: row.slug,
       readiness: readinessSchema.parse(row.readiness),
+      pin,
       version: readingPathVersionOfRow(version),
       revision: version.revision,
       steps: steps.sort((a, b) => a.item.position - b.item.position),
@@ -230,17 +234,19 @@ export async function loadPathEditor(
   });
 }
 
-export function loadAuthorPathEditor(
+export async function loadAuthorPathEditor(
   db: SessionClient,
   id: string | null,
 ): Promise<PathEditorPage | null> {
-  return loadPathEditor(createRepositories(db), id);
+  const repos = createRepositories(db);
+  return loadPathEditor(repos, id, await readEditorPin(repos, 'reading_path', id));
 }
 
 /** What the comparison editor starts from: the comparison (or none, for a new one) and the lives. */
 export async function loadComparisonEditor(
   repos: PathPageRepos,
   id: string | null,
+  pin: ReleasePin | null = null,
 ): Promise<ComparisonEditorPage | null> {
   const entities = await listEntitiesFrom(repos);
   if (id === null) {
@@ -258,6 +264,7 @@ export async function loadComparisonEditor(
       id,
       slug: row.slug,
       readiness: readinessSchema.parse(row.readiness),
+      pin,
       version: featuredComparisonVersionOfRow(version),
       revision: version.revision,
     },
@@ -265,9 +272,10 @@ export async function loadComparisonEditor(
   });
 }
 
-export function loadAuthorComparisonEditor(
+export async function loadAuthorComparisonEditor(
   db: SessionClient,
   id: string | null,
 ): Promise<ComparisonEditorPage | null> {
-  return loadComparisonEditor(createRepositories(db), id);
+  const repos = createRepositories(db);
+  return loadComparisonEditor(repos, id, await readEditorPin(repos, 'featured_comparison', id));
 }

@@ -213,7 +213,7 @@ describe('the passage editor for a saved passage', () => {
     vi.mocked(authorApi.saveEdit).mockResolvedValue(saved(3) as never);
     await mount({ data: savedPassage(), options: passageOptions() });
     await fill('textarea', text.texts.translation, 'Remember the favour of God.');
-    await click(button(text.readiness.markReady));
+    await click(button(strings.author.readiness.markReady));
     expect(container.textContent).toContain(text.unsaved);
     expect(button(text.aside.archive.open).disabled).toBe(true);
     await click(button(text.save));

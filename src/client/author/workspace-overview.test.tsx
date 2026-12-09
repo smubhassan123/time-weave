@@ -195,7 +195,8 @@ describe('what changed since the live release', () => {
       /aria-pressed="true"[^>]*>Draft<\/button><button[^>]*aria-pressed="false"[^>]*>Ready/,
     );
     expect(html).toContain('Person');
-    expect(html).toContain('· new');
+    expect(html).toContain('· Draft');
+    expect(html).toContain('· Changes go live');
   });
 
   it('reads sensibly before the first release', () => {
@@ -221,7 +222,7 @@ describe('what changed since the live release', () => {
     expect(
       readinessEdit({ type: 'event', id: EVENT_ID, title: item?.title ?? '' }, 'draft'),
     ).toEqual({
-      summary: 'Moved “Badr” back to draft',
+      summary: 'Marked “Badr” as a draft',
       operations: [{ op: 'set_readiness', type: 'event', id: EVENT_ID, readiness: 'draft' }],
     });
   });

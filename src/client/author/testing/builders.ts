@@ -58,6 +58,7 @@ export function savedPerson(patch: Partial<EntityEditorData> = {}): EntityEditor
     id: ENTITY_ID,
     entityType: 'person',
     readiness: 'draft',
+    pin: null,
     lifespanEventId: LIFESPAN_ID,
     revision: 1,
     aboutDraft: null,

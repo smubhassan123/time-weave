@@ -8,6 +8,7 @@ import type { SyntheticEvent } from 'react';
 import { authorApi } from '@/client/api/author-api';
 import { useApiAction } from '@/client/api/use-api-action';
 import type { MediaInsert } from '@/client/components/rich-text-editor/media';
+import { reloadPage } from '@/client/helpers/reload-page';
 import type { TextRange } from '@/shared/editor';
 import { fillTemplate } from '@/shared/helpers';
 import { eventKindSchema } from '@/shared/model';
@@ -53,11 +54,13 @@ import { useNewPeople } from './new-person';
 import { previewAs } from './perspective-preview';
 import { previewOfEvent } from './preview-href';
 import { PreviewLink } from './preview-link';
+import { ReadinessBadge, ReadinessControls } from './readiness-controls';
 import { findSimilarEvents } from './similar-events';
 import { SimilarEventsCard } from './similar-events-card';
 import { SourceCitations } from './source-citations-field';
 import { StorySection } from './story-section';
 import { planSubEvent, withKeptAccount } from './sub-event';
+import { useReleasePin } from './use-release-pin';
 import { useSaveOnLeave } from './use-save-on-leave';
 import { useSourceCatalog } from './use-source-catalog';
 
@@ -151,6 +154,7 @@ export function EventEditor({
   // How the story takes media in, which the media list uses to insert at the cursor.
   const storyInsert = useRef<MediaInsert | null>(null);
   const [errors, setErrors] = useState<EventFormErrors | null>(null);
+  const [pin, pinSaved] = useReleasePin(data?.pin ?? null);
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
 
   const saving = saveState.status === 'pending' || subEventState.status === 'pending';
@@ -175,6 +179,14 @@ export function EventEditor({
           options.events,
         ).filter((event) => !dismissed.has(event.id))
       : [];
+
+  // "Discard unsaved edits": the form is as last saved again; the story and accounts follow it.
+  function resetForm() {
+    if (baseline !== null) {
+      setForm(baseline);
+      setErrors(null);
+    }
+  }
 
   function update(change: Partial<EventForm>) {
     setForm({ ...form, ...change });
@@ -209,7 +221,7 @@ export function EventEditor({
 
   // Leaving with a story that was never saved writes it as a version; the rest of the form
   // stays as it was last saved.
-  useSaveOnLeave(() => {
+  const skipLeaveSave = useSaveOnLeave(() => {
     if (baseline === null || bodyProblem !== null || sameBody(form.body, baseline.body)) {
       return null;
     }
@@ -261,6 +273,7 @@ export function EventEditor({
       return;
     }
     sourcesSaved(edit);
+    pinSaved(edit);
     report(result.data.check);
     setOrder(result.data.order ?? null);
     setRevision(
@@ -299,6 +312,7 @@ export function EventEditor({
     if (!result.ok) {
       return fillTemplate(text.error, { message: result.error.message });
     }
+    pinSaved(plan.edit);
     report(result.data.check);
     setOrder(result.data.order ?? null);
     setRevisions((current) => ({
@@ -328,9 +342,7 @@ export function EventEditor({
               <h1 className={styles.title}>
                 {form.title.trim() === '' ? text.newTitle : form.title.trim()}
               </h1>
-              <span className={form.readiness === 'ready' ? styles.ready : styles.draft}>
-                {text.readiness[form.readiness]}
-              </span>
+              <ReadinessBadge pin={pin} readiness={form.readiness} />
             </div>
           </div>
           <span role="status" className={styles.status}>
@@ -339,28 +351,35 @@ export function EventEditor({
         </header>
 
         <div className={styles.readiness}>
-          {data === null ? (
-            <p className={controls.note}>{text.readiness.newNote}</p>
-          ) : (
-            <button
-              type="button"
-              className={controls.pillButton}
-              onClick={() => {
-                update({ readiness: form.readiness === 'ready' ? 'draft' : 'ready' });
-              }}
-            >
-              {form.readiness === 'ready' ? text.readiness.markDraft : text.readiness.markReady}
-            </button>
-          )}
-          {baseline !== null && (
-            <PreviewLink
-              href={previewOfEvent(
-                eventId,
-                baseline.participants.map((row) => row.entityId),
-              )}
-              className={controls.pillLink}
-            />
-          )}
+          <ReadinessControls
+            item={
+              data === null || baseline === null
+                ? null
+                : { type: 'event', id: eventId, title: baseline.title.trim() }
+            }
+            newNote={text.readiness.newNote}
+            pin={pin}
+            readiness={form.readiness}
+            onReadiness={(readiness) => {
+              update({ readiness });
+            }}
+            unsaved={baseline !== null && !sameEventForm(form, baseline)}
+            onResetForm={resetForm}
+            onDiscarded={() => {
+              skipLeaveSave();
+              reloadPage();
+            }}
+          >
+            {baseline !== null && (
+              <PreviewLink
+                href={previewOfEvent(
+                  eventId,
+                  baseline.participants.map((row) => row.entityId),
+                )}
+                className={controls.pillLink}
+              />
+            )}
+          </ReadinessControls>
         </div>
 
         {data === null && baseline === null && <EventImportDrop onDraft={fillFrom} />}

@@ -109,6 +109,8 @@ function counting(deps: WorkspaceDeps) {
         readingPaths: count('readingPaths', repos.readingPaths),
         featuredComparisons: count('featuredComparisons', repos.featuredComparisons),
         roles: count('roles', repos.roles),
+        siteState: repos.siteState,
+        releases: repos.releases,
         workspaceEdits: repos.workspaceEdits,
       },
     },
