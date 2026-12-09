@@ -33,6 +33,8 @@ const person: Person = {
   name: 'Abu Bakr',
   arabic: 'أبو بكر',
   honorific: honorifics.companion.forms,
+  entityType: 'person',
+  honorificKey: 'companion',
   summary: 'A cloth merchant of Mecca.',
   aboutHtml: null,
   parts: [{ part: 'kunya', value: 'Abū Bakr' }],
@@ -61,7 +63,17 @@ const person: Person = {
       firstEventId: FIRST,
     },
   ],
-  sharedMost: [{ id: OTHER, name: 'ʿUmar', arabic: 'عمر', honorific: undefined, shared: 4 }],
+  sharedMost: [
+    {
+      id: OTHER,
+      name: 'ʿUmar',
+      arabic: 'عمر',
+      honorific: undefined,
+      entityType: 'person',
+      honorificKey: null,
+      shared: 4,
+    },
+  ],
   undated: { total: 3, named: [{ id: FIRST, title: 'Frees Bilāl', readable: true }] },
   paths: [{ id: PATH, title: 'From Mecca to Medina', steps: 11 }],
   sources: [

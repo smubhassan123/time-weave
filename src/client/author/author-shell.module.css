@@ -17,8 +17,21 @@
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-family: var(--font-serif);
   font-size: 20px;
+}
+
+/* The bar is ink, which the threads' colours do not read on, so the mark sits on a ground-coloured plate. */
+.brandMark {
+  --mark-size: 24px;
+
+  display: flex;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--ground);
 }
 
 .label {

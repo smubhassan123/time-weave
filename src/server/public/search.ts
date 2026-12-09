@@ -26,13 +26,13 @@ import {
 } from '@/shared/editor';
 import type { MatchLevel, SearchGroup } from '@/shared/editor';
 import { normalizeSearchText, startsWord } from '@/shared/helpers';
-import { entityTypeSchema, hrefs, surahOf } from '@/shared/model';
+import { hrefs, surahOf } from '@/shared/model';
 import type { SearchGroupKey, SearchResponse, SearchResult } from '@/shared/model';
 import type { Json } from '@/shared/types';
 
 import type { PublicDeps } from './deps';
 import { collectionsOf, readingReferenceText, referenceOf } from './passages';
-import { extentOfTiming, lifespanOf } from './views';
+import { extentOfTiming, lifespanOf, namesOf } from './views';
 
 /** The key of the answer that holds the results of each group of documents. */
 const KEY_OF: Record<SearchGroup, SearchGroupKey> = {
@@ -209,12 +209,14 @@ export async function getSearch(
       words,
     );
     const names = entityNamesV1Schema.safeParse(entity.version.names);
+    const { entityType, honorificKey } = namesOf(entity);
     return [
       {
         id: entity.id,
         label: document.label,
         level,
-        entityType: entityTypeSchema.parse(entity.entity_type),
+        entityType,
+        honorificKey,
         size: null,
         dates: lifespanOf(lifespan?.start, lifespan?.end, entity.version.is_ongoing),
         matchedName: matched,
@@ -248,6 +250,7 @@ export async function getSearch(
           label: document.label,
           level,
           entityType: null,
+          honorificKey: null,
           size: null,
           dates: timing === undefined ? null : labelDates(extentOfTiming(timing)),
           matchedName: matchedName(document.label, [event.title, event.title_ar], words),
@@ -335,6 +338,7 @@ const placeResult = (
   label: place.name,
   level,
   entityType: null,
+  honorificKey: null,
   size: null,
   dates: null,
   matchedName: matchedName(place.name, [place.original_script_name], words),
@@ -358,6 +362,7 @@ function pathResult(
     label: path.title,
     level,
     entityType: null,
+    honorificKey: null,
     size: path.items.length,
     dates: null,
     matchedName: null,
@@ -399,6 +404,7 @@ function passageResult(
     label,
     level,
     entityType: null,
+    honorificKey: null,
     size: null,
     dates: null,
     matchedName: matchedName(label, forms, searchWords(query)),

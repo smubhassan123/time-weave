@@ -23,7 +23,7 @@ import type { LifeTimelineProps } from './life-timeline';
 import { publicRoutes } from './public-routes';
 import styles from './reading-chrome.module.css';
 import { Sheet } from './sheet';
-import { Logo } from './site-header';
+import { SiyarMark } from './siyar-mark';
 
 export interface ChromeRow extends ReadingStep {
   readonly title: string;
@@ -325,7 +325,7 @@ export function ReadingChrome(props: ReadingChromeProps) {
         <div className={styles.web}>
           {life === undefined ? null : (
             <Link href={publicRoutes.home} className={styles.home} aria-label={strings.nav.home}>
-              <Logo />
+              <SiyarMark />
             </Link>
           )}
           <span className={styles.life}>

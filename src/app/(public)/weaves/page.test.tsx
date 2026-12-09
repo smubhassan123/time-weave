@@ -32,6 +32,8 @@ const listed = (id: string, name: string, arabic?: string) => ({
   arabic,
   aliases: [],
   honorific: undefined,
+  entityType: 'person' as const,
+  honorificKey: null,
   events: 4,
   lifespan: null,
 });

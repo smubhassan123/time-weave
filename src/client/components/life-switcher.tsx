@@ -84,7 +84,11 @@ export function LifeSwitcher({
                       setOpen(false);
                     }}
                   >
-                    <LifeGlyph id={life.id} name={life.name} arabic={life.arabic} />
+                    <LifeGlyph
+                      id={life.id}
+                      entityType={life.entityType}
+                      honorificKey={life.honorificKey}
+                    />
                     <span className={styles.main}>
                       <span className={styles.name}>
                         <LifeName

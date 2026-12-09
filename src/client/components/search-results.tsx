@@ -63,7 +63,13 @@ function Result({ result, group }: { result: SearchResult; group: SearchGroupKey
     <li className={styles.row} data-search-row="">
       {group === 'lives' ? (
         <span className={styles.glyph}>
-          <LifeGlyph id={result.id} name={result.label} arabic={undefined} />
+          {result.entityType === null ? null : (
+            <LifeGlyph
+              id={result.id}
+              entityType={result.entityType}
+              honorificKey={result.honorificKey}
+            />
+          )}
         </span>
       ) : (
         <span className={styles.square} aria-hidden="true">

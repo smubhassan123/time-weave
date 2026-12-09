@@ -42,6 +42,17 @@ describe('the navigation of the author shell', () => {
   });
 });
 
+describe('the brand of the author shell', () => {
+  it('shows the mark before the name', () => {
+    const html = renderToStaticMarkup(
+      <AuthorShell signOut={() => Promise.resolve()}>{null}</AuthorShell>,
+    );
+    const mark = html.indexOf('viewBox="0 0 96 96"');
+    expect(mark).toBeGreaterThanOrEqual(0);
+    expect(mark).toBeLessThan(html.indexOf(strings.appName));
+  });
+});
+
 describe('the preview link of the author shell', () => {
   it('opens the preview in the tab the preview uses', () => {
     const html = renderToStaticMarkup(

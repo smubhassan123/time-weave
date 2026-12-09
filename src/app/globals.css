@@ -17,6 +17,8 @@
   --wash-1: #efe8db;
   --wash-2: #e8dfcc;
   --night-plate: #1e2340;
+  /* The star of the other prophets on the night plate (M76); the design table has no row for it. */
+  --silver: #c3c8d1;
   --thread-1: #34548f;
   --thread-2: #2f7466;
   --thread-3: #946a1e;
@@ -68,6 +70,7 @@
   --wash-1: #2b261f;
   --wash-2: #332d24;
   --night-plate: #2a3158;
+  --silver: #d4d9e1;
   --thread-1: #7c9ddb;
   --thread-2: #5bb5a2;
   --thread-3: #d0a04a;
@@ -95,6 +98,7 @@
     --wash-1: #2b261f;
     --wash-2: #332d24;
     --night-plate: #2a3158;
+    --silver: #d4d9e1;
     --thread-1: #7c9ddb;
     --thread-2: #5bb5a2;
     --thread-3: #d0a04a;

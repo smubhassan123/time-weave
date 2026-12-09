@@ -1,0 +1,32 @@
+/* The size is set by the page that places the mark (`--mark-size`). */
+.mark {
+  display: block;
+  flex: none;
+  width: var(--mark-size, 28px);
+  height: var(--mark-size, 28px);
+}
+
+.thread1,
+.thread2,
+.thread3 {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.thread1 {
+  stroke: var(--thread-1);
+}
+
+.thread2 {
+  stroke: var(--thread-2);
+}
+
+.thread3 {
+  stroke: var(--thread-3);
+}
+
+.dot {
+  fill: var(--gilt);
+}

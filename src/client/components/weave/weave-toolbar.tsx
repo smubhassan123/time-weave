@@ -6,7 +6,7 @@ import { strings } from '@/shared/strings';
 
 import { DisplaySettingsButton } from '../display-settings-button';
 import { publicRoutes } from '../public-routes';
-import { Logo } from '../site-header';
+import { SiyarMark } from '../siyar-mark';
 
 import { PIGMENTS } from './layout';
 import { ViewMenu } from './view-menu';
@@ -57,7 +57,7 @@ export function WeaveToolbar({
   return (
     <div className={styles.toolbar} role="group" aria-label={text.controls.label}>
       <Link href={publicRoutes.home} className={styles.mark} aria-label={strings.appName}>
-        <Logo />
+        <SiyarMark />
       </Link>
       <Link href={publicRoutes.weaves} className={styles.back} aria-label={text.toolbar.back}>
         <span aria-hidden="true">‹</span>

@@ -1,3 +1,5 @@
+export { avatarKindOf } from './avatars';
+export type { AvatarKind } from './avatars';
 export { entityConventionIssues } from './entity-checks';
 export type { ConventionFields, EntityConventionIssue } from './entity-checks';
 export { defaultDisplayCalendars, displayDefaults } from './display';

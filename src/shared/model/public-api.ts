@@ -720,7 +720,7 @@ export type SearchGroupKey = z.infer<typeof searchGroupKeySchema>;
  * that form is (the title, the lineage) when it is one, and `mentions` the name of a person the text mentions whose name or
  * alias matched when the text itself has no such words (an Arabic-script mention found by
  * "siddiq"). `snippet` is the original text around the match, empty when there is none to show.
- * `entityType` is set for lives, and `size` for reading paths (their steps). `dates` are a life's
+ * `entityType` and `honorificKey` are set for lives (they pick the avatar), `size` for reading paths (their steps). `dates` are a life's
  * years or an event's dates, and `null` where the release has none (or the result has no date).
  */
 export const searchResultSchema = z.strictObject({
@@ -728,6 +728,7 @@ export const searchResultSchema = z.strictObject({
   label: nonBlankSchema,
   level: matchLevelSchema,
   entityType: entityTypeSchema.nullable(),
+  honorificKey: z.string().nullable(),
   size: z.int().min(0).nullable(),
   dates: dateWordsSchema.nullable(),
   matchedName: nonBlankSchema.nullable(),
