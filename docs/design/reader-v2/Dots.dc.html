@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Contents dots, before and after</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&amp;family=Amiri&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2a2420}a:hover{color:#c2462b}
+</style>
+</helmet>
+<div style="width:640px;box-sizing:border-box;padding:28px;background:#faf7f2;color:#2a2420;font-family:Inter,system-ui,sans-serif;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;font-size:13.5px">
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <h2 style="margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5c5249;font-weight:600">Before</h2>
+    <div style="display:flex;align-items:center;gap:12px;min-height:38px"><span style="flex:none;width:12px;height:12px;box-sizing:border-box;border:2px solid #7a5c9e;border-radius:50%;background:#7a5c9e"></span><span style="color:#5c5249">The change of the qibla</span></div>
+    <div style="display:flex;align-items:center;gap:12px;min-height:38px;background:#fffdf9;border-radius:8px"><span style="flex:none;width:12px;height:12px;box-sizing:border-box;border:2px solid #7a5c9e;border-radius:50%;background:#7a5c9e;box-shadow:0 0 0 2px #fffdf9,0 0 0 4px #c2462b"></span><span style="display:flex;flex-direction:column"><b>The Battle of Badr</b><span style="font-size:12px;color:#5c5249">Ramaḍān 2 AH · 624 CE</span></span></div>
+    <div style="display:flex;align-items:center;gap:12px;min-height:38px"><span style="flex:none;width:12px;height:12px;box-sizing:border-box;border:2px solid #7a5c9e;border-radius:50%;background:#faf7f2"></span><span>The Battle of Uḥud, a long title that wraps onto a second line</span></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <h2 style="margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#c2462b;font-weight:600">After</h2>
+    <ul style="list-style:none;margin:0;padding:0;border-left:1px solid #cdbfa8;display:flex;flex-direction:column"><li style="display:flex;gap:10px;align-items:flex-start;padding:5px 8px 5px 0;margin-left:-4px;"><span style="flex:none;width:7px;height:7px;border-radius:50%;background:#73685d;margin-top:6px"></span><span style="color:#5c5249">The change of the qibla</span></li><li aria-current="step" style="display:flex;gap:10px;align-items:flex-start;padding:5px 8px 5px 0;margin-left:-4px;"><span style="flex:none;width:7px;height:7px;border-radius:50%;background:#c2462b;margin-top:6px"></span><span style="display:flex;flex-direction:column;gap:2px;"><b style="font-weight:600">The Battle of Badr</b><span style="font-size:12px;color:#5c5249">Ramaḍān 2 AH · 624 CE</span></span></li><li style="display:flex;gap:10px;align-items:flex-start;padding:5px 8px 5px 0;margin-left:-4px;"><span style="flex:none;width:7px;height:7px;border-radius:50%;background:#73685d;margin-top:6px"></span><span style="color:#2a2420">The Battle of Uḥud, a long title that wraps onto a second line</span></li></ul>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":300}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

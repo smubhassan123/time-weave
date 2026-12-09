@@ -1,6 +1,6 @@
 # M76 — Logo and avatars for each kind of life
 
-[← M75](m75-current-revisions-and-columns.md) · [All milestones](README.md)
+[← M75](m75-current-revisions-and-columns.md) · [All milestones](README.md) · [M77 →](m77-reader-v2-page.md)
 
 | Module | Plan phase | Depends on |
 |---|---|---|

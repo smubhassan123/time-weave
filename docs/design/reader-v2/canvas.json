@@ -1,0 +1,112 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-09T08:45:00Z"
+  },
+  "title": "Event reading page, decluttered",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 1300,
+      "title": "Web \u00b7 reading an event (after, round 2)"
+    },
+    "Loading.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 760,
+      "title": "Web \u00b7 turning the page (bar and contents stay)"
+    },
+    "Phone.dc.html": {
+      "x": 0,
+      "y": 1420,
+      "w": 390,
+      "h": 844,
+      "title": "Phone \u00b7 reading an event (after)"
+    },
+    "Share.dc.html": {
+      "x": 470,
+      "y": 1420,
+      "w": 480,
+      "h": 290,
+      "title": "Share, without the edition checkbox"
+    },
+    "Dots.dc.html": {
+      "x": 1030,
+      "y": 1420,
+      "w": 640,
+      "h": 300,
+      "title": "Contents dots, before and after"
+    },
+    "Home.dc.html": {
+      "x": 1360,
+      "y": 860,
+      "w": 1280,
+      "h": 300,
+      "title": "Home \u00b7 the same top bar"
+    },
+    "Alt-TwoColumn.dc.html": {
+      "x": 0,
+      "y": 2420,
+      "w": 1280,
+      "h": 1400, "is_interactive": true,
+      "title": "Alternative \u00b7 two columns, like the person page"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Loading.dc.html",
+    "Phone.dc.html",
+    "Share.dc.html",
+    "Dots.dc.html",
+    "Home.dc.html",
+    "Alt-TwoColumn.dc.html"
+  ],
+  "notes": {
+    "head": {
+      "x": 0,
+      "y": -300,
+      "text": "Reading page: the seven changes",
+      "kind": "title1",
+      "maxW": 3300,
+      "w": 240
+    },
+    "n1": {
+      "x": 2720,
+      "y": 0,
+      "w": 560,
+      "text": "Round 2, from your comments:\n\u2022 Title plate with the event's picture is back; no Arabic title line.\n\u2022 No 'Madinah \u00b7 14 of 48' line above the title.\n\u2022 His part is quiet now: small type, no box, so the eye goes from the title to the event.\n\u2022 Right column: Read as (only lives with a narrative, hidden if only the life being read has one), People in this event (replaces Also alive then and the cast at the bottom), Sources, then How dates work.\n\u2022 'Before or after?' removed.\n\u2022 Wider, fluid gap between the columns: 40px on small screens up to 80px on large."
+    },
+    "n2": {
+      "x": 2720,
+      "y": 1240,
+      "w": 560,
+      "text": "Round 4: Siyar logo + site links + search in one top bar on every reader page (Home included). The life picker sits above the contents; \u2039 14 of 48 \u203a, Weave beside someone and Aa sit above the article. '9 of 48 read' removed. The Time order / author's telling toggle is back (kept for now).\nQur\u2019an and hadith: a quotation sits inside the story wherever the author placed it; every linked passage is also listed under the story ('Revealed during this event' etc.).\nEarlier rounds: contents list replaces 'Where this sits'; small dots, red current, on the line; no edition checkbox."
+    },
+    "shape-7iuvvs": {
+      "css": {
+        "background-color": "transparent"
+      },
+      "h": 86,
+      "kind": "rect",
+      "w": 1316,
+      "x": -18,
+      "y": 77
+    },
+    "alt": {
+      "x": 1360,
+      "y": 2420,
+      "w": 560,
+      "text": "Alternative, modelled on the person page: one wide column for the event (title plate, chips, quiet part, story, Next + Weave beside someone, passages, People in this event as cards with Read as links) and a right column with an 'In this life' card (\u2039 14 of 48 \u203a, order toggle, and the life's events on a year line, like Life at a glance), then Sources and How dates work. The life picker is in the breadcrumb (Lives \u203a Muhammad \ufdfa \u25be \u203a event). No left contents column; on phones the card drops under the story.\n\nPeople in this event: the right column shows only the first few people, each with their avatar. 'All 314 people ›' opens the full list in a pop-up on wide screens and a sliding tray from the bottom on phones (the app's existing Sheet), so the column never grows past the screen. The list inside scrolls.\n\nIn this life: when the periods list scrolls, the header of the period being scrolled through sticks to the top of the list, so you always see which period you are in.\n\nRead as: a small pill dropdown at the right end of the date chips row. It lists the life being read plus everyone in this event who has their own headline or narrative. It only appears when at least one person besides the life being read has a narrative; otherwise the chips row has nothing on the right. Picking someone reloads the page read as them."
+    }
+  },
+  "designSystems": [],
+  "attachments": {}
+}
