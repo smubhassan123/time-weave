@@ -168,9 +168,9 @@ describe('"Means: …" for every kind of rule', () => {
         return date.fields;
       })(),
     });
-    expect(
-      eventRuleText(momentRule, { eventId: EVENT_ID, kind: 'momentary' }, labels).sentence,
-    ).toBe('It happened in 627 CE');
+    expect(eventRuleText(momentRule, { eventId: EVENT_ID }, labels).sentence).toBe(
+      'It happened in 627 CE',
+    );
   });
 
   it('adds the Hijri two-day allowance for the moon to a Hijri date’s meaning', () => {

@@ -6,6 +6,7 @@ import {
   deleteEntityResponseSchema,
   drawingResponseSchema,
   editResponseSchema,
+  eventOrderResponseSchema,
   editSavedSchema,
   hadithCollectionSchema,
   importResponseSchema,
@@ -15,6 +16,7 @@ import {
   uploadTicketSchema,
   workingCopySavedSchema,
   type BoundsQuery,
+  type EventOrderQuery,
   type Drawing,
   type ImportRequest,
   type MarkAllReadyRequest,
@@ -45,6 +47,17 @@ async function written<T>(call: Promise<ApiResult<T>>): Promise<ApiResult<T>> {
 const boundsQueryString = (query: BoundsQuery): string =>
   `?${new URLSearchParams({ eventId: query.eventId, ...(query.entityId === undefined ? {} : { entityId: query.entityId }) }).toString()}`;
 
+/** What a save also asks for: the event's bounds (`?eventId=&entityId=`) or its order (`?order=`). */
+const editQueryString = (options: {
+  readonly bounds?: BoundsQuery;
+  readonly order?: EventOrderQuery;
+}): string =>
+  options.bounds !== undefined
+    ? boundsQueryString(options.bounds)
+    : options.order !== undefined
+      ? `?${new URLSearchParams({ order: options.order.eventId }).toString()}`
+      : '';
+
 /**
  * The author API's calls, each with its path and response schema stated once. Components use
  * these, never `apiFetch` with a path of their own.
@@ -67,23 +80,24 @@ export const authorApi = {
   /**
    * Saves a batch of changes; answers with what changed and the check after it. `keepalive`
    * lets a save made as the page closes finish. With `bounds` (an editor that shows an event's
-   * dates) the answer also holds what the rules solve that event to, from the same plan as the
-   * check, so the editor does not ask for it again.
+   * dates) or `order` (one that shows how its order was worked out) the answer
+   * also holds that, from the same plan as the check, so the editor does not ask for it again.
    */
   saveEdit: (
     edit: WorkspaceEdit,
-    options: { readonly keepalive?: boolean; readonly bounds?: BoundsQuery } = {},
+    options: {
+      readonly keepalive?: boolean;
+      readonly bounds?: BoundsQuery;
+      readonly order?: EventOrderQuery;
+    } = {},
   ) =>
     written(
-      apiFetch(
-        `/author/edits${options.bounds === undefined ? '' : boundsQueryString(options.bounds)}`,
-        {
-          method: 'POST',
-          body: edit,
-          schema: editResponseSchema,
-          ...(options.keepalive === true ? { keepalive: true } : {}),
-        },
-      ),
+      apiFetch(`/author/edits${editQueryString(options)}`, {
+        method: 'POST',
+        body: edit,
+        schema: editResponseSchema,
+        ...(options.keepalive === true ? { keepalive: true } : {}),
+      }),
     ),
 
   /**
@@ -146,6 +160,16 @@ export const authorApi = {
     apiFetch(`/author/bounds${boundsQueryString(query)}`, {
       method: 'GET',
       schema: boundsResponseSchema,
+    }),
+
+  /**
+   * How the rules order one event against the events near it, and the rules that decide each
+   * answer, or why that cannot be said yet.
+   */
+  eventOrder: (query: EventOrderQuery) =>
+    apiFetch(`/author/event-order?${new URLSearchParams({ eventId: query.eventId }).toString()}`, {
+      method: 'GET',
+      schema: eventOrderResponseSchema,
     }),
 
   /**

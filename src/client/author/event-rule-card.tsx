@@ -424,6 +424,7 @@ export function EventRuleCard({
     : { sentence: text.incomplete, means: result.message };
   return (
     <RuleCardFrame
+      ruleId={draft.id}
       words={words}
       cited={citedLine(draft.citations, catalog.sources)}
       error={error}

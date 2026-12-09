@@ -15,6 +15,7 @@ export {
 } from './assets';
 export { readAuthorBounds, readAuthorPathTiming } from './bounds';
 export { checkAuthorWorkspace } from './check';
+export { readAuthorEventOrder } from './event-order';
 export {
   listAuthorArchivedEntities,
   listAuthorEntities,

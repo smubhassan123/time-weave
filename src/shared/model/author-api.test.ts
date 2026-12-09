@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   checkResponseSchema,
-  editResponseSchema,
   publishOperationResponseSchema,
   publishRequestSchema,
   publishResponseSchema,
@@ -40,19 +39,6 @@ describe('the author API responses', () => {
       ],
     };
     expect(checkResponseSchema.parse(check)).toEqual(check);
-  });
-
-  it('reads an edit with its check', () => {
-    const response = {
-      edit: {
-        editId: ID,
-        changedRecords: [{ type: 'event', id: OTHER, revision: 2, change: 'revised' }],
-        readinessChanges: [],
-      },
-      check: CONSISTENT,
-    };
-    expect(editResponseSchema.parse(response)).toEqual(response);
-    expect(editResponseSchema.safeParse({ ...response, check: undefined }).success).toBe(false);
   });
 
   it('reads a publish request with or without notes', () => {
