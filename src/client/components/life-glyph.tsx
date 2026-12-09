@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { avatarKindOf } from '@/shared/conventions';
-import type { AvatarKind } from '@/shared/conventions';
+import { avatarOf } from '@/shared/conventions';
+import type { AvatarKey } from '@/shared/conventions';
 import type { EntityType } from '@/shared/model';
 
 import styles from './life-glyph.module.css';
@@ -32,58 +32,73 @@ function Star() {
   );
 }
 
-/** What each kind of avatar draws on its plate. A prophet's plate is the night plate, always. */
-const AVATARS: Record<AvatarKind, { readonly night: boolean; readonly shapes: ReactNode }> = {
-  'the-prophet': {
-    night: true,
+/** The four-point star of the companions, drawn in the ground colour. */
+function CompanionStar() {
+  return (
+    <g className={styles.ground}>
+      <path
+        d="M26 11 L30 22 L41 26 L30 30 L26 41 L22 30 L11 26 L22 22 Z"
+        className={styles.line}
+        strokeWidth="2.4"
+      />
+    </g>
+  );
+}
+
+/** The four-petal rosette of the female companions, drawn in the ground colour. */
+function Rosette() {
+  return (
+    <g className={styles.ground}>
+      {[0, 90, 180, 270].map((degrees) => (
+        <ellipse
+          key={degrees}
+          cx="26"
+          cy="17"
+          rx="4.6"
+          ry="8.5"
+          transform={`rotate(${String(degrees)} 26 26)`}
+          className={styles.line}
+          strokeWidth="2.2"
+        />
+      ))}
+      <circle cx="26" cy="26" r="2.6" className={styles.dot} />
+    </g>
+  );
+}
+
+/**
+ * What each avatar draws, and on which plate: the night plate (a prophet's, always), a rank's
+ * plate (a companion group's, fixed colours), or by default the pigment the life's id picks.
+ */
+const AVATARS: Record<
+  AvatarKey,
+  { readonly plate?: string | undefined; readonly shapes: ReactNode }
+> = {
+  'khatam-gilt': {
+    plate: styles.night,
     shapes: (
       <g className={styles.gilt}>
         <Star />
       </g>
     ),
   },
-  prophet: {
-    night: true,
+  'khatam-silver': {
+    plate: styles.night,
     shapes: (
       <g className={styles.silver}>
         <Star />
       </g>
     ),
   },
-  companion: {
-    night: false,
-    shapes: (
-      <g className={styles.ground}>
-        <path
-          d="M26 11 L30 22 L41 26 L30 30 L26 41 L22 30 L11 26 L22 22 Z"
-          className={styles.line}
-          strokeWidth="2.4"
-        />
-      </g>
-    ),
-  },
-  'companion-female': {
-    night: false,
-    shapes: (
-      <g className={styles.ground}>
-        {[0, 90, 180, 270].map((degrees) => (
-          <ellipse
-            key={degrees}
-            cx="26"
-            cy="17"
-            rx="4.6"
-            ry="8.5"
-            transform={`rotate(${String(degrees)} 26 26)`}
-            className={styles.line}
-            strokeWidth="2.2"
-          />
-        ))}
-        <circle cx="26" cy="26" r="2.6" className={styles.dot} />
-      </g>
-    ),
-  },
-  person: {
-    night: false,
+  star: { shapes: <CompanionStar /> },
+  'star-caliph': { plate: styles.rankCaliph, shapes: <CompanionStar /> },
+  'star-ten': { plate: styles.rankTen, shapes: <CompanionStar /> },
+  'star-family': { plate: styles.rankFamily, shapes: <CompanionStar /> },
+  'star-badr': { plate: styles.rankBadr, shapes: <CompanionStar /> },
+  rosette: { shapes: <Rosette /> },
+  'rosette-family': { plate: styles.rankFamily, shapes: <Rosette /> },
+  'rosette-mothers': { plate: styles.rankMothers, shapes: <Rosette /> },
+  line: {
     shapes: (
       <g className={styles.ground}>
         <path d="M12 26 H40" className={styles.line} strokeWidth="2.6" />
@@ -91,8 +106,28 @@ const AVATARS: Record<AvatarKind, { readonly night: boolean; readonly shapes: Re
       </g>
     ),
   },
-  polity: {
-    night: false,
+  point: {
+    shapes: (
+      <g className={styles.ground}>
+        <circle cx="26" cy="26" r="6" className={styles.dot} />
+      </g>
+    ),
+  },
+  ring: {
+    shapes: (
+      <g className={styles.ground}>
+        <circle cx="26" cy="26" r="9" className={styles.line} strokeWidth="2.6" />
+      </g>
+    ),
+  },
+  arc: {
+    shapes: (
+      <g className={styles.ground}>
+        <path d="M14 31 C18 19 34 19 38 31" className={styles.line} strokeWidth="2.6" />
+      </g>
+    ),
+  },
+  arch: {
     shapes: (
       <g className={styles.ground}>
         <path
@@ -109,8 +144,7 @@ const AVATARS: Record<AvatarKind, { readonly night: boolean; readonly shapes: Re
       </g>
     ),
   },
-  group: {
-    night: false,
+  circles: {
     shapes: (
       <g className={styles.ground}>
         {(
@@ -135,25 +169,28 @@ const AVATARS: Record<AvatarKind, { readonly night: boolean; readonly shapes: Re
 };
 
 /**
- * The avatar of a life (M76): a round plate with a shape that says what kind of life it is
- * (`avatarKindOf`). The plate is the pigment its id picks, except for a prophet's, which is
- * always the night plate. Decoration only, so it is hidden from readers of the page. The page
+ * The avatar of a life (M76, M82): a round plate with a shape that says what kind of life it is
+ * and which of its kind's avatars the author chose (`avatarOf`). The plate is the pigment its id
+ * picks, except for a prophet's, which is always the night plate, and a companion group's, which
+ * is the group's colour. Decoration only, so it is hidden from readers of the page. The page
  * that places it sets the size (`--glyph-size`); a card is 52px.
  */
 export function LifeGlyph({
   id,
   entityType,
   honorificKey,
+  avatarKey,
 }: {
   readonly id: string;
   readonly entityType: EntityType;
   readonly honorificKey: string | null;
+  readonly avatarKey: string | null;
 }) {
-  const avatar = AVATARS[avatarKindOf(entityType, honorificKey)];
+  const avatar = AVATARS[avatarOf(entityType, honorificKey, avatarKey)];
   return (
     <svg
       viewBox="0 0 52 52"
-      className={[styles.glyph, avatar.night ? styles.night : toneOf(id)].join(' ')}
+      className={[styles.glyph, avatar.plate ?? toneOf(id)].join(' ')}
       aria-hidden="true"
     >
       <circle cx="26" cy="26" r="26" className={styles.plate} />

@@ -18,6 +18,7 @@ const entity = {
   about: null,
   isOngoing: false,
   honorificKey: null,
+  avatarKey: null,
   imageryPolicy: 'default',
 };
 

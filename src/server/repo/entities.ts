@@ -11,7 +11,7 @@ export type EntityVersionRow = TableRow<'entity_versions'>;
 
 /** What the release plan reads of a current version: the columns below, and no others. */
 export const ENTITY_PLAN_COLUMNS =
-  'entity_id,revision,display_name,names,aliases,summary,about,about_schema_version,about_refs,is_ongoing,honorific_key,imagery_policy,name_search';
+  'entity_id,revision,display_name,names,aliases,summary,about,about_schema_version,about_refs,is_ongoing,honorific_key,avatar_key,imagery_policy,name_search';
 export type EntityPlanVersion = SelectedRow<'entity_versions', typeof ENTITY_PLAN_COLUMNS>;
 export type NewEntityVersion = TableInsert<'entity_versions'>;
 

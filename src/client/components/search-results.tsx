@@ -68,6 +68,7 @@ function Result({ result, group }: { result: SearchResult; group: SearchGroupKey
               id={result.id}
               entityType={result.entityType}
               honorificKey={result.honorificKey}
+              avatarKey={result.avatarKey}
             />
           )}
         </span>

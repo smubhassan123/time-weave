@@ -1,12 +1,13 @@
 import type { EntityType } from '@/shared/model';
 
+import { avatarChoicesOf, avatarKindOf } from './avatars';
 import { entityTypeConventions } from './entity-types';
 import { honorificKeySchema } from './honorifics';
 import { imageryPolicyIssue, imageryPolicySchema } from './imagery';
 
 /** One thing the conventions refuse about an entity version, and the field it is about. */
 export interface EntityConventionIssue {
-  readonly column: 'honorificKey' | 'imageryPolicy' | 'isOngoing';
+  readonly column: 'honorificKey' | 'avatarKey' | 'imageryPolicy' | 'isOngoing';
   readonly message: string;
 }
 
@@ -15,6 +16,12 @@ export interface ConventionFields {
   readonly honorificKey: string | null;
   readonly imageryPolicy: string;
   readonly isOngoing: boolean;
+}
+
+/** The fields of an entity version that decide which avatar it can have. */
+export interface AvatarFields {
+  readonly honorificKey: string | null;
+  readonly avatarKey: string | null;
 }
 
 /**
@@ -52,4 +59,26 @@ export function entityConventionIssues(
     issues.push({ column: 'isOngoing', message: `a ${entityType} cannot be ongoing` });
   }
   return issues;
+}
+
+/**
+ * What the conventions warn about in an entity version, and no more: an avatar key that is not
+ * one of its kind's choices (for example after its honorific changed from companion to none).
+ * It never stops a save or a release; readers see the kind's default avatar (M82).
+ */
+export function entityConventionWarnings(
+  version: AvatarFields,
+  entityType: EntityType,
+): EntityConventionIssue[] {
+  const kind = avatarKindOf(entityType, version.honorificKey);
+  const { avatarKey } = version;
+  if (avatarKey === null || avatarChoicesOf(kind).some((choice) => choice === avatarKey)) {
+    return [];
+  }
+  return [
+    {
+      column: 'avatarKey',
+      message: `avatar "${avatarKey}" is not one of the avatars of a ${kind}, so readers see the default`,
+    },
+  ];
 }

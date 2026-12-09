@@ -35,6 +35,7 @@ const entity = {
   about: story,
   isOngoing: false,
   honorificKey: 'companion',
+  avatarKey: null,
   imageryPolicy: 'default',
 };
 

@@ -27,6 +27,7 @@ export const contents: ReadingContents = {
     honorific: undefined,
     entityType: 'person',
     honorificKey: null,
+    avatarKey: null,
     ...{},
   },
   order: 'time',
@@ -46,6 +47,7 @@ export const entity = (id: string, name: string, arabic: string | null) => ({
   name,
   arabic,
   honorificKey: null,
+  avatarKey: null,
 });
 export const ALI = entity(LIFE, 'ʿAlī', 'علي');
 export const ABU_BAKR = entity(OTHER, 'Abu Bakr', 'أبو بكر');
@@ -166,6 +168,7 @@ export const lifeRow = (id: string, name: string) => ({
   honorific: undefined,
   entityType: 'person',
   honorificKey: null,
+  avatarKey: null,
   events: 3,
   lifespan: { ah: '23 BH–11 AH', ce: '605–632 CE' },
   aliases: [],

@@ -95,14 +95,14 @@ isOneToOne: false
                   ]
                 },"entity_versions": {
                   Row: {
-                    "about": Json | null,"about_refs": Json | null,"about_schema_version": number | null,"aliases": (string)[],"created_at": string,"display_name": string,"entity_id": string,"honorific_key": string | null,"imagery_policy": string,"is_ongoing": boolean,"name_search": string,"names": NonNullable<Json>,"revision": number,"summary": string | null
+                    "about": Json | null,"about_refs": Json | null,"about_schema_version": number | null,"aliases": (string)[],"avatar_key": string | null,"created_at": string,"display_name": string,"entity_id": string,"honorific_key": string | null,"imagery_policy": string,"is_ongoing": boolean,"name_search": string,"names": NonNullable<Json>,"revision": number,"summary": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "about"?: Json | null,"about_refs"?: Json | null,"about_schema_version"?: number | null,"aliases"?: (string)[],"created_at"?: string,"display_name": string,"entity_id": string,"honorific_key"?: string | null,"imagery_policy"?: string,"is_ongoing"?: boolean,"name_search"?: string,"names"?: NonNullable<Json>,"revision": number,"summary"?: string | null
+                    "about"?: Json | null,"about_refs"?: Json | null,"about_schema_version"?: number | null,"aliases"?: (string)[],"avatar_key"?: string | null,"created_at"?: string,"display_name": string,"entity_id": string,"honorific_key"?: string | null,"imagery_policy"?: string,"is_ongoing"?: boolean,"name_search"?: string,"names"?: NonNullable<Json>,"revision": number,"summary"?: string | null
                   }
                   Update: {
-                    "about"?: Json | null,"about_refs"?: Json | null,"about_schema_version"?: number | null,"aliases"?: (string)[],"created_at"?: string,"display_name"?: string,"entity_id"?: string,"honorific_key"?: string | null,"imagery_policy"?: string,"is_ongoing"?: boolean,"name_search"?: string,"names"?: NonNullable<Json>,"revision"?: number,"summary"?: string | null
+                    "about"?: Json | null,"about_refs"?: Json | null,"about_schema_version"?: number | null,"aliases"?: (string)[],"avatar_key"?: string | null,"created_at"?: string,"display_name"?: string,"entity_id"?: string,"honorific_key"?: string | null,"imagery_policy"?: string,"is_ongoing"?: boolean,"name_search"?: string,"names"?: NonNullable<Json>,"revision"?: number,"summary"?: string | null
                   }
                   Relationships: [
                     {
@@ -823,7 +823,7 @@ isOneToOne: true
 { Args: { "r": unknown }; Returns: string
                            },
 "tw_current_entity_versions":
-{ Args: { "p_ids": string[] }; Returns: { "about": Json | null; "about_refs": Json | null; "about_schema_version": number | null; "aliases": (string)[]; "created_at": string; "display_name": string; "entity_id": string; "honorific_key": string | null; "imagery_policy": string; "is_ongoing": boolean; "name_search": string; "names": NonNullable<Json>; "revision": number; "summary": string | null }[]
+{ Args: { "p_ids": string[] }; Returns: { "about": Json | null; "about_refs": Json | null; "about_schema_version": number | null; "aliases": (string)[]; "avatar_key": string | null; "created_at": string; "display_name": string; "entity_id": string; "honorific_key": string | null; "imagery_policy": string; "is_ongoing": boolean; "name_search": string; "names": NonNullable<Json>; "revision": number; "summary": string | null }[]
                            },
 "tw_current_event_versions":
 { Args: { "p_ids": string[] }; Returns: { "body": Json | null; "body_refs": Json | null; "body_schema_version": number | null; "created_at": string; "display_class": string; "event_id": string; "kind": string; "look": string; "place_id": string | null; "revision": number; "summary": string | null; "title": string; "title_ar": string | null; "title_search": string }[]

@@ -32,6 +32,7 @@ export function entityVersion(entityId: string, displayName = 'Abu Bakr'): Entit
     about: null,
     isOngoing: false,
     honorificKey: null,
+    avatarKey: null,
     imageryPolicy: 'default',
   };
 }

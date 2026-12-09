@@ -50,6 +50,7 @@ const person = (
     about_refs: null,
     is_ongoing: false,
     honorific_key: null,
+    avatar_key: null,
   },
 });
 
@@ -61,6 +62,7 @@ const people = [
       ...person(AISHA, 'ʿĀʾishah', {}).version,
       names: { version: 1, english: 'ʿĀʾishah', nasab: 'bint al-Ṣiddīq' },
       honorific_key: 'companion-female',
+      avatar_key: null,
     },
   },
   {

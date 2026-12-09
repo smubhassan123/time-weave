@@ -48,6 +48,7 @@ describe('the head of a person page', () => {
       arabic="أبو بكر"
       honorific={honorifics.companion.forms}
       honorificKey="companion"
+      avatarKey={null}
       summary="A cloth merchant of Mecca."
       aboutHtml={null}
       parts={[
@@ -102,6 +103,7 @@ describe('the head of a person page', () => {
         arabic="أبو بكر"
         honorific={undefined}
         honorificKey={null}
+        avatarKey={null}
         summary="A cloth merchant of Mecca."
         aboutHtml={'<p dir="auto">Tall and lean.</p>'}
         parts={[]}
@@ -129,6 +131,7 @@ describe('the head of a person page', () => {
         arabic={undefined}
         honorific={undefined}
         honorificKey={null}
+        avatarKey={null}
         summary={null}
         aboutHtml={null}
         parts={[]}
@@ -413,6 +416,7 @@ describe('the sections of a person page', () => {
             honorific: undefined,
             entityType: 'person',
             honorificKey: null,
+            avatarKey: null,
             shared: 1,
           },
         ]}

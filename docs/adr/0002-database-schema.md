@@ -128,6 +128,7 @@ create table entity_versions (
   /* rt(about) */       -- named `about` since M51; it was `body`, and the rename kept every revision
   is_ongoing      boolean not null default false,
   honorific_key   text    check (honorific_key ~ '^[a-z][a-z0-9_-]*$'),
+  avatar_key      text    check (avatar_key ~ '^[a-z][a-z0-9_-]*$'),   -- M82; null is the kind's default
   imagery_policy  text    not null default 'default' check (imagery_policy ~ '^[a-z][a-z0-9_-]*$'),
   created_at      timestamptz not null default now(),
   primary key (entity_id, revision)
@@ -137,7 +138,7 @@ create index entity_versions_name_search_trgm on entity_versions using gin (name
 
 - `entity_type`, `lifespan_event_id`, and `created_at` never change (trigger).
 - The composite foreign key makes a lifespan event belong to its own entity: it requires `events.owner_entity_id = entities.id`. It is deferred so an entity and its lifespan event can be inserted in one transaction. This is M5's "every entity requires a lifespan event" check.
-- `names` holds the conventions' name schema payload (ism, nasab, kunya, laqab, nisba, Arabic script, transliteration, English form), carrying its own `version` key, validated by `src/shared/conventions` (M12). `honorific_key` and `imagery_policy` hold keys the conventions define.
+- `names` holds the conventions' name schema payload (ism, nasab, kunya, laqab, nisba, Arabic script, transliteration, English form), carrying its own `version` key, validated by `src/shared/conventions` (M12). `honorific_key`, `avatar_key` (M82; null means the default avatar of the life's kind) and `imagery_policy` hold keys the conventions define.
 - A deferred constraint trigger checks that every identity row has a revision 1 by the end of its transaction.
 
 ### Events
@@ -804,7 +805,7 @@ There is no outbox, queue, job, or schedule table anywhere in MVP 1 (rule 8 in [
 
 **Why this does not weaken release immutability.** The component input hash covers each participation's role key and enabled flag (plan §6.3), and a key always means the same timing property, so the hash fully determines the implied rules. Only display labels can drift.
 
-**The conventions version.** `src/shared/conventions` exports `CONVENTIONS_VERSION`, and every release records it in `releases.conventions_version`. Bump it whenever the module's behaviour changes: the starter role list or a label, the name schema or its validator, honorific keys or display forms, the imagery policy, the default display calendars, or the page looks. It does not cover the author's records, including custom roles, which are data in the database and are pinned to a release through participations. A role's timing property can never change, so the version does not enter the component input hash, and a conventions bump never re-solves anything by itself. The version tells a reader of an old release which conventions built it, and tells the renderer which honorific forms and name layout to use for that release.
+**The conventions version.** `src/shared/conventions` exports `CONVENTIONS_VERSION`, and every release records it in `releases.conventions_version`. Bump it whenever the module's behaviour changes: the starter role list or a label, the name schema or its validator, honorific keys or display forms, the avatar keys of each kind (M82), the imagery policy, the default display calendars, or the page looks. It does not cover the author's records, including custom roles, which are data in the database and are pinned to a release through participations. A role's timing property can never change, so the version does not enter the component input hash, and a conventions bump never re-solves anything by itself. The version tells a reader of an old release which conventions built it, and tells the renderer which honorific forms and name layout to use for that release.
 
 **Authorization.** Only the author can insert into `roles`, and only a row with `is_builtin = false` (a policy check). Built-in rows come from migrations.
 

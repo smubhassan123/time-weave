@@ -48,6 +48,7 @@ function versionRow(
     about_refs: null,
     is_ongoing: false,
     honorific_key: null,
+    avatar_key: null,
     imagery_policy: 'default',
     created_at: '2026-01-01T00:00:00Z',
     ...patch,
@@ -216,6 +217,7 @@ describe('entityVersionOfRow', () => {
           about: doc,
           about_schema_version: 1,
           honorific_key: 'companion',
+          avatar_key: 'star-ten',
           aliases: ['al-ʿAtīq'],
           summary: 'A merchant.',
         }),
@@ -226,6 +228,7 @@ describe('entityVersionOfRow', () => {
       aliases: ['al-ʿAtīq'],
       summary: 'A merchant.',
       honorificKey: 'companion',
+      avatarKey: 'star-ten',
       about: { schemaVersion: 1, doc },
     });
   });

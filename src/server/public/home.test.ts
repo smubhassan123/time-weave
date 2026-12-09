@@ -117,6 +117,7 @@ describe('the home page data', () => {
         about_refs: null,
         is_ongoing: false,
         honorific_key: null,
+        avatar_key: null,
       },
     }));
     const result = await home(withRepos({ releasedEntities: () => Promise.resolve(many) }));
@@ -138,6 +139,7 @@ describe('the home page data', () => {
                 names: { version: 1, english: 'Ali', arabic: 'علي' },
                 summary: 'Raised in the Prophet’s house; the fourth caliph.',
                 honorific_key: 'companion',
+                avatar_key: null,
               },
             }
           : {},
@@ -150,11 +152,11 @@ describe('the home page data', () => {
       summary: 'Raised in the Prophet’s house; the fourth caliph.',
       honorific: honorifics.companion.forms,
     });
-    expect(ali).toMatchObject({ entityType: 'person', honorificKey: 'companion' });
+    expect(ali).toMatchObject({ entityType: 'person', honorificKey: 'companion', avatarKey: null });
     const abuBakr = (await home(deps)).tabs[0]?.lives.find((life) => life.id === ABU_BAKR);
     expect(abuBakr?.arabic).toBeUndefined();
     expect(abuBakr?.honorific).toBeUndefined();
-    expect(abuBakr).toMatchObject({ entityType: 'person', honorificKey: null });
+    expect(abuBakr).toMatchObject({ entityType: 'person', honorificKey: null, avatarKey: null });
   });
 
   it('gives the years of a life in both calendars from the release’s own windows', async () => {

@@ -36,6 +36,22 @@
 .night {
   --plate: var(--night-plate);
 }
+/* A companion group's plate (M82), the colours of "Jewel by rank". */
+.rankCaliph {
+  --plate: var(--rank-caliph);
+}
+.rankTen {
+  --plate: var(--rank-ten);
+}
+.rankFamily {
+  --plate: var(--rank-family);
+}
+.rankMothers {
+  --plate: var(--rank-mothers);
+}
+.rankBadr {
+  --plate: var(--rank-badr);
+}
 .tone1 {
   --plate: var(--thread-1);
 }

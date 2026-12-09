@@ -11,6 +11,7 @@ const life = (id: string, extra: Partial<CompareLife> = {}): CompareLife => ({
   honorific: undefined,
   entityType: 'person' as const,
   honorificKey: null,
+  avatarKey: null,
   role: null,
   shared: null,
   ...extra,
@@ -23,6 +24,7 @@ const listed = (id: string, arabic?: string) => ({
   honorific: undefined,
   entityType: 'person' as const,
   honorificKey: null,
+  avatarKey: null,
   events: 5,
   lifespan: null,
 });

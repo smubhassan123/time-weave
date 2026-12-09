@@ -61,6 +61,7 @@ export const entityVersionSchema = z.strictObject({
   about: storyFieldSchema.nullable(),
   isOngoing: z.boolean(),
   honorificKey: identifierSchema.nullable(),
+  avatarKey: identifierSchema.nullable(),
   imageryPolicy: identifierSchema,
 });
 export type EntityVersion = z.infer<typeof entityVersionSchema>;

@@ -26,7 +26,7 @@ Designs: the canvas *Siyar logos and avatars* (https://claude.ai/artifact/XuXuL5
 
 | Group | Token | Light | Dark |
 |---|---|---|---|
-| Caliphs | `--rank-caliph` | `#b08a3e` | `#d1a94f` |
+| Caliphs | `--rank-caliph` | `#af893d` (board `#b08a3e`, see below) | `#d1a94f` |
 | Rest of the Ten | `--rank-ten` | `#2f6b4a` | `#5fae86` |
 | Family | `--rank-family` | `#8e3b46` | `#d97f8c` |
 | Mothers of the Believers | `--rank-mothers` | `#6b4c7e` | `#b492c8` |
@@ -51,3 +51,13 @@ The board's "everyone else in stone" is not part of this milestone: a companion 
 - [ ] The picker only ever offers the avatars of the life's kind, and prophets, polities and groups show their one avatar without a choice.
 - [ ] A life with no choice looks exactly as it does after M76.
 - [ ] Changing a life's honorific to one whose kind does not include the chosen avatar falls back to the new kind's default and says so.
+
+## Decisions made while building
+
+- **The keys** (`src/shared/conventions/avatars.ts`, one table, a key belongs to one kind): `khatam-gilt` (the-prophet); `khatam-silver` (prophet); `star`, `star-caliph`, `star-ten`, `star-family`, `star-badr` (companion); `rosette`, `rosette-family`, `rosette-mothers` (companion-female); `line`, `point`, `ring`, `arc` (person); `arch` (polity); `circles` (group). The column checks the format only (`^[a-z][a-z0-9_-]*$`), as for `honorific_key`. The picker's labels are `strings.author.entity.editor.avatar.names`.
+- **Choosing the default stores `null`.** The picker reports the kind's first choice as no choice, so a life that never left the default and one that picked it again are the same, and a later change of a kind's default reaches both.
+- **A release needs no new copy step.** A release names its entity versions by `(entity_id, revision)` in `release_items`, and the public reads join through that pin, so the avatar travels with the version it was saved on. The migration is one column; no SQL function names the columns of an entity version, so none is recreated, there is no `m82_hand_checks.sql`, and the readers' selects (`ENTITY_PLAN_COLUMNS`, the public entity columns) just gain `avatar_key`.
+- **Where the warning shows.** `entityConventionWarnings` (`entity-checks.ts`) is separate from `entityConventionIssues`, which refuses a save; a key that does not fit is never refused (the editor drops it before saving, and an import never sets it). The release build lists it as a `BuildWarning` (`avatar_not_fitting`, with the entity id), so a publish answers "published, with N warnings" and the publish response carries its message.
+- **The drop happens in the editor, not in the picker.** The picker is a controlled component (`value`, `dropped`, `onChange`); the entity editor clears an avatar that no longer fits when the honorific or the type changes (`withFittingAvatar`) and passes the dropped key down for the note.
+- **An import update keeps the avatar** the author chose: the import has no avatar column, so it copies the current version's key forward.
+- **The light caliph plate is `#af893d`, not the board's `#b08a3e`.** `--ground` on `#b08a3e` is 2.9997:1, just under the 3:1 the tokens test asks; one step darker in each channel reaches 3.04:1 and looks the same.

@@ -680,6 +680,8 @@ function finishEntity(state: State, draft: EntityDraft, nameLookup: NameLookup):
     about,
     isOngoing: given(record.isOngoing, current?.isOngoing ?? false),
     honorificKey: given(record.honorificKey, current?.honorificKey ?? null),
+    // An import has no avatar column (M82): an update keeps the one the author chose.
+    avatarKey: current?.avatarKey ?? null,
     imageryPolicy: given(record.imageryPolicy, current?.imageryPolicy ?? 'default'),
   });
   if (!version.success) {

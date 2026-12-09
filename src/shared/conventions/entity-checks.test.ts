@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { entityConventionIssues } from './entity-checks';
+import { entityConventionIssues, entityConventionWarnings } from './entity-checks';
 
 const fine = { honorificKey: null, imageryPolicy: 'default', isOngoing: false };
 
@@ -37,5 +37,42 @@ describe('the conventions an entity version is held to', () => {
     expect(entityConventionIssues(ongoing, 'person')).toEqual([
       { column: 'isOngoing', message: 'a person cannot be ongoing' },
     ]);
+  });
+});
+
+describe('the avatar warning', () => {
+  const none = { honorificKey: null, avatarKey: null };
+
+  it('is silent for no avatar and for one of the kind’s choices', () => {
+    expect(entityConventionWarnings(none, 'person')).toEqual([]);
+    expect(entityConventionWarnings({ honorificKey: null, avatarKey: 'ring' }, 'person')).toEqual(
+      [],
+    );
+    expect(
+      entityConventionWarnings({ honorificKey: 'companion', avatarKey: 'star-badr' }, 'person'),
+    ).toEqual([]);
+    expect(entityConventionWarnings({ honorificKey: null, avatarKey: 'arch' }, 'polity')).toEqual(
+      [],
+    );
+  });
+
+  it('names the key and the kind when the key does not fit, for example after the honorific changed', () => {
+    expect(
+      entityConventionWarnings({ honorificKey: null, avatarKey: 'star-caliph' }, 'person'),
+    ).toEqual([
+      {
+        column: 'avatarKey',
+        message:
+          'avatar "star-caliph" is not one of the avatars of a person, so readers see the default',
+      },
+    ]);
+    expect(
+      entityConventionWarnings({ honorificKey: 'companion-female', avatarKey: 'star' }, 'person'),
+    ).toEqual([
+      { column: 'avatarKey', message: expect.stringContaining('a companion-female') as string },
+    ]);
+    expect(
+      entityConventionWarnings({ honorificKey: null, avatarKey: 'nonsense' }, 'group'),
+    ).toEqual([{ column: 'avatarKey', message: expect.stringContaining('"nonsense"') as string }]);
   });
 });

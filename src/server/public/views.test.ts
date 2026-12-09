@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import type { EntityRecord } from '@/server/repo/public-content';
 import type { PublicExplanation, PublicResolvedEvent } from '@/server/repo/public-timing';
 import type { NumrangeBounds } from '@/shared/model';
 
-import { inOrder, summaryOf, timingOf } from './views';
+import { inOrder, namesOf, summaryOf, timingOf } from './views';
 
 const range = (lower: string | null, upper: string | null): NumrangeBounds => ({
   lower,
@@ -106,5 +107,36 @@ describe('an event as a list shows it', () => {
         timing,
       ),
     ).toEqual({ id: 'e', title: 'T', kind: 'momentary', displayClass: 'period', timing });
+  });
+});
+
+describe('namesOf', () => {
+  const life = (avatarKey: string | null): EntityRecord => ({
+    id: 'e',
+    slug: 'e',
+    entity_type: 'person',
+    lifespan_event_id: 'l',
+    version: {
+      revision: 1,
+      display_name: 'Umar',
+      names: { version: 1, english: 'Umar' },
+      aliases: [],
+      summary: null,
+      about: null,
+      about_schema_version: null,
+      about_refs: null,
+      is_ongoing: false,
+      honorific_key: 'companion',
+      avatar_key: avatarKey,
+    },
+  });
+
+  it('carries the type, honorific key and avatar key that pick the avatar', () => {
+    expect(namesOf(life('star-caliph'))).toMatchObject({
+      entityType: 'person',
+      honorificKey: 'companion',
+      avatarKey: 'star-caliph',
+    });
+    expect(namesOf(life(null)).avatarKey).toBeNull();
   });
 });
