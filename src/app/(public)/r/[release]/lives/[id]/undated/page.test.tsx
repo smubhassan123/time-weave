@@ -24,7 +24,14 @@ const [ACCEPTS, BILAL, AMIR, MOSQUE] = [1, 2, 3, 4].map(
 
 const undated: Undated = {
   release: 4,
-  life: { id: LIFE, name: 'Abu Bakr', arabic: 'أبو بكر', honorific: honorifics.companion.forms },
+  life: {
+    id: LIFE,
+    name: 'Abu Bakr',
+    arabic: 'أبو بكر',
+    honorific: honorifics.companion.forms,
+    entityType: 'person',
+    honorificKey: 'companion',
+  },
   total: 4,
   branches: [
     [

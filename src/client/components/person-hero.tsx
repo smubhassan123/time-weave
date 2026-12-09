@@ -23,6 +23,7 @@ export interface PersonHeroProps {
   readonly name: string;
   readonly arabic: string | undefined;
   readonly honorific: Parameters<typeof Honorific>[0]['forms'] | undefined;
+  readonly honorificKey: string | null;
   readonly summary: string | null;
   /** The About, as rendered; `null` when there is none, and then the page has no section. */
   readonly aboutHtml: string | null;
@@ -44,6 +45,7 @@ export function PersonHero({
   name,
   arabic,
   honorific,
+  honorificKey,
   summary,
   aboutHtml,
   parts,
@@ -53,7 +55,7 @@ export function PersonHero({
     <>
       <header className={styles.head}>
         <span className={styles.glyph}>
-          <LifeGlyph id={id} name={name} arabic={arabic} />
+          <LifeGlyph id={id} entityType={type} honorificKey={honorificKey} />
         </span>
         <div className={styles.titles}>
           <span className={styles.eyebrow}>{text.kinds[type]}</span>

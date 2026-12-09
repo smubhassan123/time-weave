@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 import { fillTemplate, plural } from '@/shared/helpers';
 import { MAX_SELECTED_ENTITIES, hrefs } from '@/shared/model';
+import type { EntityType } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { LifeMeta } from './life-card';
@@ -28,6 +29,8 @@ export interface PickerRow {
   readonly name: string;
   readonly arabic: string | undefined;
   readonly honorific: LifeCardProps['honorific'];
+  readonly entityType: EntityType;
+  readonly honorificKey: string | null;
   readonly note: string | null;
   /** How long its bar is, from 0 to 1 of the longest; no bar when `null`. */
   readonly bar: number | null;
@@ -83,14 +86,14 @@ function PickRow({
   onToggle,
   children,
 }: {
-  life: Pick<PickerRow, 'id' | 'name' | 'arabic' | 'honorific'>;
+  life: Pick<PickerRow, 'id' | 'name' | 'arabic' | 'honorific' | 'entityType' | 'honorificKey'>;
   on: boolean;
   onToggle: (id: string) => void;
   children: ReactNode;
 }) {
   return (
     <li className={styles.row}>
-      <LifeGlyph id={life.id} name={life.name} arabic={life.arabic} />
+      <LifeGlyph id={life.id} entityType={life.entityType} honorificKey={life.honorificKey} />
       <span className={styles.main}>
         <span className={styles.name}>
           <LifeName name={life.name} arabic={life.arabic} honorific={life.honorific} />

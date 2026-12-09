@@ -169,7 +169,10 @@ export async function summariesOfParticipations(
   }));
 }
 
-/** The Arabic name and the display forms of an entity's honorific, when it has them. */
+/**
+ * An entity as a life is shown: its names and the display forms of its honorific, and the type
+ * and honorific key that pick its avatar (`avatarKindOf`).
+ */
 export function namesOf(entity: EntityRecord) {
   const names = entityNamesV1Schema.safeParse(entity.version.names);
   const key = honorificKeySchema.safeParse(entity.version.honorific_key);
@@ -177,6 +180,8 @@ export function namesOf(entity: EntityRecord) {
     name: entity.version.display_name,
     arabic: names.success ? names.data.arabic : undefined,
     honorific: key.success ? honorifics[key.data].forms : undefined,
+    entityType: entityTypeSchema.parse(entity.entity_type),
+    honorificKey: key.success ? key.data : null,
   };
 }
 
@@ -228,12 +233,6 @@ export function sourceOf(source: CitedSource, pdfHref: string | null): Source {
 
 /** An entity as a participant row names it. */
 export function participantEntityOf(entity: EntityRecord): ParticipantEntity {
-  const { name, arabic } = namesOf(entity);
-  return {
-    id: entity.id,
-    type: entityTypeSchema.parse(entity.entity_type),
-    name,
-    arabic: arabic ?? null,
-    honorificKey: honorificKeySchema.safeParse(entity.version.honorific_key).data ?? null,
-  };
+  const { name, arabic, entityType, honorificKey } = namesOf(entity);
+  return { id: entity.id, type: entityType, name, arabic: arabic ?? null, honorificKey };
 }

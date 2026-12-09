@@ -1,35 +1,59 @@
 /* The size is set by the page that places the glyph (`--glyph-size`); a card is 52px. */
 .glyph {
-  display: flex;
+  display: block;
   flex: none;
-  align-items: center;
-  justify-content: center;
   width: var(--glyph-size, 52px);
   height: var(--glyph-size, 52px);
-  border-radius: 50%;
-  color: var(--ground);
-  font-size: calc(var(--glyph-size, 52px) / 2);
-  line-height: 1;
 }
 
+.plate {
+  fill: var(--plate);
+}
+
+/* The shapes take the colour of the group they are in (`--shape`). */
+.gilt {
+  --shape: var(--gilt);
+}
+.silver {
+  --shape: var(--silver);
+}
+.ground {
+  --shape: var(--ground);
+}
+
+.line {
+  fill: none;
+  stroke: var(--shape);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dot {
+  fill: var(--shape);
+}
+
+/* The prophets' plate does not change with the id. */
+.night {
+  --plate: var(--night-plate);
+}
 .tone1 {
-  background: var(--thread-1);
+  --plate: var(--thread-1);
 }
 .tone2 {
-  background: var(--thread-2);
+  --plate: var(--thread-2);
 }
 .tone3 {
-  background: var(--thread-3);
+  --plate: var(--thread-3);
 }
 .tone4 {
-  background: var(--thread-4);
+  --plate: var(--thread-4);
 }
 .tone5 {
-  background: var(--thread-5);
+  --plate: var(--thread-5);
 }
 .tone6 {
-  background: var(--thread-6);
+  --plate: var(--thread-6);
 }
 .tone7 {
-  background: var(--thread-7);
+  --plate: var(--thread-7);
 }

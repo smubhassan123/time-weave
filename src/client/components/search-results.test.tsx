@@ -8,12 +8,14 @@ import { SearchResults } from './search-results';
 
 const A = '00000000-0000-4000-8000-000000000001';
 const B = '00000000-0000-4000-8000-000000000002';
+const C = '00000000-0000-4000-8000-000000000003';
 
 const result = (extra: Partial<SearchResult>): SearchResult => ({
   id: A,
   label: 'Abu Bakr',
   level: 'name-word',
   entityType: 'person',
+  honorificKey: null,
   size: null,
   dates: null,
   matchedName: null,
@@ -80,6 +82,26 @@ describe('the search page', () => {
     ]);
     const rows = [...root.querySelectorAll('[data-search-row]')];
     expect(rows).toHaveLength(2);
+  });
+
+  it('draws a life with the avatar of its kind, and other results with the sign of their group', () => {
+    const root = render({
+      ...none,
+      query: 'x',
+      order: ['lives', 'events'],
+      lives: [
+        result({ id: A, honorificKey: 'the-prophet' }),
+        result({ id: B, entityType: 'polity', honorificKey: null }),
+      ],
+      events: [result({ id: C, label: 'Badr', entityType: null })],
+    });
+    const rows = [...root.querySelectorAll('[data-search-row]')];
+    expect(rows.map((row) => row.querySelector('svg path')?.getAttribute('d'))).toEqual([
+      'M15.3935 15.3935 H36.6065 V36.6065 H15.3935 Z',
+      'M17 38 V27 C17 20 22 16 26 11 C30 16 35 20 35 27 V38',
+      undefined,
+    ]);
+    expect(rows[2]?.textContent).toContain('•');
   });
 
   it('gives a result a first and a second action, named by what they do and for whom', () => {

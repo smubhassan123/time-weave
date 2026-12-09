@@ -47,6 +47,7 @@ describe('the head of a person page', () => {
       name="Abu Bakr"
       arabic="أبو بكر"
       honorific={honorifics.companion.forms}
+      honorificKey="companion"
       summary="A cloth merchant of Mecca."
       aboutHtml={null}
       parts={[
@@ -65,11 +66,15 @@ describe('the head of a person page', () => {
     expect(hero).toContain('A cloth merchant of Mecca.');
   });
 
-  it('isolates every Arabic string, in the name, the glyph and the name parts', () => {
+  it('draws the avatar of the life’s kind', () => {
+    expect(hero).toContain('M26 11 L30 22 L41 26 L30 30 L26 41 L22 30 L11 26 L22 22 Z');
+  });
+
+  it('isolates every Arabic string, in the name and the name parts', () => {
     const isolated = [...hero.matchAll(/<bdi lang="ar" dir="rtl"[^>]*>([^<]*)<\/bdi>/g)].map(
       (match) => match[1],
     );
-    expect(isolated).toEqual(expect.arrayContaining(['أبو بكر', 'أ', 'التيمي']));
+    expect(isolated).toEqual(expect.arrayContaining(['أبو بكر', 'التيمي']));
     expect(hero).toContain('Abū Bakr');
   });
 
@@ -96,6 +101,7 @@ describe('the head of a person page', () => {
         name="Abu Bakr"
         arabic="أبو بكر"
         honorific={undefined}
+        honorificKey={null}
         summary="A cloth merchant of Mecca."
         aboutHtml={'<p dir="auto">Tall and lean.</p>'}
         parts={[]}
@@ -122,6 +128,7 @@ describe('the head of a person page', () => {
         name="The Umayyads"
         arabic={undefined}
         honorific={undefined}
+        honorificKey={null}
         summary={null}
         aboutHtml={null}
         parts={[]}
@@ -398,7 +405,17 @@ describe('the sections of a person page', () => {
       <PersonSharedMost
         release={4}
         lifeId={LIFE}
-        others={[{ id: OTHER, name: 'ʿUmar', arabic: 'عمر', honorific: undefined, shared: 1 }]}
+        others={[
+          {
+            id: OTHER,
+            name: 'ʿUmar',
+            arabic: 'عمر',
+            honorific: undefined,
+            entityType: 'person',
+            honorificKey: null,
+            shared: 1,
+          },
+        ]}
       />,
     );
     expect(html).toContain(`href="/r/4/weave?entities=${LIFE},${OTHER}&amp;mode=lanes"`);

@@ -4,6 +4,7 @@ import type { DateWords } from '@/shared/calendar';
 import { containsArabicScript } from '@/shared/conventions';
 import { fillTemplate, plural } from '@/shared/helpers';
 import { hrefs } from '@/shared/model';
+import type { EntityType } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { ArabicText } from './arabic-text';
@@ -92,6 +93,8 @@ export interface SharedRow {
   readonly name: string;
   readonly arabic: string | undefined;
   readonly honorific: HonorificForms | undefined;
+  readonly entityType: EntityType;
+  readonly honorificKey: string | null;
   readonly shared: number;
 }
 
@@ -125,7 +128,11 @@ export function PersonSharedMost({
               aria-label={fillTemplate(text.shared.weaveLabel, { name: other.name })}
             >
               <span className={styles.sharedGlyph}>
-                <LifeGlyph id={other.id} name={other.name} arabic={other.arabic} />
+                <LifeGlyph
+                  id={other.id}
+                  entityType={other.entityType}
+                  honorificKey={other.honorificKey}
+                />
               </span>
               <span className={styles.sharedText}>
                 <span className={styles.sharedName}>

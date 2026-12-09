@@ -55,7 +55,14 @@ const person = (
 
 const people = [
   person(ABU_BAKR, 'Abu Bakr', { laqab: 'al-Ṣiddīq', arabic: 'أبو بكر' }, ['Abū Bakr']),
-  person(AISHA, 'ʿĀʾishah', { nasab: 'bint al-Ṣiddīq' }),
+  {
+    ...person(AISHA, 'ʿĀʾishah', { nasab: 'bint al-Ṣiddīq' }),
+    version: {
+      ...person(AISHA, 'ʿĀʾishah', {}).version,
+      names: { version: 1, english: 'ʿĀʾishah', nasab: 'bint al-Ṣiddīq' },
+      honorific_key: 'companion-female',
+    },
+  },
   {
     ...person(COMPANION, 'Companion', {}),
     version: { ...person(COMPANION, 'Companion', {}).version, summary: 'Fought at Badr.' },
@@ -310,6 +317,17 @@ describe('searching a release', () => {
     expect(found.best).toEqual({ group: 'lives', id: ABU_BAKR });
     expect(found.order).toEqual(['lives', 'events', 'paths']);
     expect((await search('zzzz')).order).toEqual([]);
+  });
+
+  it('gives a life the type and honorific key that pick its avatar, and nothing else the key', async () => {
+    const found = await search('siddiq');
+    expect(found.lives.map((life) => [life.entityType, life.honorificKey])).toEqual([
+      ['person', null],
+      ['person', 'companion-female'],
+    ]);
+    for (const result of [...found.events, ...found.paths]) {
+      expect([result.entityType, result.honorificKey]).toEqual([null, null]);
+    }
   });
 
   it('gives a life its years and an event its dates in one read, and never a made-up date', async () => {

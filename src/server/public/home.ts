@@ -27,6 +27,9 @@ export interface HomeLife {
   readonly name: string;
   readonly arabic: string | undefined;
   readonly honorific: HonorificForms | undefined;
+  /** With `honorificKey`, picks the life's avatar. */
+  readonly entityType: EntityType;
+  readonly honorificKey: string | null;
   readonly summary: string | null;
   /** The events to read in the life: those it takes part in, apart from its chapters and its own lifespan (the count of its contents). */
   readonly events: number;
@@ -213,7 +216,10 @@ export async function getHome(deps: PublicDeps, release: PublishedRelease): Prom
     paths: readingPaths,
     index: {
       lives: Object.fromEntries(
-        entities.map((entity) => [entity.id, { ...namesOf(entity), total: counts(entity) }]),
+        entities.map((entity) => {
+          const { name, arabic, honorific } = namesOf(entity);
+          return [entity.id, { name, arabic, honorific, total: counts(entity) }];
+        }),
       ),
       paths: Object.fromEntries(
         paths.map((path) => [path.path_id, { title: path.title, total: path.items.length }]),

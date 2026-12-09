@@ -150,9 +150,11 @@ describe('the home page data', () => {
       summary: 'Raised in the Prophet’s house; the fourth caliph.',
       honorific: honorifics.companion.forms,
     });
+    expect(ali).toMatchObject({ entityType: 'person', honorificKey: 'companion' });
     const abuBakr = (await home(deps)).tabs[0]?.lives.find((life) => life.id === ABU_BAKR);
     expect(abuBakr?.arabic).toBeUndefined();
     expect(abuBakr?.honorific).toBeUndefined();
+    expect(abuBakr).toMatchObject({ entityType: 'person', honorificKey: null });
   });
 
   it('gives the years of a life in both calendars from the release’s own windows', async () => {
@@ -297,6 +299,8 @@ describe('the home page data', () => {
     const { index } = await home();
     expect(Object.keys(index.lives).sort()).toEqual([ABU_BAKR, ALI, CAROL, DAVE].sort());
     expect(index.lives[ALI]).toMatchObject({ name: 'Ali', total: 3 });
+    // The index is only what "Continue reading" needs: nothing about the avatar.
+    expect(Object.keys(index.lives[ALI] ?? {})).not.toContain('entityType');
     expect(index.paths[LIFE_OF_ALI_PATH]).toEqual({ title: 'The life of Ali', total: 2 });
   });
 

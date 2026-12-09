@@ -5,7 +5,6 @@ import { ContinueLine, ContinueReading } from './continue-reading';
 import { HowItWorks } from './how-it-works';
 import { LifeCard } from './life-card';
 import cardStyles from './life-card.module.css';
-import { LifeGlyph } from './life-glyph';
 import { LifeTabs } from './life-tabs';
 import { LinkList } from './link-list';
 
@@ -19,6 +18,8 @@ const card = {
   name: 'ʿAlī',
   arabic: 'علي',
   honorific: undefined,
+  entityType: 'person',
+  honorificKey: 'companion',
   summary: 'Raised in the Prophet’s house; the fourth caliph.',
   events: 38,
   lifespan: { ah: '23 BH – 40 AH', ce: '600 – 661 CE' },
@@ -35,20 +36,8 @@ describe('LifeCard', () => {
     expect(html).toContain('Raised in the Prophet’s house; the fourth caliph.');
   });
 
-  it('starts the glyph with the first letter of the name in upper case, skipping ʿ and ʾ', () => {
-    const glyphOf = (name: string) =>
-      /<span class="[^"]*" aria-hidden="true">([^<]*)<\/span>/.exec(
-        renderToStaticMarkup(<LifeGlyph id={ALI} name={name} arabic={undefined} />),
-      )?.[1];
-    expect(glyphOf('ʿUmayr')).toBe('U');
-    expect(glyphOf('al-ʿAbbās')).toBe('A');
-    expect(glyphOf('ʾUbayy')).toBe('U');
-    expect(glyphOf('khālid')).toBe('K');
-  });
-
-  it('isolates every Arabic string, and starts the glyph with the first Arabic letter', () => {
-    // The glyph, the name the display setting chooses, and the line under the name.
-    expect(isolated(html)).toEqual(['ع', 'علي', 'علي']);
+  it('isolates every Arabic string: the name the display setting chooses, and the line under it', () => {
+    expect(isolated(html)).toEqual(['علي', 'علي']);
   });
 
   it('clamps the summary by class: two lines, and three on the featured card', () => {
@@ -61,8 +50,8 @@ describe('LifeCard', () => {
     expect(classes(true)).toEqual([cardStyles.summary, cardStyles.summaryFeature]);
   });
 
-  it('puts the glyph, the name, the Arabic name and the years in the card before the summary', () => {
-    const order = ['>ع</bdi>', 'name-latin', cardStyles.arabic ?? '?', 'date-ah', 'Raised'];
+  it('puts the avatar, the name, the Arabic name and the years in the card before the summary', () => {
+    const order = ['<svg', 'name-latin', cardStyles.arabic ?? '?', 'date-ah', 'Raised'];
     const positions = order.map((part) => html.indexOf(part));
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
     expect(positions.every((position) => position >= 0)).toBe(true);
@@ -72,7 +61,7 @@ describe('LifeCard', () => {
     const row = renderToStaticMarkup(<LifeCard {...card} compact />);
     expect(row).not.toContain(cardStyles.summary ?? '?');
     expect(row).not.toContain('Raised');
-    expect(isolated(row)).toEqual(['ع', 'علي']);
+    expect(isolated(row)).toEqual(['علي']);
     expect(row).not.toContain(cardStyles.tile ?? '?');
     expect(html).toContain(cardStyles.tile ?? '?');
   });
@@ -90,10 +79,26 @@ describe('LifeCard', () => {
     );
   });
 
-  it('shows a name with no Arabic form as its first letter, without an Arabic line', () => {
+  it('has no Arabic line for a name with no Arabic form', () => {
     const plain = renderToStaticMarkup(<LifeCard {...card} name="Umayyads" arabic={undefined} />);
     expect(isolated(plain)).toEqual([]);
-    expect(plain).toContain('>U<');
+  });
+
+  it('shows the avatar of the life’s kind instead of a first letter', () => {
+    const companion = 'M26 11 L30 22 L41 26 L30 30 L26 41 L22 30 L11 26 L22 22 Z';
+    expect(html).toContain(companion);
+    const polity = renderToStaticMarkup(
+      <LifeCard
+        {...card}
+        name="Umayyads"
+        arabic={undefined}
+        entityType="polity"
+        honorificKey={null}
+      />,
+    );
+    expect(polity).toContain('M17 38 V27');
+    expect(polity).not.toContain(companion);
+    expect(polity).not.toContain('>U<');
   });
 });
 
