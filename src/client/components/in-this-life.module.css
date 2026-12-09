@@ -1,0 +1,199 @@
+/* The "In this life" card of reader v2's side column (M78): Alt-TwoColumn.dc.html and Dots.dc.html. */
+
+.card {
+  /* The row's columns: the year, then the dot; the line runs through the dots' centres. */
+  --year-width: 48px;
+  --dot-size: 7px;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.lead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.heading {
+  margin: 0;
+  color: var(--faded-ink);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.weave,
+.arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.arrow[aria-disabled='true'] {
+  color: var(--muted);
+}
+
+.turn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.position {
+  min-width: 56px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* The periods scroll inside the card; each header sticks to the top while its events pass under it. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 440px;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  overflow-y: auto;
+}
+
+.period {
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  color: var(--faded-ink);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: start;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.period[data-current='true'] .header {
+  color: var(--rubric);
+}
+
+.chevron {
+  width: 12px;
+  color: var(--faded-ink);
+  font-size: 10px;
+}
+
+.meta {
+  color: var(--faded-ink);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  background: linear-gradient(var(--rule), var(--rule))
+    calc(var(--year-width) + var(--space-3) + var(--dot-size) / 2 - 0.5px) 0 / 1px 100% no-repeat;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--year-width) var(--dot-size) minmax(0, 1fr);
+  column-gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-1) 0;
+  font-size: 13.5px;
+}
+
+.year {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  color: var(--faded-ink);
+  font-size: 12px;
+  line-height: 19px;
+  text-align: end;
+}
+
+/* The column is one year wide: when both calendars are shown, the aside one is left out. */
+:global(html[data-dates='ah-ce']) .year :global(.date-ce),
+:global(html[data-dates='ce-ah']) .year :global(.date-ah) {
+  display: none;
+}
+
+/* Level with the title's first line. */
+.dot {
+  position: relative;
+  top: 6px;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.row:has(.title[aria-current='step']) .dot {
+  background: var(--rubric);
+}
+
+.title {
+  color: var(--ink);
+  line-height: 19px;
+  text-decoration: none;
+}
+
+.title[aria-current='step'] {
+  font-weight: 600;
+}
+
+.moreRow {
+  /* Under the titles: past the year, the dot and their gaps. */
+  padding: var(--space-1) 0 var(--space-1)
+    calc(var(--year-width) + var(--dot-size) + 2 * var(--space-3));
+}
+
+.more {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  text-decoration: underline;
+  cursor: pointer;
+}

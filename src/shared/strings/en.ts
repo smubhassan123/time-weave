@@ -2308,6 +2308,13 @@ export const en = {
     v2: {
       try: 'Try the new reader',
       back: 'Back to the current reader',
+      // The "In this life" card (M78): the life's periods and events, with a way into the weave.
+      life: {
+        heading: 'In this life',
+        weave: 'Weave {life}, with this event in view',
+        weaveTitle: 'Open in the weave',
+        events: { one: '{count} event', other: '{count} events' },
+      },
     },
   },
   // How the start and end of a lifespan are worded for each kind of entity (plan 11.1).
