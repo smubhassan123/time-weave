@@ -8,7 +8,7 @@
 
 **Summary:** The author picks a life's avatar in the entity editor (`/author/entities/{id}`). The picker offers only the avatars that fit the life's kind (M76 `avatarKindOf`: its honorific first, else its entity type), so a companion can never be given a prophet's star and a polity can never be given a person's mark. With no choice made, the life keeps the kind's default avatar from M76. From Mubashir's ask on 2026-12-09.
 
-Designs: the canvas *Siyar logos and avatars* (https://claude.ai/artifact/XuXuL5jKE1ZhPqVMEwhQyp), artboards **Avatars** (the shapes and their alternatives) and **Companions by group** (the colour for each group of companions). The canvas is the source of truth for geometry and colours.
+Designs: the canvas *Siyar logos and avatars* (https://claude.ai/artifact/XuXuL5jKE1ZhPqVMEwhQyp, exported to [`docs/design/brand`](../design/brand/README.md)), artboards **Avatars** (the shapes and their alternatives) and **Companions by group** (the colour for each group of companions). The canvas is the source of truth for geometry and colours.
 
 **The avatars each kind can choose from** (the first is the default, which is what M76 draws today):
 
