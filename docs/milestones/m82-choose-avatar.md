@@ -1,6 +1,6 @@
 # M82 — Choose a person's avatar in the editor
 
-[← M81](m81-event-order-explained.md) · [All milestones](README.md)
+[← M81](m81-event-order-explained.md) · [All milestones](README.md) · [M83 →](m83-discard-changes.md)
 
 | Module | Plan phase | Depends on |
 |---|---|---|
