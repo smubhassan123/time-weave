@@ -260,6 +260,7 @@ From comparing every public reader screen on production with the v2 boards ([rep
 | # | Milestone | Module | Depends on | What it does |
 |---|---|---|---|---|
 | M76 | [Logo and avatars for each kind of life](m76-logo-and-avatars.md) | public UI, author UI, server | M62, M66 | Shared-moment logo in the headers and as favicon; an avatar per kind of life replaces the first-letter glyph. |
+| M82 | [Choose a person's avatar in the editor](m82-choose-avatar.md) | author UI, server, database, public UI | M76, M24, M21 | Avatar picker in the entity editor offering only the avatars of the life's kind; stored per version and released. Waits for the companion colour scheme. |
 
 ### Reader v2 (Mubashir, 2026-12-09)
 
