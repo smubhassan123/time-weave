@@ -254,6 +254,7 @@ From comparing every public reader screen on production with the v2 boards ([rep
 | M73 | [Author overview: what the next release changes](m73-author-overview-changes.md) | server, author UI | M29 | Count only what the next publish changes, list changes first, filter Needs attention by kind. |
 | M74 | [Faster Draft/Ready toggles and editor saves](m74-faster-saves.md) | server, author UI | M29, M73 | Toggle saves without the check, optimistic locked toggle, one plan per editor save, narrow manifest reads, stage timing logs. |
 | M75 | [Read only current revisions, drop unused derived columns](m75-current-revisions-and-columns.md) | server, database | M74 | `current_revision` on identity rows so current reads fetch one revision per item; drop derived text/search columns nothing reads. |
+| M83 | [Discard changes, and say what Draft does to a published item](m83-discard-changes.md) | server, author UI, shared | M29, M73, M74, M75 | Discard saved changes back to the live release (item and its own parts) or unsaved form edits; editor and workspace say what readers will see; "Take off the site" asks first. Build after M81. |
 
 ### Brand (Mubashir, 2026-12-09)
 
