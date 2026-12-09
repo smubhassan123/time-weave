@@ -4,17 +4,7 @@ import { strings } from '@/shared/strings';
 
 import { publicRoutes } from './public-routes';
 import styles from './site-header.module.css';
-
-export function Logo() {
-  return (
-    <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true" className={styles.mark}>
-      <path d="M1 5 H25 M1 15 H25" className={styles.markRule} />
-      <path d="M13 5 V15" className={styles.markStitch} />
-      <circle cx="13" cy="5" r="3" className={styles.markDotFirst} />
-      <circle cx="13" cy="15" r="3" className={styles.markDotSecond} />
-    </svg>
-  );
-}
+import { SiyarMark } from './siyar-mark';
 
 function SearchIcon() {
   return (
@@ -39,7 +29,7 @@ export function SiteHeader() {
   return (
     <header className={styles.header}>
       <Link href={publicRoutes.home} className={styles.logo}>
-        <Logo />
+        <SiyarMark />
         <span className={styles.name}>{strings.appName}</span>
       </Link>
       <nav aria-label={strings.nav.label} className={styles.links}>

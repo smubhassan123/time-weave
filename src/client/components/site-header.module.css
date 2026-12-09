@@ -9,33 +9,12 @@
 }
 
 .logo {
+  --mark-size: 30px;
+
   display: flex;
   align-items: center;
   gap: var(--space-3);
   text-decoration: none;
-}
-
-.mark {
-  flex: none;
-}
-
-.markRule {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.6;
-}
-
-.markStitch {
-  stroke: var(--gilt);
-  stroke-width: 1.6;
-}
-
-.markDotFirst {
-  fill: var(--thread-1);
-}
-
-.markDotSecond {
-  fill: var(--thread-5);
 }
 
 .name {

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { SiyarMark } from '@/client/components/siyar-mark';
 import { PREVIEW_PATH } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -81,7 +82,12 @@ export function AuthorShell({
     <AuthorCheckProvider>
       <header className={styles.header}>
         <div className={styles.bar}>
-          <span className={styles.brand}>{strings.appName}</span>
+          <span className={styles.brand}>
+            <span className={styles.brandMark}>
+              <SiyarMark />
+            </span>
+            {strings.appName}
+          </span>
           <span className={styles.label}>{text.title}</span>
           <nav aria-label={text.navLabel} className={styles.nav}>
             {NAV.map((item) => (
