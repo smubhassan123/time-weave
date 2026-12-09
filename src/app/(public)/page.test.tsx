@@ -24,6 +24,7 @@ const life = (
   honorific: undefined,
   entityType: 'person' as const,
   honorificKey: null,
+  avatarKey: null,
   summary: null,
   events: 3,
   lifespan: null,

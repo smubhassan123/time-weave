@@ -16,6 +16,7 @@ const result = (extra: Partial<SearchResult>): SearchResult => ({
   level: 'name-word',
   entityType: 'person',
   honorificKey: null,
+  avatarKey: null,
   size: null,
   dates: null,
   matchedName: null,
@@ -90,8 +91,8 @@ describe('the search page', () => {
       query: 'x',
       order: ['lives', 'events'],
       lives: [
-        result({ id: A, honorificKey: 'the-prophet' }),
-        result({ id: B, entityType: 'polity', honorificKey: null }),
+        result({ id: A, honorificKey: 'the-prophet', avatarKey: null }),
+        result({ id: B, entityType: 'polity', honorificKey: null, avatarKey: null }),
       ],
       events: [result({ id: C, label: 'Badr', entityType: null })],
     });

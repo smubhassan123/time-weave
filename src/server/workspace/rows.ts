@@ -102,6 +102,7 @@ export function entityVersionRow(
     ...aboutColumns(about),
     is_ongoing: version.isOngoing,
     honorific_key: version.honorificKey,
+    avatar_key: version.avatarKey,
     imagery_policy: version.imageryPolicy,
   };
 }

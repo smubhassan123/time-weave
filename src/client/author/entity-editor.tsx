@@ -7,6 +7,7 @@ import type { SyntheticEvent } from 'react';
 
 import { authorApi } from '@/client/api/author-api';
 import { useApiAction } from '@/client/api/use-api-action';
+import { AvatarPicker } from '@/client/components/avatar-picker';
 import {
   entityTypeConventions,
   honorifics,
@@ -32,7 +33,14 @@ import { authorRoutes, entityRoute } from './author-routes';
 import styles from './editor-layout.module.css';
 import { EntityAside } from './entity-aside';
 import { planEntityEdit } from './entity-edit';
-import { formOfEditor, hasErrors, newEntityForm, sameForm, withAboutDraft } from './entity-form';
+import {
+  formOfEditor,
+  hasErrors,
+  newEntityForm,
+  sameForm,
+  withAboutDraft,
+  withFittingAvatar,
+} from './entity-form';
 import type { EntityForm, FormErrors } from './entity-form';
 import controls from './form-controls.module.css';
 import { SelectField, TextField, choose, optionsOf } from './form-fields';
@@ -216,6 +224,8 @@ export function EntityEditor({
     data === null ? null : formOfEditor(data),
   );
   const [errors, setErrors] = useState<FormErrors | null>(null);
+  // The avatar the last change of honorific or type took away, for the picker's note.
+  const [droppedAvatar, setDroppedAvatar] = useState<string | null>(null);
   // The lifespan's bounds the latest save answered with.
   const [bounds, setBounds] = useState<BoundsResponse | null>(null);
   // The revision the saved version is at: the About's working copy starts from it.
@@ -247,8 +257,16 @@ export function EntityEditor({
   const saveError =
     saveState.status === 'done' && !saveState.result.ok ? saveState.result.error : null;
 
+  // An avatar the honorific or type just made unfit is dropped, and the picker says so.
   function update(change: Partial<EntityForm>) {
-    setForm({ ...form, ...change });
+    const changed = { ...form, ...change };
+    const fitting = withFittingAvatar(changed);
+    setForm(fitting);
+    if (change.avatarKey !== undefined) {
+      setDroppedAvatar(null);
+    } else if (fitting.avatarKey !== changed.avatarKey) {
+      setDroppedAvatar(changed.avatarKey);
+    }
   }
 
   // Leaving with an About that was never saved writes it as a version; the rest of the form
@@ -433,6 +451,16 @@ export function EntityEditor({
               }}
             />
           </div>
+          <AvatarPicker
+            id={ids.entityId}
+            entityType={form.entityType}
+            honorificKey={form.honorificKey === '' ? null : form.honorificKey}
+            value={form.avatarKey}
+            dropped={droppedAvatar}
+            onChange={(avatarKey) => {
+              update({ avatarKey });
+            }}
+          />
         </section>
 
         <LifespanSection

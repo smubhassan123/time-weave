@@ -51,6 +51,7 @@ export function entityVersionOfRow(row: EntityVersionRow): EntityVersion {
     about,
     isOngoing: row.is_ongoing,
     honorificKey: row.honorific_key,
+    avatarKey: row.avatar_key,
     imageryPolicy: row.imagery_policy,
   });
 }

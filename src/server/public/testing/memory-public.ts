@@ -765,6 +765,7 @@ function memoryContent(
               }),
               is_ongoing: person.ongoing,
               honorific_key: person.version?.honorificKey ?? null,
+              avatar_key: person.version?.avatarKey ?? null,
             },
           })),
       ),

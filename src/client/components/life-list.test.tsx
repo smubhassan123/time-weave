@@ -19,6 +19,7 @@ const life = (index: number, name: string, arabic?: string, aliases: string[] = 
   honorific: undefined,
   entityType: 'person' as const,
   honorificKey: null,
+  avatarKey: null,
   events: 3,
   lifespan: null,
 });

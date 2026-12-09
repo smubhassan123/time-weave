@@ -5,8 +5,9 @@ import { createStageTimer } from '@/server/helpers/stage-timer';
 import type { StageTimer } from '@/server/helpers/stage-timer';
 import type { NewReleaseItem } from '@/server/repo/releases';
 import { NORMALIZER_VERSION } from '@/shared/calendar';
-import { CONVENTIONS_VERSION } from '@/shared/conventions';
+import { CONVENTIONS_VERSION, entityConventionWarnings } from '@/shared/conventions';
 import { compareText } from '@/shared/helpers';
+import { entityTypeSchema } from '@/shared/model';
 import { COMPILER_VERSION, SOLVER_VERSION } from '@/shared/timing';
 
 import type { ReleaseDeps } from './deps';
@@ -137,11 +138,23 @@ export async function buildRelease(
     return { release, results };
   });
 
-  const warnings: BuildWarning[] = plan.pendingRuleIds.map((ruleId) => ({
-    code: 'normalization_pending',
-    ruleId,
-    message: `Timing rule ${ruleId} has a date whose normalization is pending, so it adds no bound`,
-  }));
+  const warnings: BuildWarning[] = [
+    ...plan.pendingRuleIds.map((ruleId) => ({
+      code: 'normalization_pending' as const,
+      ruleId,
+      message: `Timing rule ${ruleId} has a date whose normalization is pending, so it adds no bound`,
+    })),
+    ...manifest.entities.flatMap(({ row, version }) =>
+      entityConventionWarnings(
+        { honorificKey: version.honorific_key, avatarKey: version.avatar_key },
+        entityTypeSchema.parse(row.entity_type),
+      ).map(({ message }) => ({
+        code: 'avatar_not_fitting' as const,
+        entityId: row.id,
+        message: `${version.display_name}: ${message}`,
+      })),
+    ),
+  ];
   return {
     status: 'built',
     releaseId: release.id,

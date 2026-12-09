@@ -94,6 +94,7 @@ export function LifeSwitcher({
                       id={life.id}
                       entityType={life.entityType}
                       honorificKey={life.honorificKey}
+                      avatarKey={life.avatarKey}
                     />
                     <span className={styles.main}>
                       <span className={styles.name}>

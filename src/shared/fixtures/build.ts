@@ -106,6 +106,7 @@ export function entityWithLifespan(
       about: null,
       isOngoing: options.ongoing ?? false,
       honorificKey: options.honorificKey ?? null,
+      avatarKey: null,
       imageryPolicy: 'default',
     },
   };

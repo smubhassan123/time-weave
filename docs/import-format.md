@@ -105,7 +105,7 @@ Cells:
 | `summary` | Plain text. |
 | `about` | Markdown (see below): the person's About, which readers see on their page. `body` is the old name of this column: a file that has it is still read, as `about`, with a warning in the result (and an error if it gives both). |
 | `isOngoing` | Only for entity types that can be ongoing (not a person). |
-| `honorificKey` | `the-prophet`, `prophet`, `companion`, `companion-female`, or empty. |
+| `honorificKey` | `the-prophet`, `prophet`, `companion`, `companion-female`, or empty. There is no avatar column: the author chooses a person's avatar in the editor (M82), and an import that updates the person keeps it. |
 | `imageryPolicy` | `default` or `allowed` (never `allowed` for a prophet). |
 | `sourceIds` | Sources the entity cites. |
 

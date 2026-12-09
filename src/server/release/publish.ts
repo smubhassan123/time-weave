@@ -163,7 +163,7 @@ export async function publish(deps: PublishDeps, request: PublishRequest): Promi
       solveMs: built.stats.solveMs,
       reusedResults: built.reusedResultIds.length,
       newResults: built.newResultIds.length,
-      warnings: built.warnings.map(({ code, ruleId, message }) => ({ code, ruleId, message })),
+      warnings: built.warnings.map((warning) => ({ ...warning })),
       // Up to the call below, which cannot report how long it took itself.
       timings: timer.timings(),
     };

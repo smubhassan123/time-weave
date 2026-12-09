@@ -18,6 +18,7 @@ const life = (id: string, name: string, arabic?: string): LifeListItem => ({
   honorific: undefined,
   entityType: 'person' as const,
   honorificKey: null,
+  avatarKey: null,
   events: 4,
   lifespan: null,
   aliases: [],

@@ -112,6 +112,7 @@ export async function getEntity(
       aboutHtml: aboutHtml ?? null,
       isOngoing: entity.version.is_ongoing,
       honorificKey: entity.version.honorific_key,
+      avatarKey: entity.version.avatar_key,
     },
     lifespan,
     phases: summaries.filter((summary) => summary.displayClass === 'phase'),

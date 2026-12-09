@@ -101,6 +101,32 @@ describe('design tokens', () => {
     expect(contrast(silver, tokens['--night-plate'] ?? '')).toBeGreaterThanOrEqual(4.5);
   });
 
+  const RANKS = {
+    '--rank-caliph': ['#af893d', '#d1a94f'],
+    '--rank-ten': ['#2f6b4a', '#5fae86'],
+    '--rank-family': ['#8e3b46', '#d97f8c'],
+    '--rank-mothers': ['#6b4c7e', '#b492c8'],
+    '--rank-badr': ['#34548f', '#7c9ddb'],
+  } as const;
+
+  it.each([
+    ['light', ':root', 0],
+    ['dark', ":root[data-theme='dark']", 1],
+    ['system dark', ":root[data-theme='system']", 1],
+  ] as const)(
+    '%s group plates are set, and the ground-coloured shape reads on each (3:1)',
+    (_name, selector, side) => {
+      const tokens = { ...light, ...block(selector) };
+      for (const [token, values] of Object.entries(RANKS)) {
+        expect(tokens[token], token).toBe(values[side]);
+        expect(
+          contrast(tokens['--ground'] ?? '', tokens[token] ?? ''),
+          `--ground on ${token}`,
+        ).toBeGreaterThanOrEqual(3);
+      }
+    },
+  );
+
   it.each([
     ['light', ':root'],
     ['dark', ":root[data-theme='dark']"],

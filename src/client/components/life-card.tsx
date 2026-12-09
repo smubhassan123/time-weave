@@ -18,9 +18,10 @@ export interface LifeCardProps {
   readonly name: string;
   readonly arabic: string | undefined;
   readonly honorific: Parameters<typeof Honorific>[0]['forms'] | undefined;
-  /** With `honorificKey`, picks the avatar. */
+  /** With `honorificKey` and `avatarKey`, picks the avatar. */
   readonly entityType: EntityType;
   readonly honorificKey: string | null;
+  readonly avatarKey: string | null;
   /** Shown on a card only, clamped to two lines (three on the featured card). */
   readonly summary?: string | null;
   readonly events: number;
@@ -54,6 +55,7 @@ export function LifeCard({
   honorific,
   entityType,
   honorificKey,
+  avatarKey,
   summary = null,
   events,
   lifespan,
@@ -63,7 +65,12 @@ export function LifeCard({
   const classes = [styles.card, compact ? '' : styles.tile, feature ? styles.feature : ''];
   return (
     <Link href={href} className={classes.join(' ')}>
-      <LifeGlyph id={id} entityType={entityType} honorificKey={honorificKey} />
+      <LifeGlyph
+        id={id}
+        entityType={entityType}
+        honorificKey={honorificKey}
+        avatarKey={avatarKey}
+      />
       <span className={styles.main}>
         <span className={styles.name}>
           <LifeName name={name} arabic={arabic} honorific={honorific} />

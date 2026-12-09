@@ -104,6 +104,7 @@ export function createPreviewContent(
         about_refs: refsOf('entity', row.id, 'about', version.about_refs),
         is_ongoing: version.is_ongoing,
         honorific_key: version.honorific_key,
+        avatar_key: version.avatar_key,
       },
     };
   };

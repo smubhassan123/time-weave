@@ -565,6 +565,27 @@ describe('importing an updated file', () => {
     await run(importRequest('c.csv', 'csv', 'slug,entityType,summary\nali,person,'));
     expect(workspace.rows('entity_versions').at(-1)?.summary).toBeNull();
   });
+
+  it('keeps the avatar the author chose, since a file has no avatar column', async () => {
+    const { workspace, run } = setup();
+    await run(
+      importRequest(
+        'a.csv',
+        'csv',
+        'slug,entityType,names.english,honorificKey\nali,person,ʿAlī,companion',
+      ),
+    );
+    const version = workspace.rows('entity_versions').at(-1);
+    if (version === undefined) {
+      throw new Error('nothing was imported');
+    }
+    version.avatar_key = 'star-badr';
+    await run(importRequest('b.csv', 'csv', 'slug,entityType,summary\nali,person,Updated'));
+    expect(workspace.rows('entity_versions').at(-1)).toMatchObject({
+      summary: 'Updated',
+      avatar_key: 'star-badr',
+    });
+  });
 });
 
 describe('importing into a workspace that has records', () => {

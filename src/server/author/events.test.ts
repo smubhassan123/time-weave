@@ -78,6 +78,7 @@ function entityVersion(n: number, displayName: string): TableRow<'entity_version
     about_refs: null,
     is_ongoing: false,
     honorific_key: null,
+    avatar_key: null,
     imagery_policy: 'default',
     created_at: AT,
   };
