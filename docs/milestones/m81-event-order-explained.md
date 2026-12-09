@@ -1,6 +1,6 @@
 # M81 — Event editor: how an event's order was worked out
 
-[← M80](m80-reader-v2-phone-share.md) · [All milestones](README.md)
+[← M80](m80-reader-v2-phone-share.md) · [All milestones](README.md) · [M82 →](m82-choose-avatar.md)
 
 | Module | Plan phase | Depends on |
 |---|---|---|
