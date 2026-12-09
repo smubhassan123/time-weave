@@ -92,6 +92,16 @@ describe('design tokens', () => {
   });
 
   it.each([
+    ['light', ':root', '#c3c8d1'],
+    ['dark', ":root[data-theme='dark']", '#d4d9e1'],
+    ['system dark', ":root[data-theme='system']", '#d4d9e1'],
+  ])('%s silver is set and readable on the night plate', (_name, selector, silver) => {
+    const tokens = { ...light, ...block(selector) };
+    expect(tokens['--silver']).toBe(silver);
+    expect(contrast(silver, tokens['--night-plate'] ?? '')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([
     ['light', ':root'],
     ['dark', ":root[data-theme='dark']"],
   ])('%s ink and faded ink are at least 4.5:1 on the ground and the paper', (_name, selector) => {
