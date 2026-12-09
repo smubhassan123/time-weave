@@ -10,6 +10,9 @@ import type { ReadingEvent } from '@/shared/model';
 import {
   BADR,
   DUELS,
+  ABU_BAKR,
+  ALI,
+  FATIMAH,
   HIJRA,
   LIFE,
   OTHER,
@@ -21,7 +24,7 @@ import {
   reading,
 } from '../../../../../testing/reading-fixtures';
 
-import { EventArticle, EventSources } from './event-parts';
+import { EventArticle, EventPeople, EventSources } from './event-parts';
 import ReadLifeV2Page, { generateMetadata } from './page';
 
 const mocks = vi.hoisted(() => ({
@@ -100,6 +103,7 @@ const renderPage = async (more: { event?: string[] } = {}, search: Search = {}) 
 /** The parts that wait for the event, drawn as they are once it has arrived. */
 const renderEvent = async (event: ReadingEvent | null = reading) => {
   const promise = Promise.resolve(event);
+  const place = { release: 4, lifeId: LIFE, order: 'time' as const, v2: true };
   const turns = {
     previous: { title: 'The Hijra', href: '/previous' },
     next: { title: 'Battle of Uḥud', href: '/next' },
@@ -108,10 +112,11 @@ const renderEvent = async (event: ReadingEvent | null = reading) => {
     article: renderToStaticMarkup(
       await EventArticle({
         reading: promise,
-        place: { release: 4, lifeId: LIFE, order: 'time' },
+        place,
         turns,
       }),
     ),
+    people: renderToStaticMarkup(await EventPeople({ reading: promise, place })),
     sources: renderToStaticMarkup(await EventSources({ reading: promise })),
   };
 };
@@ -134,8 +139,9 @@ describe('reader v2’s page', () => {
     await renderPage({ event: [BADR] }, { order: 'time', as: OTHER });
     expect(mocks.contents).toHaveBeenLastCalledWith(4, LIFE, 'time');
     expect(mocks.event).toHaveBeenLastCalledWith(4, BADR, OTHER, LIFE);
+    // Reader v2 has no "everyone": it reads as the life, as an address with no `as` does.
     await renderPage({ event: [BADR] }, { as: 'everyone' });
-    expect(mocks.event).toHaveBeenLastCalledWith(4, BADR, null, LIFE);
+    expect(mocks.event).toHaveBeenLastCalledWith(4, BADR, LIFE, LIFE);
   });
 
   it('reads the event once, for the article and for the sources', async () => {
@@ -230,7 +236,7 @@ describe('reader v2’s page', () => {
       searchParams: Promise.resolve({ order: 'time' }),
     });
     const article = elementsOf(page, EventArticle)[0];
-    expect(article?.props.place).toEqual({ release: 4, lifeId: LIFE, order: 'time' });
+    expect(article?.props.place).toEqual({ release: 4, lifeId: LIFE, order: 'time', v2: true });
     expect(article?.props.turns).toEqual({
       previous: { title: 'The Hijra', href: `/r/4/v2/lives/${LIFE}/read/${HIJRA}?order=time` },
       next: { title: 'Battle of Uḥud', href: `/r/4/v2/lives/${LIFE}/read/${UHUD}?order=time` },
@@ -242,6 +248,22 @@ describe('reader v2’s page', () => {
       `${BADR}-${LIFE}`,
     ]);
     expect(elementsOf(page, EventSources)).toHaveLength(1);
+    expect(elementsOf(page, EventPeople)).toHaveLength(1);
+  });
+
+  it('puts the people of the event between the "In this life" card and the sources', async () => {
+    const page = await ReadLifeV2Page({
+      params: params({ event: [BADR] }),
+      searchParams: Promise.resolve({}),
+    });
+    const [boundary] = elementsOf(page, Suspense).filter(
+      (candidate) => elementsOf(candidate, EventPeople).length > 0,
+    );
+    const inside = Array.isArray(boundary?.props.children) ? boundary.props.children : [];
+    expect(inside.map((child: ReactElement) => child.type)).toEqual([EventPeople, EventSources]);
+    // An address that names someone not offered still reads as them.
+    await renderPage({ event: [BADR] }, { as: FATIMAH });
+    expect(mocks.event).toHaveBeenLastCalledWith(4, BADR, FATIMAH, LIFE);
   });
 });
 
@@ -501,5 +523,60 @@ describe('reader v2’s side column', () => {
       event: { ...reading.event, sources: [] },
     });
     expect(sources).toBe('');
+  });
+});
+
+describe('reader v2’s "Read as"', () => {
+  const asOf = (offered: ReadingEvent['readAsText'], perspective = reading.perspective) => ({
+    ...reading,
+    readAsText: offered,
+    perspective,
+  });
+  const fatimah = { ...ABU_BAKR, id: FATIMAH, name: 'Fāṭimah', arabic: null };
+
+  it('is not there when no one but the life being read has a part to read', async () => {
+    expect((await renderEvent(asOf([ALI]))).article).not.toContain('Read as');
+    expect((await renderEvent(asOf([]))).article).not.toContain('Read as');
+  });
+
+  it('offers the life being read and the others with text, as links in v2 that work without script', async () => {
+    const { article } = await renderEvent(asOf([ALI, ABU_BAKR, fatimah]));
+    expect(article).toContain('Read as');
+    expect(article).toContain('<details');
+    // The life is the page's own default; the others name themselves in `as`.
+    expect(article).toContain(`href="/r/4/v2/lives/${LIFE}/read/${BADR}?order=time"`);
+    expect(article).toContain(
+      `href="/r/4/v2/lives/${LIFE}/read/${BADR}?order=time&amp;as=${OTHER}"`,
+    );
+    expect(article).toContain(`as=${FATIMAH}"`);
+    // No "Everyone", and no "Someone else…".
+    expect(article).not.toContain('Everyone');
+    expect(article).not.toContain('Someone else');
+  });
+
+  it('marks the part now read and shows it in the pill, in the chips row', async () => {
+    const { article } = await renderEvent(asOf([ALI, ABU_BAKR]));
+    expect(article).toMatch(/<summary[^>]*>[^]*ʿAlī[^]*▾/);
+    expect(article).toMatch(/aria-current="true"[^>]*>[^]*ʿAlī/);
+    expect(article.indexOf('Age 52 to 54')).toBeLessThan(article.indexOf('Read as'));
+    expect(article.indexOf('Read as')).toBeLessThan(article.indexOf('They met at the wells'));
+    // Read as someone offered, that someone is the one marked.
+    const asAbuBakr = (await renderEvent(asOf([ALI, ABU_BAKR], ABU_BAKR))).article;
+    expect(asAbuBakr).toMatch(/<summary[^>]*>[^]*Abu Bakr[^]*▾/);
+  });
+});
+
+describe('reader v2’s people in the event', () => {
+  it('lists the others in the side column, and opens everyone in a sheet', async () => {
+    const { people } = await renderEvent();
+    expect(people).toContain('People in this event');
+    expect(people).toContain('Abu Bakr');
+    expect(people).toContain(`href="/r/4/lives/${OTHER}"`);
+    expect(people).toContain('All 9 people');
+    expect(people).toContain('<dialog');
+  });
+
+  it('is not found when the release has no such event', async () => {
+    await expect(renderEvent(null)).rejects.toThrow('NOT_FOUND');
   });
 });

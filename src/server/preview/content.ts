@@ -511,6 +511,21 @@ export function createPreviewContent(
       );
     },
 
+    // The entities with a headline or an account in the event, in `tw_released_participants` order.
+    participantsWithText: (_release, eventId) =>
+      Promise.resolve([
+        ...new Set(
+          participations
+            .filter(
+              (version) =>
+                version.event_id === eventId &&
+                (version.headline !== null || version.narrative !== null),
+            )
+            .sort(inPageOrder)
+            .map((version) => version.entity_id),
+        ),
+      ]),
+
     // `tw_released_sub_events`: only authored containment rules count, never what the engine entails.
     subEventIds: (_release, eventId) =>
       Promise.resolve(

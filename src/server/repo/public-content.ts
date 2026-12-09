@@ -780,6 +780,40 @@ export function createPublicContentRepo(db: Db) {
       };
     },
 
+    /**
+     * The entities that take part in an event with something to read of their own: a headline or
+     * an account (reader v2's "Read as"), in the author's order, each once. The accounts are only
+     * tested for being there, never read.
+     */
+    async participantsWithText(release: PublishedRelease, eventId: string): Promise<string[]> {
+      const written = await listAll(
+        () =>
+          db
+            .from('participation_versions')
+            .select('participation_id, revision, entity_id, editorial_order')
+            .eq('event_id', eventId)
+            .or('headline.not.is.null,narrative.not.is.null')
+            .order('participation_id')
+            .order('revision'),
+        at('participation_versions', 'participantsWithText'),
+      );
+      const pins = await pinsOf(
+        db,
+        release,
+        'participation',
+        written.map((version) => version.participation_id),
+      );
+      const pinned = written
+        .filter((version) => pins.get(version.participation_id) === version.revision)
+        .sort(
+          (a, b) =>
+            a.editorial_order - b.editorial_order ||
+            a.entity_id.localeCompare(b.entity_id) ||
+            a.participation_id.localeCompare(b.participation_id),
+        );
+      return [...new Set(pinned.map((version) => version.entity_id))];
+    },
+
     /** An event's participations by role and entity type, not counting the excluded entity's. */
     async participantCounts(
       release: PublishedRelease,

@@ -239,6 +239,40 @@ describe('public content reads', () => {
     ]);
   });
 
+  it('name the entities with a headline or an account in an event, only at the revisions the release pins', async () => {
+    const version = (participation: string, revision: number, entity: string, order: number) => ({
+      participation_id: participation,
+      revision,
+      entity_id: entity,
+      editorial_order: order,
+    });
+    const { db, queries } = createMockClient(
+      // Revision 1 of the first part had text; the release pins revision 2, which also does.
+      respond([version(PART, 1, A, 5), version(PART, 2, A, 5), version(EVENT, 1, B, 1)]),
+      respond([
+        { item_id: PART, revision: 2 },
+        { item_id: EVENT, revision: 1 },
+      ]),
+    );
+    expect(await createPublicContentRepo(db).participantsWithText(release, EVENT)).toEqual([B, A]);
+    expect(queries[0]?.table).toBe('participation_versions');
+    expect(queries[0]?.calls.find((call) => call.method === 'select')?.args).toEqual([
+      'participation_id, revision, entity_id, editorial_order',
+    ]);
+    expect(queries[0]?.calls.find((call) => call.method === 'or')?.args).toEqual([
+      'headline.not.is.null,narrative.not.is.null',
+    ]);
+    expect(queries[1]?.table).toBe('release_items');
+  });
+
+  it('leave out a part whose text is only in a revision the release does not pin', async () => {
+    const { db } = createMockClient(
+      respond([{ participation_id: PART, revision: 3, entity_id: A, editorial_order: 0 }]),
+      respond([{ item_id: PART, revision: 2 }]),
+    );
+    expect(await createPublicContentRepo(db).participantsWithText(release, EVENT)).toEqual([]);
+  });
+
   it('read the sources of a target at its pinned revision, and only released sources', async () => {
     const { db, queries } = createMockClient(
       respond([{ source_id: A, target_type: 'event', target_id: EVENT }]),

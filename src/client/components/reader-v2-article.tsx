@@ -1,6 +1,10 @@
+import Link from 'next/link';
+
 import type { ReadingEvent } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { PersonName } from './person-name';
+import { readAsHref } from './read-as';
 import type { EventPlace } from './read-as';
 import styles from './reader-v2-article.module.css';
 import {
@@ -18,6 +22,46 @@ import {
 } from './reading-article';
 import type { ReadingTurns } from './reading-article';
 import { SearchHighlight } from './search-highlight';
+
+/**
+ * "Read as" at the right end of the chips (M79): a pill that opens the lives with a part to read,
+ * the life being read first. It is a plain `details` of links, so it works without script, and
+ * it is left out when no one but the life being read has anything to read.
+ */
+function ReadAs({ reading, place }: { reading: ReadingEvent; place: EventPlace }) {
+  const options = reading.readAsText;
+  if (options.length < 2) {
+    return null;
+  }
+  const words = strings.reading.readAs;
+  const current = reading.perspective;
+  return (
+    <div className={styles.readAs}>
+      <span className={styles.readAsLead}>{words.lead}</span>
+      <details className={styles.menu}>
+        <summary className={styles.pill}>
+          {current === null ? strings.reading.v2.readAs.choose : <PersonName entity={current} />}
+          <span aria-hidden="true" className={styles.caret}>
+            ▾
+          </span>
+        </summary>
+        <ul className={styles.options} aria-label={words.label}>
+          {options.map((entity) => (
+            <li key={entity.id}>
+              <Link
+                href={readAsHref(place, reading.event.id, entity.id)}
+                className={styles.option}
+                {...(entity.id === current?.id ? { 'aria-current': 'true' as const } : {})}
+              >
+                <PersonName entity={entity} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </div>
+  );
+}
 
 /**
  * The main column of reader v2 (M77), top to bottom: the title plate, the chips, their part (quiet),
@@ -43,9 +87,9 @@ export function ReaderV2Article({
       <SearchHighlight />
       <article className={styles.article}>
         <EventHero reading={reading} plate />
-        {/* Read as (M79) goes at the right end of this row. */}
         <div className={styles.chips}>
           <EventChips reading={reading} />
+          <ReadAs reading={reading} place={place} />
         </div>
         {written.map((part, index) => (
           <PartSection key={`${part.role}-${String(index)}`} part={part} index={index} quiet />

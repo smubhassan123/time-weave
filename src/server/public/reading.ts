@@ -12,6 +12,7 @@ import type {
   Endpoint,
   EventResponse,
   NumrangeBounds,
+  ParticipantEntity,
   ReadingEvent,
   ReadingStep,
 } from '@/shared/model';
@@ -133,6 +134,23 @@ export function ageWordsOf(age: NumrangeBounds | null): AgeWords | null {
 /** How many of the cast, besides who leads, the "Read as" switcher offers by name. */
 const OFFERED_FROM_CAST = 2;
 
+/** Everyone in the event with a headline or an account of their own, in the author's order. */
+async function entitiesWithText(
+  deps: PublicDeps,
+  release: PublishedRelease,
+  eventId: string,
+): Promise<ParticipantEntity[]> {
+  const { content } = deps.repos;
+  const ids = await content.participantsWithText(release, eventId);
+  const found = new Map(
+    (await content.entities(release, ids)).map((entity) => [entity.id, entity]),
+  );
+  return ids.flatMap((id) => {
+    const entity = found.get(id);
+    return entity === undefined ? [] : [participantEntityOf(entity)];
+  });
+}
+
 /** The distinct rules of the author (not built-in ones) in the explanations' derivations. */
 function datingRulesOf(explanations: EventResponse['event']['explanations']): number {
   const rules = explanations.flatMap((explanation) => explanation.derivation?.ruleIds ?? []);
@@ -162,7 +180,7 @@ export async function getReadingEvent(
   const response = await getEvent(deps, release, eventId, options.perspective);
   const { event, participants } = response;
   const led = response.perspective?.entityId;
-  const [crossSection, comparisons, within, ownParts, lifeParts, people, dateRules] =
+  const [crossSection, comparisons, within, ownParts, lifeParts, people, dateRules, written] =
     await Promise.all([
       led === undefined
         ? null
@@ -182,6 +200,7 @@ export async function getReadingEvent(
         [options.life, led].flatMap((id) => (id === undefined ? [] : [id])),
       ),
       content.dateRules(release, [eventId]),
+      entitiesWithText(deps, release, eventId),
     ]);
   const named = (id: string | undefined) => {
     const found = people.find((person) => person.id === id);
@@ -228,6 +247,10 @@ export async function getReadingEvent(
     readAs: offered.filter(
       (entity, index) => offered.findIndex((o) => o.id === entity.id) === index,
     ),
+    readAsText: [
+      ...(lifeParts.length === 0 ? [] : named(options.life)),
+      ...written.filter((entity) => entity.id !== options.life),
+    ],
     within,
     comparisons,
     participants,

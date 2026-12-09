@@ -1053,6 +1053,17 @@ function memoryContent(
         })),
       );
     },
+    participantsWithText: (_release, eventId) =>
+      Promise.resolve([
+        ...new Set(
+          participations
+            .filter(
+              (row) => row.eventId === eventId && (row.headline !== null || row.narrative !== null),
+            )
+            .sort(byOrder)
+            .map((row) => row.entityId),
+        ),
+      ]),
     subEventIds: (_release, eventId) =>
       Promise.resolve(
         containments.filter((rule) => rule.outer === eventId).map((rule) => rule.inner),

@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 
 import type { EventPlace } from '@/client/components/read-as';
 import { ReaderV2Article, ReaderV2Sources } from '@/client/components/reader-v2-article';
+import { ReaderV2People } from '@/client/components/reader-v2-people';
 import type { ReadingTurns } from '@/client/components/reading-article';
 import type { ReadingEvent } from '@/shared/model';
 
@@ -31,6 +32,20 @@ export async function EventArticle({
   turns: ReadingTurns;
 }) {
   return <ReaderV2Article reading={await opened(reading)} place={place} turns={turns} />;
+}
+
+/** The side column's people in the event: the first few, and everyone in a sheet. */
+export async function EventPeople({ reading, place }: { reading: Reading; place: EventPlace }) {
+  const { event, perspective, composition, participants } = await opened(reading);
+  return (
+    <ReaderV2People
+      place={place}
+      event={{ id: event.id, title: event.title }}
+      exclude={perspective?.id ?? null}
+      composition={composition}
+      participants={participants}
+    />
+  );
 }
 
 /** The side column's sources for the event. */

@@ -119,6 +119,7 @@ export const reading: ReadingEvent = {
     { kind: 'age', age: { lunar: 'Age 52 to 54', solar: 'Age 50 to 52' }, basis: 'Worked out.' },
   ],
   readAs: [ALI, ABU_BAKR],
+  readAsText: [ALI, ABU_BAKR],
   within: [
     {
       id: DUELS,

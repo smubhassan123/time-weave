@@ -13,10 +13,25 @@ import { strings } from '@/shared/strings';
 import { groupByRole } from './cast-groups';
 import { compositionText } from './composition-text';
 import styles from './event-cast.module.css';
+import { LifeGlyph } from './life-glyph';
 import { Spinner } from './loading';
 import { glyphOf, PersonName } from './person-name';
 import { readAsHref } from './read-as';
 import type { EventPlace } from './read-as';
+
+/** The avatar of a life in a list of who took part, as large as the text beside it (M79). */
+export function CastAvatar({ entity }: { readonly entity: ParticipantEntity }) {
+  return (
+    <span className={styles.avatar}>
+      <LifeGlyph
+        id={entity.id}
+        entityType={entity.type}
+        honorificKey={entity.honorificKey}
+        avatarKey={entity.avatarKey}
+      />
+    </span>
+  );
+}
 
 /** How many of the others the reading page shows before "Show 20 more". */
 export const CAST_SHOWN = 6;
@@ -24,8 +39,12 @@ export const CAST_SHOWN = 6;
 export interface EventCastProps {
   readonly place: EventPlace;
   readonly event: { readonly id: string; readonly title: string };
-  /** `reading` is the list under an article, `people` the page of everyone in the event. */
-  readonly mode: 'reading' | 'people';
+  /**
+   * `reading` is the list under an article, `people` the page of everyone in the event, and
+   * `sheet` the same people in reader v2's sheet (M79): grouped by part, each with the avatar of
+   * their kind of life and a link to their page, and nothing to pick or weave.
+   */
+  readonly mode: 'reading' | 'people' | 'sheet';
   /** The entity the page is read as, which the list leaves out because its part is shown apart. */
   readonly exclude: string | null;
   /** The life already in the weave, when there is one: the life in view, or who leads the page. */
@@ -132,6 +151,7 @@ export function EventCast(props: EventCastProps) {
   const roleLabelOf = (role: string) =>
     composition.roles.find((candidate) => candidate.role === role)?.roleLabel ?? role;
   const maxSelected = MAX_SELECTED_ENTITIES - (life === null ? 0 : 1);
+  const sheet = mode === 'sheet';
 
   const row = (item: ParticipantsPage['items'][number], index: number) => {
     const entity = entities.get(item.entityId);
@@ -139,7 +159,7 @@ export function EventCast(props: EventCastProps) {
       return null;
     }
     const locked = life?.id === entity.id;
-    const links = (
+    const links = sheet ? null : (
       <span className={styles.actions}>
         <Link
           href={readAsHref(place, event.id, entity.id)}
@@ -181,17 +201,27 @@ export function EventCast(props: EventCastProps) {
             }}
           />
         ) : null}
-        <span
-          className={[styles.glyph, entity.type === 'person' ? '' : styles.glyphGroup].join(' ')}
-          data-locked={locked ? '' : undefined}
-          aria-hidden="true"
-        >
-          {glyphOf(entity)}
-        </span>
+        {sheet ? (
+          <CastAvatar entity={entity} />
+        ) : (
+          <span
+            className={[styles.glyph, entity.type === 'person' ? '' : styles.glyphGroup].join(' ')}
+            data-locked={locked ? '' : undefined}
+            aria-hidden="true"
+          >
+            {glyphOf(entity)}
+          </span>
+        )}
         <span className={styles.personText}>
           <span className={styles.personLine}>
             <span className={styles.personName}>
-              <PersonName entity={entity} />
+              {sheet ? (
+                <Link href={hrefs.entity(place.release, entity.id)} className={styles.personLink}>
+                  <PersonName entity={entity} />
+                </Link>
+              ) : (
+                <PersonName entity={entity} />
+              )}
             </span>
             <span className={styles.personRole}> · {item.roleLabel}</span>
           </span>
@@ -203,7 +233,7 @@ export function EventCast(props: EventCastProps) {
   };
 
   const list =
-    mode === 'people' ? (
+    mode !== 'reading' ? (
       groupByRole(shown).map((group) => (
         <li key={group.role} className={styles.group}>
           <div className={styles.groupHead}>
@@ -243,7 +273,11 @@ export function EventCast(props: EventCastProps) {
         </Link>
       ) : null}
       <section
-        className={[styles.cast, mode === 'reading' ? styles.castWide : ''].join(' ')}
+        className={[
+          styles.cast,
+          mode === 'reading' ? styles.castWide : '',
+          sheet ? styles.castBare : '',
+        ].join(' ')}
         aria-label={text.label}
       >
         {mode === 'reading' ? (
@@ -268,7 +302,7 @@ export function EventCast(props: EventCastProps) {
               </Link>
             )}
           </div>
-        ) : (
+        ) : sheet ? null : (
           <label className={styles.search}>
             <span className="visually-hidden">{peopleText.search}</span>
             <input

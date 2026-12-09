@@ -7,11 +7,78 @@
   min-width: 0;
 }
 
-/* The chips, with room at the right end for Read as (M79). */
+/* The chips, with Read as at the right end (M79); it wraps under them when there is no room. */
 .chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+}
+
+.readAs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.menu {
+  position: relative;
+}
+
+/* A pill like the others of the row: 30px, paper, a light border. */
+.pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 30px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.pill::-webkit-details-marker {
+  display: none;
+}
+
+.caret {
+  color: var(--faded-ink);
+  font-size: 10px;
+}
+
+.options {
+  position: absolute;
+  inset-inline-end: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 100%;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 8px 24px rgb(42 36 32 / 12%);
+  list-style: none;
+  white-space: nowrap;
+}
+
+.option {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 8px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.option:hover,
+.option[aria-current='true'] {
+  background: var(--chip);
 }

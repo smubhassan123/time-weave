@@ -63,6 +63,7 @@ const reading: ReadingEvent = {
   age: null,
   claims: [{ kind: 'date', dates: { ah: '2 AH', ce: '624 CE' }, basis: 'From the sources.' }],
   readAs: [names(ALI, 'ʿAlī')],
+  readAsText: [],
   within: [
     {
       id: DUELS,

@@ -132,10 +132,13 @@ export async function openReading({
   params,
   searchParams,
   href,
+  everyoneIsLife = false,
 }: {
   params: Params;
   searchParams: Promise<Query>;
   href: ReadingHref;
+  /** Reader v2 (M79) has no "everyone": `as=everyone` reads as the life, as an address with no `as` does. */
+  everyoneIsLife?: boolean;
 }): Promise<OpenedReading> {
   const { release: releaseParam, id: lifeRef, event } = await params;
   const query = await searchParams;
@@ -193,7 +196,12 @@ export async function openReading({
     order,
     as,
     // The life leads unless the address says someone else, or no one, does.
-    perspective: as === undefined ? lifeId : as === EVERYONE ? null : as,
+    perspective:
+      as === undefined || (everyoneIsLife && as === EVERYONE)
+        ? lifeId
+        : as === EVERYONE
+          ? null
+          : as,
     progress: (timePlace ?? place).position,
   };
 }
