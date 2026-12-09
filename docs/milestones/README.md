@@ -255,6 +255,12 @@ From comparing every public reader screen on production with the v2 boards ([rep
 | M74 | [Faster Draft/Ready toggles and editor saves](m74-faster-saves.md) | server, author UI | M29, M73 | Toggle saves without the check, optimistic locked toggle, one plan per editor save, narrow manifest reads, stage timing logs. |
 | M75 | [Read only current revisions, drop unused derived columns](m75-current-revisions-and-columns.md) | server, database | M74 | `current_revision` on identity rows so current reads fetch one revision per item; drop derived text/search columns nothing reads. |
 
+### Brand (Mubashir, 2026-12-09)
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M76 | [Logo and avatars for each kind of life](m76-logo-and-avatars.md) | public UI, author UI, server | M62, M66 | Shared-moment logo in the headers and as favicon; an avatar per kind of life replaces the first-letter glyph. |
+
 ### Testing
 
 | # | Milestone | Module | Depends on | What it does |
