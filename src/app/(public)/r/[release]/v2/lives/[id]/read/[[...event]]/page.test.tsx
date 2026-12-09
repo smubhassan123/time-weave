@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { InThisLife } from '@/client/components/in-this-life';
 import { titled } from '@/client/components/page-title';
+import { ReaderV2Crumbs } from '@/client/components/reader-v2-layout';
 import type { ReadingEvent } from '@/shared/model';
 
 import {
@@ -211,6 +212,29 @@ describe('reader v2’s page', () => {
     // The site header, the phone tab bar and the reading bar are not this page's.
     expect(html).not.toContain('Compare with someone');
     expect(html).not.toContain('Reading settings');
+  });
+
+  it('has Aa and Share in the breadcrumb row, and its share offers no pinned edition', async () => {
+    const html = await renderPage({ event: [BADR] });
+    const crumbs = html.slice(html.indexOf('<nav'), html.indexOf('</nav>'));
+    expect(crumbs).toContain('>Aa</span>');
+    expect(crumbs).toContain('>Display settings</span>');
+    expect(crumbs).toContain('>Share</button>');
+    expect(crumbs).toContain('Share this view');
+    expect(html).not.toContain('Keep this exact edition');
+  });
+
+  it('tells the share dialog whose part the link reads: the life by default, else who `as` names', async () => {
+    const readAsOf = async (search: Search) => {
+      const page = await ReadLifeV2Page({
+        params: params({ event: [BADR] }),
+        searchParams: Promise.resolve(search),
+      });
+      const crumbs: { readAs?: string } | undefined = elementsOf(page, ReaderV2Crumbs)[0]?.props;
+      return crumbs?.readAs;
+    };
+    expect(await readAsOf({})).toBe('ʿAlī');
+    expect(await readAsOf({ as: OTHER })).toBe('Abu Bakr');
   });
 
   it('keeps the side column and the page keys while the article waits, and saves the place', async () => {

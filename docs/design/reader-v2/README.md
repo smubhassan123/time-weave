@@ -40,7 +40,7 @@ The milestones that build it are [M77–M81](../../milestones/README.md#reader-v
 
 **Gone in v2:** "Where this sits in the life", the left contents rail and its "9 of 48 read", "Also alive then", "How we know when" and its chip link, "Before or after?", the eyebrow above the title, "Compare with someone" (the weave icon replaces it), and the share dialog's "Keep this exact edition".
 
-**Phones (under 900px).** One column: breadcrumb, main column, then the side column's sections in the same order. The "In this life" card keeps its scroll limit. Read as stays in the chips row (it wraps under the chips when there is no room). "All N people ›" opens the bottom tray. The phone tab bar and the reading bottom bar of v1 are not used; the page turns with ‹ › in the card and Previous / Next under the story.
+**Phones (under 900px).** One column: breadcrumb, main column, then the side column's sections in the same order. The "In this life" card keeps its scroll limit. Read as stays in the chips row (it wraps under the chips when there is no room). "All N people ›" opens the bottom tray. v2 shows the site header's phone form and the tab bar like the other pages (M80 decided this over the earlier "no phone tab bar"); v1's phone reading chrome (compact top bar, progress slider, ‹ Contents › bottom bar) is not used, and the page turns with ‹ › in the card and Previous / Next under the story. The breadcrumb row wraps, and on a phone the title plate is only as tall as its title, so the title shows without scrolling. Aa (the reader's display settings) and Share sit in the breadcrumb row on the web and on a phone; v2's share link always follows the latest release.
 
 **Column gap.** `clamp(40px, 5vw, 80px)`.
 

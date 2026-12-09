@@ -1,6 +1,7 @@
 /*
  * Reader v2's page (M77): a breadcrumb over a main column and a side column of 400px, the
- * columns the board draws. Phones (M80) get one column for now.
+ * columns the board draws. Under 900px (M80) it is one column: the main column, then the side
+ * column's sections in order.
  */
 
 .page {
@@ -27,8 +28,24 @@
   color: var(--ink);
 }
 
-.switch {
+/* Aa and Share, small pills at the right end of the row; the way back follows them. */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin-inline-start: auto;
+}
+
+.tools button {
+  height: 28px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 26px;
+  cursor: pointer;
 }
 
 .columns {

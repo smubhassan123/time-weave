@@ -9,23 +9,28 @@ import { LifeSwitcher } from './life-switcher';
 import { publicRoutes } from './public-routes';
 import { ReaderSwitchLink } from './reader-switch-link';
 import styles from './reader-v2-layout.module.css';
+import { ReaderV2Tools } from './reader-v2-tools';
 
 /**
  * Where the reader is, under the site's header: Lives › the life ▾ › the event (M77). The life's
  * name opens the list of lives, and a life chosen there opens in reader v2. At the right end,
- * the way back to the current reader at the same event.
+ * the reader's display settings (Aa) and Share (M80), and the way back to the current reader at
+ * the same event; on a phone the row wraps.
  */
 export function ReaderV2Crumbs({
   release,
   life,
   lives,
   eventTitle,
+  readAs,
   currentReaderHref,
 }: {
   readonly release: number;
   readonly life: Parameters<typeof LifeSwitcher>[0]['current'];
   readonly lives: readonly LifeListItem[];
   readonly eventTitle: string;
+  /** The person the event is read as, for what a shared link says. */
+  readonly readAs: string | null;
   readonly currentReaderHref: string;
 }) {
   return (
@@ -37,9 +42,10 @@ export function ReaderV2Crumbs({
       <span className={styles.here} aria-current="page">
         <IsolatedText>{eventTitle}</IsolatedText>
       </span>
-      <span className={styles.switch}>
-        <ReaderSwitchLink href={currentReaderHref} label={strings.reading.v2.back} />
+      <span className={styles.tools}>
+        <ReaderV2Tools eventTitle={eventTitle} readAs={readAs} />
       </span>
+      <ReaderSwitchLink href={currentReaderHref} label={strings.reading.v2.back} />
     </nav>
   );
 }

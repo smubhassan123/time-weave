@@ -19,6 +19,8 @@ export interface ShareButtonProps {
    * address is then the view as it is). Without it the dialog shares the address alone.
    */
   readonly summary?: (() => readonly string[]) | undefined;
+  /** False for reader v2, whose link always follows the latest release (M80). */
+  readonly pinnable?: boolean;
   readonly children?: ReactNode;
 }
 
@@ -26,7 +28,11 @@ export interface ShareButtonProps {
  * A button that opens the share dialog (W12, M14): the link to this page as it is now. The
  * author's preview has none: its address works for the author alone, so there is nothing to share (M70).
  */
-export function ShareButton({ summary, children = strings.share.button }: ShareButtonProps) {
+export function ShareButton({
+  summary,
+  pinnable = true,
+  children = strings.share.button,
+}: ShareButtonProps) {
   const [opened, setOpened] = useState(false);
   const [view, setView] = useState<{
     address: string;
@@ -64,7 +70,7 @@ export function ShareButton({ summary, children = strings.share.button }: ShareB
         title={strings.share.heading}
         wide
       >
-        <ShareSection {...view} />
+        <ShareSection {...view} pinnable={pinnable} />
       </Sheet>
     </>
   );
