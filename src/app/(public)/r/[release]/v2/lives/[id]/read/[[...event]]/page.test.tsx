@@ -3,6 +3,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { InThisLife } from '@/client/components/in-this-life';
 import { titled } from '@/client/components/page-title';
 import type { ReadingEvent } from '@/shared/model';
 
@@ -13,6 +14,8 @@ import {
   LIFE,
   OTHER,
   UHUD,
+  UNDATED,
+  PHASE,
   contents,
   lifeRow,
   reading,
@@ -239,6 +242,96 @@ describe('reader v2’s page', () => {
       `${BADR}-${LIFE}`,
     ]);
     expect(elementsOf(page, EventSources)).toHaveLength(1);
+  });
+});
+
+describe('reader v2’s "In this life" card', () => {
+  beforeEach(() => {
+    mocks.contents.mockReset().mockResolvedValue(contents);
+    mocks.event.mockReset().mockResolvedValue(withPassage);
+    mocks.lives.mockReset().mockResolvedValue({ release: 4, tabs: [] });
+  });
+
+  const cardOf = async (more: { event?: string[] }, search: Search = {}) => {
+    const page = await ReadLifeV2Page({
+      params: params(more),
+      searchParams: Promise.resolve(search),
+    });
+    return elementsOf(page, InThisLife)[0];
+  };
+
+  it('comes first in the side column, above the sources and outside their boundary', async () => {
+    const html = await renderPage({ event: [BADR] });
+    expect(html).toContain('In this life');
+    expect(html.indexOf('In this life')).toBeLessThan(html.indexOf('How dates work'));
+    const page = await ReadLifeV2Page({
+      params: params({ event: [BADR] }),
+      searchParams: Promise.resolve({}),
+    });
+    const inside = elementsOf(page, Suspense).flatMap((boundary) =>
+      elementsOf(boundary, InThisLife),
+    );
+    expect(inside).toHaveLength(0);
+  });
+
+  it('starts again for each event, so the new event’s period is the open one', async () => {
+    expect((await cardOf({ event: [BADR] }))?.key).toBe(BADR);
+    expect((await cardOf({ event: [UHUD] }))?.key).toBe(UHUD);
+  });
+
+  it('links the weave of this life with this event in view', async () => {
+    const card = await cardOf({ event: [BADR] });
+    expect(card?.props.weaveHref).toBe(
+      `/r/4/weave?entities=${LIFE}&mode=lanes&cursor=event:${BADR}`,
+    );
+    expect(card?.props.lifeName).toBe('ʿAlī');
+  });
+
+  it('counts N of M in time order and links the neighbours in v2, in the order read', async () => {
+    mocks.contents.mockResolvedValue({ ...contents, order: 'time' });
+    const card = await cardOf({ event: [BADR] }, { order: 'time' });
+    expect(card?.props).toMatchObject({
+      position: 2,
+      total: 4,
+      order: 'time',
+      currentId: BADR,
+      previousHref: `/r/4/v2/lives/${LIFE}/read/${HIJRA}?order=time`,
+      nextHref: `/r/4/v2/lives/${LIFE}/read/${UHUD}?order=time`,
+    });
+  });
+
+  it('has no previous event at the first and no next at the last', async () => {
+    mocks.contents.mockResolvedValue({ ...contents, order: 'time' });
+    expect((await cardOf({ event: [HIJRA] }))?.props).toMatchObject({
+      previousHref: null,
+      nextHref: `/r/4/v2/lives/${LIFE}/read/${BADR}?order=time`,
+    });
+    expect((await cardOf({ event: [UNDATED] }))?.props).toMatchObject({
+      position: 4,
+      nextHref: null,
+    });
+  });
+
+  it('gives the events in the order read, each linked in v2, and the ones no chapter holds', async () => {
+    const card = await cardOf({ event: [BADR] });
+    const props = card?.props as unknown as {
+      items: { id: string; chapterId: string | null; href: string }[];
+      unplaced: { id: string }[];
+      chapters: { id: string }[];
+    };
+    expect(props.items.map((item) => item.id)).toEqual([HIJRA, BADR, UHUD]);
+    expect(props.items.map((item) => item.chapterId)).toEqual([null, PHASE, PHASE]);
+    expect(props.items[1]?.href).toBe(`/r/4/v2/lives/${LIFE}/read/${BADR}?order=time`);
+    expect(props.unplaced.map((item) => item.id)).toEqual([UNDATED]);
+    expect(props.chapters.map((chapter) => chapter.id)).toEqual([PHASE]);
+  });
+
+  it('opens the period of the event read and lists the events in no chapter apart', async () => {
+    const html = await renderPage({ event: [BADR] });
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain('The Medinan years');
+    expect(html).toContain('Not placed in a chapter');
+    expect(html).toMatch(/aria-current="step"[^>]*>Battle of Badr</);
   });
 });
 

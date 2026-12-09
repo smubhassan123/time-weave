@@ -8,6 +8,7 @@ import { strings } from '@/shared/strings';
 
 import styles from './bottom-tabs.module.css';
 import { publicRoutes } from './public-routes';
+import { WeavePath } from './weave-icon';
 
 const TABS: { href: string; label: string; icon: ReactNode }[] = [
   {
@@ -25,9 +26,7 @@ const TABS: { href: string; label: string; icon: ReactNode }[] = [
   {
     href: publicRoutes.weaves,
     label: strings.nav.weave,
-    icon: (
-      <path d="M7 2 C 7 8, 10 10, 10 11 C 10 12, 7 14, 7 20 M15 2 C 15 8, 12 10, 12 11 C 12 12, 15 14, 15 20" />
-    ),
+    icon: <WeavePath />,
   },
   {
     href: publicRoutes.search,

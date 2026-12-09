@@ -633,6 +633,8 @@ export type {
 export {
   CHAPTER_SHOWN,
   READ_SHOWN,
+  chapterGroups,
+  firstEvents,
   foldRun,
   groupByChapter,
   lifeTimeline,
