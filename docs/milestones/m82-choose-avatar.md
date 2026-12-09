@@ -44,7 +44,7 @@ The board's "everyone else in stone" is not part of this milestone: a companion 
 
 **Out of scope:** uploading a picture as an avatar (the imagery policy is unchanged), avatars for events, places or paths, setting avatars in bulk or through JSON/CSV/Markdown import (a later milestone can add an `avatar` column), and the event cast rows' outlined initials (`event-cast.tsx`).
 
-**Unit tests:** the tokens test knows the five `--rank-*` tokens and that the ground-coloured shape reads on each (at least 3:1, as a graphic);  `avatarChoicesOf` for every kind, default first; `avatarOf` keeps a fitting key, falls back to the default for `null`, an unknown key and a key from another kind; the check warns on a key that does not fit and is silent otherwise; the picker shows only the kind's choices, follows a change of honorific or type, and drops a choice that no longer fits; the editor saves and reloads the key; `LifeGlyph` draws a chosen key; a release copies the key.
+**Unit tests:** the tokens test knows the five `--rank-*` tokens and that the ground-coloured shape reads on each (at least 3:1, as a graphic); `avatarChoicesOf` for every kind, default first; `avatarOf` keeps a fitting key, falls back to the default for `null`, an unknown key and a key from another kind; the check warns on a key that does not fit and is silent otherwise; the picker shows only the kind's choices, follows a change of honorific or type, and drops a choice that no longer fits; the editor saves and reloads the key; `LifeGlyph` draws a chosen key; a release copies the key.
 
 **Acceptance criteria**
 - [ ] An author can choose a person's avatar in the entity editor and see it on the reader's pages after the next release.
