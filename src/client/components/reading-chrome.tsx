@@ -8,7 +8,7 @@ import { useMediaQuery } from '@/client/helpers/use-media-query';
 import { readMarks } from '@/client/reader/reader-cookie';
 import type { DateWords } from '@/shared/calendar';
 import { fillTemplate } from '@/shared/helpers';
-import { foldRun, groupByChapter, readCount, readStateOf, runsByChapter } from '@/shared/model';
+import { chapterGroups, foldRun, readCount, readStateOf } from '@/shared/model';
 import type { ContentsOrder, ReadingStep } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -24,6 +24,7 @@ import { publicRoutes } from './public-routes';
 import styles from './reading-chrome.module.css';
 import { Sheet } from './sheet';
 import { SiyarMark } from './siyar-mark';
+import { TurnArrow } from './turn-arrow';
 
 export interface ChromeRow extends ReadingStep {
   readonly title: string;
@@ -92,29 +93,6 @@ const STATE_TEXT = {
   unread: strings.reading.contents.unread,
 } as const;
 
-function Arrow({
-  href,
-  label,
-  children,
-  className = styles.arrow,
-}: {
-  href: string | null;
-  label: string;
-  children: string;
-  className?: string | undefined;
-}) {
-  return href === null ? (
-    <span className={className} aria-disabled="true">
-      <span aria-hidden="true">{children}</span>
-      <span className="visually-hidden">{label}</span>
-    </span>
-  ) : (
-    <Link href={href} className={className} aria-label={label}>
-      {children}
-    </Link>
-  );
-}
-
 /**
  * The bar above a life or a reading path being read and its contents (W2, M2, M3, M69): the name,
  * the ‹ › buttons and "x of N", the display settings, and the contents grouped into chapters with
@@ -150,10 +128,7 @@ export function ReadingChrome(props: ReadingChromeProps) {
   const total = steps.length;
   const chapters = new Map(props.chapters.map((chapter) => [chapter.id, chapter]));
   // The author's telling keeps its own sequence; time order reads as chapters.
-  const groups =
-    order?.current === 'telling'
-      ? runsByChapter(props.items)
-      : groupByChapter(props.items, [...chapters.keys()]);
+  const groups = chapterGroups(order?.current, props.items, [...chapters.keys()]);
   const text = strings.reading;
 
   const row = (step: ChromeRow) => {
@@ -212,17 +187,17 @@ export function ReadingChrome(props: ReadingChromeProps) {
   const toggleContents = () => {
     setOpenFor(open ? null : currentId);
   };
-  const turn = (arrowClass?: string, nextClass?: string) => (
+  const turn = (
     <>
-      <Arrow href={props.previousHref} label={text.bar.previous} className={arrowClass}>
+      <TurnArrow href={props.previousHref} label={text.bar.previous} className={styles.arrow}>
         ‹
-      </Arrow>
+      </TurnArrow>
       <span className={styles.position}>
         {fillTemplate(text.bar.position, { position, total })}
       </span>
-      <Arrow href={props.nextHref} label={text.bar.next} className={nextClass ?? arrowClass}>
+      <TurnArrow href={props.nextHref} label={text.bar.next} className={styles.arrow}>
         ›
-      </Arrow>
+      </TurnArrow>
     </>
   );
   const contentsButton = (className: string | undefined) => (
@@ -345,7 +320,7 @@ export function ReadingChrome(props: ReadingChromeProps) {
             )}
           </span>
           <div className={styles.turn} role="group" aria-label={text.bar.pageControls}>
-            {turn()}
+            {turn}
           </div>
           {contentsButton(styles.contentsButton)}
           {life === undefined ? null : (
@@ -401,13 +376,17 @@ export function ReadingChrome(props: ReadingChromeProps) {
       </header>
 
       <nav className={styles.bottom} aria-label={text.bar.controls}>
-        <Arrow href={props.previousHref} label={text.bar.previous} className={styles.bottomArrow}>
+        <TurnArrow
+          href={props.previousHref}
+          label={text.bar.previous}
+          className={styles.bottomArrow}
+        >
           ‹
-        </Arrow>
+        </TurnArrow>
         {contentsButton(styles.bottomContents)}
-        <Arrow href={props.nextHref} label={text.bar.next} className={styles.bottomNext}>
+        <TurnArrow href={props.nextHref} label={text.bar.next} className={styles.bottomNext}>
           ›
-        </Arrow>
+        </TurnArrow>
       </nav>
 
       {asSheet ? (

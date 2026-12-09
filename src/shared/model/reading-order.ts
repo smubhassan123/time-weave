@@ -1,3 +1,4 @@
+import type { ContentsOrder } from './public-api';
 import { readMarkOf } from './reader-cookie';
 
 /**
@@ -105,6 +106,19 @@ export function runsByChapter<T extends ReadingStep>(steps: readonly T[]): Chapt
   return runs;
 }
 
+/**
+ * The events of a life as the contents groups them: the author's telling keeps its own sequence
+ * (`runsByChapter`), time order reads as chapters (`groupByChapter`). `order` is `undefined` for
+ * a list that has no telling, such as a reading path's steps.
+ */
+export function chapterGroups<T extends ReadingStep>(
+  order: ContentsOrder | undefined,
+  steps: readonly T[],
+  chapterIds: readonly string[],
+): ChapterRun<T>[] {
+  return order === 'telling' ? runsByChapter(steps) : groupByChapter(steps, chapterIds);
+}
+
 /** What the contents shows beside an event: the one being read, one read before, or not yet. */
 export type ReadState = 'current' | 'read' | 'unread';
 
@@ -183,6 +197,22 @@ export function foldRun<T extends { readonly id: string }>(
     }
   }
   return entries;
+}
+
+/**
+ * The events of one chapter that reader v2's card lists before "+ N more": the first
+ * `CHAPTER_SHOWN`, or every event up to the one being read when that is later. Like `foldRun`, a
+ * fold stands for at least `MIN_FOLD` events, so a single hidden event is shown instead. `more` is
+ * what the "+ N more" button opens, in order.
+ */
+export function firstEvents<T extends { readonly id: string }>(
+  steps: readonly T[],
+  currentId: string,
+): { readonly shown: readonly T[]; readonly more: readonly T[] } {
+  const upToCurrent = steps.findIndex((step) => step.id === currentId) + 1;
+  const limit = Math.max(CHAPTER_SHOWN, upToCurrent);
+  const count = steps.length - limit >= MIN_FOLD ? limit : steps.length;
+  return { shown: steps.slice(0, count), more: steps.slice(count) };
 }
 
 /** One chapter's stretch of the life's timeline: how many events it holds, and whether the reader is in it. */

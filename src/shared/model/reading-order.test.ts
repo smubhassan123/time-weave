@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { readMarkOf } from './reader-cookie';
 import {
+  chapterGroups,
+  firstEvents,
   foldRun,
   groupByChapter,
   lifeTimeline,
@@ -189,6 +191,66 @@ describe('the contents folds', () => {
     expect(entries.every((entry) => entry.kind === 'row' || entry.key === entry.steps[0]?.id)).toBe(
       true,
     );
+  });
+});
+
+describe('the first events of a period in reader v2’s card', () => {
+  const run = (count: number) => Array.from({ length: count }, (_, n) => step(n + 1, 'a'));
+  const seen = (count: number, current: number) => {
+    const { shown, more } = firstEvents(run(count), eventId(current));
+    return { shown: shown.length, more: more.length, held: ids([...shown, ...more]) };
+  };
+
+  it('lists the first five and counts what "+ N more" opens', () => {
+    expect(seen(30, 1)).toMatchObject({ shown: 5, more: 25 });
+    expect(seen(7, 5)).toMatchObject({ shown: 5, more: 2 });
+    expect(seen(30, 5)).toMatchObject({ shown: 5, more: 25 });
+  });
+
+  it('lists every event up to the one being read when it is after the fifth', () => {
+    expect(seen(30, 20)).toMatchObject({ shown: 20, more: 10 });
+    expect(seen(30, 6)).toMatchObject({ shown: 6, more: 24 });
+    // The current event is the last of the shown ones, and never lost to the fold.
+    expect(ids(firstEvents(run(30), eventId(20)).shown).at(-1)).toBe(eventId(20));
+  });
+
+  it('shows a single hidden event rather than fold it', () => {
+    expect(seen(6, 1)).toMatchObject({ shown: 6, more: 0 });
+    // Reading event 6 of 7 leaves one hidden, so all seven show.
+    expect(seen(7, 6)).toMatchObject({ shown: 7, more: 0 });
+    expect(seen(30, 29)).toMatchObject({ shown: 30, more: 0 });
+    expect(seen(3, 2)).toMatchObject({ shown: 3, more: 0 });
+  });
+
+  it('keeps every event once, in order, and folds nothing for an event the period lacks', () => {
+    for (const [count, current] of [
+      [30, 1],
+      [30, 20],
+      [7, 6],
+      [0, 1],
+    ] as const) {
+      expect(seen(count, current).held).toEqual(ids(run(count)));
+    }
+    expect(seen(30, 99)).toMatchObject({ shown: 5, more: 25 });
+  });
+});
+
+describe('the periods of a life', () => {
+  const steps = [step(1, 'a'), step(2, null), step(3, 'b'), step(4, 'a'), step(5, 'zz')];
+
+  it('group time order by chapter, with the events in no chapter as a group of their own', () => {
+    const groups = chapterGroups('time', steps, ['a', 'b']);
+    expect(groups.map((g) => [g.chapterId, ids(g.steps)])).toEqual([
+      ['a', [eventId(1), eventId(4)]],
+      [null, [eventId(2), eventId(5)]],
+      ['b', [eventId(3)]],
+    ]);
+    expect(chapterGroups(undefined, steps, ['a', 'b'])).toEqual(groups);
+  });
+
+  it('keep the telling in runs, so a chapter can come back', () => {
+    const groups = chapterGroups('telling', steps, ['a', 'b']);
+    expect(groups.map((g) => g.chapterId)).toEqual(['a', null, 'b', 'a', 'zz']);
   });
 });
 

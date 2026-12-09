@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 
 import { ArchivedLink } from '@/client/components/archived-link';
+import { InThisLife } from '@/client/components/in-this-life';
 import { LinkNotices } from '@/client/components/link-notices';
 import { LoadingArea } from '@/client/components/loading';
 import { PageKeys } from '@/client/components/page-keys';
@@ -64,6 +65,7 @@ export default async function ReadLifeV2Page({
   const hrefOf = (eventId: string) => hrefs.lifeReadingV2(release, lifeId, eventId, contents.order);
   const neighbour = (step: (typeof place)['current'] | null) =>
     step === null ? null : { title: step.title, href: hrefOf(step.id) };
+  const rowOf = (row: (typeof contents.items)[number]) => ({ ...row, href: hrefOf(row.id) });
   const turns = { previous: neighbour(place.previous), next: neighbour(place.next) };
   // A fresh boundary for each event (and whose part leads), so a turn shows the spinner again.
   const eventPlace = { release, lifeId, order: contents.order };
@@ -94,6 +96,25 @@ export default async function ReadLifeV2Page({
         }
         side={
           <>
+            {/* From the contents alone, so it stays while the event loads; a new key opens the new event's period. */}
+            <InThisLife
+              key={current.id}
+              lifeName={contents.life.name}
+              weaveHref={hrefs.comparison(release, {
+                entities: [lifeId],
+                mode: 'lanes',
+                eventId: current.id,
+              })}
+              order={contents.order}
+              chapters={contents.chapters}
+              items={contents.items.map(rowOf)}
+              unplaced={contents.unplaced.map(rowOf)}
+              currentId={current.id}
+              position={progress}
+              total={place.total}
+              previousHref={turns.previous?.href ?? null}
+              nextHref={turns.next?.href ?? null}
+            />
             <Suspense key={turn} fallback={null}>
               <EventSources reading={reading} />
             </Suspense>
