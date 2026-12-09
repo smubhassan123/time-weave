@@ -22,7 +22,17 @@ Designs: the canvas *Siyar logos and avatars* (https://claude.ai/artifact/XuXuL5
 | `polity` | arch only (no choice) |
 | `group` | three circles only (no choice) |
 
-The colours of the companion group avatars are the scheme Mubashir picks on the **Companions by group** board (A jewel by rank, B ring of rank, or C one green deepening). **The build does not start until that scheme is picked**; the thread building this milestone asks for it if it is still open.
+**Companion group colours: scheme A, "Jewel by rank"** (picked by Mubashir on 2026-12-09). A group avatar keeps the kind's shape (star or rosette, stroke in `--ground`, as M76) on a fixed plate colour instead of the life's pigment. The colours become new tokens in `globals.css`, in the light, dark and system-dark blocks:
+
+| Group | Token | Light | Dark |
+|---|---|---|---|
+| Caliphs | `--rank-caliph` | `#b08a3e` | `#d1a94f` |
+| Rest of the Ten | `--rank-ten` | `#2f6b4a` | `#5fae86` |
+| Family | `--rank-family` | `#8e3b46` | `#d97f8c` |
+| Mothers of the Believers | `--rank-mothers` | `#6b4c7e` | `#b492c8` |
+| Badr | `--rank-badr` | `#34548f` | `#7c9ddb` |
+
+The board's "everyone else in stone" is not part of this milestone: a companion with no group choice keeps the M76 default on the life's pigment. Which group a companion belongs to is the author's choice in the picker; the board's lists (and its note that the Badr list needs checking) are guidance, not data the build loads.
 
 **Scope**
 - **Avatar keys in the conventions.** `src/shared/conventions/avatars.ts` gains a table of avatar keys per kind (`avatarChoicesOf(kind)`, default first) and `avatarOf(entityType, honorificKey, avatarKey)`, which returns the stored key when it is one of the kind's choices and the kind's default otherwise. One table; the picker, the check and `LifeGlyph` all read it.
@@ -34,7 +44,7 @@ The colours of the companion group avatars are the scheme Mubashir picks on the 
 
 **Out of scope:** uploading a picture as an avatar (the imagery policy is unchanged), avatars for events, places or paths, setting avatars in bulk or through JSON/CSV/Markdown import (a later milestone can add an `avatar` column), and the event cast rows' outlined initials (`event-cast.tsx`).
 
-**Unit tests:** `avatarChoicesOf` for every kind, default first; `avatarOf` keeps a fitting key, falls back to the default for `null`, an unknown key and a key from another kind; the check warns on a key that does not fit and is silent otherwise; the picker shows only the kind's choices, follows a change of honorific or type, and drops a choice that no longer fits; the editor saves and reloads the key; `LifeGlyph` draws a chosen key; a release copies the key.
+**Unit tests:** the tokens test knows the five `--rank-*` tokens and that the ground-coloured shape reads on each (at least 3:1, as a graphic);  `avatarChoicesOf` for every kind, default first; `avatarOf` keeps a fitting key, falls back to the default for `null`, an unknown key and a key from another kind; the check warns on a key that does not fit and is silent otherwise; the picker shows only the kind's choices, follows a change of honorific or type, and drops a choice that no longer fits; the editor saves and reloads the key; `LifeGlyph` draws a chosen key; a release copies the key.
 
 **Acceptance criteria**
 - [ ] An author can choose a person's avatar in the entity editor and see it on the reader's pages after the next release.
