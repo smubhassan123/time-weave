@@ -26,7 +26,10 @@ import { EventArticle, EventSources } from './event-parts';
 // release by the loaders, so this only decides what to do with it.
 export const dynamic = 'force-dynamic';
 
-export const generateMetadata = readingMetadata;
+/** Reader v2 repeats v1's pages while the two are compared, so crawlers are kept off it (M77). */
+export async function generateMetadata(props: Parameters<typeof readingMetadata>[0]) {
+  return { ...(await readingMetadata(props)), robots: { index: false, follow: true } };
+}
 
 /**
  * A life read event by event in reader v2 (M77), at the address of the current reader's page
@@ -63,6 +66,7 @@ export default async function ReadLifeV2Page({
     step === null ? null : { title: step.title, href: hrefOf(step.id) };
   const turns = { previous: neighbour(place.previous), next: neighbour(place.next) };
   // A fresh boundary for each event (and whose part leads), so a turn shows the spinner again.
+  const eventPlace = { release, lifeId, order: contents.order };
   const turn = `${current.id}-${perspective ?? 'everyone'}`;
 
   return (
@@ -85,7 +89,7 @@ export default async function ReadLifeV2Page({
         }
         main={
           <Suspense key={turn} fallback={<LoadingArea fill />}>
-            <EventArticle reading={reading} turns={turns} />
+            <EventArticle reading={reading} place={eventPlace} turns={turns} />
           </Suspense>
         }
         side={

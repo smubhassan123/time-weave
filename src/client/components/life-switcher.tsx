@@ -53,13 +53,9 @@ export function LifeSwitcher({
           setOpen(true);
         }}
       >
-        {v2 ? (
-          <span className={styles.crumbName}>
-            <LifeName name={current.name} arabic={current.arabic} honorific={current.honorific} />
-          </span>
-        ) : (
+        <span className={v2 ? styles.crumbName : undefined}>
           <LifeName name={current.name} arabic={current.arabic} honorific={current.honorific} />
-        )}
+        </span>
         <span className="visually-hidden"> · {text.open}</span>
         <span className={styles.caret} aria-hidden="true">
           ▾

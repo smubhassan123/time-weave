@@ -8,6 +8,7 @@ import type { ReadingEvent } from '@/shared/model';
 
 import {
   BADR,
+  DUELS,
   HIJRA,
   LIFE,
   OTHER,
@@ -101,7 +102,13 @@ const renderEvent = async (event: ReadingEvent | null = reading) => {
     next: { title: 'Battle of Uḥud', href: '/next' },
   };
   return {
-    article: renderToStaticMarkup(await EventArticle({ reading: promise, turns })),
+    article: renderToStaticMarkup(
+      await EventArticle({
+        reading: promise,
+        place: { release: 4, lifeId: LIFE, order: 'time' },
+        turns,
+      }),
+    ),
     sources: renderToStaticMarkup(await EventSources({ reading: promise })),
   };
 };
@@ -157,13 +164,28 @@ describe('reader v2’s page', () => {
     expect(await renderPage()).toContain('This life has no events to read in this release yet.');
   });
 
+  it('keeps crawlers off v2 while it duplicates v1', async () => {
+    const metadata = await generateMetadata({
+      params: params({ event: [BADR] }),
+      searchParams: Promise.resolve({}),
+    });
+    expect(metadata.robots).toEqual({ index: false, follow: true });
+    // A page that does not exist has no title, and is still not for crawlers.
+    mocks.contents.mockResolvedValue(null);
+    const none = await generateMetadata({
+      params: params({ event: [BADR] }),
+      searchParams: Promise.resolve({}),
+    });
+    expect(none.robots).toEqual({ index: false, follow: true });
+  });
+
   it('titles the page with the event and the life, as v1 does', async () => {
     expect(
       await generateMetadata({
         params: params({ event: [BADR] }),
         searchParams: Promise.resolve({}),
       }),
-    ).toEqual({ title: titled('Battle of Badr', 'The life of ʿAlī').title });
+    ).toMatchObject({ title: titled('Battle of Badr', 'The life of ʿAlī').title });
   });
 
   it('keeps the breadcrumb: Lives, the life with its list, the event, and the way back to v1', async () => {
@@ -205,6 +227,7 @@ describe('reader v2’s page', () => {
       searchParams: Promise.resolve({ order: 'time' }),
     });
     const article = elementsOf(page, EventArticle)[0];
+    expect(article?.props.place).toEqual({ release: 4, lifeId: LIFE, order: 'time' });
     expect(article?.props.turns).toEqual({
       previous: { title: 'The Hijra', href: `/r/4/v2/lives/${LIFE}/read/${HIJRA}?order=time` },
       next: { title: 'Battle of Uḥud', href: `/r/4/v2/lives/${LIFE}/read/${UHUD}?order=time` },
@@ -272,7 +295,6 @@ describe('reader v2’s main column', () => {
         'Others at',
         'Contents',
         'read · progress kept',
-        'Within this event',
       ]) {
         expect(html).not.toContain(gone);
       }
@@ -323,6 +345,38 @@ describe('reader v2’s main column', () => {
     expect(article.indexOf('Revealed in this event')).toBeLessThan(
       article.indexOf('Passages about this event'),
     );
+  });
+
+  it('shows the events within it after the story, and the documents after the passages', async () => {
+    const pdf = {
+      assetId: '00000000-0000-4000-8000-0000000000d1',
+      mediaType: 'application/pdf',
+      caption: 'The excavation report',
+    };
+    const { article } = await renderEvent({
+      ...withPassage,
+      event: { ...withPassage.event, attachments: [pdf] },
+    });
+    const order = [
+      'They met at the wells',
+      'Within this event',
+      'The opening single combats',
+      'Revealed in this event',
+      'Documents',
+      'The excavation report',
+      'Previous',
+    ].map((text) => article.indexOf(text));
+    expect(order.every((at) => at > -1)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // A sub-event opens in the life's own reading, as in v1.
+    expect(article).toContain(`href="/r/4/lives/${LIFE}/read/${DUELS}`);
+    expect(article).toContain(`href="/r/4/assets/${pdf.assetId}"`);
+  });
+
+  it('has no sections for events within it or documents when it has none', async () => {
+    const { article } = await renderEvent({ ...reading, within: [] });
+    expect(article).not.toContain('Within this event');
+    expect(article).not.toContain('Documents');
   });
 
   it('has no turn where there is no neighbour, and no story section without a story', async () => {

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 
+import type { EventPlace } from '@/client/components/read-as';
 import { ReaderV2Article, ReaderV2Sources } from '@/client/components/reader-v2-article';
 import type { ReadingTurns } from '@/client/components/reading-article';
 import type { ReadingEvent } from '@/shared/model';
@@ -19,9 +20,17 @@ async function opened(reading: Reading): Promise<ReadingEvent> {
   return event;
 }
 
-/** The main column: the event's title plate, chips, part, story, passages, and the page turns. */
-export async function EventArticle({ reading, turns }: { reading: Reading; turns: ReadingTurns }) {
-  return <ReaderV2Article reading={await opened(reading)} turns={turns} />;
+/** The main column: the event's title plate, chips, part, story, what is within it, passages, documents, and the page turns. */
+export async function EventArticle({
+  reading,
+  place,
+  turns,
+}: {
+  reading: Reading;
+  place: EventPlace;
+  turns: ReadingTurns;
+}) {
+  return <ReaderV2Article reading={await opened(reading)} place={place} turns={turns} />;
 }
 
 /** The side column's sources for the event. */

@@ -190,7 +190,7 @@ function subEventHref(place: EventPlace, perspective: ParticipantEntity | null, 
 }
 
 /** Events with a time of their own that the author placed inside this one (W8, M10). */
-function Within({ reading, place }: { reading: ReadingEvent; place: EventPlace }) {
+export function Within({ reading, place }: { reading: ReadingEvent; place: EventPlace }) {
   const words = strings.reading.within;
   if (reading.within.length === 0) {
     return null;
@@ -228,6 +228,34 @@ function Within({ reading, place }: { reading: ReadingEvent; place: EventPlace }
               </span>
               <span className={styles.withinOpen}>{words.open}</span>
             </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The event's PDF documents, each a link to the file; nothing when it has none. */
+export function Documents({ reading }: { reading: ReadingEvent }) {
+  const words = strings.reading.documents;
+  const documents = reading.event.attachments.filter(
+    (file) => file.mediaType === 'application/pdf',
+  );
+  if (documents.length === 0) {
+    return null;
+  }
+  return (
+    <section aria-labelledby="documents-heading" className={styles.documents}>
+      <h2 id="documents-heading" className={styles.label}>
+        {words.heading}
+      </h2>
+      <ul className={styles.documentList}>
+        {documents.map((file) => (
+          <li key={file.assetId}>
+            <a href={hrefs.asset(reading.release, file.assetId)}>
+              {file.caption ?? words.untitled}
+            </a>{' '}
+            <span className={styles.documentKind}>{words.kind}</span>
           </li>
         ))}
       </ul>
@@ -485,7 +513,6 @@ export function ReadingArticle({
   const { event, parts, dateWordings, dateSources } = reading;
   const text = strings.reading;
   const switcher = <ReadAs reading={reading} place={place} />;
-  const documents = event.attachments.filter((file) => file.mediaType === 'application/pdf');
   const sources = sourcesOf(reading);
   // A part with neither a headline nor an account is left out, not shown as a lone role.
   const written = parts.filter(partHasText);
@@ -527,23 +554,7 @@ export function ReadingArticle({
 
         <Passages release={reading.release} passages={event.passages} />
 
-        {documents.length === 0 ? null : (
-          <section aria-labelledby="documents-heading" className={styles.documents}>
-            <h2 id="documents-heading" className={styles.label}>
-              {text.documents.heading}
-            </h2>
-            <ul className={styles.documentList}>
-              {documents.map((file) => (
-                <li key={file.assetId}>
-                  <a href={hrefs.asset(reading.release, file.assetId)}>
-                    {file.caption ?? text.documents.untitled}
-                  </a>{' '}
-                  <span className={styles.documentKind}>{text.documents.kind}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <Documents reading={reading} />
       </article>
 
       <aside className={styles.aside}>

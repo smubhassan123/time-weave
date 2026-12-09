@@ -1,8 +1,10 @@
 import type { ReadingEvent } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import type { EventPlace } from './read-as';
 import styles from './reader-v2-article.module.css';
 import {
+  Documents,
   EventChips,
   EventHero,
   EventStory,
@@ -10,6 +12,7 @@ import {
   Passages,
   SourcesSection,
   Turns,
+  Within,
   partHasText,
   sourcesOf,
 } from './reading-article';
@@ -18,15 +21,18 @@ import { SearchHighlight } from './search-highlight';
 
 /**
  * The main column of reader v2 (M77), top to bottom: the title plate, the chips, their part (quiet),
- * the event's story, the passages as cards, and ‹ Previous / Next ›. It pieces together the
+ * the event's story, the events within it, the passages as cards, its PDF documents, and
+ * ‹ Previous / Next ›. It pieces together the
  * parts of the current reader's article, so the two read the same; what the board drops (the
  * eyebrow, the Arabic title, how we know when, the order against neighbours, the cast) is not here.
  */
 export function ReaderV2Article({
   reading,
+  place,
   turns,
 }: {
   readonly reading: ReadingEvent;
+  readonly place: EventPlace;
   readonly turns: ReadingTurns;
 }) {
   const { event } = reading;
@@ -45,7 +51,9 @@ export function ReaderV2Article({
           <PartSection key={`${part.role}-${String(index)}`} part={part} index={index} quiet />
         ))}
         {event.bodyHtml === null ? null : <EventStory html={event.bodyHtml} />}
+        <Within reading={reading} place={place} />
         <Passages release={reading.release} passages={event.passages} cards />
+        <Documents reading={reading} />
         <Turns turns={turns} plain />
       </article>
     </>
