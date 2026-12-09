@@ -7,6 +7,7 @@ import { sourceCalendarSchema } from '@/shared/model';
 import type { EntityType } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { ruleAnchor } from './author-routes';
 import styles from './form-controls.module.css';
 import { SelectField, TextField, choose, optionsOf } from './form-fields';
 import { ruleOfDraft } from './lifespan-rules';
@@ -28,6 +29,7 @@ const CALENDARS = sourceCalendarSchema.options;
  * editing.
  */
 export function RuleCardFrame({
+  ruleId,
   words,
   cited = null,
   error,
@@ -35,6 +37,8 @@ export function RuleCardFrame({
   onRemove,
   children,
 }: {
+  /** The rule the card shows, so a link can point at it. */
+  readonly ruleId: string;
   readonly words: RuleText;
   /** The sources the rule cites, in a line; `null` for none. */
   readonly cited?: string | null;
@@ -46,7 +50,7 @@ export function RuleCardFrame({
 }) {
   const [editing, setEditing] = useState(startsEditing);
   return (
-    <li className={styles.ruleCard}>
+    <li id={ruleAnchor(ruleId)} className={styles.ruleCard}>
       <span className={styles.ruleSentence}>{words.sentence}</span>
       <span className={styles.note}>{words.means}</span>
       {cited === null ? null : <span className={styles.note}>{cited}</span>}
@@ -108,6 +112,7 @@ export function RuleCard({
 
   return (
     <RuleCardFrame
+      ruleId={draft.id}
       words={words}
       cited={citedLine(draft.citations, catalog.sources)}
       error={error}

@@ -152,28 +152,6 @@ export const editSavedSchema = z.strictObject({
 export type EditSaved = z.infer<typeof editSavedSchema>;
 
 /**
- * `POST /author/edits?eventId=&entityId=`: with an event named, the answer also holds its bounds
- * (an editor that shows the event's dates asks, so it does not ask again after the save). Parsed,
- * it is the bounds query, or `undefined` when none was named.
- */
-export const editQuerySchema = z.union([
-  boundsQuerySchema,
-  z.strictObject({}).transform(() => undefined),
-]);
-export type EditQuery = z.infer<typeof editQuerySchema>;
-
-/**
- * `POST /author/edits`: what the save wrote, and the workspace check after it. When the request
- * named an event (`editQuerySchema`), also what the rules solve that event to, from the same
- * plan as the check.
- */
-export const editResponseSchema = editSavedSchema.extend({
-  check: checkResponseSchema,
-  bounds: boundsResponseSchema.optional(),
-});
-export type EditResponse = z.infer<typeof editResponseSchema>;
-
-/**
  * `POST /author/entities/{id}/delete`: the entity and its lifespan event are gone for good, and
  * this is the workspace check after that.
  */

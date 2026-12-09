@@ -1766,6 +1766,36 @@ export const en = {
           open: 'Open that event',
           different: 'It’s a different event',
         },
+        // How the engine placed the event among the events near it, and why (M81).
+        order: {
+          heading: 'How its order was worked out',
+          note: 'Compared by when each event begins, among the events its rules or its people link it to. An order no rule decides stays unknown; nothing is guessed.',
+          loading: 'Working out the order…',
+          error: 'The order could not be read just now.',
+          draft:
+            'This event is still a draft, so it is not part of the next release and its order is not worked out yet.',
+          unavailable: {
+            validation:
+              'The order is not worked out while the data has problems that stop a release. Fix those first.',
+            contradiction:
+              'The order is not worked out while some rules cannot all be true. Fix the contradiction first.',
+          },
+          empty: 'No events are related to this one by its rules or its participants yet.',
+          groups: {
+            before: 'Begins before',
+            after: 'Begins after',
+            same_time: 'Begins at the same time as',
+            unknown: 'Order not known',
+          },
+          decidedBy: 'Decided by',
+          undecided: 'No rule decides it.',
+          // One rule of a chain: what it says, then the event it is about.
+          rule: '{sentence} ({subject})',
+          momentary: '{title} is a moment, so it begins and ends together.',
+          positive: '{title} cannot end before it begins.',
+          // The implication is the participants section's wording of the role's timing rule.
+          implied: '{name} took part in {title}. {implication}',
+        },
         when: {
           empty: 'No timing rules yet. A missing date stays missing; nothing is guessed.',
           add: '+ Add a timing rule',

@@ -20,6 +20,7 @@ import {
   deleteEntityResponseSchema,
   editResponseSchema,
   editSavedSchema,
+  eventOrderResponseSchema,
   importResponseSchema,
   pathTimingResponseSchema,
   publishOperationResponseSchema,
@@ -37,6 +38,7 @@ import { POST as postReady, maxDuration as readyMaxDuration } from './edits/read
 import { POST as postEdit } from './edits/route';
 import { POST as postUnchecked } from './edits/unchecked/route';
 import { POST as postDeleteEntity } from './entities/[id]/delete/route';
+import { GET as getEventOrder } from './event-order/route';
 import { POST as postHadithCollection } from './hadith-collections/route';
 import { POST as postImport } from './imports/route';
 import { GET as getOperation } from './operations/[id]/route';
@@ -193,6 +195,14 @@ describe('every author route', () => {
       () => postHadithCollection(request('POST', COLLECTION), none),
     ],
     ['GET /author/check', () => getCheck(request('GET'), none)],
+    [
+      'GET /author/event-order',
+      () =>
+        getEventOrder(
+          request('GET', undefined, `http://localhost/author/x?eventId=${HIJRA}`),
+          none,
+        ),
+    ],
     ['GET /author/path-timing', () => getPathTiming(request('GET'), none)],
     ['GET /author/session', () => getSession(request('GET'), none)],
     ['POST /author/releases', () => postRelease(request('POST', {}), none)],
@@ -249,6 +259,28 @@ describe('GET /author/path-timing', () => {
     expect(body.status === 'available' && body.events.map((event) => event.eventId).sort()).toEqual(
       [ABU_BAKR_LIFE, HIJRA, BADR].sort(),
     );
+  });
+});
+
+describe('GET /author/event-order', () => {
+  it('answers how the rules order the event against the events near it', async () => {
+    signIn('author');
+    const response = await getEventOrder(
+      request('GET', undefined, `http://localhost/author/event-order?eventId=${HIJRA}`),
+      none,
+    );
+
+    expect(response.status).toBe(200);
+    const body = eventOrderResponseSchema.parse(await json(response));
+    expect(body.status === 'available' && body.related.map((event) => event.eventId)).toEqual([
+      BADR,
+    ]);
+  });
+
+  it('answers 400 for a request that names no event', async () => {
+    signIn('author');
+    const response = await getEventOrder(request('GET'), none);
+    expect(response.status).toBe(400);
   });
 });
 
@@ -332,6 +364,34 @@ describe('POST /author/edits?eventId=', () => {
     });
   });
 
+  it("answers with the event's order, from the same plan as the check, for ?order=", async () => {
+    signIn('author');
+    saveEdit.mockResolvedValue(SAVED);
+    const response = await postEdit(
+      request('POST', EDIT, `http://localhost/author/edits?order=${HIJRA}`),
+      none,
+    );
+
+    expect(response.status).toBe(200);
+    const body = editResponseSchema.parse(await json(response));
+    expect(body.check.status).toBe('consistent');
+    expect(body).not.toHaveProperty('bounds');
+    expect(eventOrderResponseSchema.parse(body.order).status).toBe('available');
+    expect(metrics()).toContainEqual(
+      expect.objectContaining({ metric: 'author_save', checked: true, bounds: false, order: true }),
+    );
+  });
+
+  it('answers 400 for a query that names both an event for its bounds and one for its order', async () => {
+    signIn('author');
+    const response = await postEdit(
+      request('POST', EDIT, `http://localhost/author/edits?eventId=${HIJRA}&order=${HIJRA}`),
+      none,
+    );
+    expect(response.status).toBe(400);
+    expect(saveEdit).not.toHaveBeenCalled();
+  });
+
   it('answers 400 for a query that names an entity but no event, and saves nothing', async () => {
     signIn('author');
     const response = await postEdit(
@@ -361,7 +421,12 @@ describe('POST /author/edits/unchecked', () => {
     expect(read).not.toHaveBeenCalled();
     expect(world.log).toEqual([]);
     expect(metrics()).toEqual([
-      expect.objectContaining({ metric: 'author_save', checked: false, bounds: false }),
+      expect.objectContaining({
+        metric: 'author_save',
+        checked: false,
+        bounds: false,
+        order: false,
+      }),
     ]);
   });
 
@@ -416,6 +481,7 @@ describe('the stage timing lines', () => {
     expect(lines[1]).toMatchObject({
       checked: true,
       bounds: false,
+      order: false,
       saveMs: expect.any(Number) as number,
     });
     expect(lines[2]).toMatchObject({ status: 'published', writeMs: expect.any(Number) as number });

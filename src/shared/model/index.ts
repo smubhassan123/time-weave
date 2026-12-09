@@ -52,8 +52,6 @@ export {
   checkStatusSchema,
   contradictionSchema,
   deleteEntityResponseSchema,
-  editQuerySchema,
-  editResponseSchema,
   editSavedSchema,
   itemRefSchema,
   itemTypeSchema,
@@ -78,8 +76,6 @@ export type {
   CheckStatus,
   Contradiction,
   DeleteEntityResponse,
-  EditQuery,
-  EditResponse,
   EditSaved,
   ItemRef,
   ItemType,
@@ -95,6 +91,22 @@ export type {
   RuleReference,
   ValidationProblem,
 } from './author-api';
+
+export { editQuerySchema, editResponseSchema } from './author-edit';
+export type { EditQuery, EditResponse } from './author-edit';
+
+export {
+  eventOrderQuerySchema,
+  eventOrderResponseSchema,
+  orderRuleSchema,
+  relatedEventOrderSchema,
+} from './author-event-order';
+export type {
+  EventOrderQuery,
+  EventOrderResponse,
+  OrderRule,
+  RelatedEventOrder,
+} from './author-event-order';
 
 export {
   attentionItemSchema,

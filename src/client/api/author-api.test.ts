@@ -83,6 +83,22 @@ describe('authorApi', () => {
     );
   });
 
+  it('saves with the order of the open event asked for, and reads it from the answer', async () => {
+    const event = '00000000-0000-4000-8000-0000000000e1';
+    const fetch = stubFetch({
+      edit: { editId: event, changedRecords: [], readinessChanges: [] },
+      check: { status: 'consistent', problems: [], contradictions: [], pendingRuleIds: [] },
+      order: { status: 'draft' },
+    });
+    const edit = { summary: 'Edited', operations: [] } as unknown as WorkspaceEdit;
+    const result = await authorApi.saveEdit(edit, { order: { eventId: event } });
+    expect(fetch).toHaveBeenLastCalledWith(
+      `/author/edits?order=${event}`,
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(result.ok && result.data.order).toEqual({ status: 'draft' });
+  });
+
   it('saves without the check with POST /author/edits/unchecked, and announces the change', async () => {
     const fetch = stubFetch({
       edit: {

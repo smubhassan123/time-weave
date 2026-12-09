@@ -5,7 +5,7 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { installLayoutStubs } from '@/client/components/rich-text-editor/testing/dom-stubs';
-import type { EditResponse, WorkspaceEdit } from '@/shared/model';
+import type { EditResponse, EventOrderResponse, WorkspaceEdit } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { AuthorCheckProvider } from './author-check';
@@ -13,16 +13,40 @@ import { EventEditor } from './event-editor';
 import { EVENT_ID, PARTICIPATION_ID, eventOptions, savedEvent } from './testing/events';
 
 const consistent = { status: 'consistent', problems: [], contradictions: [], pendingRuleIds: [] };
+const SAVED_ORDER: EventOrderResponse = {
+  status: 'available',
+  related: [
+    {
+      eventId: 'other',
+      title: 'The Hijra',
+      editor: { type: 'event', id: 'other' },
+      answer: 'after',
+      detail: 'Begins after The Hijra.',
+      rules: [],
+    },
+  ],
+};
+
 const saved = (changedRecords: EditResponse['edit']['changedRecords']) => ({
   ok: true,
-  data: { edit: { editId: 'edit-1', changedRecords, readinessChanges: [] }, check: consistent },
+  data: {
+    edit: { editId: 'edit-1', changedRecords, readinessChanges: [] },
+    check: consistent,
+    order: SAVED_ORDER,
+  },
 });
 
-const { saveEdit } = vi.hoisted(() => ({ saveEdit: vi.fn() }));
+const { saveEdit, eventOrder } = vi.hoisted(() => ({
+  saveEdit: vi.fn(),
+  eventOrder: vi.fn(() =>
+    Promise.resolve({ ok: true, data: { status: 'available', related: [] } }),
+  ),
+}));
 vi.mock('@/client/api/author-api', () => ({
   authorApi: {
     saveEdit,
     check: vi.fn(() => Promise.resolve({ ok: true, data: consistent })),
+    eventOrder,
     saveWorkingCopy: vi.fn(() => Promise.resolve({ ok: true, data: { updatedAt: 'now' } })),
   },
 }));
@@ -132,8 +156,16 @@ describe('making a sub-event in the event editor', () => {
       ]),
     );
     await mount();
+    // How the event's order was worked out is read once when the editor opens; a save answers
+    // with it from the plan of its check, so nothing is read again.
+    expect(eventOrder).toHaveBeenCalledExactlyOnceWith({ eventId: EVENT_ID });
+    expect(container.textContent).toContain(text.order.empty);
     await type(await openSubEventForm(), 'The Prophet meets Salmān');
     await click(button(text.who.subEvent.make));
+    expect(eventOrder).toHaveBeenCalledTimes(1);
+    expect(saveEdit.mock.calls[0]?.[1]).toEqual({ order: { eventId: EVENT_ID } });
+    expect(container.textContent).toContain('Begins after The Hijra.');
+    expect(container.textContent).not.toContain(text.order.empty);
 
     expect(saveEdit).toHaveBeenCalledTimes(1);
     const edit = saveEdit.mock.calls[0]?.[0] as WorkspaceEdit;

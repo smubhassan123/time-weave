@@ -3,8 +3,8 @@ import type { WorkspaceTarget } from '@/shared/model';
 
 /**
  * The author pages the shell links to. The API routes sit beside them (`/author/edits`,
- * `/author/check`, `/author/bounds`, `/author/path-timing`, `/author/releases`,
- * `/author/operations`), so no page can use those paths. Change a path only in this file.
+ * `/author/check`, `/author/bounds`, `/author/event-order`, `/author/path-timing`,
+ * `/author/releases`, `/author/operations`), so no page can use those paths. Change a path only in this file.
  */
 export const authorRoutes = {
   overview: '/author',
@@ -69,3 +69,10 @@ export function targetRoute(target: WorkspaceTarget): string {
       return assertNever(target.type);
   }
 }
+
+/** The id of a rule's card on the page of the event or entity that shows it. */
+export const ruleAnchor = (ruleId: string): string => `rule-${ruleId}`;
+
+/** The id of a participant's row on the page of the event it took part in. */
+export const participationAnchor = (participationId: string): string =>
+  `participation-${participationId}`;

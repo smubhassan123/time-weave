@@ -10,6 +10,7 @@ import type { RoleOption, SimilarEntityCandidate } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { AccountEditor } from './account-editor';
+import { participationAnchor } from './author-routes';
 import type { ParticipantFlag } from './event-import';
 import { moveParticipant, newParticipantDraft, roleChoices } from './event-participants';
 import type { ParticipantDraft } from './event-participants';
@@ -118,7 +119,7 @@ function ParticipantRow({
       ? text.summary.noAccount
       : `${draft.narrative === null ? text.summary.noAccount : text.summary.account} · ${sourceWords(draft.citations.length)}`;
   return (
-    <li className={styles.ruleCard}>
+    <li id={participationAnchor(draft.id)} className={styles.ruleCard}>
       <div className={styles.grid}>
         <SelectField
           label={text.entity}

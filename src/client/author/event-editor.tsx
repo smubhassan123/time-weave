@@ -15,6 +15,7 @@ import type {
   AssetSummary,
   EventEditorData,
   EventEditorOptions,
+  EventOrderResponse,
   HadithCollection,
   ImportDraft,
   PassageOption,
@@ -42,6 +43,7 @@ import type { EventImport } from './event-import';
 import { EventImportDrop } from './event-import-drop';
 import { attachFile, describeFile, inStoryIds } from './event-media';
 import { EventMediaSection } from './event-media-section';
+import { EventOrderSection } from './event-order-section';
 import { EventParticipantsSection } from './event-participants-section';
 import { EventPassagesSection } from './event-passages-section';
 import { EventRulesSection } from './event-rules-section';
@@ -98,6 +100,8 @@ export function EventEditor({
   const [saveState, save] = useApiAction(authorApi.saveEdit);
   const [subEventState, saveSubEvent] = useApiAction(authorApi.saveEdit);
   const [eventId, setEventId] = useState(() => data?.id ?? crypto.randomUUID());
+  // How the event's order was worked out, as the latest save answered it.
+  const [order, setOrder] = useState<EventOrderResponse | null>(null);
   // A markdown file dropped on a new event (M58): what its first save writes beyond the form.
   const [imported, setImported] = useState<EventImport | null>(null);
   const [form, setForm] = useState<EventForm>(() =>
@@ -252,12 +256,13 @@ export function EventEditor({
       baseline === null && imported !== null
         ? withImport(withNew(plan.edit), imported)
         : withNew(plan.edit);
-    const result = await save(edit);
+    const result = await save(edit, { order: { eventId } });
     if (!result.ok) {
       return;
     }
     sourcesSaved(edit);
     report(result.data.check);
+    setOrder(result.data.order ?? null);
     setRevision(
       result.data.edit.changedRecords.find(
         (record) => record.type === 'event' && record.id === eventId,
@@ -290,11 +295,12 @@ export function EventEditor({
     if (!plan.ok) {
       return plan.message;
     }
-    const result = await saveSubEvent(plan.edit);
+    const result = await saveSubEvent(plan.edit, { order: { eventId } });
     if (!result.ok) {
       return fillTemplate(text.error, { message: result.error.message });
     }
     report(result.data.check);
+    setOrder(result.data.order ?? null);
     setRevisions((current) => ({
       ...current,
       ...participationRevisions(result.data.edit.changedRecords),
@@ -433,6 +439,13 @@ export function EventEditor({
           onRulesChange={(rules) => {
             update({ rules });
           }}
+        />
+
+        <EventOrderSection
+          eventId={eventId}
+          saved={baseline !== null}
+          savedOrder={order}
+          events={options.events}
         />
 
         <EventParticipantsSection
