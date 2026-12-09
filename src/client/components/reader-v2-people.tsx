@@ -8,8 +8,7 @@ import { hrefs } from '@/shared/model';
 import type { Composition, ParticipantsPage } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { CAST_SHOWN, EventCast } from './event-cast';
-import { LifeGlyph } from './life-glyph';
+import { CAST_SHOWN, CastAvatar, EventCast } from './event-cast';
 import { PersonName } from './person-name';
 import type { EventPlace } from './read-as';
 import styles from './reader-v2-people.module.css';
@@ -55,13 +54,7 @@ export function ReaderV2People({
         {rows.map(({ item, entity, index }) => (
           <li key={`${item.entityId}-${item.role}-${String(index)}`} className={styles.person}>
             <Link href={hrefs.entity(place.release, entity.id)} className={styles.name}>
-              <span className={styles.avatar}>
-                <LifeGlyph
-                  id={entity.id}
-                  entityType={entity.type}
-                  honorificKey={entity.honorificKey}
-                />
-              </span>
+              <CastAvatar entity={entity} />
               <PersonName entity={entity} />
             </Link>
             <span className={styles.part}>{item.roleLabel}</span>
@@ -70,16 +63,18 @@ export function ReaderV2People({
       </ul>
       {everyone > CAST_SHOWN ? (
         <>
-          <button
-            type="button"
+          {/* Without script the link opens the page of everyone in the event instead. */}
+          <Link
+            href={hrefs.eventPeople(place.release, event.id, place.lifeId ?? undefined)}
             className={styles.all}
-            onClick={() => {
+            onClick={(clicked) => {
+              clicked.preventDefault();
               setOpen(true);
             }}
           >
             {fillTemplate(text.all, { count: everyone })}
             <span aria-hidden="true"> ›</span>
-          </button>
+          </Link>
           <Sheet
             open={open}
             onClose={() => {

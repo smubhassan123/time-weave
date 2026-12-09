@@ -10,6 +10,10 @@ import { ReaderV2People } from './reader-v2-people';
 import type { ReaderV2PeopleProps } from './reader-v2-people';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+// The avatar's drawing is LifeGlyph's own; here only which kind of life it is asked for.
+vi.mock('./life-glyph', () => ({
+  LifeGlyph: ({ entityType }: { entityType: string }) => <i data-glyph={entityType} />,
+}));
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const EVENT = id(900);
@@ -89,6 +93,8 @@ describe('People in this event, in the side column', () => {
 
   it('says how many people there are in all, and only when there are more than the rows', () => {
     expect(sideOf(people(314))).toContain('All 314 people');
+    // Without script it opens the page of everyone in the event.
+    expect(sideOf(people(314))).toContain(`href="/r/5/events/${EVENT}/people?life=${LIFE}"`);
     const few = people(CAST_SHOWN);
     expect(few).not.toContain('All ');
     expect(few).not.toContain('<dialog');
@@ -103,12 +109,16 @@ describe('People in this event, in the side column', () => {
 
   it('draws each row’s avatar with LifeGlyph, the kind of their life, at 18px', () => {
     const side = sideOf(people(314));
-    expect(side.match(/<svg viewBox="0 0 52 52"/g)).toHaveLength(CAST_SHOWN);
-    // A polity and a group have an avatar of their own, not a person's.
-    const [, group, polity] = side.split('<svg viewBox="0 0 52 52"').slice(1);
-    expect(group).toContain('r="7.5"');
-    expect(polity).toContain('M17 38 V27');
-    const styles = readFileSync(new URL('./reader-v2-people.module.css', import.meta.url), 'utf8');
+    // A polity and a group have an avatar of their own kind, not a person's.
+    expect([...side.matchAll(/data-glyph="(\w+)"/g)].map((found) => found[1])).toEqual([
+      'person',
+      'group',
+      'polity',
+      'person',
+      'person',
+      'person',
+    ]);
+    const styles = readFileSync(new URL('./event-cast.module.css', import.meta.url), 'utf8');
     expect(styles).toMatch(/\.avatar\s*\{[^}]*--glyph-size: 18px/);
   });
 });
@@ -127,7 +137,7 @@ describe('everyone in the sheet', () => {
     expect(sheet).toMatch(/Combatant<\/span><span[^>]*>313<\/span>/);
     // Every row of the first page, with the avatar of its kind of life and a link to its page.
     expect(sheet).toContain('Companion 16');
-    expect(sheet.match(/<svg viewBox="0 0 52 52"/g)).toHaveLength(20);
+    expect(sheet.match(/data-glyph=/g)).toHaveLength(20);
     expect(sheet).toContain(`href="/r/5/lives/${id(10)}"`);
   });
 

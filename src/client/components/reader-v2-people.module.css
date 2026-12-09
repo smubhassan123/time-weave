@@ -43,14 +43,6 @@
   text-decoration: none;
 }
 
-/* The avatar is as large as the text beside it, never larger (the board draws 18px). */
-.avatar {
-  --glyph-size: 18px;
-
-  display: flex;
-  flex: none;
-}
-
 .part {
   flex: none;
   color: var(--faded-ink);
@@ -59,12 +51,7 @@
 
 .all {
   align-self: flex-start;
-  padding: 0;
-  border: none;
-  background: none;
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 13px;
-  text-decoration: underline;
-  cursor: pointer;
 }

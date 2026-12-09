@@ -19,6 +19,15 @@ import { glyphOf, PersonName } from './person-name';
 import { readAsHref } from './read-as';
 import type { EventPlace } from './read-as';
 
+/** The avatar of a life in a list of who took part, as large as the text beside it (M79). */
+export function CastAvatar({ entity }: { readonly entity: ParticipantEntity }) {
+  return (
+    <span className={styles.avatar}>
+      <LifeGlyph id={entity.id} entityType={entity.type} honorificKey={entity.honorificKey} />
+    </span>
+  );
+}
+
 /** How many of the others the reading page shows before "Show 20 more". */
 export const CAST_SHOWN = 6;
 
@@ -188,9 +197,7 @@ export function EventCast(props: EventCastProps) {
           />
         ) : null}
         {sheet ? (
-          <span className={styles.avatar}>
-            <LifeGlyph id={entity.id} entityType={entity.type} honorificKey={entity.honorificKey} />
-          </span>
+          <CastAvatar entity={entity} />
         ) : (
           <span
             className={[styles.glyph, entity.type === 'person' ? '' : styles.glyphGroup].join(' ')}
