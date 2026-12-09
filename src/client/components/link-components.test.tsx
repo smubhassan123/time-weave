@@ -97,6 +97,23 @@ describe('ShareSection', () => {
     expect(html).toMatch(/<input(?![^>]*\bchecked)[^>]*type="checkbox"/);
   });
 
+  it('has no choice to keep the edition where the link always follows the latest release (reader v2, M80)', () => {
+    const v2 = renderToStaticMarkup(
+      <ShareSection
+        {...props}
+        address={`/r/7/v2/lives/${A}/read/${B}`}
+        lines={[]}
+        pinnable={false}
+      />,
+    );
+    expect(v2).not.toContain('type="checkbox"');
+    expect(v2).not.toContain('Keep this exact edition');
+    expect(v2).not.toContain('Useful for citing');
+    expect(v2).toContain(
+      `value="https://time-weave.test/latest/v2/lives/${A}/read/${B}?dates=ce&amp;ages=solar"`,
+    );
+  });
+
   it('has no list for a page that says nothing about its view, and no download', () => {
     const bare = renderToStaticMarkup(<ShareSection {...props} lines={[]} />);
     expect(bare).not.toContain('Whoever opens it sees');
@@ -125,6 +142,16 @@ describe('DisplaySettingsButton sharing', () => {
       expect(dialog.indexOf('<h2')).toBeLessThan(dialog.indexOf('>Close</button>'));
       expect(dialog.indexOf('>Done</button>')).toBeLessThan(dialog.indexOf('_body_'));
     }
+  });
+
+  it('shares without the choice to keep the edition when the page is not pinnable (reader v2)', () => {
+    const v2 = renderToStaticMarkup(
+      <DisplaySettingsButton pinnable={false}>Settings</DisplaySettingsButton>,
+    );
+    expect(v2).toContain('Share this view');
+    expect(v2).not.toContain('Keep this exact edition');
+    const v1 = renderToStaticMarkup(<DisplaySettingsButton>Settings</DisplaySettingsButton>);
+    expect(v1).toContain('Keep this exact edition of the data');
   });
 
   it('leaves the Share button and its dialog out of a page nobody else can open', () => {

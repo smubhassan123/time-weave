@@ -63,7 +63,13 @@ export default async function ReadLifeV2Page({
   }
   const { release, lifeId, notice, contents, place, order, as, perspective, progress } = opened;
   const { current } = place;
-  const lives = await getReleaseLives(release);
+  const lives = listedLives(await getReleaseLives(release));
+  // Who the event is read as, for what a shared link says.
+  const readAsLife = lives.find((life) => life.id === perspective);
+  const readAs =
+    readAsLife === undefined
+      ? null
+      : [readAsLife.name, readAsLife.honorific?.ligature].filter(Boolean).join(' ');
   // Read once; the article and the sources both wait for it.
   const reading = getEventReading(release, current.id, perspective, lifeId);
 
@@ -89,8 +95,9 @@ export default async function ReadLifeV2Page({
               arabic: contents.life.arabic,
               honorific: contents.life.honorific,
             }}
-            lives={listedLives(lives)}
+            lives={lives}
             eventTitle={current.title}
+            readAs={readAs}
             currentReaderHref={hrefs.lifeReading(release, lifeId, current.id, order, as)}
           />
         }

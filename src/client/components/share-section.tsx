@@ -18,14 +18,22 @@ export interface ShareSectionProps {
   readonly settings: Pick<DisplaySettings, 'dates' | 'ages'>;
   /** What whoever opens the link sees, one line each; the page says what it keeps. */
   readonly lines: readonly string[];
+  /** False where the link always follows the latest release (reader v2): no choice to keep the edition. */
+  readonly pinnable?: boolean;
 }
 
 /**
  * The body of the share dialog (W12 on the web, M14 on a phone): the link to the page as it is
- * now, what whoever opens it sees, and the choice to keep this exact edition. The dialog
- * (`ShareButton`) gives it its title.
+ * now, what whoever opens it sees, and (unless `pinnable` is false) the choice to keep this exact
+ * edition. The dialog (`ShareButton`) gives it its title.
  */
-export function ShareSection({ address, origin, settings, lines }: ShareSectionProps) {
+export function ShareSection({
+  address,
+  origin,
+  settings,
+  lines,
+  pinnable = true,
+}: ShareSectionProps) {
   const field = useRef<HTMLInputElement>(null);
   const [pinned, setPinned] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -81,26 +89,28 @@ export function ShareSection({ address, origin, settings, lines }: ShareSectionP
           </ul>
         </div>
       )}
-      <div className={styles.pin}>
-        <input
-          id={pinId}
-          type="checkbox"
-          aria-describedby={`${pinId}-note`}
-          checked={pinned}
-          onChange={(event) => {
-            setPinned(event.currentTarget.checked);
-            setCopied(false);
-          }}
-        />
-        <div className={styles.pinText}>
-          <label htmlFor={pinId} className={styles.pinLabel}>
-            {text.pin}
-          </label>
-          <span id={`${pinId}-note`} className={styles.pinNote}>
-            {text.pinNote}
-          </span>
+      {pinnable ? (
+        <div className={styles.pin}>
+          <input
+            id={pinId}
+            type="checkbox"
+            aria-describedby={`${pinId}-note`}
+            checked={pinned}
+            onChange={(event) => {
+              setPinned(event.currentTarget.checked);
+              setCopied(false);
+            }}
+          />
+          <div className={styles.pinText}>
+            <label htmlFor={pinId} className={styles.pinLabel}>
+              {text.pin}
+            </label>
+            <span id={`${pinId}-note`} className={styles.pinNote}>
+              {text.pinNote}
+            </span>
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

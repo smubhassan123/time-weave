@@ -56,6 +56,8 @@ export interface DisplaySettingsButtonProps {
   readonly summary?: () => readonly string[];
   /** False for a page nobody else can open (the author's preview): there is nothing to share. */
   readonly shareable?: boolean;
+  /** False for reader v2, whose shared link always follows the latest release (M80). */
+  readonly pinnable?: boolean;
 }
 
 /**
@@ -69,6 +71,7 @@ export function DisplaySettingsButton({
   children,
   summary,
   shareable = true,
+  pinnable = true,
 }: DisplaySettingsButtonProps) {
   const [opened, setOpened] = useState(false);
   const [settings, setSettings] = useState<DisplaySettings>(defaultDisplaySettings);
@@ -164,7 +167,7 @@ export function DisplaySettingsButton({
           </div>
         ))}
       </Sheet>
-      {shareable ? <ShareButton summary={summary} /> : null}
+      {shareable ? <ShareButton summary={summary} pinnable={pinnable} /> : null}
     </>
   );
 }

@@ -2959,6 +2959,16 @@ export const en = {
     pin: 'Keep this exact edition of the data',
     pinNote:
       'Useful for citing. If that edition is retired, the link opens the latest one with a note.',
+    // Reader v2's lines (M80): the event and whose part it is read as, and the dates the link carries.
+    v2: {
+      read: '{event}, read as {name}',
+      dates: {
+        'ah-ce': 'Dates in AH and CE',
+        'ce-ah': 'Dates in CE and AH',
+        ah: 'Dates in AH',
+        ce: 'Dates in CE',
+      },
+    },
     // The weave's lines: its lives, how much time is in view and the choices that come along, and the reading line.
     weave: {
       and: ' and ',
