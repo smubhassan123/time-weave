@@ -211,6 +211,43 @@ describe('a release built from ready items', () => {
     ]);
   });
 
+  it('pins the entity version that holds the avatar key, so the release carries it', async () => {
+    const world = smallWorld();
+    world.entity(id(5), id(6), {
+      version: {
+        ...entityVersion(id(5), 'Umar'),
+        honorificKey: 'companion',
+        avatarKey: 'star-caliph',
+      },
+    });
+    const outcome = built(await buildRelease(world.deps, REQUEST));
+    const pin = world.items.find((item) => item.item_type === 'entity' && item.item_id === id(5));
+    expect(pin?.release_id).toBe(outcome.releaseId);
+    expect(
+      world.tables.entity_versions?.find(
+        (row) => row.entity_id === id(5) && row.revision === pin?.revision,
+      ),
+    ).toMatchObject({ honorific_key: 'companion', avatar_key: 'star-caliph' });
+    expect(outcome.warnings).toEqual([]);
+  });
+
+  it('warns, and still builds, when an avatar key is not one of its kind’s choices', async () => {
+    const world = smallWorld();
+    world.entity(id(5), id(6), {
+      version: { ...entityVersion(id(5), 'Umar'), honorificKey: null, avatarKey: 'star-caliph' },
+    });
+    const outcome = built(await buildRelease(world.deps, REQUEST));
+    expect(outcome.warnings).toEqual([
+      {
+        code: 'avatar_not_fitting',
+        entityId: id(5),
+        message:
+          'Umar: avatar "star-caliph" is not one of the avatars of a person, so readers see the default',
+      },
+    ]);
+    expect(world.items.some((item) => item.item_id === id(5))).toBe(true);
+  });
+
   it('pins only the sources and places that items in the release refer to', async () => {
     const world = smallWorld();
     world.source('s-used', 'Ibn Hisham');

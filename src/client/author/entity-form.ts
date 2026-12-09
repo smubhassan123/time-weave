@@ -1,4 +1,6 @@
 import {
+  avatarChoicesOf,
+  avatarKindOf,
   entityTypeConventions,
   honorificKeySchema,
   imageryPolicyIssue,
@@ -31,6 +33,8 @@ export interface EntityForm {
   readonly aliases: readonly string[];
   /** A key of the conventions' honorifics, or empty for none. */
   readonly honorificKey: string;
+  /** A key of the kind's avatars (`avatarChoicesOf`), or empty for the kind's default. */
+  readonly avatarKey: string;
   /** A key of the conventions' imagery policies. */
   readonly imageryPolicy: string;
   readonly isOngoing: boolean;
@@ -50,6 +54,7 @@ export function newEntityForm(entityType: EntityType): EntityForm {
     names: emptyNameValues(),
     aliases: [],
     honorificKey: '',
+    avatarKey: '',
     imageryPolicy: 'default',
     isOngoing: false,
     summary: '',
@@ -68,6 +73,7 @@ export function formOfEditor(data: EntityEditorData): EntityForm {
     names: nameValuesOf(version.names),
     aliases: version.aliases,
     honorificKey: version.honorificKey ?? '',
+    avatarKey: version.avatarKey ?? '',
     imageryPolicy: version.imageryPolicy,
     isOngoing: version.isOngoing,
     summary: version.summary ?? '',
@@ -98,8 +104,19 @@ export function entityVersionOfForm(form: EntityForm, entityId: string): EntityV
     about: form.about,
     isOngoing: entityTypeConventions[form.entityType].canBeOngoing && form.isOngoing,
     honorificKey: form.honorificKey === '' ? null : form.honorificKey,
+    avatarKey: form.avatarKey === '' ? null : form.avatarKey,
     imageryPolicy: form.imageryPolicy,
   };
+}
+
+/**
+ * The form with its avatar dropped (back to the default) when it is not one of the avatars of its
+ * kind any more, because the honorific or the entity type changed (M82).
+ */
+export function withFittingAvatar(form: EntityForm): EntityForm {
+  const kind = avatarKindOf(form.entityType, form.honorificKey === '' ? null : form.honorificKey);
+  const fits = avatarChoicesOf(kind).some((choice) => choice === form.avatarKey);
+  return form.avatarKey === '' || fits ? form : { ...form, avatarKey: '' };
 }
 
 export interface FormErrors {

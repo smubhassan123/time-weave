@@ -78,6 +78,7 @@ export function savedPerson(patch: Partial<EntityEditorData> = {}): EntityEditor
       about: null,
       isOngoing: false,
       honorificKey: 'companion',
+      avatarKey: null,
       imageryPolicy: 'default',
     },
     citations: [{ sourceId: SOURCE_ID }],

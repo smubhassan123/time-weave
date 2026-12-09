@@ -56,6 +56,7 @@ describe('the author API responses', () => {
       number: 3,
       warnings: [
         { code: 'normalization_pending', ruleId: OTHER, message: 'pending' },
+        { code: 'avatar_not_fitting', entityId: ID, message: 'no such avatar' },
         { code: 'cache_purge_failed', message: 'failed' },
       ],
     },

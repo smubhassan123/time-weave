@@ -31,6 +31,7 @@ export interface PickerRow {
   readonly honorific: LifeCardProps['honorific'];
   readonly entityType: EntityType;
   readonly honorificKey: string | null;
+  readonly avatarKey: string | null;
   readonly note: string | null;
   /** How long its bar is, from 0 to 1 of the longest; no bar when `null`. */
   readonly bar: number | null;
@@ -86,14 +87,22 @@ function PickRow({
   onToggle,
   children,
 }: {
-  life: Pick<PickerRow, 'id' | 'name' | 'arabic' | 'honorific' | 'entityType' | 'honorificKey'>;
+  life: Pick<
+    PickerRow,
+    'id' | 'name' | 'arabic' | 'honorific' | 'entityType' | 'honorificKey' | 'avatarKey'
+  >;
   on: boolean;
   onToggle: (id: string) => void;
   children: ReactNode;
 }) {
   return (
     <li className={styles.row}>
-      <LifeGlyph id={life.id} entityType={life.entityType} honorificKey={life.honorificKey} />
+      <LifeGlyph
+        id={life.id}
+        entityType={life.entityType}
+        honorificKey={life.honorificKey}
+        avatarKey={life.avatarKey}
+      />
       <span className={styles.main}>
         <span className={styles.name}>
           <LifeName name={life.name} arabic={life.arabic} honorific={life.honorific} />

@@ -265,6 +265,29 @@ describe('saving an edit', () => {
     ]);
   });
 
+  it('stores the chosen avatar key on the entity version, and null when there is none', async () => {
+    const { ws, edit } = await withHistory();
+    await edit([
+      {
+        op: 'save_entity',
+        version: { ...entityVersion(PERSON), honorificKey: 'companion', avatarKey: 'star-badr' },
+        citations: [],
+      },
+    ]);
+    await edit([
+      {
+        op: 'save_entity',
+        version: { ...entityVersion(PERSON), honorificKey: null },
+        citations: [],
+      },
+    ]);
+    expect(ws.rows('entity_versions').map((row) => row.avatar_key)).toEqual([
+      null,
+      'star-badr',
+      null,
+    ]);
+  });
+
   it('indexes the title in both scripts, and derives an account and a path note', async () => {
     const { ws, edit } = await withHistory();
     await edit([

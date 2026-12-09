@@ -26,6 +26,12 @@
   --thread-5: #6b4c7e;
   --thread-6: #a04e6e;
   --thread-7: #4e5f6e;
+  /* The plates of the companion groups (M82, "Jewel by rank"); the design table has no row for them. */
+  --rank-caliph: #b08a3e;
+  --rank-ten: #2f6b4a;
+  --rank-family: #8e3b46;
+  --rank-mothers: #6b4c7e;
+  --rank-badr: #34548f;
 
   /* Neutrals the boards use repeatedly. */
   --border: #ddd3c3;
@@ -78,6 +84,11 @@
   --thread-5: #b492c8;
   --thread-6: #d98aa8;
   --thread-7: #8ea3b5;
+  --rank-caliph: #d1a94f;
+  --rank-ten: #5fae86;
+  --rank-family: #d97f8c;
+  --rank-mothers: #b492c8;
+  --rank-badr: #7c9ddb;
   --border: #3a342c;
   --rule: #4a4237;
   --muted: #a39889;
@@ -106,6 +117,11 @@
     --thread-5: #b492c8;
     --thread-6: #d98aa8;
     --thread-7: #8ea3b5;
+    --rank-caliph: #d1a94f;
+    --rank-ten: #5fae86;
+    --rank-family: #d97f8c;
+    --rank-mothers: #b492c8;
+    --rank-badr: #7c9ddb;
     --border: #3a342c;
     --rule: #4a4237;
     --muted: #a39889;

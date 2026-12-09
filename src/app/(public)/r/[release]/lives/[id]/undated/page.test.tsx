@@ -31,6 +31,7 @@ const undated: Undated = {
     honorific: honorifics.companion.forms,
     entityType: 'person',
     honorificKey: 'companion',
+    avatarKey: null,
   },
   total: 4,
   branches: [

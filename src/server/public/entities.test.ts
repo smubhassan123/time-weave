@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { endpointDateAt, instant, occurrenceDateAt, span } from '@/server/release/testing/rules';
 import { beforeRule, entityVersion, eventVersion, id } from '@/server/workspace/testing/builders';
+import { fixtures } from '@/shared/fixtures';
 import { contentsResponseSchema, entityResponseSchema } from '@/shared/model';
 import type { ParticipationVersion } from '@/shared/model';
 
@@ -56,6 +57,35 @@ describe('an entity page', () => {
   it('has no About when the author wrote none', async () => {
     const { entity: abuBakr } = await entity(ABU_BAKR);
     expect(abuBakr.aboutHtml).toBeNull();
+  });
+
+  it('carries the avatar key the author chose, and none for a life without a choice', async () => {
+    const { entity: ali } = entityResponseSchema.parse(await entity(ALI));
+    expect(ali.avatarKey).toBeNull();
+
+    const uhud = fixtures.find((candidate) => candidate.id === 'worked-uhud');
+    if (uhud === undefined) {
+      throw new Error('no fixture worked-uhud');
+    }
+    const { input } = uhud;
+    const [first, ...rest] = input.entities;
+    if (first === undefined) {
+      throw new Error('the fixture has no entities');
+    }
+    const chosen = await createScenarioFrom({
+      ...input,
+      entities: [
+        {
+          ...first,
+          version: { ...first.version, honorificKey: 'companion', avatarKey: 'star-ten' },
+        },
+        ...rest,
+      ],
+    });
+    const released = entityResponseSchema.parse(
+      await getEntity(chosen.deps, chosen.release, first.id),
+    );
+    expect(released.entity).toMatchObject({ honorificKey: 'companion', avatarKey: 'star-ten' });
   });
 
   it('is not found for a life this release does not pin', async () => {

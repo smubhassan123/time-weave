@@ -256,7 +256,16 @@ describe('event response', () => {
     },
     participants: {
       items: [participant],
-      entities: [{ id: ALI, type: 'person', name: 'ʿAlī', arabic: 'علي', honorificKey: null }],
+      entities: [
+        {
+          id: ALI,
+          type: 'person',
+          name: 'ʿAlī',
+          arabic: 'علي',
+          honorificKey: null,
+          avatarKey: null,
+        },
+      ],
       total: 1,
       nextCursor: null,
     },

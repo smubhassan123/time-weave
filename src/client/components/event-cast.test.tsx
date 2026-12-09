@@ -82,6 +82,7 @@ const entityOf = (n: number, name: string, type: 'person' | 'group' = 'person') 
   name,
   arabic: type === 'group' ? null : 'عمر',
   honorificKey: null,
+  avatarKey: null,
 });
 const item = (n: number, role: string, roleLabel: string, headline: string | null) => ({
   entityId: person(n),
@@ -313,6 +314,7 @@ describe('a person’s name', () => {
           name: 'The Prophet',
           arabic: 'محمد',
           honorificKey: 'prophet',
+          avatarKey: null,
         }}
       />,
     );
@@ -324,7 +326,14 @@ describe('a person’s name', () => {
   it('is the transliteration alone for a name with no Arabic form and no honorific', () => {
     const html = renderToStaticMarkup(
       <PersonName
-        entity={{ id: person(2), type: 'group', name: 'Quraysh', arabic: null, honorificKey: null }}
+        entity={{
+          id: person(2),
+          type: 'group',
+          name: 'Quraysh',
+          arabic: null,
+          honorificKey: null,
+          avatarKey: null,
+        }}
       />,
     );
     expect(html).toBe('<span class="name-latin" data-solo="">Quraysh</span>');

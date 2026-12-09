@@ -95,6 +95,7 @@ export interface SharedRow {
   readonly honorific: HonorificForms | undefined;
   readonly entityType: EntityType;
   readonly honorificKey: string | null;
+  readonly avatarKey: string | null;
   readonly shared: number;
 }
 
@@ -132,6 +133,7 @@ export function PersonSharedMost({
                   id={other.id}
                   entityType={other.entityType}
                   honorificKey={other.honorificKey}
+                  avatarKey={other.avatarKey}
                 />
               </span>
               <span className={styles.sharedText}>

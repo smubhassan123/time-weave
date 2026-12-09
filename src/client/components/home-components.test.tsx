@@ -20,6 +20,7 @@ const card = {
   honorific: undefined,
   entityType: 'person',
   honorificKey: 'companion',
+  avatarKey: null,
   summary: 'Raised in the Prophet’s house; the fourth caliph.',
   events: 38,
   lifespan: { ah: '23 BH – 40 AH', ce: '600 – 661 CE' },

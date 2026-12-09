@@ -27,6 +27,7 @@ const person = (id: string, name: string) => ({
   name,
   arabic: null,
   honorificKey: null,
+  avatarKey: null,
 });
 
 const cast: EventPeople = {

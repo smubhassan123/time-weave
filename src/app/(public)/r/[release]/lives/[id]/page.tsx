@@ -98,6 +98,7 @@ export default async function PersonPage({
               arabic={person.arabic}
               honorific={person.honorific}
               honorificKey={person.honorificKey}
+              avatarKey={person.avatarKey}
               summary={person.summary}
               aboutHtml={person.aboutHtml}
               parts={person.parts}

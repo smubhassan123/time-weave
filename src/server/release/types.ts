@@ -15,11 +15,18 @@ export type {
 } from '@/shared/model';
 
 /** Something the author should know that does not stop the build. */
-export interface BuildWarning {
-  readonly code: 'normalization_pending';
-  readonly ruleId: string;
-  readonly message: string;
-}
+export type BuildWarning =
+  | {
+      readonly code: 'normalization_pending';
+      readonly ruleId: string;
+      readonly message: string;
+    }
+  | {
+      /** The life's avatar key is not one of its kind's choices; readers see the default (M82). */
+      readonly code: 'avatar_not_fitting';
+      readonly entityId: string;
+      readonly message: string;
+    };
 
 /**
  * What `buildRelease` returns. `blocked` means the author's data stops the release, so nothing

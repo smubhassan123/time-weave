@@ -171,6 +171,11 @@ export const publishWarningSchema = z.discriminatedUnion('code', [
     ruleId: idSchema,
     message: z.string(),
   }),
+  z.strictObject({
+    code: z.literal('avatar_not_fitting'),
+    entityId: idSchema,
+    message: z.string(),
+  }),
   z.strictObject({ code: z.literal('cache_purge_failed'), message: z.string() }),
 ]);
 export type PublishWarning = z.infer<typeof publishWarningSchema>;

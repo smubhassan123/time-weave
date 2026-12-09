@@ -32,6 +32,7 @@ const names = (id: string, name: string) => ({
   name,
   arabic: null,
   honorificKey: null,
+  avatarKey: null,
 });
 const window = { lower: '1', lowerInclusive: true, upper: '2', upperInclusive: false };
 

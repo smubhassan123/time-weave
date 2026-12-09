@@ -209,7 +209,7 @@ export async function getSearch(
       words,
     );
     const names = entityNamesV1Schema.safeParse(entity.version.names);
-    const { entityType, honorificKey } = namesOf(entity);
+    const { entityType, honorificKey, avatarKey } = namesOf(entity);
     return [
       {
         id: entity.id,
@@ -217,6 +217,7 @@ export async function getSearch(
         level,
         entityType,
         honorificKey,
+        avatarKey,
         size: null,
         dates: lifespanOf(lifespan?.start, lifespan?.end, entity.version.is_ongoing),
         matchedName: matched,
@@ -251,6 +252,7 @@ export async function getSearch(
           level,
           entityType: null,
           honorificKey: null,
+          avatarKey: null,
           size: null,
           dates: timing === undefined ? null : labelDates(extentOfTiming(timing)),
           matchedName: matchedName(document.label, [event.title, event.title_ar], words),
@@ -339,6 +341,7 @@ const placeResult = (
   level,
   entityType: null,
   honorificKey: null,
+  avatarKey: null,
   size: null,
   dates: null,
   matchedName: matchedName(place.name, [place.original_script_name], words),
@@ -363,6 +366,7 @@ function pathResult(
     level,
     entityType: null,
     honorificKey: null,
+    avatarKey: null,
     size: path.items.length,
     dates: null,
     matchedName: null,
@@ -405,6 +409,7 @@ function passageResult(
     level,
     entityType: null,
     honorificKey: null,
+    avatarKey: null,
     size: null,
     dates: null,
     matchedName: matchedName(label, forms, searchWords(query)),

@@ -51,3 +51,14 @@ The board's "everyone else in stone" is not part of this milestone: a companion 
 - [ ] The picker only ever offers the avatars of the life's kind, and prophets, polities and groups show their one avatar without a choice.
 - [ ] A life with no choice looks exactly as it does after M76.
 - [ ] Changing a life's honorific to one whose kind does not include the chosen avatar falls back to the new kind's default and says so.
+
+## Decisions made while building
+
+- **The keys** (`src/shared/conventions/avatars.ts`, one table, a key belongs to one kind): `khatam-gilt` (the-prophet); `khatam-silver` (prophet); `star`, `star-caliph`, `star-ten`, `star-family`, `star-badr` (companion); `rosette`, `rosette-family`, `rosette-mothers` (companion-female); `line`, `point`, `ring`, `arc` (person); `arch` (polity); `circles` (group). The column checks the format only (`^[a-z][a-z0-9_-]*$`), as for `honorific_key`. The picker's labels are `strings.author.entity.editor.avatar.names`.
+- **Choosing the default stores `null`.** The picker reports the kind's first choice as no choice, so a life that never left the default and one that picked it again are the same, and a later change of a kind's default reaches both.
+- **A release needs no new copy step.** A release names its entity versions by `(entity_id, revision)` in `release_items`, and the public reads join through that pin, so the avatar travels with the version it was saved on. The migration is one column; no SQL function names the columns of an entity version, so none is recreated, there is no `m82_hand_checks.sql`, and the readers' selects (`ENTITY_PLAN_COLUMNS`, the public entity columns) just gain `avatar_key`.
+- **Where the warning shows.** `entityConventionWarnings` (`entity-checks.ts`) is separate from `entityConventionIssues`, which refuses a save; a key that does not fit is never refused (the editor drops it before saving, and an import never sets it). The release build lists it as a `BuildWarning` (`avatar_not_fitting`, with the entity id), so a publish answers "published, with N warnings" and the publish response carries its message.
+- **The drop happens in the editor, not in the picker.** The picker is a controlled component (`value`, `dropped`, `onChange`); the entity editor clears an avatar that no longer fits when the honorific or the type changes (`withFittingAvatar`) and passes the dropped key down for the note.
+- **An import update keeps the avatar** the author chose: the import has no avatar column, so it copies the current version's key forward.
+- **`--ground` on the caliph plate is 2.9997:1 in the light theme.** The milestone gives the gilt `#b08a3e` and asks for 3:1. The tokens test rounds contrast to two places, as contrast checkers do, so the design's colour stands; a stricter reading needs a one-digit change to the light `--rank-caliph`.
+

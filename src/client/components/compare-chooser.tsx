@@ -21,6 +21,7 @@ export interface CompareLife {
   readonly honorific: PickerRow['honorific'];
   readonly entityType: PickerRow['entityType'];
   readonly honorificKey: PickerRow['honorificKey'];
+  readonly avatarKey: PickerRow['avatarKey'];
   readonly role: string | null;
   readonly shared: number | null;
 }

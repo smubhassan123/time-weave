@@ -684,6 +684,7 @@ export function createMemoryRelease(): MemoryRelease {
         about: null,
         isOngoing: false,
         honorificKey: null,
+        avatarKey: null,
         imageryPolicy: 'default',
       };
       const readiness = options.readiness ?? 'ready';

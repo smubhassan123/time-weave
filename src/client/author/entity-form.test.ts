@@ -9,6 +9,7 @@ import {
   newEntityForm,
   sameForm,
   validateForm,
+  withFittingAvatar,
 } from './entity-form';
 import type { EntityForm } from './entity-form';
 import { newRuleDraft } from './lifespan-rules';
@@ -53,6 +54,7 @@ describe('newEntityForm', () => {
       entityType: 'group',
       aliases: [],
       honorificKey: '',
+      avatarKey: '',
       imageryPolicy: 'default',
       isOngoing: false,
       readiness: 'draft',
@@ -80,6 +82,7 @@ describe('entityVersionOfForm', () => {
       about: null,
       isOngoing: false,
       honorificKey: 'companion',
+      avatarKey: null,
       imageryPolicy: 'default',
     });
   });
@@ -90,6 +93,29 @@ describe('entityVersionOfForm', () => {
       ENTITY_ID,
     );
     expect(version).toMatchObject({ honorificKey: null, summary: null, aliases: ['al-ʿAtīq'] });
+  });
+
+  it('stores no avatar choice as null and a chosen avatar as its key', () => {
+    expect(entityVersionOfForm(filled({ avatarKey: '' }), ENTITY_ID).avatarKey).toBeNull();
+    expect(entityVersionOfForm(filled({ avatarKey: 'star-badr' }), ENTITY_ID).avatarKey).toBe(
+      'star-badr',
+    );
+    const saved = savedPerson();
+    expect(formOfEditor(saved).avatarKey).toBe('');
+    expect(
+      formOfEditor({ ...saved, version: { ...saved.version, avatarKey: 'star-ten' } }).avatarKey,
+    ).toBe('star-ten');
+  });
+
+  it('drops an avatar that is not one of its kind’s choices, and keeps one that is', () => {
+    const companion = filled({ honorificKey: 'companion', avatarKey: 'star-caliph' });
+    expect(withFittingAvatar(companion)).toBe(companion);
+    expect(withFittingAvatar({ ...companion, honorificKey: '' }).avatarKey).toBe('');
+    expect(withFittingAvatar({ ...companion, honorificKey: 'companion-female' }).avatarKey).toBe(
+      '',
+    );
+    expect(withFittingAvatar({ ...companion, avatarKey: '' }).avatarKey).toBe('');
+    expect(withFittingAvatar({ ...companion, avatarKey: 'nonsense' }).avatarKey).toBe('');
   });
 
   it('stores the About the form holds', () => {

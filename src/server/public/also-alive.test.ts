@@ -21,6 +21,7 @@ const listed = (life: (typeof uhud.input.entities)[number]): ListedLife => ({
   honorific: undefined,
   entityType: 'person' as const,
   honorificKey: null,
+  avatarKey: null,
   events: 0,
   lifespan: null,
   aliases: [],
