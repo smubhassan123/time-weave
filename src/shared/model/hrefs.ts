@@ -61,6 +61,18 @@ const query = (params: readonly (readonly [string, string | undefined])[]) => {
   return set.length === 0 ? '' : `?${set.join('&')}`;
 };
 
+/** A reading page's address from its path up to `/read`: the event it opens at, the order and whose part leads. */
+const lifeReadingAt = (
+  base: string,
+  eventId: string | undefined,
+  order: ContentsOrder | undefined,
+  as: string | undefined,
+) =>
+  `${base}${eventId === undefined ? '' : `/${eventId}`}${query([
+    ['order', order],
+    ['as', as],
+  ])}`;
+
 export const hrefs = {
   entity: (release: number, id: string) => `${root(release)}/lives/${id}`,
   /** The events of a life that have no date, drawn by their order alone. */
@@ -85,11 +97,15 @@ export const hrefs = {
     eventId?: string,
     order?: ContentsOrder,
     as?: string,
-  ) =>
-    `${root(release)}/lives/${lifeId}/read${eventId === undefined ? '' : `/${eventId}`}${query([
-      ['order', order],
-      ['as', as],
-    ])}`,
+  ) => lifeReadingAt(`${root(release)}/lives/${lifeId}/read`, eventId, order, as),
+  /** The same reading in reader v2 (M77): the same arguments, at its own address beside the current reader's. */
+  lifeReadingV2: (
+    release: number,
+    lifeId: string,
+    eventId?: string,
+    order?: ContentsOrder,
+    as?: string,
+  ) => lifeReadingAt(`${root(release)}/v2/lives/${lifeId}/read`, eventId, order, as),
   /** The Quran: every surah, with how many of its verses are tied to events. */
   quran: (release: number) => `${root(release)}/quran`,
   /** One surah's passages in ayah order. */

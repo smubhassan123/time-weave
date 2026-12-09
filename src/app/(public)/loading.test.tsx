@@ -1,5 +1,5 @@
-import { readdirSync } from 'node:fs';
-import { dirname, relative } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -49,6 +49,15 @@ const loadings: Record<string, () => ReactElement> = {
 /** The pages that wait for nothing: they are written out when the site is built. */
 const STATIC_PAGES = new Set(['how-dates-work', 'privacy', 'sources-and-method']);
 
+/**
+ * The pages that stream their own loading state, so they have no `loading.tsx`: one at or above
+ * a page whose catch-all changes on every page turn would show its fallback in place of the
+ * whole page each time. Reader v2 (M77) draws its frame (the breadcrumb and the side column)
+ * from data kept per release, and waits for the event itself inside a `Suspense` boundary of its
+ * own, so only the article shows a spinner.
+ */
+const STREAMING_PAGES = new Set(['r/[release]/v2/lives/[id]/read/[[...event]]']);
+
 const status = (html: string) => [...html.matchAll(/role="status"/g)];
 
 describe('the loading states of the public pages', () => {
@@ -73,7 +82,7 @@ describe('the loading states of the public pages', () => {
     const pages = readdirSync(here, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile() && entry.name === 'page.tsx')
       .map((entry) => folderOf(entry.parentPath))
-      .filter((folder) => !STATIC_PAGES.has(folder));
+      .filter((folder) => !STATIC_PAGES.has(folder) && !STREAMING_PAGES.has(folder));
     // A page that is an optional catch-all (the steps of a path, the events of a life) is waited
     // for by the folder above it, so that turning from one step to the next keeps the page in view.
     const wanted = pages.map((folder) =>
@@ -88,4 +97,21 @@ describe('the loading states of the public pages', () => {
       .map((entry) => folderOf(entry.parentPath));
     expect(onDisk.sort()).toEqual(Object.keys(loadings).sort());
   });
+});
+
+describe('the pages that stream their own loading state', () => {
+  it.each([...STREAMING_PAGES])(
+    '%s has no loading.tsx, and waits in a Suspense boundary',
+    (folder) => {
+      const page = readFileSync(join(here, folder, 'page.tsx'), 'utf8');
+      expect(page).toContain('<Suspense');
+      expect(page).toContain('<LoadingArea');
+      // Nothing above it, up to the release, would replace the page with a fallback on a turn.
+      let at = folder;
+      while (at !== 'r/[release]') {
+        expect(existsSync(join(here, at, 'loading.tsx'))).toBe(false);
+        at = dirname(at);
+      }
+    },
+  );
 });

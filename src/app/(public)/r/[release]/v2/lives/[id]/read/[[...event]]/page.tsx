@@ -1,0 +1,115 @@
+import { Suspense } from 'react';
+
+import { ArchivedLink } from '@/client/components/archived-link';
+import { LinkNotices } from '@/client/components/link-notices';
+import { LoadingArea } from '@/client/components/loading';
+import { PageKeys } from '@/client/components/page-keys';
+import {
+  ReaderV2Crumbs,
+  ReaderV2DatesLink,
+  ReaderV2Layout,
+} from '@/client/components/reader-v2-layout';
+import { ReadingProgress } from '@/client/components/reading-progress';
+import { StatusPage } from '@/client/components/status-page';
+import { getReleaseLives } from '@/server/public/current-lives';
+import { listedLives } from '@/server/public/lives';
+import { getEventReading } from '@/server/public/read-life';
+import { hrefs } from '@/shared/model';
+import { strings } from '@/shared/strings';
+
+import type { Query } from '../../../../../link-address';
+import { openReading, readingMetadata } from '../../../../../open-reading';
+
+import { EventArticle, EventSources } from './event-parts';
+
+// A release is read from the database, which the build has none of; every answer is kept per
+// release by the loaders, so this only decides what to do with it.
+export const dynamic = 'force-dynamic';
+
+/** Reader v2 repeats v1's pages while the two are compared, so crawlers are kept off it (M77). */
+export async function generateMetadata(props: Parameters<typeof readingMetadata>[0]) {
+  return { ...(await readingMetadata(props)), robots: { index: false, follow: true } };
+}
+
+/**
+ * A life read event by event in reader v2 (M77), at the address of the current reader's page
+ * under `/v2`, with the same params, query and link handling.
+ *
+ * The page has no `loading.tsx`: one at or above it would show its fallback in place of the whole
+ * page on every page turn. The page waits only for what is kept per release (the life's contents
+ * and the list of lives) and draws the breadcrumb and the frame of both columns from them. The
+ * event's own reading streams in behind `Suspense`, so a turn of the page leaves the header,
+ * breadcrumb and side column in place and only the article shows a spinner.
+ */
+export default async function ReadLifeV2Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ release: string; id: string; event?: string[] }>;
+  searchParams: Promise<Query>;
+}) {
+  const opened = await openReading({ params, searchParams, href: hrefs.lifeReadingV2 });
+  if (opened.kind === 'archived') {
+    return <ArchivedLink title={opened.title} />;
+  }
+  if (opened.kind === 'empty') {
+    return <StatusPage title={opened.title} text={strings.reading.empty} />;
+  }
+  const { release, lifeId, notice, contents, place, order, as, perspective, progress } = opened;
+  const { current } = place;
+  const lives = await getReleaseLives(release);
+  // Read once; the article and the sources both wait for it.
+  const reading = getEventReading(release, current.id, perspective, lifeId);
+
+  const hrefOf = (eventId: string) => hrefs.lifeReadingV2(release, lifeId, eventId, contents.order);
+  const neighbour = (step: (typeof place)['current'] | null) =>
+    step === null ? null : { title: step.title, href: hrefOf(step.id) };
+  const turns = { previous: neighbour(place.previous), next: neighbour(place.next) };
+  // A fresh boundary for each event (and whose part leads), so a turn shows the spinner again.
+  const eventPlace = { release, lifeId, order: contents.order };
+  const turn = `${current.id}-${perspective ?? 'everyone'}`;
+
+  return (
+    <>
+      <LinkNotices notice={notice} />
+      <ReaderV2Layout
+        breadcrumb={
+          <ReaderV2Crumbs
+            release={release}
+            life={{
+              id: lifeId,
+              name: contents.life.name,
+              arabic: contents.life.arabic,
+              honorific: contents.life.honorific,
+            }}
+            lives={listedLives(lives)}
+            eventTitle={current.title}
+            currentReaderHref={hrefs.lifeReading(release, lifeId, current.id, order, as)}
+          />
+        }
+        main={
+          <Suspense key={turn} fallback={<LoadingArea fill />}>
+            <EventArticle reading={reading} place={eventPlace} turns={turns} />
+          </Suspense>
+        }
+        side={
+          <>
+            <Suspense key={turn} fallback={null}>
+              <EventSources reading={reading} />
+            </Suspense>
+            <ReaderV2DatesLink />
+          </>
+        }
+      />
+      <ReadingProgress
+        release={release}
+        scope="life"
+        id={lifeId}
+        target={current.id}
+        position={progress}
+        title={current.title}
+      />
+      <PageKeys previousHref={turns.previous?.href ?? null} nextHref={turns.next?.href ?? null} />
+    </>
+  );
+}

@@ -1,13 +1,11 @@
-import type { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
-import { z } from 'zod';
+import { notFound } from 'next/navigation';
 
 import { AlsoAliveSection } from '@/client/components/also-alive-section';
 import { ArchivedLink } from '@/client/components/archived-link';
 import { WhereItSits } from '@/client/components/life-timeline';
 import { LinkNotices } from '@/client/components/link-notices';
 import { PageKeys } from '@/client/components/page-keys';
-import { titled } from '@/client/components/page-title';
+import { ReaderSwitchLink } from '@/client/components/reader-switch-link';
 import { ReadingArticle } from '@/client/components/reading-article';
 import { ReadingChrome } from '@/client/components/reading-chrome';
 import { ReadingLayout } from '@/client/components/reading-layout';
@@ -15,97 +13,19 @@ import { ReadingProgress } from '@/client/components/reading-progress';
 import { StatusPage } from '@/client/components/status-page';
 import { getReleaseLives } from '@/server/public/current-lives';
 import { listedLives } from '@/server/public/lives';
-import { getEventAlsoAlive, getEventReading, getLifeContents } from '@/server/public/read-life';
+import { getEventAlsoAlive, getEventReading } from '@/server/public/read-life';
 import { fillTemplate } from '@/shared/helpers';
-import {
-  EVERYONE,
-  contentsOrderSchema,
-  hrefs,
-  idSchema,
-  lifeTimeline,
-  openingPlace,
-  readAsSchema,
-  readingOrder,
-  readingPlace,
-  releaseParamSchema,
-} from '@/shared/model';
-import type { ContentsOrder } from '@/shared/model';
+import { hrefs, lifeTimeline, readingOrder } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { addressOf } from '../../../../link-address';
 import type { Query } from '../../../../link-address';
-import { openLink } from '../../../../open-link';
+import { openReading, readingMetadata } from '../../../../open-reading';
 
 // A release is read from the database, which the build has none of; every answer is kept per
 // release by the loaders, so this only decides what to do with it.
 export const dynamic = 'force-dynamic';
 
-/** Used for the page title only: the page itself takes ids and slugs through `openLink`. */
-const paramsSchema = z.object({
-  release: releaseParamSchema,
-  id: idSchema,
-  /** `/read` opens the life at its start; `/read/{eventId}` at one of its events. */
-  event: z.array(idSchema).max(1).optional(),
-});
-const querySchema = z.object({
-  /** Without it, the author's telling when the life has one, else time order. */
-  order: contentsOrderSchema.optional().catch(undefined),
-  /** Whose part leads: an entity, or everyone. Without it, the life being read. */
-  as: readAsSchema.optional().catch(undefined),
-});
-
-type Search = Promise<Query>;
-
-/**
- * The contents a reading page is read in. An address with no order opens the author's telling
- * when the life has one (a life with none is read in time order). A link to an event the telling
- * does not have, and no order, reads that event in time order: it is not sent to the telling's
- * first event.
- */
-async function contentsOf(
-  release: number,
-  lifeId: string,
-  order: ContentsOrder | undefined,
-  eventId: string | undefined,
-) {
-  const contents = await getLifeContents(release, lifeId, order ?? 'telling');
-  const tellingLacksEvent =
-    order === undefined &&
-    eventId !== undefined &&
-    contents?.order === 'telling' &&
-    readingPlace(readingOrder(contents), eventId) === null;
-  return tellingLacksEvent ? getLifeContents(release, lifeId, 'time') : contents;
-}
-
-/**
- * A page title is the event and the life it is read in; the event is the one the page opens at,
- * which is the first of the life's when the address names none the life has.
- */
-export async function generateMetadata({
-  params,
-  searchParams,
-}: {
-  params: Promise<Record<string, string | string[] | undefined>>;
-  searchParams: Search;
-}): Promise<Metadata> {
-  const parsed = paramsSchema.safeParse(await params);
-  const contents = parsed.success
-    ? await contentsOf(
-        parsed.data.release,
-        parsed.data.id,
-        querySchema.parse(await searchParams).order,
-        parsed.data.event?.[0],
-      )
-    : null;
-  if (!parsed.success || contents === null) {
-    return {};
-  }
-  const place = openingPlace(readingOrder(contents), parsed.data.event?.[0]);
-  return titled(
-    place?.current.title ?? contents.life.name,
-    fillTemplate(strings.reading.pageTitle, { name: contents.life.name }),
-  );
-}
+export const generateMetadata = readingMetadata;
 
 /**
  * A life read event by event (W2, M2, M3). An event the life does not have in this release (a
@@ -116,55 +36,21 @@ export default async function ReadLifePage({
   searchParams,
 }: {
   params: Promise<{ release: string; id: string; event?: string[] }>;
-  searchParams: Search;
+  searchParams: Promise<Query>;
 }) {
-  const { release: releaseParam, id: lifeRef, event } = await params;
-  const query = await searchParams;
-  const [eventRef, ...more] = event ?? [];
-  if (more.length > 0) {
-    notFound();
+  const opened = await openReading({ params, searchParams, href: hrefs.lifeReading });
+  if (opened.kind === 'archived') {
+    return <ArchivedLink title={opened.title} />;
   }
-  const link = await openLink({
-    release: releaseParam,
-    query,
-    refs: [
-      { type: 'entity', ref: lifeRef },
-      ...(eventRef === undefined
-        ? []
-        : [{ type: 'event' as const, ref: eventRef, lenient: true as const }]),
-    ],
-    address: (release, [id, requested]) => ({
-      pathname: hrefs.lifeReading(release, id, requested),
-      query,
-    }),
-  });
-  if (link.kind === 'archived') {
-    return <ArchivedLink title={link.title} />;
+  if (opened.kind === 'empty') {
+    return <StatusPage title={opened.title} text={strings.reading.empty} />;
   }
-  const {
-    release,
-    ids: [id, requested],
-    notice,
-  } = link;
-  const { order, as } = querySchema.parse(query);
-
-  const contents = await contentsOf(release, id, order, requested);
-  if (contents === null) {
-    notFound();
-  }
+  const { release, lifeId: id, notice, contents, place, order, as, perspective, progress } = opened;
   const steps = readingOrder(contents);
-  const place = openingPlace(steps, requested);
-  if (place === null) {
-    return <StatusPage title={contents.life.name} text={strings.reading.empty} />;
-  }
   const { current } = place;
-  if (current.id !== requested) {
-    redirect(addressOf({ pathname: hrefs.lifeReading(release, id, current.id), query }));
-  }
 
-  // The life leads unless the address says someone else, or no one, does.
   const [reading, alsoAlive, lives] = await Promise.all([
-    getEventReading(release, current.id, as === undefined ? id : as === EVERYONE ? null : as, id),
+    getEventReading(release, current.id, perspective, id),
     getEventAlsoAlive(release, current.id, id),
     getReleaseLives(release),
   ]);
@@ -174,14 +60,6 @@ export default async function ReadLifePage({
   const hrefOf = (eventId: string, chosen = contents.order) =>
     hrefs.lifeReading(release, id, eventId, chosen);
   const rowOf = (row: (typeof steps)[number]) => ({ ...row, href: hrefOf(row.id) });
-  // "x of N" counts the life's events in time order, whatever order they were read in.
-  const progressPlace =
-    contents.order === 'time'
-      ? place
-      : readingPlace(
-          readingOrder((await getLifeContents(release, id, 'time')) ?? contents),
-          current.id,
-        );
   const neighbour = (step: (typeof steps)[number] | null) =>
     step === null ? null : { title: step.title, href: hrefOf(step.id) };
   const previous = neighbour(place.previous);
@@ -250,6 +128,10 @@ export default async function ReadLifePage({
           turns={{ previous, next }}
           asideLead={
             <>
+              <ReaderSwitchLink
+                href={hrefs.lifeReadingV2(release, id, current.id, order, as)}
+                label={strings.reading.v2.try}
+              />
               <WhereItSits {...timeline} />
               <AlsoAliveSection
                 release={release}
@@ -265,7 +147,7 @@ export default async function ReadLifePage({
           scope="life"
           id={id}
           target={current.id}
-          position={(progressPlace ?? place).position}
+          position={progress}
           title={current.title}
         />
         <PageKeys previousHref={previous?.href ?? null} nextHref={next?.href ?? null} />

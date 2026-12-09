@@ -14,7 +14,16 @@ import styles from './rich-text.module.css';
  * A video is a figure with a play button and nothing from the provider. Pressing the button swaps
  * in the player for the cited span; before that the page makes no request to the provider.
  */
-export function RichText({ html, dropCap = false }: { html: string; dropCap?: boolean }) {
+export function RichText({
+  html,
+  dropCap = false,
+  quiet = false,
+}: {
+  html: string;
+  dropCap?: boolean;
+  /** Small and faded, for the part of someone in an event beside its story (reader v2). */
+  quiet?: boolean;
+}) {
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -51,7 +60,7 @@ export function RichText({ html, dropCap = false }: { html: string; dropCap?: bo
   return (
     <div
       ref={root}
-      className={[styles.rich, dropCap ? styles.dropCap : ''].join(' ')}
+      className={[styles.rich, dropCap ? styles.dropCap : '', quiet ? styles.quiet : ''].join(' ')}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

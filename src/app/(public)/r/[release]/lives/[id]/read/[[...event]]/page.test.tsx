@@ -2,8 +2,22 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { titled } from '@/client/components/page-title';
-import type { ReadingContents } from '@/server/public/reading';
-import type { ReadingEvent } from '@/shared/model';
+
+import {
+  ABU_BAKR,
+  BADR,
+  DUELS,
+  FATIMAH,
+  HIJRA,
+  LIFE,
+  OTHER,
+  PHASE,
+  UHUD,
+  contents,
+  lifeRow,
+  reading,
+  row,
+} from '../../../../testing/reading-fixtures';
 
 import ReadLifePage, { generateMetadata } from './page';
 
@@ -41,162 +55,6 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-const LIFE = '00000000-0000-4000-8000-0000000000a1';
-const [HIJRA, BADR, UHUD, UNDATED] = [1, 2, 3, 4].map(
-  (n) => `0000000${String(n)}-0000-4000-8000-000000000000`,
-) as [string, string, string, string];
-const PHASE = '00000000-0000-4000-8000-0000000000c1';
-const OTHER = '00000000-0000-4000-8000-0000000000b1';
-const FATIMAH = '00000000-0000-4000-8000-0000000000b2';
-
-const row = (id: string, title: string, chapterId: string | null = null) => ({
-  id,
-  chapterId,
-  title,
-  years: { ah: '2 AH', ce: '624 CE' },
-});
-
-const contents: ReadingContents = {
-  release: 4,
-  life: {
-    id: LIFE,
-    name: 'ʿAlī',
-    arabic: 'علي',
-    honorific: undefined,
-    entityType: 'person',
-    honorificKey: null,
-    ...{},
-  },
-  order: 'time',
-  hasTelling: true,
-  chapters: [{ id: PHASE, title: 'The Medinan years', years: { ah: '1–11 AH', ce: '622–632 CE' } }],
-  items: [
-    row(HIJRA, 'The Hijra'),
-    row(BADR, 'Battle of Badr', PHASE),
-    row(UHUD, 'Battle of Uḥud', PHASE),
-  ],
-  unplaced: [{ id: UNDATED, chapterId: null, title: 'A saying', years: null }],
-};
-
-const entity = (id: string, name: string, arabic: string | null) => ({
-  id,
-  type: 'person' as const,
-  name,
-  arabic,
-  honorificKey: null,
-});
-const ALI = entity(LIFE, 'ʿAlī', 'علي');
-const ABU_BAKR = entity(OTHER, 'Abu Bakr', 'أبو بكر');
-const DUELS = '00000000-0000-4000-8000-0000000000d2';
-const SOURCE = {
-  id: '00000000-0000-4000-8000-0000000000d1',
-  kind: 'book' as const,
-  title: 'al-Sīrah',
-  author: 'Ibn Hishām',
-  locator: 'p. 5',
-  citationLocator: null,
-  pdfHref: null,
-  url: null,
-  note: null,
-};
-
-const reading: ReadingEvent = {
-  release: 4,
-  event: {
-    id: BADR,
-    slug: 'badr',
-    title: 'Battle of Badr',
-    titleAr: 'غزوة بدر',
-    kind: 'momentary',
-    displayClass: 'event',
-    summary: 'The first great battle',
-    bodyHtml: '<p>They met at the wells of <a class="mention" href="/x">Badr</a>.</p>',
-    look: 'default',
-    attachments: [],
-    place: { id: OTHER, name: 'Badr', originalScriptName: 'بدر', approxLat: null, approxLon: null },
-    timing: {
-      start: { lower: '1', lowerInclusive: true, upper: '2', upperInclusive: false },
-      end: { lower: '1', lowerInclusive: true, upper: '2', upperInclusive: false },
-      status: 'bounded',
-      basis: 'source',
-      explanationId: null,
-    },
-    explanations: [],
-    sources: [SOURCE],
-    passages: [],
-  },
-  perspective: ALI,
-  parts: [
-    {
-      entityId: LIFE,
-      eventId: BADR,
-      role: 'combatant',
-      roleLabel: 'Held the line',
-      headline: 'Stood firm at the centre',
-      narrativeHtml: '<p>He stood firm.</p>',
-      sources: [{ ...SOURCE, id: '00000000-0000-4000-8000-0000000000d3', title: 'Lecture' }],
-    },
-  ],
-  dates: { ah: 'Ramaḍān 2 AH', ce: 'March 624 CE' },
-  dateWordings: [],
-  dateSources: [],
-  age: { lunar: 'Age 52 to 54', solar: 'Age 50 to 52' },
-  claims: [
-    {
-      kind: 'date',
-      dates: { ah: 'Ramaḍān 2 AH', ce: 'March 624 CE' },
-      basis: 'The sources date this event directly. Based on 2 dating rules.',
-    },
-    {
-      kind: 'text',
-      text: 'ʿAlī was alive and present',
-      basis: 'Took part as Combatant, and taking part means being alive during the event.',
-    },
-    { kind: 'age', age: { lunar: 'Age 52 to 54', solar: 'Age 50 to 52' }, basis: 'Worked out.' },
-  ],
-  readAs: [ALI, ABU_BAKR],
-  within: [
-    {
-      id: DUELS,
-      title: 'The opening single combats',
-      years: { ah: '2 AH', ce: '624 CE' },
-      people: [ABU_BAKR],
-      participants: 3,
-      takenPartIn: true,
-    },
-  ],
-  comparisons: [
-    {
-      id: HIJRA,
-      title: 'The Hijra',
-      answer: 'after',
-      words: { head: 'Before Battle of Badr.', detail: 'The Hijra begins before it.' },
-    },
-    {
-      id: UHUD,
-      title: 'Battle of Uḥud',
-      answer: 'unknown',
-      words: { head: 'Battle of Uḥud: order not known.', detail: 'No rule decides it.' },
-    },
-  ],
-  participants: {
-    items: [
-      { entityId: OTHER, eventId: BADR, role: 'companion', roleLabel: 'Companion', headline: null },
-    ],
-    entities: [ABU_BAKR],
-    total: 9,
-    nextCursor: 'next',
-  },
-  composition: {
-    people: 8,
-    groups: 1,
-    roles: [
-      { role: 'companion', roleLabel: 'Companion', count: 5 },
-      { role: 'combatant', roleLabel: 'Combatant', count: 4 },
-    ],
-  },
-};
-
 const render = async (
   params: { release?: string; id?: string; event?: string[] },
   search: { order?: string; as?: string; dates?: string; notice?: string } = {},
@@ -207,18 +65,6 @@ const render = async (
       searchParams: Promise.resolve(search),
     }),
   );
-
-const lifeRow = (id: string, name: string) => ({
-  id,
-  name,
-  arabic: undefined,
-  honorific: undefined,
-  entityType: 'person',
-  honorificKey: null,
-  events: 3,
-  lifespan: { ah: '23 BH–11 AH', ce: '605–632 CE' },
-  aliases: [],
-});
 
 describe('the reading page', () => {
   beforeEach(() => {
@@ -426,6 +272,21 @@ describe('the reading page', () => {
   it('offers "Compare with…" for the life, from the event being read', async () => {
     const html = await render({ event: [BADR] });
     expect(html).toContain(`href="/r/4/compare?entities=${LIFE}&amp;event=${BADR}">Compare with…`);
+  });
+
+  it('links to the same event in reader v2, keeping the order and who it is read as', async () => {
+    expect(await render({ event: [BADR] }, { order: 'time' })).toContain(
+      `href="/r/4/v2/lives/${LIFE}/read/${BADR}?order=time"`,
+    );
+    const html = await render({ event: [BADR] }, { order: 'telling', as: 'everyone' });
+    expect(html).toContain(
+      `href="/r/4/v2/lives/${LIFE}/read/${BADR}?order=telling&amp;as=everyone"`,
+    );
+    expect(html).toContain('>Try the new reader</a>');
+    // With no order in the address, v2 opens in the same default.
+    expect(await render({ event: [BADR] })).toContain(
+      `href="/r/4/v2/lives/${LIFE}/read/${BADR}">Try the new reader`,
+    );
   });
 
   it('opens the life at its first event when no event is named', async () => {

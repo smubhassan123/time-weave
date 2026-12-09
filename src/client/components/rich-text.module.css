@@ -13,6 +13,14 @@
   overflow-wrap: anywhere;
 }
 
+/* The quiet size: a part beside the story, in small faded type. */
+.quiet {
+  gap: var(--space-2);
+  color: var(--faded-ink);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
 .rich > * {
   margin: 0;
 }

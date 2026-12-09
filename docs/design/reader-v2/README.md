@@ -48,5 +48,5 @@ The milestones that build it are [M77–M81](../../milestones/README.md#reader-v
 
 - The author's telling (a life's editorial order) is **kept** in the app; v2 shows no toggle and reads in the same order v1 opens by default. Mubashir will decide later whether to drop the telling.
 - "Before or after?" leaves the reader; the event editor shows how an event's order was worked out instead (milestone [M81](../../milestones/m81-event-order-explained.md)).
-- Open: whether the event's Arabic title field should stay in the editor. v2 does not show it either way.
+- Decided (Mubashir, 2026-12-09): the event's Arabic title field stays in the event editor. v2 does not show it; v1 still does.
 - Once Mubashir has compared the two readers, a later milestone replaces v1 with v2 (or drops v2). Not planned yet.
