@@ -92,12 +92,14 @@ const web = { phone: false, width: 1280, sharedOnly: false };
 
 function canvasProps(extra: Partial<StorylineCanvasProps> = {}): StorylineCanvasProps {
   return {
+    release: 5,
     comparison: world,
     lives: livesOf(world),
     passages: PASSAGES,
     sharedOnly: false,
     bands: [],
     open: null,
+    readAs: null,
     target: null,
     periodHref: (eventId) => `/weaves/v2?period=${eventId}`,
     onOpen: vi.fn(),

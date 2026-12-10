@@ -5,6 +5,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { publicApi } from '@/client/api/public-api';
 import type { EventResponse } from '@/shared/model';
 
+/** How many of the others the pane lists before it points to the full story. */
+export const PANE_PEOPLE = 6;
+
+/**
+ * The life an event is read as in the pane: the one the address names (`as=`) when it takes part
+ * in the event, and else none, which the current weave reads as everyone and weave v2 as the first
+ * of the lives in the event. `inEvent` is the ids of the drawn lives in the event.
+ */
+export function readAsId(readAs: string | null, inEvent: readonly string[]): string | null {
+  return readAs !== null && inEvent.includes(readAs) ? readAs : null;
+}
+
 /** What the pane has of an event read as someone: the answer, or why it has none yet. */
 export type PaneEvent =
   | { readonly status: 'loading' }

@@ -90,6 +90,24 @@ describe('Sheet', () => {
     expect(button(page, 'Close')).toBeDefined();
   });
 
+  it('lays its handle over a header of its own, unless the header is on the paper', () => {
+    const grip = (paper: boolean) =>
+      find(
+        render(
+          <Sheet open onClose={closed} title="Event" header={<p>Plate</p>} headerOnPaper={paper}>
+            <p>Body</p>
+          </Sheet>,
+        ),
+        '[data-sheet-grip]',
+      );
+    expect(grip(false).className).toContain('over');
+    act(() => {
+      root?.unmount();
+    });
+    container?.remove();
+    expect(grip(true).className).not.toContain('over');
+  });
+
   it('has no footer when it is given none', () => {
     expect(dialog(render()).querySelector('[class*="footer"]')).toBeNull();
   });

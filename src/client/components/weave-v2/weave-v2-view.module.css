@@ -1,0 +1,9 @@
+/*
+ * The storyline and the event pane side by side (M88). The canvas fills what the pane and its bar
+ * leave, and the pane stretches to the canvas's height, under the toolbar.
+ */
+
+.split {
+  display: flex;
+  align-items: stretch;
+}

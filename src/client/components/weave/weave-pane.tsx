@@ -20,15 +20,12 @@ import { Sheet } from '../sheet';
 
 import { PIGMENTS } from './layout';
 import type { PlacedMark } from './layout';
-import { usePaneEvent } from './use-pane-event';
+import { PANE_PEOPLE, usePaneEvent } from './use-pane-event';
 import { Name } from './weave-names';
 import type { WeaveLifeView } from './weave-names';
 import styles from './weave-pane.module.css';
 
 const text = strings.weave.pane;
-
-/** How many of the others the pane lists before it points to the full story. */
-const ROWS_SHOWN = 6;
 
 export interface WeavePaneProps {
   readonly release: number;
@@ -136,7 +133,7 @@ function Others({ data, lives }: { data: EventResponse; lives: readonly WeaveLif
   const id = useId();
   const { items, entities, total } = data.participants;
   const byId = new Map<string, ParticipantEntity>(entities.map((entity) => [entity.id, entity]));
-  const shown = items.slice(0, ROWS_SHOWN);
+  const shown = items.slice(0, PANE_PEOPLE);
   if (shown.length === 0) {
     return null;
   }
