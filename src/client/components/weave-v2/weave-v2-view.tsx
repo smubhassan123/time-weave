@@ -14,6 +14,7 @@ import type { WeaveLifeView } from '../weave/weave-names';
 import { WeaveV2Toolbar } from '../weave-v2-toolbar';
 
 import { StorylineCanvas } from './storyline-canvas';
+import styles from './weave-v2-view.module.css';
 
 /** A life of the weave as the page sends it: its names, and whether its thread ends. */
 export type WeaveV2Life = Pick<WeaveLifeView, 'id' | 'name' | 'arabic' | 'honorific'> & {
@@ -61,8 +62,9 @@ export interface WeaveV2ViewProps {
  * Weave v2's canvas state (M86, design 1b): the toolbar over the storyline, or over the list when
  * the address says `view=list`. It holds what the reader changes without leaving the page: Shared
  * moments only, the bands, and the open row, and keeps the address in step with them
- * (`replaceState`), so a link to it opens the same view. The pane and the tray that show the open
- * event are M88's.
+ * (`replaceState`), so a link to it opens the same view. The open event shows in a pane beside the
+ * canvas, or in a tray on a phone (M88); back and forward do not step through opened events,
+ * as on the current weave.
  */
 export function WeaveV2View({
   release,
@@ -83,12 +85,13 @@ export function WeaveV2View({
   const [open, setOpen] = useState<string | null>(state.open ?? null);
 
   // What the address says now: the lives it named, and what the reader changed since it opened.
-  const { sharedOnly: _shared, bands: _bands, open: _open, ...fixed } = state;
+  const { sharedOnly: _shared, bands: _bands, open: _open, as: _as, ...fixed } = state;
   const now: WeavesV2State = {
     ...fixed,
     ...(sharedOnly ? { sharedOnly } : {}),
     ...(bands.length === 0 ? {} : { bands }),
-    ...(open === null ? {} : { open }),
+    // Who it is read as goes with the open event, and is gone when it is closed.
+    ...(open === null ? {} : { open, ...(state.as === undefined ? {} : { as: state.as }) }),
   };
   const ids = lives.map((life) => life.id);
   const address = hrefs.weavesV2(pinned, now);
@@ -172,31 +175,35 @@ export function WeaveV2View({
           everyEvent
         />
       ) : (
-        <StorylineCanvas
-          comparison={comparison}
-          lives={lives}
-          passages={passages}
-          sharedOnly={sharedOnly}
-          bands={bands}
-          open={open}
-          target={state.open ?? state.eventId ?? null}
-          {...(period === null
-            ? {}
-            : {
-                period: {
-                  eventId: period.id,
-                  name: period.name,
-                  years: period.years,
-                  showAllHref: hrefs.weavesV2(pinned, { ...display, entities: ids }),
-                  previous: periodAt(period.previous),
-                  next: periodAt(period.next),
-                },
-              })}
-          periodHref={(periodId) =>
-            hrefs.weavesV2(pinned, { ...display, entities: ids, period: periodId })
-          }
-          onOpen={setOpen}
-        />
+        <div className={styles.split}>
+          <StorylineCanvas
+            release={release}
+            comparison={comparison}
+            lives={lives}
+            passages={passages}
+            sharedOnly={sharedOnly}
+            bands={bands}
+            open={open}
+            readAs={state.as ?? null}
+            target={state.open ?? state.eventId ?? null}
+            {...(period === null
+              ? {}
+              : {
+                  period: {
+                    eventId: period.id,
+                    name: period.name,
+                    years: period.years,
+                    showAllHref: hrefs.weavesV2(pinned, { ...display, entities: ids }),
+                    previous: periodAt(period.previous),
+                    next: periodAt(period.next),
+                  },
+                })}
+            periodHref={(periodId) =>
+              hrefs.weavesV2(pinned, { ...display, entities: ids, period: periodId })
+            }
+            onOpen={setOpen}
+          />
+        </div>
       )}
     </>
   );

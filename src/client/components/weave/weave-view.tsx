@@ -39,6 +39,7 @@ import { ReadingPanel } from './reading-panel';
 import { firstEra, lifeLines } from './reading-words';
 import { WINDOW_HEIGHT, viewSpan } from './scale';
 import { useCrossSection } from './use-cross-section';
+import { readAsId } from './use-pane-event';
 import { ViewOptions } from './view-menu';
 import { WeaveCanvas, ZoomNote } from './weave-canvas';
 import type { MarkKey } from './weave-canvas';
@@ -223,10 +224,13 @@ export function WeaveView({
 
   // The pane shows an event that is drawn, read as a life that takes part in it, else as everyone.
   const openMark = openId === null ? undefined : order.find((mark) => mark.eventId === openId);
-  const readAsLane = lives.findIndex((life) => life.id === readAs);
-  const perspective = openMark?.sharedWith.includes(readAsLane) === true ? readAsLane : null;
+  const perspectiveId = readAsId(
+    readAs,
+    openMark?.sharedWith.flatMap((lane) => lives[lane]?.id ?? []) ?? [],
+  );
+  const perspective =
+    perspectiveId === null ? null : lives.findIndex((life) => life.id === perspectiveId);
   const openEventId = openMark?.eventId ?? null;
-  const perspectiveId = perspective === null ? null : (lives[perspective]?.id ?? null);
 
   // Where the lives of the weave that are not in the open event were then (FU-84).
   const paneAnswer = useCrossSection(

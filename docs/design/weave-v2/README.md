@@ -137,6 +137,13 @@ The canvas is one vertical storyline that scrolls, drawn the same way on the web
 
 The open event is in the address (`open=`, `as=`) in both cases.
 
+Details the mockups do not draw (M88):
+
+- **People and opening lines** come from the event's own route, as the current weave's pane reads it. The weave's lives are listed first, in lane order, then the others, up to six or all the weave's lives, with "N more in the full story". The opening lines are the event's summary, or else the first five lines of its text, faded out where they stop; the pane never shows the whole story.
+- **Close.** The pane and the tray each have a round close button beside the arrows, as well as the tray's handle, a tap outside it, and Escape (in the pane, Escape while focus is inside it). Closing gives focus back to the row.
+- **Width.** The pane keeps at least 240px and leaves the canvas at least 200px of its own row, which scrolls sideways under 520px of drawing. A click on a row does not scroll the canvas; the arrows do, to the row they step to.
+- **`as=`** is kept in the address only while an event is open; "Read this event" reads as that life when it is in the event, and else as the first of the weave's lives in it.
+
 ## Decisions
 
 - **1b + 1c chosen** (Mubashir, 2026-12-10). This replaces the exploration's first recommendation (direction 3, chapters with presence rails).

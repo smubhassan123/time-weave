@@ -11,15 +11,22 @@
   --when: 150px;
 
   position: relative;
+
+  /* Beside the pane it takes what is left of the row, and scrolls sideways under its floor. */
+  flex: 1 1 0;
+  min-width: 0;
   height: calc(100dvh - var(--above) - var(--screen-bottom, 0px));
   min-height: 360px;
-  overflow-x: hidden;
+  overflow-x: auto;
   overflow-y: auto;
   background: var(--ground);
 }
 
 .plane {
   position: relative;
+
+  /* The least the drawing keeps beside the pane (--floor); a narrower canvas scrolls sideways. */
+  min-width: var(--floor, 0px);
 }
 
 .p1 {

@@ -22,6 +22,8 @@ export interface SheetProps {
   readonly tall?: boolean;
   /** In place of the title and its Close and Done buttons: the weave's plate, which has its own close button. */
   readonly header?: ReactNode;
+  /** The header is on the paper, so the handle sits above it in its own room rather than lying over a dark plate. */
+  readonly headerOnPaper?: boolean;
   /** Stays at the bottom while the body scrolls. */
   readonly footer?: ReactNode;
   /** The body that scrolls, for a sheet that has to scroll it back to the top. */
@@ -43,6 +45,7 @@ export function Sheet({
   wide = false,
   tall = false,
   header,
+  headerOnPaper = false,
   footer,
   bodyRef,
   children,
@@ -106,7 +109,10 @@ export function Sheet({
         }
       }}
     >
-      <div className={[styles.top, custom ? styles.over : ''].join(' ')} data-sheet-grip="">
+      <div
+        className={[styles.top, custom && !headerOnPaper ? styles.over : ''].join(' ')}
+        data-sheet-grip=""
+      >
         <span className={styles.handle} aria-hidden="true" />
         {custom ? (
           header

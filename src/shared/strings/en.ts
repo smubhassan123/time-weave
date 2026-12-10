@@ -2499,6 +2499,25 @@ export const en = {
       previousPeriod: '‹ {name}',
       nextPeriod: '{name} ›',
     },
+    // The open event (M88): a pane beside the canvas on the web, a tray that slides up on a phone.
+    pane: {
+      rubric: 'Open event',
+      close: 'Close the event',
+      earlier: 'Earlier event',
+      later: 'Later event',
+      // The bar between the canvas and the pane, moved by a pointer or the left and right arrow keys.
+      resize: 'Resize the event pane',
+      people: 'People in this event',
+      morePeople: '{count} more in the full story',
+      loading: 'Loading the story…',
+      failed: 'The story could not be loaded.',
+      retry: 'Try again',
+      passages: {
+        one: '{count} passage tied to this event',
+        other: '{count} passages tied to this event',
+      },
+      read: 'Read this event',
+    },
   },
   // The static pages of the shell (plan 1.5, 5.3, 9.1, 10.9, 11.3, 11.4, 11.7; ADR 0001). Each
   // block is a paragraph, or a list when it is an array.

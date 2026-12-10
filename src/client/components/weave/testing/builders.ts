@@ -2,6 +2,7 @@ import { boundKind } from '@/shared/model';
 import type {
   ComparisonResponse,
   DateNote,
+  EventResponse,
   EventSummary,
   EventTiming,
   NumrangeBounds,
@@ -164,5 +165,78 @@ export function weavePassages(options: {
     dateNotes: Object.fromEntries(
       Object.entries(options.notes ?? {}).map(([n, value]) => [id(Number(n)), value]),
     ),
+  };
+}
+
+/** A person in an event as its own route lists them: `n` is the life's number (`id(n)`). */
+export interface PersonSpec {
+  readonly n: number;
+  readonly name: string;
+  readonly role: string;
+  readonly headline?: string | null;
+}
+
+/**
+ * An event as its own route answers (`GET /r/{release}/events/{id}`, read as no one): the people
+ * listed in the order given, of whom `total` are in the event, and `passages` passages tied to it.
+ */
+export function eventResponse(
+  eventN: number,
+  options: {
+    readonly title: string;
+    readonly people: readonly PersonSpec[];
+    readonly total?: number;
+    readonly summary?: string | null;
+    readonly bodyHtml?: string | null;
+    readonly passages?: number;
+  },
+): EventResponse {
+  const { timing } = event({ n: eventN, start: exact(0) });
+  return {
+    release: 5,
+    perspective: null,
+    event: {
+      id: id(eventN),
+      slug: `event-${String(eventN)}`,
+      title: options.title,
+      titleAr: null,
+      kind: 'momentary',
+      displayClass: 'event',
+      summary: options.summary ?? null,
+      bodyHtml: options.bodyHtml ?? null,
+      place: null,
+      look: 'default',
+      attachments: [],
+      timing,
+      explanations: [],
+      sources: [],
+      passages: Array.from({ length: options.passages ?? 0 }, (_, at) => ({
+        id: id(900 + at),
+        kind: 'quran' as const,
+        reference: `8:${String(at + 1)}`,
+        relation: 'revealed_during' as const,
+        translation: 'A verse.',
+      })),
+    },
+    participants: {
+      items: options.people.map((person) => ({
+        entityId: id(person.n),
+        eventId: id(eventN),
+        role: person.role.toLowerCase(),
+        roleLabel: person.role,
+        headline: person.headline ?? null,
+      })),
+      entities: options.people.map((person) => ({
+        id: id(person.n),
+        type: 'person' as const,
+        name: person.name,
+        arabic: null,
+        honorificKey: null,
+        avatarKey: null,
+      })),
+      total: options.total ?? options.people.length,
+      nextCursor: null,
+    },
+    composition: { people: options.people.length, groups: 0, roles: [] },
   };
 }

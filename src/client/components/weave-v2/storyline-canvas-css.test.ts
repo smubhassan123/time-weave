@@ -84,3 +84,11 @@ describe('a period’s header and rule (M87)', () => {
     expect(web).toMatch(/\.mightFall\s*\{[^}]*border-top: 1px solid var\(--rule\);/);
   });
 });
+
+describe('the canvas beside the event pane (M88)', () => {
+  it('takes the room the pane leaves, and scrolls sideways under the floor its drawing keeps', () => {
+    expect(web).toMatch(/\.scroller\s*\{[^}]*flex: 1 1 0;[^}]*min-width: 0;/);
+    expect(web).toMatch(/\.scroller\s*\{[^}]*overflow-x: auto;/);
+    expect(web).toMatch(/\.plane\s*\{[^}]*min-width: var\(--floor, 0px\);/);
+  });
+});

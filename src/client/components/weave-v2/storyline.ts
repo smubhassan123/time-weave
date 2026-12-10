@@ -39,7 +39,7 @@ const RANGE_MAX_PX = 56;
 const BOTTOM = 50;
 const MAYBE_HEAD = 40;
 /** Under this width the period bands are a strip at the left edge. */
-const NARROW_WIDTH = 760;
+export const NARROW_WIDTH = 760;
 /** The mean Gregorian year in seconds (the same as the weave's scale, which does not export it). */
 const SECONDS_PER_YEAR = 31_556_952;
 /** The shapes of a date that is a window: sometime between two dates, or on one side only. */
@@ -93,6 +93,10 @@ export interface StorylineRow {
   readonly years: DateWords | null;
   /** The years are a stretch of them, so a phone writes "between 589–591". */
   readonly between: boolean;
+  /** The name of the period that holds the event (as the list's sections say), or `null` when none does. */
+  readonly period: string | null;
+  /** The ids of the lives that took part, in lane order. */
+  readonly entityIds: readonly string[];
   readonly key: boolean;
   /** The date is a window (between, before or after): its dots are dashed. */
   readonly window: boolean;
@@ -382,6 +386,8 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
       years,
       // Only a window of the event's own, and only when its years are more than one ("589–591").
       between: mark.mark.shape === 'between' && years?.ce.includes('–') === true,
+      period: periodOf(mark, layout.washes)?.title ?? null,
+      entityIds: mark.sharedWith.map(entityOf),
       key: options.keyEventIds?.has(mark.eventId) === true,
       window: isMaybe || isWindow,
       rangeMark:
