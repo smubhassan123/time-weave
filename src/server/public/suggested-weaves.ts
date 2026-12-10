@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { PublishedRelease } from '@/server/repo/public-release';
+import type { EntityType } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
 import { rankSharedPairs, releasedParticipations } from './shared-most';
@@ -30,13 +31,16 @@ export interface SuggestedWeaves {
 /**
  * The pairs of lives of a release that share the most events, made from its own participations
  * (the same counting as "Shared the most with"). Pairs only: a group of three or more would be a
- * second ranking on top of the first, and the weave adds a life with one click.
+ * second ranking on top of the first, and the weave adds a life with one click. With
+ * `entityTypes`, only lives of those kinds are paired (weave v2 asks for `person`, so no tribe
+ * or dynasty is suggested); without it every life is.
  */
 export async function getSuggestedWeaves(
   deps: PublicDeps,
   release: PublishedRelease,
+  entityTypes?: readonly EntityType[],
 ): Promise<SuggestedWeaves> {
-  const { participations, names } = await releasedParticipations(deps, release);
+  const { participations, names, types } = await releasedParticipations(deps, release);
   const nameOf = (id: string) => names.get(id) ?? id;
   const events = new Map<string, Set<string>>();
   for (const row of participations) {
@@ -50,6 +54,9 @@ export async function getSuggestedWeaves(
   const pairs = rankSharedPairs(participations, nameOf, {
     minShared: MIN_SHARED_EVENTS,
     limit: SUGGESTED_WEAVES,
+    ...(entityTypes === undefined
+      ? {}
+      : { types: { only: entityTypes, typeOf: (id) => types.get(id) } }),
   });
   return {
     release: release.number,

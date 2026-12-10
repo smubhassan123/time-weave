@@ -164,4 +164,49 @@ describe('the pairs of lives that share the most', () => {
     expect(pairs(input, 1, 2)).toHaveLength(2);
     expect(pairs([], 1)).toEqual([]);
   });
+
+  describe('of some kinds of life only', () => {
+    // `g` is a tribe that was in every event, so without the kinds it pairs with everyone.
+    const kinds: Record<string, string> = { a: 'person', b: 'person', c: 'person', g: 'group' };
+    const input = [
+      ['a', 'e1'],
+      ['b', 'e1'],
+      ['g', 'e1'],
+      ['a', 'e2'],
+      ['b', 'e2'],
+      ['g', 'e2'],
+      ['c', 'e2'],
+      ['a', 'e3'],
+      ['g', 'e3'],
+    ] as const;
+    const people = { only: ['person'], typeOf: (id: string) => kinds[id] };
+
+    it('leaves a group out of every pair', () => {
+      const ranked = rankSharedPairs(rows(input), nameOf, {
+        minShared: 1,
+        limit: 10,
+        types: people,
+      });
+      expect(ranked.flatMap((pair) => [pair.first, pair.second])).not.toContain('g');
+      expect(ranked).toEqual([
+        { first: 'a', second: 'b', shared: 2 },
+        { first: 'a', second: 'c', shared: 1 },
+        { first: 'c', second: 'b', shared: 1 },
+      ]);
+    });
+
+    it('is the ranking of every life when no kind is asked for', () => {
+      const all = rankSharedPairs(rows(input), nameOf, { minShared: 1, limit: 10 });
+      expect(all.some((pair) => pair.first === 'g' || pair.second === 'g')).toBe(true);
+      expect(all[0]).toEqual({ first: 'a', second: 'g', shared: 3 });
+      expect(all).toHaveLength(6);
+    });
+
+    it('leaves out a life whose kind is not known', () => {
+      const unknown = { only: ['person'], typeOf: () => undefined };
+      expect(
+        rankSharedPairs(rows(input), nameOf, { minShared: 1, limit: 10, types: unknown }),
+      ).toEqual([]);
+    });
+  });
 });

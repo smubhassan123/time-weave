@@ -8,6 +8,7 @@ import {
   comparisonQuerySchema,
   weaveQuerySchema,
   weavesQuerySchema,
+  weavesV2QuerySchema,
 } from './public-api';
 
 const A = '00000000-0000-4000-8000-00000000000a';
@@ -331,5 +332,100 @@ describe('hrefs: search', () => {
       ),
     ).toMatchObject({ view: 'list', shared: '1' });
     expect(hrefs.comparison(7, { entities: [A], mode: 'lanes' })).not.toContain('view');
+  });
+});
+
+describe('hrefs: weave v2 (M85)', () => {
+  const search = (href: string) => Object.fromEntries(new URL(href, 'https://x').searchParams);
+
+  it('names the landing with nothing, and the canvas by lives or a period', () => {
+    expect(hrefs.weavesV2(null)).toBe('/weaves/v2');
+    expect(hrefs.weavesV2(null, { entities: [] })).toBe('/weaves/v2');
+    expect(hrefs.weavesV2(null, { entities: [B, A] })).toBe(`/weaves/v2?entities=${B},${A}`);
+    expect(hrefs.weavesV2(null, { period: A })).toBe(`/weaves/v2?period=${A}`);
+  });
+
+  it('leaves `release=` out without a release and ends with it otherwise', () => {
+    expect(hrefs.weavesV2(7, { entities: [A] })).toBe(`/weaves/v2?entities=${A}&release=7`);
+    expect(hrefs.weavesV2(7)).toBe('/weaves/v2?release=7');
+    expect(hrefs.weavesV2(null, { entities: [A] })).not.toContain('release');
+  });
+
+  it('writes the view with the weave’s own names, and the query schema reads every one back', () => {
+    const href = hrefs.weavesV2(7, {
+      entities: [A, B],
+      period: B,
+      open: A,
+      as: B,
+      eventId: A,
+      view: 'list',
+      sharedOnly: true,
+      bands: ['revelation', 'hadith'],
+      dates: 'ce',
+      ages: 'solar',
+    });
+    expect(href).toBe(
+      `/weaves/v2?entities=${A},${B}&period=${B}&open=${A}&as=${B}&cursor=event:${A}&view=list&shared=1&bands=revelation,hadith&dates=ce&ages=solar&release=7`,
+    );
+    expect(weavesV2QuerySchema.parse(search(href))).toEqual({
+      entities: [A, B],
+      period: B,
+      open: A,
+      as: B,
+      cursor: { kind: 'event', eventId: A },
+      view: 'list',
+      shared: '1',
+      bands: ['revelation', 'hadith'],
+      dates: 'ce',
+      ages: 'solar',
+      release: 7,
+    });
+  });
+});
+
+describe('the query of weave v2', () => {
+  it('reads no parameter at all as the landing', () => {
+    expect(weavesV2QuerySchema.parse({})).toEqual({});
+  });
+
+  it('accepts zoom, mode, from and to of the current weave and does not read them', () => {
+    const query = { entities: A, zoom: '40', mode: 'merged', from: '10', to: '20' };
+    expect(weavesV2QuerySchema.parse(query)).toEqual({ entities: [A] });
+    // Even a value the current weave would refuse opens the page.
+    expect(
+      weavesV2QuerySchema.parse({ zoom: '1000', mode: 'sideways', from: 'x', to: '1' }),
+    ).toEqual({});
+  });
+
+  it('refuses what is not a life, a period, a published release or a bounded list', () => {
+    expect(weavesV2QuerySchema.safeParse({ entities: 'ali' }).success).toBe(false);
+    expect(weavesV2QuerySchema.safeParse({ period: 'meccan' }).success).toBe(false);
+    expect(weavesV2QuerySchema.safeParse({ release: 'preview' }).success).toBe(false);
+    expect(weavesV2QuerySchema.safeParse({ release: '0' }).success).toBe(false);
+    const many = Array.from(
+      { length: 21 },
+      (_, n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+    );
+    expect(weavesV2QuerySchema.safeParse({ entities: many.join(',') }).success).toBe(false);
+  });
+
+  it('has the same view parameters as the current weave', () => {
+    const view = {
+      cursor: `event:${A}`,
+      shared: '1',
+      bands: 'hadith',
+      view: 'list',
+      open: A,
+      as: B,
+    };
+    expect(weavesV2QuerySchema.parse(view)).toEqual({
+      cursor: { kind: 'event', eventId: A },
+      shared: '1',
+      bands: ['hadith'],
+      view: 'list',
+      open: A,
+      as: B,
+    });
+    expect(weavesV2QuerySchema.safeParse({ ...view, as: 'nobody' }).success).toBe(false);
   });
 });

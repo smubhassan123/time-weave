@@ -1,7 +1,10 @@
 .shell {
+  /* The page's side padding, which a page that breaks out of the width limit keeps (weave v2's canvas). */
+  --page-inline: clamp(var(--space-4), 4vw, var(--space-6));
+
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 clamp(var(--space-4), 4vw, var(--space-6));
+  padding: 0 var(--page-inline);
 }
 
 .main {

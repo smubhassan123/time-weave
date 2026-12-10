@@ -1,0 +1,103 @@
+/* The side column of weave v2's landing (M85, design 1c): periods as cards, then suggested weaves. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.heading {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.cards,
+.suggested {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Two to a row; more periods wrap to more rows. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.suggested {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.card,
+.suggestion {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--paper);
+  color: inherit;
+  text-decoration: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+}
+
+/* The thin mark on the left of a card: gilt, then rule, one after the other. */
+.card::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-3);
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--gilt);
+}
+
+.cards > li:nth-child(even) .card::before {
+  background: var(--rule);
+}
+
+.suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chevron {
+  flex: none;
+  color: var(--faded-ink);
+}
+
+.card:focus-visible,
+.suggestion:focus-visible {
+  outline: 2px solid var(--thread-1);
+  outline-offset: 2px;
+}

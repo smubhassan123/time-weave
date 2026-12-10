@@ -8,6 +8,7 @@ import { WEAVE_BANDS } from '@/shared/model';
 import type { ComparisonState, WeaveBand } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
+import { DisplaySettingsButton } from '../display-settings-button';
 import { Sheet } from '../sheet';
 
 import { ToggleSwitch } from './toggle-switch';
@@ -97,6 +98,17 @@ export function ViewMenu({ children }: { readonly children: ReactNode }) {
           {children}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Display settings, the last item of the View menu. */
+export function ViewMenuSettings() {
+  return (
+    <div className={styles.settings}>
+      <DisplaySettingsButton shareable={false}>
+        {strings.footer.displaySettings}
+      </DisplaySettingsButton>
     </div>
   );
 }

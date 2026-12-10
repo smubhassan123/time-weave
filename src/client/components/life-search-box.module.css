@@ -15,3 +15,7 @@
   font-family: var(--font-sans);
   font-size: 15px;
 }
+
+.wide .input {
+  max-width: none;
+}

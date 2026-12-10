@@ -26,6 +26,12 @@ describe('isFullScreenRoute', () => {
       '/r/weave',
       '/author/r/7/weave',
       '/weave',
+      // Weave v2 keeps the site header on every state, the canvas too (M85).
+      '/weaves/v2',
+      '/weaves/v2/',
+      '/weaves/v2?entities=a,b',
+      '/weaves/v2?period=a&view=list',
+      '/r/7/weaves/v2',
     ]) {
       expect(isFullScreenRoute(pathname)).toBe(false);
     }

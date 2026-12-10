@@ -23,6 +23,14 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 - **FU-168** (from M48b) Right-to-left and screen reader checks that need a browser: the tab title and history entry of a page whose title holds an Arabic name (`titled` isolates each part with U+2068 and U+2069), the `aria-label`s that hold names and titles (`isolate`), mixed-direction lines (a name in both scripts, a source title, a search match), the weave's lane heads with an Arabic name, 200% text and a 320-pixel width, light and dark appearance, and the weave's scroll with `prefers-reduced-motion` (`scrollToLine`, `weave-view.tsx`). → M49
 - **FU-161** (from M47b) The canvas draws only the marks near the view, so Tab walks the marks drawn and a screen reader meets only those (each says its place among all, `aria-posinset`); the list view has them all. Check Tab and focus across the drawn region, and with a screen reader, in a browser test. → M49
 
+## M86
+
+- **FU-235** (from M85, PR #111) Move Shared moments only and the Revelation/Hadith band toggles into the phone View menu when the storyline replaces the list body (design README "Toolbar"). → M86
+
+## M87
+
+- **FU-236** (from M85, PR #111) `getReleaseWeavePeriods` already returns each period's `extent` and `busiest` people; read them for `?period=` instead of a second read. → M87
+
 ## P1
 
 - **FU-92** (from M44) "Download the data behind this view" (CSV and JSON, W12, M14) is left out of the share section (`src/client/components/share-section.tsx`) until exports exist. → P1

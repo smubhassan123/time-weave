@@ -589,6 +589,17 @@ const bandsSchema = z
   .string()
   .transform((text) => WEAVE_BANDS.filter((band) => text.split(',').includes(band)));
 
+/** What the weave and weave v2 say in their query about where the view is: the same names, the same values. */
+const weaveViewShape = {
+  cursor: crossSectionAtSchema.optional(),
+  shared: z.literal('1').optional(),
+  bands: bandsSchema.optional().catch(undefined),
+  view: z.literal('list').optional(),
+  open: idSchema.optional(),
+  as: readAsSchema.optional(),
+  ...displayOverridesSchema.shape,
+};
+
 /**
  * The query of the weave page (plan 9.6): the comparison's lives, mode and window, plus where
  * the view is: `zoom` (a level), `cursor` (`event:{id}`, or `date:` as the cross-section writes
@@ -605,15 +616,23 @@ export const weaveQuerySchema = z
     to: decimalStringSchema.optional(),
     mode: comparisonModeSchema.default('lanes'),
     zoom: zoomSchema.optional(),
-    cursor: crossSectionAtSchema.optional(),
-    shared: z.literal('1').optional(),
-    bands: bandsSchema.optional().catch(undefined),
-    view: z.literal('list').optional(),
-    open: idSchema.optional(),
-    as: readAsSchema.optional(),
-    ...displayOverridesSchema.shape,
+    ...weaveViewShape,
   })
   .refine(windowStartsBeforeEnd, windowError);
+
+/**
+ * The query of weave v2's page (M85), `/weaves/v2`. `entities` are the lives and `period` one
+ * period event (the canvas shows whichever is given; with neither, the landing opens), and the
+ * rest says where the view is, as on the weave. `release` pins a published release. `zoom`,
+ * `mode`, `from` and `to` mean nothing in v2: they are not read, so an address of the current
+ * weave opens whatever they hold.
+ */
+export const weavesV2QuerySchema = z.object({
+  entities: entityListSchema.optional(),
+  period: idSchema.optional(),
+  release: publishedReleaseParamSchema.optional(),
+  ...weaveViewShape,
+});
 
 /**
  * The query of the "Compare with…" page: the lives in view, the lives picked to weave in

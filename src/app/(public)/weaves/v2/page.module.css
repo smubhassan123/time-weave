@@ -1,0 +1,44 @@
+/* The landing is a page of two columns (M85); the canvas state fills the width under its toolbar. */
+
+.landing {
+  display: flex;
+  flex-direction: column;
+}
+
+.empty {
+  margin: 0;
+  color: var(--faded-ink);
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+/*
+ * The canvas state breaks out of the shell's width limit to fill the window, below the header and
+ * the toolbar, as the full-screen weave does (M64); the shell's side padding is kept inside it.
+ * 100vw counts a classic scrollbar, so the page clips what it would add sideways.
+ */
+.canvas {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  padding-inline: var(--page-inline);
+}
+
+:global(html):has(.canvas) {
+  overflow-x: clip;
+}
+
+/*
+ * Room for the pinned Show weave button, so the last row scrolls clear of it (M85). The button's
+ * dock is 84px high (24px fade, 48px button, 12px gap) and sits above the tab bar, which the
+ * shell already leaves room for. Under the landing there are 64px here and 48px of the page's
+ * own bottom padding before the footer, so the last row ends 112px (and a footer) above the end
+ * of the page, 28px clear of the dock.
+ */
+@media (max-width: 719px) {
+  .landing {
+    padding-bottom: var(--space-8);
+  }
+}

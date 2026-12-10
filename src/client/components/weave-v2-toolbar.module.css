@@ -1,0 +1,43 @@
+/*
+ * Weave v2's toolbar (M85), one row under the site header: the lives on the left, taking the room
+ * and scrolling sideways when there are more than fit; Weave | List and Share on the right. On a
+ * phone Weave | List moves into the View menu, whose settings button follows Share.
+ */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.lives {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: var(--space-1) 0;
+}
+
+/* The two halves of the toggle take the same room, so neither looks fuller. */
+.switch > div > * {
+  justify-content: center;
+  min-width: 80px;
+}
+
+.menu {
+  display: none;
+}
+
+@media (max-width: 719px) {
+  .toolbar {
+    gap: var(--space-1);
+  }
+
+  .switch {
+    display: none;
+  }
+
+  .menu {
+    display: block;
+  }
+}

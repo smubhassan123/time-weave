@@ -30,6 +30,8 @@ export interface LifeCardProps {
   readonly feature?: boolean;
   /** A list row on every width, without the Arabic line or the summary (All lives). */
   readonly compact?: boolean;
+  /** Called when the reader follows the link, for a card in a sheet that closes with it (weave v2's "+ Add a life"). */
+  readonly onOpen?: () => void;
 }
 
 /** What a life's row says under its name: its years when they are known, and how many events it has. */
@@ -61,10 +63,15 @@ export function LifeCard({
   lifespan,
   feature = false,
   compact = false,
+  onOpen,
 }: LifeCardProps) {
   const classes = [styles.card, compact ? '' : styles.tile, feature ? styles.feature : ''];
   return (
-    <Link href={href} className={classes.join(' ')}>
+    <Link
+      href={href}
+      className={classes.join(' ')}
+      {...(onOpen === undefined ? {} : { onClick: onOpen })}
+    >
       <LifeGlyph
         id={id}
         entityType={entityType}

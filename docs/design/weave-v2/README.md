@@ -64,7 +64,7 @@ The title "Weave lives together" and a one-line intro come first. Under them:
 
 **Gone from the landing:** the "No canvas yet" box and the quick people chips.
 
-**Moving between states.** Picks are written to the address with `replaceState`, as today, so picking does not refetch. Show weave, a period card or a suggestion is a soft navigation to the canvas address on the same page. The header and shell stay, and only the canvas streams in behind the existing spinner.
+**Moving between states.** Picks are written to the address with `replaceState`, as today, so picking does not refetch. The landing's picks use the canvas parameters (`entities=`, and `period=` for a picked period), so reloading the address shows the canvas for those picks. A period always brings its extent into the canvas, whether or not lives are named. Show weave, a period card or a suggestion is a soft navigation to the canvas address on the same page. The header and shell stay, and only the canvas streams in behind the existing spinner.
 
 ### The storyline canvas (1b)
 

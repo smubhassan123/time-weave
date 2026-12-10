@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RepoError } from '@/server/repo';
 
-import { getCurrentSuggestedWeaves } from './current-suggested-weaves';
+import {
+  getCurrentSuggestedWeaves,
+  getReleaseSuggestedPeopleWeaves,
+} from './current-suggested-weaves';
 
 const mocks = vi.hoisted(() => ({
   currentNumber: vi.fn(),
@@ -37,6 +40,19 @@ describe('the current suggested weaves', () => {
     mocks.suggested.mockResolvedValue({ release: 4 });
     expect(await getCurrentSuggestedWeaves()).toEqual({ release: 4 });
     expect(mocks.suggested).toHaveBeenCalledWith('deps', 'release-4');
+    expect(mocks.keys).toContainEqual(['suggested-weaves', 'v1', 'local']);
+  });
+
+  it('keeps weave v2’s suggestions, people only, under their own key, and v1’s as they were', async () => {
+    mocks.pinned.mockResolvedValue({ deps: 'deps', release: 'release-4' });
+    mocks.suggested.mockResolvedValue({ release: 4 });
+    expect(await getReleaseSuggestedPeopleWeaves(4)).toEqual({ release: 4 });
+    expect(mocks.suggested).toHaveBeenCalledWith('deps', 'release-4', ['person']);
+    expect(mocks.keys).toContainEqual(['suggested-weaves', 'people', 'v1', 'local']);
+    // v1 asks for no kind, and its key is the one the data cache already holds.
+    mocks.currentNumber.mockResolvedValue({ release: 4 });
+    await getCurrentSuggestedWeaves();
+    expect(mocks.suggested).toHaveBeenLastCalledWith('deps', 'release-4');
     expect(mocks.keys).toContainEqual(['suggested-weaves', 'v1', 'local']);
   });
 

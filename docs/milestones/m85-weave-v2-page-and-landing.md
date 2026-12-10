@@ -48,6 +48,18 @@
 - **Code loading.** The landing renders no weave client component, so no canvas code is sent. Check this in the build output's page chunk list and note it in the PR.
 - Strings for every new label in `src/shared/strings` (`strings.weavesV2`).
 
+**Decisions made in the build**
+- **Picks and the address.** Picks are written with `replaceState` as `?entities=` and `?period=` (`hrefs.weavesV2`), so a reload shows the canvas state for those picks, as the design README's Address section says. Show weave is a link to the same address.
+- **Period window.** Whenever `period` is set, the weave reads the period's extent (`from`/`to`), with the named lives, or the period's busiest people when none are named. Period ids only; there is no period slug.
+- **Events inside a period.** An event counts for a period when its whole possible extent lies inside the period's possible extent, for events of class `event` only. Events with no calendar bound are never inside. Periods with no calendar bound are left out of the list; half-open periods stay, with no years.
+- **Release.** Always resolved through `openLink`, with the current release number when the address is not pinned, so archived and merged links behave as on the weave. The per-release cache is `cachePerRelease` (a wrapper of `cachePerDeploy`).
+- **Periods list.** The milestone's `getCurrentWeavePeriods` is `getReleaseWeavePeriods`, per release number like `getReleaseSuggestedWeaves`: the page always has the release number (pinned or current), so there is no current-release variant.
+- **Most lives.** A weave holds up to `MAX_SELECTED_ENTITIES` lives, as on `/weaves`: Show weave works with exactly that many, and the lives not yet picked wait (their buttons are disabled) while a note says so.
+- **Labels.** Show weave reads "Show weave · N" on web and phone, N counting lives plus the period. Search shows every match, periods first; there is no magnifier icon in the box.
+- **Canvas state frame.** It fills the window's width below the header and the toolbar (`width: 100vw` with a negative inline margin in `page.module.css`, the shell's side padding kept inside it through `--page-inline`); the page clips the sideways overflow a classic scrollbar would add. The header, footer and tab bar stay. The phone View menu holds Weave / List and Display settings; Shared moments only and the bands toggles stay in the list's own controls. Share is not pinnable.
+- **Shared code.** `PageColumns` (two-column layout, moved out of the reader v2 layout), `LifeChips`, `ToolbarShare`, `ViewMenuSettings` and `WeaveListBody` were extracted from the v1 toolbar and list; v1 renders as before.
+- **Loading.** `weaves/v2/loading.tsx` shows the shell's loading area.
+
 **Out of scope:** the storyline drawing (M86), the period header and "Might fall in this period" (M87), the pane and tray (M88), links from v1 to v2 (M86), any change to `/weaves` or `/r/{n}/weave`.
 
 **Unit tests:**

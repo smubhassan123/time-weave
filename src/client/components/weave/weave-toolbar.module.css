@@ -45,105 +45,15 @@
   white-space: nowrap;
 }
 
-/* The lives, scrolling sideways when there are more than fit, so the bar stays one row. */
+/* The lives: the room they have in the bar, which they fill and then scroll sideways. */
 .lives {
-  display: flex;
   flex: 1 1 0;
-  align-items: center;
-  gap: var(--space-2);
   min-width: 0;
-  margin: 0;
   padding: var(--space-1) 0;
-  overflow-x: auto;
-  list-style: none;
-  scrollbar-width: thin;
-}
-
-.chip {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 36px;
-  padding: 0 var(--space-1) 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--paper);
-  font-size: 13.5px;
-  white-space: nowrap;
-}
-
-.dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-.name {
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 14px;
-  color: var(--faded-ink);
-  font-size: 15px;
-  text-decoration: none;
-}
-
-.add {
-  display: flex;
-  flex: none;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 var(--space-4);
-  border: 1px dashed var(--rule);
-  border-radius: 18px;
-  color: var(--ink);
-  font-size: 13.5px;
-  text-decoration: none;
-  white-space: nowrap;
 }
 
 .jump {
   flex: none;
-}
-
-.share {
-  display: flex;
-  flex: none;
-}
-
-.share > button {
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: 22px;
-  background: var(--ink);
-  color: var(--ground);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.settings > button {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
 }
 
 @media (max-width: 719px) {
@@ -181,21 +91,5 @@
     order: 1;
     flex: 0 0 100%;
     padding: var(--space-2) var(--space-1);
-  }
-
-  .chip {
-    min-height: 32px;
-    padding: 0 var(--space-3);
-    font-size: 12.5px;
-  }
-
-  .remove {
-    display: none;
-  }
-
-  .add {
-    min-height: 32px;
-    padding: 0 var(--space-3);
-    font-size: 12.5px;
   }
 }

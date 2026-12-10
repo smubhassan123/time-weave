@@ -5,10 +5,23 @@ import type { PublishedRelease } from '@/server/repo/public-release';
 import type { PublicDeps } from './deps';
 import { MIN_SHARED_EVENTS, getSuggestedWeaves } from './suggested-weaves';
 
-const names: Record<string, string> = { m: 'Muhammad', a: 'Abū Bakr', u: 'ʿUmar', z: 'Zayd' };
+const names: Record<string, string> = {
+  m: 'Muhammad',
+  a: 'Abū Bakr',
+  u: 'ʿUmar',
+  z: 'Zayd',
+  q: 'Quraysh',
+};
+const types: Record<string, string> = {
+  m: 'person',
+  a: 'person',
+  u: 'person',
+  z: 'person',
+  q: 'group',
+};
 
 /** A release whose lives took part in events: `events[event]` lists who was there. */
-function release(events: Record<string, readonly string[]>) {
+function release(events: Record<string, readonly string[]>, entityTypes?: readonly 'person'[]) {
   const participations = Object.entries(events).flatMap(([event_id, people]) =>
     people.map((entity_id) => ({ entity_id, event_id })),
   );
@@ -17,13 +30,17 @@ function release(events: Record<string, readonly string[]>) {
       content: {
         releasedEntities: () =>
           Promise.resolve(
-            Object.entries(names).map(([id, name]) => ({ id, version: { display_name: name } })),
+            Object.entries(names).map(([id, name]) => ({
+              id,
+              entity_type: types[id],
+              version: { display_name: name },
+            })),
           ),
         participations: () => Promise.resolve(participations),
       },
     },
   } as unknown as PublicDeps;
-  return getSuggestedWeaves(deps, { number: 4 } as PublishedRelease);
+  return getSuggestedWeaves(deps, { number: 4 } as PublishedRelease, entityTypes);
 }
 
 describe('the suggested weaves of a release', () => {
@@ -55,5 +72,24 @@ describe('the suggested weaves of a release', () => {
   it('counts an event once for a life with two parts in it', async () => {
     const suggested = await release({ e1: ['m', 'm', 'a'], e2: ['m', 'a', 'a'], e3: ['m', 'a'] });
     expect(suggested.weaves.map((weave) => weave.shared)).toEqual([3]);
+  });
+
+  it('pairs the groups too, as the Weaves page always has, unless it asks for people only', async () => {
+    const events = {
+      e1: ['m', 'q', 'a'],
+      e2: ['m', 'q', 'a'],
+      e3: ['m', 'q', 'a'],
+      e4: ['m', 'q'],
+    };
+    const everyone = await release(events);
+    expect(everyone.weaves.map((weave) => weave.lives.map((life) => life.name))).toContainEqual([
+      'Muhammad',
+      'Quraysh',
+    ]);
+    const people = await release(events, ['person']);
+    expect(people.weaves.map((weave) => weave.lives.map((life) => life.name))).toEqual([
+      ['Muhammad', 'Abū Bakr'],
+    ]);
+    expect(people.weaves.map((weave) => weave.shared)).toEqual([3]);
   });
 });

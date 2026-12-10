@@ -1,0 +1,19 @@
+/* The sheet "+ Add a life" opens on weave v2 (M85): a search box over rows that are links. */
+
+.add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.none {
+  margin: 0;
+  color: var(--faded-ink);
+  font-size: 13px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
