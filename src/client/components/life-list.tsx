@@ -15,7 +15,8 @@ import styles from './life-list.module.css';
 import { LifeSearchBox } from './life-search-box';
 import { LifeTabs } from './life-tabs';
 
-export interface LifeListItem extends FilterableLife, Omit<LifeCardProps, 'href' | 'summary'> {}
+export interface LifeListItem
+  extends FilterableLife, Omit<LifeCardProps, 'href' | 'summary' | 'onOpen'> {}
 
 export interface LifeListTab {
   readonly type: EntityType;

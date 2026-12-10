@@ -215,7 +215,7 @@ describe('picking lives', () => {
     );
   });
 
-  it('stops at the most lives a weave holds, and says so', () => {
+  it('shows the weave of exactly the most lives it holds, and offers no more picks', () => {
     const many = Array.from({ length: MAX_SELECTED_ENTITIES + 1 }, (_, n) =>
       life(100 + n, `Companion ${String(n)}`),
     );
@@ -228,14 +228,17 @@ describe('picking lives', () => {
     }
     type('companion');
     expect(picked()).toHaveLength(MAX_SELECTED_ENTITIES);
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-      'A weave holds up to 20 lives.',
-    );
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(container.textContent).toContain('A weave holds up to 20 lives.');
     expect(toggle(`Companion ${String(MAX_SELECTED_ENTITIES)}`)?.disabled).toBe(true);
-    expect(show()?.querySelector('a')).toBeNull();
-    expect(show()?.querySelector('button')?.textContent).toBe(
+    // Exactly the most is a weave: Show weave is a link, never blocked.
+    expect(show()?.querySelector('button')).toBeNull();
+    expect(show()?.querySelector('a')?.textContent).toBe(
       `Show weave · ${String(MAX_SELECTED_ENTITIES)}`,
     );
+    // A life picked can still be taken off, which frees the others.
+    click(remove(many[0]?.name ?? ''));
+    expect(toggle(`Companion ${String(MAX_SELECTED_ENTITIES)}`)?.disabled).toBe(false);
   });
 });
 

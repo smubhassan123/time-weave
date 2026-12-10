@@ -41,6 +41,18 @@ describe('weave v2’s landing on the web and on a phone', () => {
     );
     expect(page.phone).toMatch(/\.landing\s*\{[^}]*padding-bottom: var\(--space-8\);/);
   });
+
+  it('keeps the dock inside the page’s side padding, and the canvas state as wide as the window', () => {
+    expect(picker.phone).toMatch(/\.dock\s*\{[^}]*padding: [^;]*var\(--page-inline\)/);
+    const page = css('../../app/(public)/weaves/v2/page.module.css');
+    expect(page).toMatch(
+      /\.canvas\s*\{[^}]*width: 100vw;[^}]*margin-inline: calc\(50% - 50vw\);[^}]*padding-inline: var\(--page-inline\);/,
+    );
+    expect(page).toMatch(/:global\(html\):has\(\.canvas\)\s*\{[^}]*overflow-x: clip;/);
+    expect(css('./public-shell.module.css')).toMatch(
+      /\.shell\s*\{[^}]*--page-inline: clamp\([^}]*padding: 0 var\(--page-inline\);/,
+    );
+  });
 });
 
 describe('the side column of weave v2’s landing', () => {

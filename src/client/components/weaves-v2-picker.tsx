@@ -186,7 +186,8 @@ export function WeavesV2Picker({
   const picked = pickedLives.flatMap((id) => lives.find((life) => life.id === id) ?? []);
   const period = periods.find((one) => one.id === pickedPeriod);
   const count = picked.length + (period === undefined ? 0 : 1);
-  const full = picked.length >= MAX_SELECTED_ENTITIES;
+  // A weave holds up to MAX lives, so Show weave works at exactly MAX and only more picks wait.
+  const atMost = picked.length >= MAX_SELECTED_ENTITIES;
   const label = fillTemplate(text.show, { count });
 
   return (
@@ -204,7 +205,7 @@ export function WeavesV2Picker({
             onChange={setQuery}
           />
           <div className={styles.dock}>
-            {count > 0 && !full ? (
+            {count > 0 ? (
               <Link
                 href={addressOf(
                   picked.map((life) => life.id),
@@ -228,8 +229,8 @@ export function WeavesV2Picker({
               ? fillTemplate(text.noMatch, { query: query.trim() })
               : plural(found, text.matches)}
         </p>
-        {full ? (
-          <p role="alert" className={styles.status}>
+        {atMost ? (
+          <p role="status" className={styles.status}>
             {fillTemplate(strings.picker.full, { count: MAX_SELECTED_ENTITIES })}
           </p>
         ) : null}
@@ -259,7 +260,7 @@ export function WeavesV2Picker({
                   <PickToggle
                     name={one.name}
                     on={pickedLives.includes(one.id)}
-                    disabled={full && !pickedLives.includes(one.id)}
+                    disabled={atMost && !pickedLives.includes(one.id)}
                     onToggle={() => {
                       toggleLife(one.id);
                     }}

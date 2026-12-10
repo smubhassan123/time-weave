@@ -63,7 +63,7 @@ const button = () =>
 const dialog = () => container.querySelector('dialog');
 const links = () =>
   [...container.querySelectorAll('dialog a')].map((link) => [
-    link.textContent.replace(/\d+ events?$/, ''),
+    link.textContent.replace(/\d+ events?›$/, ''),
     link.getAttribute('href'),
   ]);
 const type = (value: string) => {

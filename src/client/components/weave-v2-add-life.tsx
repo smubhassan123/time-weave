@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 
 import { fillTemplate } from '@/shared/helpers';
@@ -8,11 +7,9 @@ import { MAX_SELECTED_ENTITIES, hrefs } from '@/shared/model';
 import type { WeavesV2State } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { LifeMeta } from './life-card';
+import { LifeCard } from './life-card';
 import { visibleLives } from './life-filter';
-import { LifeGlyph } from './life-glyph';
 import type { LifeListItem } from './life-list';
-import { LifeName } from './life-name';
 import { STARTER_LIVES } from './life-picker';
 import { LifeSearchBox } from './life-search-box';
 import { Sheet } from './sheet';
@@ -74,28 +71,12 @@ export function WeaveV2AddLife({
             <ul className={styles.rows}>
               {shown.map((life) => (
                 <li key={life.id}>
-                  <Link
+                  <LifeCard
+                    {...life}
+                    compact
                     href={hrefs.weavesV2(release, { ...state, entities: [...inWeave, life.id] })}
-                    className={styles.row}
-                    onClick={close}
-                  >
-                    <LifeGlyph
-                      id={life.id}
-                      entityType={life.entityType}
-                      honorificKey={life.honorificKey}
-                      avatarKey={life.avatarKey}
-                    />
-                    <span className={styles.main}>
-                      <span className={styles.name}>
-                        <LifeName
-                          name={life.name}
-                          arabic={life.arabic}
-                          honorific={life.honorific}
-                        />
-                      </span>
-                      <LifeMeta lifespan={life.lifespan} events={life.events} />
-                    </span>
-                  </Link>
+                    onOpen={close}
+                  />
                 </li>
               ))}
             </ul>

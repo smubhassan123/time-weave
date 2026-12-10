@@ -109,8 +109,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
+  align-self: stretch;
   width: 44px;
-  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 22px;
@@ -170,17 +170,17 @@
 }
 
 @media (max-width: 719px) {
-  .row {
-    min-height: 44px;
-  }
-
-  /* Pinned above the tab bar; the page scrolls under it, and a fade above it lets the rows go. */
+  /*
+   * Pinned above the tab bar; the page scrolls under it, and a fade above it lets the rows go.
+   * The fade and the gap under the button are 24px and 12px, so the dock is 84px high with the
+   * 48px button, and the page leaves that room under its last row (page.module.css).
+   */
   .dock {
     position: fixed;
     inset-inline: 0;
     bottom: var(--screen-bottom, 0);
     z-index: 5;
-    padding: var(--space-5) var(--space-4) var(--space-3);
+    padding: var(--space-5) var(--page-inline) var(--space-3);
     background: linear-gradient(to bottom, transparent, var(--ground) 60%);
     pointer-events: none;
   }

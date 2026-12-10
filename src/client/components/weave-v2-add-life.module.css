@@ -1,8 +1,6 @@
 /* The sheet "+ Add a life" opens on weave v2 (M85): a search box over rows that are links. */
 
 .add {
-  --glyph-size: 36px;
-
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -15,38 +13,7 @@
 }
 
 .rows {
-  display: flex;
-  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 56px;
-  border-bottom: 1px solid var(--border);
-  color: inherit;
-  text-decoration: none;
-}
-
-.main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  color: var(--faded-ink);
-  font-size: 12px;
-}
-
-.name {
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 17px;
-}
-
-.row:focus-visible {
-  outline: 2px solid var(--thread-1);
-  outline-offset: 2px;
 }
