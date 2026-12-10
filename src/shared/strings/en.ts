@@ -2488,6 +2488,16 @@ export const en = {
       between: 'between',
       // The link of a period band, to the weave of that period (the period's own view is M87).
       seePeriod: 'See this period ›',
+      // The header of one period's weave (M87): "622–632 · 8 events · 2 might fall here".
+      showAll: 'Show all',
+      mightFallHere: '{count} might fall here',
+      // The rule under the woven rows, and the list of events whose window only overlaps the period.
+      mightFall: 'Might fall in this period ({count})',
+      mightFallRows: 'Events that might fall in this period',
+      // The links to the periods on either side, which the names fill.
+      otherPeriods: 'Other periods',
+      previousPeriod: '‹ {name}',
+      nextPeriod: '{name} ›',
     },
   },
   // The static pages of the shell (plan 1.5, 5.3, 9.1, 10.9, 11.3, 11.4, 11.7; ADR 0001). Each
@@ -3050,6 +3060,8 @@ export const en = {
       before: '“{from}” was merged into ',
       after: ', so we’ve brought you here. Old links keep working.',
     },
+    // Weave v2 was opened for an event that is not a released period (M87).
+    unknownPeriod: 'The period in this link is not in this edition, so it is left out.',
     archived: {
       title: '“{title}” is no longer in the collection',
       text: 'The author retired it and nothing took its place, so there is nothing more to read here. Old links never lead to a dead end, so here is the way on.',

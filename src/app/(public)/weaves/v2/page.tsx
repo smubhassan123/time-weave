@@ -18,10 +18,10 @@ import { listedLives } from '@/server/public/lives';
 import { orNull } from '@/server/public/or-null';
 import { getPinnedWeave } from '@/server/public/pinned-weave';
 import { getCurrentReleaseNumber } from '@/server/public/release';
-import type { WeavePeriods } from '@/server/public/weave-periods';
+import type { WeavePeriod } from '@/server/public/weave-periods';
 import { plural } from '@/shared/helpers';
 import { hrefs, weavesV2QuerySchema } from '@/shared/model';
-import type { WeavesV2State } from '@/shared/model';
+import type { LinkNotice, WeavesV2State } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import type { Query } from '../../r/[release]/link-address';
@@ -107,12 +107,8 @@ async function landing(release: number, pinned: number | null) {
   );
 }
 
-/** The weave, or the page's 404 when a life or period is not in the release. */
-async function readWeave(
-  release: number,
-  lives: readonly string[],
-  period: WeavePeriods['periods'][number] | null,
-) {
+/** The weave, or the page's 404 when a life is not in the release. */
+async function readWeave(release: number, lives: readonly string[], period: WeavePeriod | null) {
   try {
     return await getPinnedWeave(release, {
       entities: lives,
@@ -138,17 +134,13 @@ async function canvas(
   release: number,
   pinned: number | null,
   request: Request,
-  /** The ids the link resolved: the lives named, then the period. */
-  ids: readonly string[],
+  /** The lives the link resolved, in the order the address named them. */
+  named: readonly string[],
+  /** The period the address named, when the release has it, and the release's periods in start order. */
+  period: WeavePeriod | null,
+  periods: readonly WeavePeriod[],
 ) {
-  const named = request.entities?.length ?? 0;
-  const periodId = request.period === undefined ? null : (ids[named] ?? null);
-  const period =
-    periodId === null
-      ? null
-      : ((await getReleaseWeavePeriods(release)).periods.find((one) => one.id === periodId) ??
-        notFound());
-  const entities = named > 0 ? ids.slice(0, named) : (period?.busiest.map(({ id }) => id) ?? []);
+  const entities = named.length > 0 ? named : (period?.busiest.map(({ id }) => id) ?? []);
   const [weave, lives] = await Promise.all([
     readWeave(release, entities, period),
     getReleaseLives(release),
@@ -156,6 +148,9 @@ async function canvas(
 
   // The lives that were named are in the address; a period alone is its busiest people (below).
   const kept = keptOf(request, period?.id ?? null);
+  const at = periods.findIndex((one) => one.id === period?.id);
+  const beside = (one: WeavePeriod | undefined) =>
+    one === undefined ? null : { id: one.id, name: one.name };
   return (
     <div className={styles.canvas}>
       <WeaveV2View
@@ -164,9 +159,20 @@ async function canvas(
         release={weave.release}
         pinned={pinned}
         title={plural(weave.lives.length, strings.weavesV2.canvas.title)}
-        state={{ ...kept, ...(named > 0 ? { entities } : {}) }}
+        state={{ ...kept, ...(named.length > 0 ? { entities } : {}) }}
         lives={weave.lives}
         allLives={listedLives(lives)}
+        period={
+          period === null
+            ? null
+            : {
+                id: period.id,
+                name: period.name,
+                years: period.years,
+                previous: beside(periods[at - 1]),
+                next: beside(periods[at + 1]),
+              }
+        }
         busiest={period?.busiest.map(({ id }) => id) ?? []}
         comparison={weave.comparison}
         undated={weave.undated}
@@ -180,9 +186,10 @@ async function canvas(
 /**
  * Weave v2 (M85, design 1b and 1c): one page, `/weaves/v2`, beside the Weaves page and the weave.
  * With no lives or period in the address it is the landing; with `entities=` or `period=` it is
- * the canvas state. `release=` pins a published release (an old or merged link is followed as on
- * the weave), and without it the current release is read. A query that does not parse opens the
- * landing, and `zoom`, `mode`, `from` and `to` of the current weave's addresses are ignored.
+ * the canvas state; a `period=` the release does not have is left out, with a notice. `release=`
+ * pins a published release (an old or merged link is followed as on the weave), and without it
+ * the current release is read. A query that does not parse opens the landing, and `zoom`,
+ * `mode`, `from` and `to` of the current weave's addresses are ignored.
  */
 export default async function WeavesV2Page({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams;
@@ -196,7 +203,10 @@ export default async function WeavesV2Page({ searchParams }: { searchParams: Pro
 
   const refs = [
     ...(request.entities ?? []).map((ref) => ({ type: 'entity' as const, ref })),
-    ...(request.period === undefined ? [] : [{ type: 'event' as const, ref: request.period }]),
+    // An event the release does not have as a period is not an error: the page does without it.
+    ...(request.period === undefined
+      ? []
+      : [{ type: 'event' as const, ref: request.period, lenient: true as const }]),
   ];
   const link = await openLink({
     release: String(number),
@@ -220,12 +230,21 @@ export default async function WeavesV2Page({ searchParams }: { searchParams: Pro
   if (link.kind === 'archived') {
     return <ArchivedLink title={link.title} />;
   }
+  const named = link.ids.slice(0, request.entities?.length ?? 0);
+  const periodId = request.period === undefined ? null : (link.ids[named.length] ?? null);
+  const periods = periodId === null ? [] : (await getReleaseWeavePeriods(link.release)).periods;
+  const period = periods.find((one) => one.id === periodId) ?? null;
+  // A period the release does not have is left out, with a notice: the lives alone, or the landing.
+  const notice: LinkNotice | null =
+    periodId === null || period !== null
+      ? link.notice
+      : { edition: false, moved: null, ...link.notice, unknownPeriod: true };
   return (
     <>
-      <LinkNotices notice={link.notice} />
-      {refs.length === 0
+      <LinkNotices notice={notice} />
+      {named.length === 0 && period === null
         ? await landing(link.release, pinned)
-        : await canvas(link.release, pinned, request, link.ids)}
+        : await canvas(link.release, pinned, request, named, period, periods)}
     </>
   );
 }

@@ -49,6 +49,14 @@ describe('LinkNotices', () => {
     const html = renderToStaticMarkup(<LinkNotices notice={{ edition: true, moved }} />);
     expect(html.match(/role="status"/g)).toHaveLength(2);
   });
+
+  it('says a period of weave v2 is not in the edition, so it is left out', () => {
+    const html = renderToStaticMarkup(
+      <LinkNotices notice={{ edition: false, moved: null, unknownPeriod: true }} />,
+    );
+    expect(html).toContain('The period in this link is not in this edition, so it is left out.');
+    expect(html).not.toContain('Got it');
+  });
 });
 
 describe('ArchivedLink', () => {
