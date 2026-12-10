@@ -275,6 +275,20 @@ A second event reading page at `/r/{n}/v2/lives/{id}/read/…`, beside the curre
 | M80 | [Reader v2: phones and share](m80-reader-v2-phone-share.md) | public UI | M77–M79 | One column on phones, Aa, share without "Keep this exact edition". |
 | M81 | [Event editor: how an event's order was worked out](m81-event-order-explained.md) | author UI, server | M25, M19, M29 | "Before or after?" moves from the reader to the event editor. Independent of M77–M80. |
 
+### Weave v2 (Mubashir, 2026-12-10)
+
+A second weave at `/weaves/v2`, beside the current weave, to compare the two. It has one page: the Weaves landing (search and picks, periods, people-only suggestions) and the canvas, which is a vertical storyline the same on web and phone. Design: [`docs/design/weave-v2`](../design/weave-v2/README.md). The current weave (`/r/{n}/weave`) and `/weaves` stay unchanged apart from a link to v2. Replacing v1 is a later, unplanned milestone.
+
+M84 and M85 are independent and can be built in parallel. M86 needs both. M87 and M88 both follow M86 and touch the same files, so build them one after the other.
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M84 | [Weave v2: the storyline layout](m84-weave-v2-storyline-layout.md) | client (pure) | M38, M47, M65 | Rows in time order with shortened gaps, one column per life, constant-size gilt knots, period bands, period mode. No drawing. |
+| M85 | [Weave v2: the page, its address, and the landing](m85-weave-v2-page-and-landing.md) | public UI, server, shared | M63, M69, M76, M77 | `/weaves/v2` with the site header kept; landing with Show weave beside the search, periods list, suggestions of people only; canvas frame with toolbar and list. |
+| M86 | [Weave v2: the storyline canvas on web and phone](m86-weave-v2-storyline-canvas.md) | public UI | M84, M85 | Draws the storyline: full titles, written dates, knots, period bands, selected row, nothing floating; links between v1 and v2. |
+| M87 | [Weave v2: see one period](m87-weave-v2-periods.md) | public UI, server | M86 | `?period=`, its header, "Might fall in this period", previous and next periods. |
+| M88 | [Weave v2: the event pane and the phone tray](m88-weave-v2-event-pane-tray.md) | public UI | M86 | Resizable right pane on the web, bottom tray on phones, earlier/later arrows beside the title. |
+
 ### Testing
 
 | # | Milestone | Module | Depends on | What it does |

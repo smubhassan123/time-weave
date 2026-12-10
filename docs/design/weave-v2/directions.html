@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siyar weave directions</title>
+<meta name="claude:search" content="A design comparison for the Siyar weave canvas: screenshots of the live timeline canvas beside five alternative designs for web and phone, drawn as mockups. Each direction notes its inspiration from charting libraries, what it improves and what would need to change, followed by a scored comparison and a recommendation. Similar to a design review board or timeline redesign proposal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design review read by the person who owns Siyar, calm and exact
+   IDEA a printed review board: live screens pinned beside drawn alternatives
+   PICTURE each direction drawn as a real Siyar screen, web and phone, from one shared sample dataset
+   COLOUR Siyar's own tokens: ground, paper, ink, rubric reading line, gilt stitch, three thread colours
+   TYPE Newsreader for titles and event names, Inter for UI, exactly as the app
+   LAYOUT web mockup and phone mockup side by side, notes in three columns beneath; stacks under 760px */
+:root{color-scheme:light dark;
+--ground:light-dark(#faf7f2,#1b1814);--paper:light-dark(#fffdf9,#24201b);--ink:light-dark(#2a2420,#f1eadf);--faded:light-dark(#5c5249,#b9ae9f);
+--rubric:light-dark(#c2462b,#e26a4c);--gilt:light-dark(#b08a3e,#d1a94f);--wash-1:light-dark(#efe8db,#2b261f);--wash-2:light-dark(#e8dfcc,#332d24);
+--t1:light-dark(#34548f,#7c9ddb);--t2:light-dark(#2f7466,#5bb5a2);--t3:light-dark(#946a1e,#d0a04a);
+--border:light-dark(#ddd3c3,#3a342c);--rule:light-dark(#cdbfa8,#4a4237);--muted:light-dark(#73685d,#a39889);--chip:light-dark(#ece4d4,#2f2a23);
+--serif:'Newsreader',Georgia,serif;--sans:'Inter',system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--serif);font-weight:500;letter-spacing:-.01em;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(26px,3vw,34px)}
+h3{font-size:18px;font-family:var(--sans);font-weight:600;letter-spacing:0}
+p{margin:.5em 0;max-width:70ch}
+.lede{font-size:18px;color:var(--faded);max-width:62ch}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(4vw,16px);background:var(--paper);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--border)}
+nav.scroll a:hover{background:var(--chip)}
+.seg{display:inline-flex;background:var(--chip);border-radius:999px;padding:3px;gap:2px}
+.seg button{font:500 14px var(--sans);border:0;background:none;color:var(--muted);padding:9px 16px;border-radius:999px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px #0002}
+.seg button:focus-visible,nav a:focus-visible{outline:2px solid var(--rubric);outline-offset:2px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start;margin-top:20px}
+.frame{background:var(--paper);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.phone{border-radius:34px;border:8px solid light-dark(#2a2420,#0f0d0b);background:var(--paper);overflow:hidden;max-width:300px;width:100%;justify-self:center}
+.frame svg,.phone svg{display:block;width:100%;height:auto}
+.vs{overflow-y:auto;overscroll-behavior:contain}
+.vs.web{aspect-ratio:960/508}
+.vs.ph{aspect-ratio:360/592}
+.split{display:flex;height:540px;border-top:1px solid var(--border)}
+.split .vs.web{flex:1 1 auto;aspect-ratio:auto;overflow:auto;min-width:160px}
+.split .vs.web svg{max-width:none}
+.grip{flex:none;width:12px;cursor:col-resize;background:linear-gradient(var(--border),var(--border)) center/1px 100% no-repeat;position:relative;touch-action:none}
+.grip::after{content:"";position:absolute;left:3px;top:50%;width:6px;height:36px;margin-top:-18px;border-radius:3px;background:var(--rule)}
+.grip:hover::after,.grip:focus-visible::after,.grip.drag::after{background:var(--rubric)}
+.grip:focus-visible{outline:none}
+.pane{flex:none;width:max(min(var(--pw,320px),calc(100% - 172px)),min(240px,60%));overflow:auto;background:var(--paper);padding:20px 20px 24px}
+.pane h4,.tray h4{font:500 26px/1.1 var(--serif);margin:6px 0 4px}
+.phead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.arrows{display:flex;gap:8px;flex:none;margin-top:10px}
+.ib{position:relative;width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:var(--paper);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.ib::before{content:"";position:absolute;inset:-8px}
+.ib svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ib:hover{background:var(--chip)}.ib:disabled{opacity:.35;cursor:default}
+.ib:focus-visible{outline:2px solid var(--rubric);outline-offset:2px}
+.pane .k{font-size:12px;color:var(--rubric);font-weight:600}
+.pane .m,.tray .m{font-size:13px;color:var(--muted)}
+.ppl{list-style:none;padding:0;margin:14px 0}
+.ppl li{display:flex;gap:10px;align-items:center;margin:0 0 8px;font-size:14px}
+.ppl i{flex:none;width:24px;height:24px;border-radius:50%;color:var(--paper);font:600 11px/24px var(--sans);text-align:center;font-style:normal}
+.ppl small{display:block;color:var(--muted);font-size:12px}
+.lede-ph{font:italic 15px/1.5 var(--serif);color:var(--faded);margin:12px 0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{font:500 14px var(--sans);min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--paper);color:var(--ink);cursor:pointer}
+.btn.dark{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn:focus-visible{outline:2px solid var(--rubric);outline-offset:2px}
+.phone.vscroll{position:relative}
+.scrim{position:absolute;inset:0;background:#0006;opacity:0;pointer-events:none;transition:opacity .25s}
+.tray{position:absolute;left:0;right:0;bottom:0;max-height:78%;overflow:auto;background:var(--paper);border-radius:18px 18px 0 0;padding:10px 16px 18px;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:0 -6px 24px #0003}
+.tray .handle{display:block;width:40px;height:5px;border-radius:3px;background:var(--rule);margin:0 auto 10px;border:0;padding:0;cursor:pointer}
+.tray h4{font-size:21px}
+.open .scrim{opacity:1;pointer-events:auto}
+.open .tray{transform:none}
+@media(prefers-reduced-motion:reduce){.tray,.scrim{transition:none}}
+.feas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:18px}
+.feas table{margin-top:6px}
+.feas code{font-size:13px}
+@media(max-width:760px){.feas{grid-template-columns:minmax(0,1fr)}.split{height:460px}}
+.cap{font-size:13px;color:var(--muted);margin:8px 2px 0}
+.today{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;margin-top:24px;align-items:start}
+.today img{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--border)}
+.shots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.phones{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.phones img{border-radius:22px}
+ol.issues{padding-left:1.3em;margin:0}
+ol.issues li{margin:0 0 10px}
+.alt{border-top:1px solid var(--border)}
+.alt header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+.tag{font-size:13px;color:var(--muted)}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:22px}
+.notes ul{margin:6px 0 0;padding-left:1.1em}
+.notes li{margin:0 0 6px;font-size:15px}
+.rec{background:var(--paper);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.verdict{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;margin-top:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:16px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--faded)}
+td.d{white-space:nowrap;color:var(--gilt);letter-spacing:2px}
+tr.best td{background:color-mix(in srgb,var(--gilt) 10%,transparent)}
+.small{font-size:13px;color:var(--muted)}
+svg text{font-family:var(--sans)}
+svg .se{font-family:var(--serif);fill:var(--ink)}
+svg .sn{fill:var(--ink);font-size:12px;font-weight:500}
+svg .sm{fill:var(--muted);font-size:11px}
+svg .halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
+@media(max-width:900px){.today{grid-template-columns:minmax(0,1fr)}.verdict{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}.notes{grid-template-columns:minmax(0,1fr);gap:12px}}
+</style>
+</head>
+<body>
+<nav class="scroll" aria-label="Sections">
+<a href="#today">Today</a><a href="#v1b">Chosen: 1b + 1c</a><a href="#a1">1 Storyline</a><a href="#a2">2 Swimlanes</a><a href="#a3">3 Chapters</a><a href="#a4">4 Overview and detail</a><a href="#a5">5 Year grid</a><a href="#pick">Recommendation</a>
+</nav>
+
+<section class="band"><div class="wrap">
+<h1>The weave is crowded because uncertain dates are drawn as shapes</h1>
+<p class="lede">Most events in release 1 are dated as “sometime between” two years, often a decade apart. Today each window becomes a tall dashed bracket beside the thread, so one life turns into a fence of lines with labels squeezed between them. All five directions below stop drawing windows as geometry by default and put the words first.</p>
+<p class="small">Design exploration only, nothing built. The mockups share one simplified sample of release 1 (Muhammed ﷺ, Abū Bakr and ʿUmar, 23 events); dates are rounded for drawing.</p>
+<p style="margin-top:14px;padding:12px 16px;border-left:3px solid var(--rubric);background:var(--paper);border-radius:6px;max-width:72ch"><b>Agreed with Mubashir on 10 December 2026:</b> <a href="#v1b">1b</a> (the vertical storyline, the same on web and phone, with periods, the event pane and the phone tray) and <a href="#v1c">1c</a> (the weave opens inside the Weaves page). It is built as <b>weave v2</b> beside today&rsquo;s weave, which stays unchanged. Directions 2 to 5 and the across layout of 1 are kept for reference only. The written spec is <code>docs/design/weave-v2/README.md</code> in the repository.</p>
+</div></section>
+
+<section class="band" id="today" style="padding-top:0"><div class="wrap">
+<h2>Today, on read-siyar.vercel.app</h2>
+<div class="today">
+<div>
+<div class="shots">
+<figure style="margin:0"><img src="img/today-web-multi.jpg" alt="Live weave on web with three lives: many dashed red brackets, hatched background, truncated labels and floating controls"><figcaption class="cap">Web, three lives, around the Hijra</figcaption></figure>
+<figure style="margin:0"><img src="img/today-web-single.jpg" alt="Live weave on web with one life: one blue thread among eight red dashed bracket lines"><figcaption class="cap">Web, one life (Muhammed ﷺ)</figcaption></figure>
+</div>
+<div class="phones" style="margin-top:16px">
+<figure style="margin:0"><img src="img/today-phone-multi.jpg" alt="Live weave on a phone with three lives: lane headers take a quarter of the screen"><figcaption class="cap">Phone, three lives</figcaption></figure>
+<figure style="margin:0"><img src="img/today-phone-single.jpg" alt="Live weave on a phone with one life: grouped event boxes and labels running off the edge"><figcaption class="cap">Phone, one life</figcaption></figure>
+</div>
+</div>
+<div>
+<h3>What gets in a reader’s way</h3>
+<ol class="issues">
+<li><b>A fence of brackets.</b> Each wide date window is a full-height dashed bracket. Muhammed ﷺ alone shows as one blue thread among eight red lines, so it is hard to see which line is the life.</li>
+<li><b>Hatching everywhere.</b> Periods with uncertain edges are hatched, and with release 1 data that is most of the canvas.</li>
+<li><b>Labels lose.</b> At the default zoom 48 to 64 labels are hidden, the rest are cut short (“The Prophet is wounded at…”).</li>
+<li><b>Four things float over the drawing:</b> zoom, “Shared moments only”, the hidden-labels note and the “Spread them out” pill.</li>
+<li><b>Uniform scale.</b> The 40 quiet years before prophethood get as much room as the crowded Medinan decade.</li>
+<li><b>Phone.</b> Three lane headers take about a quarter of the screen, years wrap as “570 / CE”, and labels run off the right edge.</li>
+<li><b>No sense of “where am I”.</b> There is no overview of the whole life, only a window of about 22 years.</li>
+</ol>
+</div>
+</div>
+</div></section>
+
+<section class="band" style="padding-block:0 8px"><div class="wrap" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+<span class="small">Draw every mockup with</span>
+<div class="seg" role="group" aria-label="Lives in the mockups"><button type="button" id="b3" aria-pressed="true">Three lives</button><button type="button" id="b1" aria-pressed="false">One life</button></div>
+</div></section>
+
+<section class="band alt" id="a1"><div class="wrap">
+<header><h2>1. Storyline threads</h2><span class="tag">Inspired by narrative charts (storyline layouts) and Sankey ribbons</span></header>
+<p>Keeps the weave idea and makes it the whole picture. Time runs across on the web and down on the phone, with quiet years squeezed so each event gets room. Threads drift together and are tied with a gilt knot when lives share a moment. Every event name is printed on one tidy row.</p>
+<div style="margin-top:20px"><div class="frame"><div class="sb"></div><div id="w1"></div></div><p class="cap">Web, across: hover or tap an event for its card. Gaps of more than six years are shortened and marked. Shared moments are a solid gilt knot of the same size whoever is in it; the threads run into it and out again.</p></div>
+<h3 style="margin-top:28px" id="v1b">1b. Down the page, the same on web and phone</h3>
+<p>Your suggestion: one vertical storyline that scrolls. Both frames below really scroll, and open at the Battle of Badr. The web keeps the date column and the event card beside the rows; the phone is the same drawing, narrower.</p>
+<p><b>Pick a period</b> to see only its events. Tap a period’s name on the canvas (“See this period” on the web, the left edge on the phone) or use these buttons. Events dated for sure inside the period are woven as usual; events whose date window only overlaps it are listed under “Might fall in this period”. Next and previous period links sit at the bottom.</p>
+<div class="seg" id="pchips" role="group" aria-label="Period" style="flex-wrap:wrap;border-radius:20px"></div>
+<div class="pair"><div><div class="frame vscroll"><div class="sb"></div><div id="w1t"></div><div class="split" id="split"><div class="vs web" id="w1v"></div><div class="grip" id="grip" role="separator" aria-orientation="vertical" aria-label="Resize the event pane" tabindex="0"></div><aside class="pane" id="pane" aria-live="polite"></aside></div></div><p class="cap">Web: click any event to open it in the pane. Drag the bar between them, or focus it and use the arrow keys. The weave narrows down to 520px and then scrolls sideways; the pane keeps at least 240px and scrolls its own text.</p></div><div><div class="phone vscroll" id="ph"><div id="p1t"></div><div class="vs ph" id="p1"></div><div id="p1b"></div><div class="scrim" id="scrim"></div><div class="tray" id="tray" role="dialog" aria-label="Event"></div></div><p class="cap">Phone: tap an event and the tray slides up, as the event sheet does today. Tap the handle or outside it to close.</p></div></div>
+<h3 style="margin-top:36px" id="v1c">1c. One page: the weave opens inside /weaves</h3>
+<p>You land on /weaves with no canvas, only ways in: a period, people, or a suggested weave. Picking one draws the canvas on the same page, and the address gains what is needed to open it again. Click a period, person or suggestion below to jump to the canvas above in that state.</p>
+<div class="pair"><div><div class="frame"><div class="sb"></div><div id="lw"></div></div><p class="cap">Web: /weaves after picking two people from the search. Search and picks lead the page on the left; compact period cards and suggested weaves sit in a narrower right column, the same split as the reader v2 page (main column, 400px side column). Show weave sits beside the search box, so it stays put as more people are added; it works once at least one person or a period is picked. The Siyar header stays the same on every screen, the weave included; the canvas fills the page below it and its own toolbar.</p></div><div><div class="phone" id="lp"></div><p class="cap">Phone: the same order, stacked: search and picks, then periods, then suggestions. Show weave is pinned above the tab bar and the page scrolls under it.</p></div></div>
+<div class="feas">
+<div><h3>Addresses</h3>
+<div class="scroll"><table><thead><tr><th>Address</th><th>Shows</th></tr></thead><tbody>
+<tr><td><code>/weaves</code></td><td>The landing: periods, people, suggestions. No canvas code is loaded.</td></tr>
+<tr><td><code>?period={id}</code></td><td>The canvas for one period event, with its most frequent people as threads (up to three) until you pick your own.</td></tr>
+<tr><td><code>?entities=a,b</code></td><td>The canvas for those lives. Already the parameter /weaves uses for picks today.</td></tr>
+<tr><td><code>&amp;open={id}&amp;as=…</code></td><td>The event in the pane or tray, unchanged from today.</td></tr>
+<tr><td><code>&amp;view=list</code>, <code>&amp;shared=1</code></td><td>Unchanged from today.</td></tr>
+<tr><td><code>&amp;release=1</code></td><td>Pins a release for shared links. Without it, the current release.</td></tr>
+<tr><td><code>/r/1/weave?…</code></td><td>Old links keep working: a redirect to <code>/weaves?release=1&amp;…</code></td></tr>
+</tbody></table></div></div>
+<div><h3>How doable, and the cost</h3>
+<ul>
+<li><b>Doable, about one milestone.</b> /weaves is already a server page with cached reads and already keeps picks in <code>?entities=</code>. The weave page is the same kind of page, so the work is putting the two states in one page and moving the canvas there.</li>
+<li><b>Landing load time stays the same.</b> Next only sends a client component’s code when it is rendered, so with no canvas parameter none of the weave code downloads.</li>
+<li><b>Routing time</b> is a soft navigation on the same page, which is at least as fast as today’s jump to /r/1/weave: the header and shell stay, and only the canvas streams in, behind the existing spinner. The weave read is cached per release and selection, as today.</li>
+<li><b>Two things to watch.</b> Full-screen mode is decided by the path today (<code>isFullScreenRoute</code>), so it would also check for a canvas parameter. Picks are written with <code>replaceState</code> so they don’t refetch; adding a life on the open canvas would instead re-read the weave once per pick, which is the cost of seeing it update.</li>
+<li><b>Complexity:</b> the page becomes a switch between two existing parts (the picker and the canvas), so it stays readable. The biggest new piece is the period entry point, which needs a short cached list of period events per release.</li>
+</ul></div>
+</div>
+<div class="notes">
+<div><h3>What improves</h3><ul><li>Shared moments are what you see first: the threads meet and part.</li><li>Every name is readable, with no hidden-labels note.</li><li>Brackets and hatching are gone; a window shows only on the selected event.</li></ul></div>
+<div><h3>What would change</h3><ul><li>A new order-based scale (events set the spacing, long gaps shortened) beside today’s fixed scale in <code>scale.ts</code>; <code>zoom</code> and <code>from</code>/<code>to</code> addresses need a new meaning.</li><li>Web canvas turns sideways (time across).</li><li>Thread ordering to limit crossings; brackets, crowd pill and <code>groupDense</code> retired.</li></ul></div>
+<div><h3>Risks</h3><ul><li>Distances no longer mean years, so “how long between” needs the gap marks.</li><li>Past five lives the knots get busy.</li><li>The most custom drawing code of the five.</li></ul></div>
+</div>
+</div></section>
+
+<section class="band alt" id="a2"><div class="wrap">
+<header><h2>2. Swimlanes with a minimap</h2><span class="tag">Inspired by vis-timeline groups, Gantt charts and stock chart navigators</span></header>
+<p>The familiar calendar convention: one row per life, time across at true scale, names and avatars in a fixed column. Known dates are dots on the life line; windows are faint capsules on a second row beneath it. Shared moments get a thin gilt line across the lanes. A minimap under the canvas shows where you are in the whole span.</p>
+<div class="pair"><div><div class="frame"><div class="sb"></div><div id="w2"></div></div><p class="cap">Web: labels for key and shared events only; the rest appear on hover.</p></div><div><div class="phone" id="p2"></div><p class="cap">Phone: swipe sideways through time, avatars stay put, the selected event opens in the bottom sheet.</p></div></div>
+<div class="notes">
+<div><h3>What improves</h3><ul><li>Reads at once to anyone who has used a calendar or project chart.</li><li>Keeps the exact scale, so lengths still mean years.</li><li>Lane headers shrink to an avatar column; the minimap answers “where am I”.</li></ul></div>
+<div><h3>What would change</h3><ul><li>Web canvas turns sideways; phone scrolls sideways inside the canvas.</li><li>Brackets replaced by capsule rows, stacked like vis-timeline.</li><li>New minimap tied to the existing <code>from</code>/<code>to</code> view window.</li><li>Dual CE and AH axis on top.</li></ul></div>
+<div><h3>Risks</h3><ul><li>Labels still compete for room, so most hide until hover.</li><li>Sideways scrolling on phones is less natural than scrolling down.</li><li>Long windows still make long capsules, just quieter ones.</li></ul></div>
+</div>
+</div></section>
+
+<section class="band alt" id="a3"><div class="wrap">
+<header><h2>3. Chapters with presence rails</h2><span class="tag">Inspired by editorial timelines, TimelineJS and dot-matrix (UpSet) charts</span></header>
+<p>Reads like the book Siyar is. Events run down in time order, grouped under period chapters that fold. Each life is a thin rail on the left with a dot wherever that person took part; a gilt stitch joins the dots of a shared moment. Dates are written, never drawn, so “613–623” is just words with a small range mark. Long gaps get a line such as “7 years”.</p>
+<div class="pair"><div><div class="frame"><div class="sb"></div><div id="w3"></div></div><p class="cap">Web: the selected event reads in the right panel, as the reading panel does today.</p></div><div><div class="phone" id="p3"></div><p class="cap">Phone: the same rows, a tap opens the event in the sheet; the current chapter sticks to the top.</p></div></div>
+<div class="notes">
+<div><h3>What improves</h3><ul><li>Every title in full, on web and phone, for one life or six.</li><li>Nothing floats over the drawing; zoom becomes folding chapters.</li><li>Uncertain dates are honest and calm: words instead of long marks.</li><li>Passages show as a small count on the row.</li></ul></div>
+<div><h3>What would change</h3><ul><li>Weave and List become one view (<code>list-rows.ts</code> already orders them).</li><li>Spacing by order with gap lines, not by exact scale; <code>zoom</code> goes, <code>cursor=event:</code> stays.</li><li>Brackets, crowd, <code>groupDense</code>, label packing and virtualization mostly retire: the biggest code removal.</li><li>Reading line becomes the selected row.</li></ul></div>
+<div><h3>Risks</h3><ul><li>Loses the picture of lengths: a 10-year window and a known day look alike apart from the small mark.</li><li>Overlapping lifespans are read from rails, not seen as a shape.</li></ul></div>
+</div>
+</div></section>
+
+<section class="band alt" id="a4"><div class="wrap">
+<header><h2>4. Overview and detail</h2><span class="tag">Inspired by Observable Plot’s dodge (beeswarm) marks and brushable focus-and-context charts</span></header>
+<p>Two layers. A slim strip at the top shows each whole life as a row of dots, with a window you drag. Below it the chosen years open as cards, stacked so they never overlap. Shared moments move up into one “Together” lane, so each person’s own lane holds only their own events.</p>
+<div class="pair"><div><div class="frame"><div class="sb"></div><div id="w4"></div></div><p class="cap">Web: drag the window in the strip, or its edges, to choose the years below.</p></div><div><div class="phone" id="p4"></div><p class="cap">Phone: the strip stays on top, the chosen years read as a list grouped by year.</p></div></div>
+<div class="notes">
+<div><h3>What improves</h3><ul><li>Always shows where you are in the whole life.</li><li>Cards never collide, so nothing is hidden or cut.</li><li>The “Together” lane makes shared moments one clear row, not stitches across lanes.</li></ul></div>
+<div><h3>What would change</h3><ul><li>New overview strip and brush, bound to the existing <code>from</code>/<code>to</code> view window.</li><li>Card stacking layout replaces label packing.</li><li>Shared moments drawn once in their own lane instead of a stitch in each lane.</li></ul></div>
+<div><h3>Risks</h3><ul><li>Two areas to learn rather than one.</li><li>Wide windows still need a rule for where the card sits (at the window start here).</li></ul></div>
+</div>
+</div></section>
+
+<section class="band alt" id="a5"><div class="wrap">
+<header><h2>5. Year grid</h2><span class="tag">Inspired by heatmaps, GitHub’s contribution calendar and small multiples</span></header>
+<p>The most compact view. Each life is a row of cells, one per two years; darker cells hold more events, and a dashed cell means an event could fall there. A gilt row marks years the lives shared. Pick a column to list its events beside the grid. With one life the row wraps into a decade calendar.</p>
+<div class="pair"><div><div class="frame"><div class="sb"></div><div id="w5"></div></div><p class="cap">Web: the selected column lists what is known to fall there, then what could.</p></div><div><div class="phone" id="p5"></div><p class="cap">Phone: the grid turns so years run down, with the main event of each row beside it.</p></div></div>
+<div class="notes">
+<div><h3>What improves</h3><ul><li>Fits eight or more lives on one screen.</li><li>Uncertainty is shared out across cells instead of drawn as long marks.</li><li>Very little to learn: darker means more.</li></ul></div>
+<div><h3>What would change</h3><ul><li>New bucket aggregation (by two CE years or by AH year), with window events split across cells.</li><li>Events leave the canvas and live in the side list.</li><li>New decade calendar for a single life.</li></ul></div>
+<div><h3>Risks</h3><ul><li>Loses the story: you see counts, not what happened, until you pick a cell.</li><li>Least like a timeline, so it suits a secondary “overview” mode better than the main canvas.</li></ul></div>
+</div>
+</div></section>
+
+<section class="band rec" id="pick"><div class="wrap">
+<h2>Recommendation: chapters with presence rails, with the overview strip on top</h2>
+<div class="verdict">
+<div>
+<p>Make direction 3 the canvas on both web and phone, and add direction 4’s slim overview strip above it as the way to move through a life. It fits the data we actually have: most events are windows of several years, and any true-scale drawing has to show those either as long marks (today’s fence) or hide them. Rows with written dates stay readable for one life or six, need no zoom, and work the same on a phone. It also lets the weave and the list become one view and retires most of the layout code that fights crowding.</p>
+<p>The runner-up is direction 1. If the woven look matters to Siyar’s identity, the storyline could later return as a second view for two or three lives, where it shines.</p>
+<p class="small">Next step if you agree: I would write the milestone doc for direction 3 plus the strip, with the URL changes (zoom retired, <code>cursor</code> kept) and what is removed, before any code.</p>
+</div>
+<div class="scroll">
+<table>
+<caption class="small" style="text-align:left;caption-side:bottom;padding-top:8px">My judgement, from five dots (best) to one.</caption>
+<thead><tr><th>Direction</th><th>Clear at a glance</th><th>Phone</th><th>Many lives</th><th>Build size</th></tr></thead>
+<tbody>
+<tr><td>1 Storyline</td><td class="d">●●●●○</td><td class="d">●●●○○</td><td class="d">●●○○○</td><td>Large</td></tr>
+<tr><td>2 Swimlanes</td><td class="d">●●●●○</td><td class="d">●●○○○</td><td class="d">●●●○○</td><td>Medium</td></tr>
+<tr class="best"><td>3 Chapters</td><td class="d">●●●●●</td><td class="d">●●●●●</td><td class="d">●●●●○</td><td>Medium, removes most</td></tr>
+<tr><td>4 Overview and detail</td><td class="d">●●●●○</td><td class="d">●●●●○</td><td class="d">●●●○○</td><td>Medium</td></tr>
+<tr><td>5 Year grid</td><td class="d">●●●○○</td><td class="d">●●●●○</td><td class="d">●●●●●</td><td>Small</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div></section>
+
+<script>
+{
+const LIVES=[{id:'m',short:'Muhammed ﷺ',ini:'M',c:'var(--t1)',a:570,b:632.45},{id:'a',short:'Abū Bakr',ini:'A',c:'var(--t2)',a:573,b:634.6,fray:1},{id:'u',short:'ʿUmar',ini:'U',c:'var(--t3)',a:584,b:644.8,fray:1}];
+const EV=[
+['Birth of the Prophet',570.3,'m','570'],
+['Ḥilf al-Fuḍūl',590,'m','589–591',[589,591]],
+['Marriage to Khadījah',595,'m','594–596',[594,596]],
+['The first revelation',610,'m','608–610',[608,610.8],1],
+['Abū Bakr accepts Islam',610.9,'ma','610'],
+['The call from Mount Ṣafā',613,'m','611–614',[611,614]],
+['Migration to Abyssinia',615,'a','613–616',[613,616]],
+['ʿUmar accepts Islam',616,'mu','613–623',[613,623]],
+['The Year of Sorrow',619.5,'m','619'],
+['The Night Journey',620.5,'ma','613–623',[613,623]],
+['The Hijra',622.7,'ma','1 AH · 622',null,1],
+['Battle of Badr',624.2,'mau','2 AH · 624',null,1],
+['Battle of Uḥud',625.2,'mau','3 AH · 625'],
+['Battle of the Trench',627.2,'mau','5 AH · 627'],
+['Treaty of Ḥudaybiyyah',628.2,'mau','6 AH · 628'],
+['Conquest of Mecca',630.05,'mau','8 AH · 630',null,1],
+['The Farewell Hajj',632.15,'ma','10 AH · 632'],
+['Death of the Prophet',632.45,'mau','11 AH · 632',null,1],
+['Abū Bakr becomes caliph',632.5,'au','11 AH · 632'],
+['The Ridda wars',633,'a','11–12 AH',[632.5,633.6]],
+['Death of Abū Bakr',634.6,'au','13 AH · 634'],
+['Jerusalem surrenders',637.3,'u','16 AH · 637'],
+['Death of ʿUmar',644.8,'u','23 AH · 644',null,1]
+].map(([t,y,who,d,w,key])=>({t,y,who,d,w,key:!!key}));
+const PASS={'The first revelation':3,'The Night Journey':2,'Battle of Badr':4,'Battle of Uḥud':2,'Treaty of Ḥudaybiyyah':1};
+const PER=[['Before prophethood',570,610],['Meccan period',610,622.7],['Medinan period',622.7,632.45],['Caliphate',632.46,645]];
+const ROLE={'m':'Commander','a':'At his side','u':'Fought'};
+let N=3,PSEL=-1;
+const lives=()=>N===1?[LIVES[0]]:LIVES;
+const evs=()=>EV.filter(e=>lives().some(l=>e.who.includes(l.id)));
+const who=e=>lives().filter(l=>e.who.includes(l.id));
+const pers=()=>N===1?PER.slice(0,3):PER;
+const lastY=()=>N===1?633:645;
+let VSEL='Battle of Badr',VM=false;
+const isSel=e=>e.t===(VM?VSEL:'Battle of Badr');
+const f=n=>(+n).toFixed(1);
+const T=(x,y,s,a='')=>`<text x="${f(x)}" y="${f(y)}" ${a}>${s}</text>`;
+const R=(x,y,w,h,a='')=>`<rect x="${f(x)}" y="${f(y)}" width="${f(Math.max(0,w))}" height="${f(Math.max(0,h))}" ${a}/>`;
+const Ln=(x1,y1,x2,y2,a='')=>`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" ${a}/>`;
+const C=(x,y,r,a='')=>`<circle cx="${f(x)}" cy="${f(y)}" r="${r}" ${a}/>`;
+const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+const tw=(s,px)=>s.length*px;
+const svg=(W,H,label,body,id)=>`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><defs><clipPath id="${id}"><rect x="0" y="0" width="${W}" height="${H}"/></clipPath><pattern id="${id}h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--rule)" stroke-width="1.2"/></pattern></defs><rect width="${W}" height="${H}" fill="var(--ground)"/><g clip-path="url(#${id})">${body}</g></svg>`;
+const mark=(cx,cy)=>`<g fill="none" stroke="var(--ink)" stroke-width="1.6"><path d="M${cx-9} ${cy-9}C${cx} ${cy-2} ${cx} ${cy+2} ${cx+9} ${cy+9}"/><path d="M${cx+9} ${cy-9}C${cx} ${cy-2} ${cx} ${cy+2} ${cx-9} ${cy+9}"/></g>${C(cx,cy,2.2,'fill="var(--gilt)"')}`;
+const pName=y=>{for(const p of pers())if(y>=p[1]&&y<p[2])return p[0];return pers().at(-1)[0]};
+
+function siteW(W){let s=R(0,0,W,48,'fill="var(--paper)"')+Ln(0,48,W,48,'stroke="var(--border)"')+mark(28,24)+T(48,30,'Siyar','class="se" font-size="19"');
+  ['Lives','Weaves','Qur’an','How dates work'].forEach((t,i)=>{s+=T(W-372+i*74-(i>2?6:0),29,t,`class="sn" ${t==='Weaves'?'text-decoration="underline"':'style="fill:var(--faded)"'}`)});
+  s+=C(W-30,24,8,'fill="none" stroke="var(--ink)" stroke-width="1.6"')+Ln(W-24,30,W-19,35,'stroke="var(--ink)" stroke-width="1.6"');return s}
+function siteP(W){let s=R(0,0,W,46,'fill="var(--paper)"')+Ln(0,46,W,46,'stroke="var(--border)"')+mark(24,23)+T(42,29,'Siyar','class="se" font-size="18"');
+  s+=C(W-28,22,7,'fill="none" stroke="var(--ink)" stroke-width="1.5"')+Ln(W-23,27,W-19,31,'stroke="var(--ink)" stroke-width="1.5"');return s}
+function webBar(W){
+  let s=R(0,0,W,52,'fill="var(--ground)"')+Ln(0,52,W,52,'stroke="var(--border)"');
+  let x=20;
+  for(const l of lives()){const w=tw(l.short,7)+40;s+=R(x,12,w,28,'rx="14" fill="none" stroke="var(--border)"')+C(x+15,26,4.5,`fill="${l.c}"`)+T(x+26,30,l.short,'class="sn"');x+=w+8}
+  s+=R(x,12,96,28,'rx="14" fill="none" stroke="var(--rule)" stroke-dasharray="3 3"')+T(x+16,30,'+ Add a life','class="sm"');
+  s+=R(W-218,12,116,28,'rx="14" fill="var(--chip)"')+R(W-215,15,60,22,'rx="11" fill="var(--paper)"')+T(W-185,30,'Weave','class="sn" text-anchor="middle"')+T(W-130,30,'List','class="sm" text-anchor="middle"');
+  s+=R(W-90,12,72,28,'rx="14" fill="var(--ink)"')+T(W-72,30,'Share','class="sn" style="fill:var(--paper)"');
+  return s;
+}
+function phoneTop(W){
+  let s=R(0,0,W,94,'fill="var(--ground)"')+Ln(0,94,W,94,'stroke="var(--border)"')+siteP(W);
+  let x=12;for(const l of lives()){const w=tw(l.short,6.6)+34;s+=R(x,56,w,28,'rx="14" fill="var(--paper)" stroke="var(--border)"')+C(x+14,70,4.5,`fill="${l.c}"`)+T(x+24,74,l.short,'class="sn" font-size="11.5"');x+=w+6}
+  if(N===1)s+=R(x,56,86,28,'rx="14" fill="none" stroke="var(--rule)" stroke-dasharray="3 3"')+T(x+14,74,'+ Add a life','class="sm"');
+  s+=R(W-64,50,64,40,'fill="var(--ground)"')+R(W-50,56,38,28,'rx="14" fill="var(--paper)" stroke="var(--border)"');
+  [64,70,76].forEach((y,i)=>{s+=Ln(W-41,y,W-21,y,'stroke="var(--ink)" stroke-width="1.4"')+C(i%2?W-27:W-35,y,2.2,'fill="var(--paper)" stroke="var(--ink)" stroke-width="1.2"')});
+  return s;
+}
+function phoneTabs(W,H){
+  let s=R(0,H-54,W,54,'fill="var(--paper)"')+Ln(0,H-54,W,H-54,'stroke="var(--border)"');
+  ['Home','Read','Weave','Search'].forEach((t,i)=>{const x=W/8+i*W/4;s+=C(x,H-36,7,`fill="none" stroke="${t==='Weave'?'var(--ink)':'var(--muted)'}" stroke-width="1.4"`)+T(x,H-14,t,`class="sm" text-anchor="middle" ${t==='Weave'?'style="fill:var(--ink)"':''}`)});
+  return s;
+}
+function avatar(x,y,l,r=13){return C(x,y,r,`fill="${l.c}"`)+T(x,y+4.5,l.ini,`text-anchor="middle" style="fill:var(--paper);font:600 ${r>10?12:9}px var(--sans)"`)}
+function card(x,y,w,e,bg){
+  let s=R(x,y,w,0,'')+R(x+2,y+3,w,0,'');
+  const ppl=who(e);const h=64+ppl.length*20;
+  s=R(x+3,y+4,w,h,'rx="10" fill="#0001"')+R(x,y,w,h,'rx="10" fill="var(--paper)" stroke="var(--border)"');
+  s+=T(x+14,y+26,e.t,'class="se" font-size="17"')+T(x+14,y+45,e.d+' CE','class="sm"');
+  ppl.forEach((l,i)=>{s+=C(x+19,y+65+i*20,4.5,`fill="${l.c}"`)+T(x+30,y+69+i*20,`${l.short} · ${ROLE[l.id]}`,'class="sn" font-weight="400"')});
+  return s;
+}
+function orderPos(list,k,maxGap){const s=[...list].sort((a,b)=>a.y-b.y);let acc=0;const raw=s.map((e,i)=>{if(i)acc+=1+Math.min(s[i].y-s[i-1].y,maxGap)*k;return acc});return{s,raw,total:acc}}
+function makeOf(pts){return y=>{if(y<=pts[0].e.y)return pts[0].t-(pts[0].e.y-y)*2;for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];if(y<=b.e.y){const d=b.e.y-a.e.y;return d<=0?a.t:a.t+(b.t-a.t)*(y-a.e.y)/d}}return pts.at(-1).t+(y-pts.at(-1).e.y)*2}}
+function story(pts,base,spread,bend,horiz,kr=8,rng=null){
+  const P=(t,c)=>horiz?`${f(t)},${f(c)}`:`${f(c)},${f(t)}`;
+  const L=lives(),tOf=makeOf(pts);
+  const groups=new Map();
+  for(const p of pts){const g=who(p.e);if(g.length>1){const cg=base[L.indexOf(g[0])];groups.set(p.e,{g,cg})}}
+  let threads='',marks='';
+  L.forEach((l,k)=>{
+    if(rng&&(l.b<rng[0]||l.a>rng[1]||!pts.length))return;
+    const ta=tOf(rng?Math.max(l.a,rng[0]):l.a),tb=tOf(rng?Math.min(l.b,rng[1]):l.b);const pp=[{t:ta,c:base[k]}];
+    for(const p of pts){if(p.e.y<l.a-.01||p.e.y>l.b+.01)continue;const gr=groups.get(p.e);
+      if(gr&&gr.g.includes(l)){const r=gr.g.indexOf(l);const c=gr.cg+(r-(gr.g.length-1)/2)*spread;pp.push({t:p.t-bend,c},{t:p.t,c:gr.cg},{t:p.t+bend,c})}else pp.push({t:p.t,c:base[k]})}
+    pp.push({t:tb,c:base[k]});pp.sort((a,b)=>a.t-b.t);
+    let d=`M${P(pp[0].t,pp[0].c)}`;for(let i=1;i<pp.length;i++){const a=pp[i-1],b=pp[i],m=(b.t-a.t)/2;d+=`C${P(a.t+m,a.c)} ${P(b.t-m,b.c)} ${P(b.t,b.c)}`}
+    threads+=`<path d="${d}" fill="none" stroke="${l.c}" stroke-width="3" stroke-linecap="round"/>`;
+    if(l.fray||(rng&&l.a<rng[0])){const d0=horiz?Ln(ta-34,base[k],ta,base[k]):Ln(base[k],ta-34,base[k],ta);threads+=d0.replace('/>',` stroke="${l.c}" stroke-width="3" stroke-dasharray="2 4"/>`)}
+  });
+  for(const p of pts){const gr=groups.get(p.e);
+    if(gr){const [x,y]=horiz?[p.t,gr.cg]:[gr.cg,p.t];
+      if(isSel(p.e))marks+=C(x,y,kr+4,'fill="none" stroke="var(--rubric)" stroke-width="2"');
+      marks+=C(x,y,kr,`fill="var(--gilt)" stroke="var(--paper)" stroke-width="2"`)+(p.e.key?C(x,y,2.5,'fill="var(--paper)"'):'')}
+    else{const l=who(p.e)[0];const k=L.indexOf(l);const [x,y]=horiz?[p.t,base[k]]:[base[k],p.t];
+      marks+=C(x,y,4.5,`fill="${p.e.key?l.c:'var(--paper)'}" stroke="${l.c}" stroke-width="2" ${p.e.w?'stroke-dasharray="2.2 1.8"':''}`)}}
+  return{threads,marks,groups};
+}
+
+/* 1 storyline */
+function w1(){
+  const W=960,H=560,E=evs(),o=orderPos(E,.25,6),x0=70,x1=N===1?830:868;
+  const pts=o.s.map((e,i)=>({e,t:x0+o.raw[i]/o.total*(x1-x0)}));const xOf=makeOf(pts);
+  const L=lives(),base=N===1?[330]:[262,336,410];
+  let s=webBar(W);
+  pers().forEach((p,i)=>{const a=Math.max(xOf(p[1]),x0-30),b=Math.min(xOf(p[2]),x1+20);s+=R(a,170,b-a,320,`fill="${i%2?'var(--wash-1)':'transparent'}"`)+T(a+8,510,p[0],'class="se" font-size="13" font-style="italic"')+T(a+8,526,`${Math.floor(p[1])}–${Math.floor(Math.min(p[2],lastY()))}`,'class="sm"')});
+  for(let i=1;i<pts.length;i++){const g=pts[i].e.y-pts[i-1].e.y;if(g>6){const xm=(pts[i].t+pts[i-1].t)/2;s+=T(xm,484,`${Math.round(g)} yrs`,'class="sm" text-anchor="middle"')+`<path d="M${f(xm-6)} 466l4 -8M${f(xm+2)} 466l4 -8" stroke="var(--muted)"/>`}}
+  const st=story(pts,base,7,14,true,9);
+  for(const p of pts){const g=who(p.e),cs=g.map(l=>base[L.indexOf(l)]);const top=st.groups.get(p.e)?st.groups.get(p.e).cg-13:Math.min(...cs)-8;
+    s+=Ln(p.t,156,p.t,top,`stroke="${isSel(p.e)?'var(--rubric)':'var(--rule)'}" stroke-width="${isSel(p.e)?1.5:1}" ${isSel(p.e)?'':'stroke-dasharray="1 3"'}`);
+    s+=`<text transform="translate(${f(p.t+3)} 150) rotate(-38)" class="se" font-size="12.5" ${p.e.key||isSel(p.e)?'font-weight="600"':''} ${isSel(p.e)?'style="fill:var(--rubric)"':''}>${p.e.t}</text>`}
+  s+=st.threads+st.marks;
+  L.forEach((l,k)=>{s+=T(x0-44,base[k]-10,l.ini,`class="sn" style="fill:${l.c}" font-size="13" font-weight="600"`)});
+  const sel=pts.find(p=>isSel(p.e));if(sel)s+=card(Math.min(sel.t+26,W-300),N===1?372:438-who(sel.e).length*20,270,sel.e);
+  return svg(W,H,'Storyline mockup for web',s,'c1w'+N);
+}
+function p1(){
+  const W=360,H=740,E=evs(),o=orderPos(E,.32,6),pitch=40;
+  const L=lives(),base=N===1?[52]:[36,54,72];
+  const si=o.s.findIndex(isSel);const off=118+250-o.raw[si]*pitch;
+  const pts=o.s.map((e,i)=>({e,t:off+o.raw[i]*pitch}));const yOf=makeOf(pts);
+  let s='';
+  pers().forEach((p,i)=>{const a=yOf(p[1]),b=yOf(p[2]);s+=R(0,a,14,b-a,`fill="${i%2?'var(--wash-2)':'var(--wash-1)'}"`);const la=Math.max(a,100)+8;if(b-la>90)s+=`<text transform="translate(10 ${f(la)}) rotate(90)" class="sm" font-size="10">${p[0]}</text>`});
+  const st=story(pts,base,5,9,false);s+=st.threads+st.marks;
+  const lx=N===1?78:96;
+  for(const p of pts){if(p.t<100||p.t>H-60)continue;
+    if(isSel(p.e))s+=R(lx-6,p.t-15,W-lx,38,'rx="8" fill="var(--wash-2)"')+Ln(16,p.t-15,W,p.t-15,'stroke="var(--rubric)" stroke-width="1.5"');
+    s+=T(lx,p.t+2,cut(p.e.t,30),`class="se" font-size="14" ${p.e.key?'font-weight="600"':''}`)+T(lx,p.t+17,p.e.w?'between '+p.e.d:p.e.d,'class="sm" font-size="10.5"')}
+  s+=phoneTop(W)+phoneTabs(W,H);
+  return svg(W,H,'Storyline mockup for phone',s,'c1p'+N);
+}
+
+function storyV(W,phone){VM=true;try{return storyVraw(W,phone)}finally{VM=false}}
+function storyVraw(W,phone){
+  if(PSEL>=pers().length)PSEL=-1;const nar=phone||W<760,hits=[];
+  const P=PSEL>=0?pers()[PSEL]:null,all=evs(),lastP=PSEL===pers().length-1;
+  const inY=y=>y>=P[1]&&y<=P[2],inP=e=>e.w?inY(e.w[0])&&inY(e.w[1]):inY(e.y);
+  const E=P?all.filter(inP):all,maybe=P?all.filter(e=>e.w&&!inP(e)&&e.w[0]<P[2]&&e.w[1]>P[1]):[];
+  const o=orderPos(E,.3,6),pitch=phone?40:46,top=P?(phone?96:104):40;
+  const pts=o.s.map((e,i)=>({e,t:top+o.raw[i]*pitch}));const yOf=makeOf(pts);
+  let H=pts.at(-1).t+50;const my=H+(phone?10:14);if(P)H=my+(maybe.length?40+maybe.length*pitch:0)+64;
+  const L=lives(),base=phone?(N===1?[46]:[32,52,72]):(N===1?[96]:[64,100,136]);
+  const lx=phone?(N===1?86:102):262,dx=lx-16;
+  let s='';
+  const yrs=p=>`${Math.floor(p[1])}–${Math.floor(Math.min(p[2],lastY()))}`;
+  if(!P)pers().forEach((p,i)=>{const a=Math.max(yOf(p[1]),0),b=Math.min(yOf(p[2]),H),n=all.filter(e=>e.y>=p[1]&&e.y<p[2]).length;
+    if(nar){s+=`<g data-p="${i}" style="cursor:pointer">`+R(0,a,14,b-a,`fill="${i%2?'var(--wash-2)':'var(--wash-1)'}"`);if(b-a>100)s+=`<text transform="translate(10 ${f(a+8)}) rotate(90)" class="sm" font-size="10">${p[0]} · ${yrs(p)} ›</text>`;s+='</g>'}
+    else{s+=R(0,a,W,b-a,`fill="${i%2?'var(--wash-1)':'transparent'}"`)+`<g data-p="${i}" style="cursor:pointer">`+R(W-200,a+8,184,56,'rx="10" fill="transparent"')+T(W-24,a+26,p[0],'class="se" font-size="15" font-style="italic" text-anchor="end"')+T(W-24,a+43,`${yrs(p)} · ${n} events`,'class="sm" text-anchor="end"')+T(W-24,a+60,'See this period ›','class="sn" font-size="11.5" text-anchor="end" text-decoration="underline"')+'</g>'}});
+  else{s+=R(0,0,W,top-18,'fill="var(--wash-1)"')+Ln(0,top-18,W,top-18,'stroke="var(--border)"');
+    s+=T(phone?16:24,phone?32:38,P[0],`class="se" font-size="${phone?19:24}"`)+T(phone?16:24,phone?52:62,`${yrs(P)} · ${E.length} events${maybe.length?` · ${maybe.length} might fall here`:''}`,'class="sm" font-size="11.5"');
+    s+=`<g data-p="-1" style="cursor:pointer">`+R(W-(phone?84:110),phone?16:22,phone?70:92,30,'rx="15" fill="var(--paper)" stroke="var(--border)"')+T(W-(phone?49:64),phone?35:41,'Show all','class="sn" text-anchor="middle"')+'</g>'}
+  for(let i=1;i<pts.length;i++){const g=pts[i].e.y-pts[i-1].e.y;if(g>6){const ym=(pts[i].t+pts[i-1].t)/2;s+=T(lx,ym+4,`${Math.round(g)} years`,'class="sm" font-style="italic"')}}
+  const sel=pts.find(p=>isSel(p.e));
+  if(sel)s+=R(phone?14:0,sel.t-(phone?15:17),W,phone?36:34,'fill="var(--wash-2)"')+Ln(phone?14:0,sel.t-(phone?15:17),W,sel.t-(phone?15:17),'stroke="var(--rubric)" stroke-width="2"');
+  const st=story(pts,base,phone?5:7,phone?11:13,false,phone?7:8,P?[P[1],P[2]]:null);s+=st.threads+st.marks;
+  L.forEach((l,k)=>{if(P)return;const ta=makeOf(pts)(P?Math.max(l.a,P[1]):l.a);s+=T(base[k],Math.max(top-4,ta-(l.fray||(P&&l.a<P[1])?42:12)),l.ini,`text-anchor="middle" class="sn" style="fill:${l.c}" font-weight="600"`)});
+  for(const p of pts){const e=p.e,b=e.key||isSel(e)?'font-weight="600"':'';hits.push([e,p.t]);
+    if(phone)s+=T(lx,p.t+1,cut(e.t,N===1?30:28),`class="se" font-size="14" ${b}`)+T(lx,p.t+16,e.w?'between '+e.d:e.d,'class="sm" font-size="10.5"');
+    else{s+=T(dx,p.t+4,e.d,'class="sm" text-anchor="end"');if(e.w){const ww=Math.min(56,(e.w[1]-e.w[0])*5);s+=Ln(dx-ww,p.t+9,dx,p.t+9,'stroke="var(--muted)" stroke-width="2" stroke-opacity=".5" stroke-linecap="round"')}
+      s+=T(lx,p.t+5,e.t,`class="se" font-size="16" ${b}`)+(PASS[e.t]?T(lx+tw(e.t,7.6)+14,p.t+4,`${PASS[e.t]} passage${PASS[e.t]>1?'s':''}`,'class="sm" font-size="10.5" style="fill:var(--gilt)"'):'')}}
+  if(P){let y=my;
+    if(maybe.length){s+=Ln(phone?14:0,y,W,y,'stroke="var(--border)"')+T(phone?lx:24,y+24,`Might fall in this period (${maybe.length})`,'class="sn" style="fill:var(--faded)"');y+=40+pitch/2;
+      for(const e of maybe){hits.push([e,y]);who(e).forEach(l=>{s+=C(base[L.indexOf(l)],y,phone?4.5:5,`fill="var(--paper)" stroke="${l.c}" stroke-width="2" stroke-dasharray="2.2 1.8"`)});
+        if(phone)s+=T(lx,y+1,cut(e.t,28),'class="se" font-size="14"')+T(lx,y+16,'between '+e.d,'class="sm" font-size="10.5"');else s+=T(dx,y+4,e.d,'class="sm" text-anchor="end"')+T(lx,y+5,e.t,'class="se" font-size="16"');y+=pitch}
+      y-=pitch/2}
+    const nx=(i,lab,x,anchor)=>i>=0&&i<pers().length?`<g data-p="${i}" style="cursor:pointer">${T(x,y+40,lab,`class="sn" text-anchor="${anchor}" text-decoration="underline"`)}</g>`:'';
+    s+=nx(PSEL-1,'‹ '+(pers()[PSEL-1]||[''])[0],phone?24:24,'start')+nx(PSEL+1,(pers()[PSEL+1]||[''])[0]+' ›',W-24,'end')}
+  for(const [e,t] of hits)s+=R(nar?16:0,t-18,(P||nar)?W-16:W-210,36,`data-ev="${EV.indexOf(e)}" fill="transparent" style="cursor:pointer"`);
+  return svg(W,H,'Vertical storyline mockup',s+(sel?`<g data-sel="${f(sel.t)}"></g>`:''),(phone?'v1p':'v1w')+N);
+}
+
+/* 2 swimlanes */
+function w2(){
+  const W=960,H=560,ya=N===1?606:606,yb=N===1?633:640,x0=172,x1=940,X=y=>x0+(y-ya)/(yb-ya)*(x1-x0);
+  const L=lives(),top=118,lh=N===1?230:110;
+  let s=webBar(W);
+  pers().forEach((p,i)=>{const a=Math.max(X(p[1]),x0),b=Math.min(X(p[2]),x1);if(b>a)s+=R(a,60,b-a,22,`fill="${i%2?'var(--wash-2)':'var(--wash-1)'}"`)+T(a+6,75,p[0],'class="sn" font-size="11"')});
+  for(let y=Math.ceil(ya/2)*2;y<=yb;y+=2){const x=X(y);s+=Ln(x,84,x,90,'stroke="var(--rule)"')+T(x,101,y,'class="sm" text-anchor="middle"');if(y>=623)s+=T(x,113,(Math.floor((y-622.54)*1.0307)+1)+' AH','class="sm" text-anchor="middle" font-size="9.5"')}
+  const E=evs().filter(e=>(e.w?e.w[1]:e.y)>=ya&&(e.w?e.w[0]:e.y)<=yb);
+  L.forEach((l,k)=>{const y0=top+k*lh;s+=R(0,y0,W,lh,`fill="${k%2?'var(--ground)':'var(--paper)'}" fill-opacity=".6"`)+Ln(0,y0,W,y0,'stroke="var(--border)"');
+    s+=avatar(28,y0+30,l)+T(50,y0+28,l.short,'class="se" font-size="14.5"')+T(50,y0+44,l.fray?'Birth and death uncertain':'570–632 CE','class="sm" font-size="10.5"')});
+  L.forEach((l,k)=>{const by=top+k*lh+(N===1?110:46);const a=Math.max(X(l.a),x0),b=Math.min(X(l.b),x1);s+=Ln(a,by,b,by,`stroke="${l.c}" stroke-width="3" stroke-linecap="round"`)});
+  for(const e of E){const g=who(e);if(g.length>1&&!e.w){const ys=g.map(l=>top+L.indexOf(l)*lh+46);s+=Ln(X(e.y),Math.min(...ys),X(e.y),Math.max(...ys),'stroke="var(--gilt)" stroke-width="2" stroke-opacity=".75"')}}
+  L.forEach((l,k)=>{const by=top+k*lh+(N===1?110:46);const mine=E.filter(e=>e.who.includes(l.id)).sort((a,b)=>a.y-b.y);
+    const labRows=[],capRows=[],maxL=N===1?5:2,maxC=N===1?5:2;
+    for(const e of mine){if(e.w){const a=Math.max(X(e.w[0]),x0),b=Math.min(X(e.w[1]),x1);let r=capRows.findIndex(v=>v<a-4);if(r<0&&capRows.length<maxC){r=capRows.length;capRows.push(0)}if(r<0)continue;capRows[r]=b;s+=R(a,by+12+r*13,b-a,8,`rx="4" fill="${l.c}" fill-opacity=".2" stroke="${l.c}" stroke-opacity=".35"`)}
+      else s+=C(X(e.y),by,isSel(e)?6:4.5,`fill="${l.c}" stroke="${who(e).length>1?'var(--gilt)':'var(--paper)'}" stroke-width="2"`)}
+    for(const e of mine){if(!(e.key||isSel(e)||who(e).length>1)||e.w||who(e)[0]!==l)continue;const x=X(e.y)-6,w=tw(e.t,6.3);let r=labRows.findIndex(v=>v<x-8);if(r<0&&labRows.length<maxL){r=labRows.length;labRows.push(0)}if(r<0)continue;labRows[r]=x+w;
+      s+=Ln(X(e.y),by-6,X(e.y),by-12-r*16,'stroke="var(--rule)"')+T(x,by-14-r*16,e.t,`class="se halo" font-size="12" ${isSel(e)?'style="fill:var(--rubric)" font-weight="600"':''}`)}
+  });
+  const sel=E.find(isSel);if(sel){const x=X(sel.y);s+=Ln(x,84,x,top+L.length*lh,'stroke="var(--rubric)" stroke-width="1.5"')+R(x-34,top+L.length*lh-2,68,20,'rx="10" fill="var(--rubric)"')+T(x,top+L.length*lh+12,'2 AH · 624','text-anchor="middle" style="fill:var(--paper);font:600 10.5px var(--sans)"');
+    s+=card(x+24,N===1?250:300,250,sel)}
+  const my=508,mx0=x0,mx1=x1,MX=y=>mx0+(y-570)/(lastY()-570)*(mx1-mx0);
+  s+=R(0,492,W,68,'fill="var(--paper)"')+Ln(0,492,W,492,'stroke="var(--border)"')+T(20,520,'Whole span','class="sm"');
+  L.forEach((l,k)=>{const yy=my+k*7;s+=Ln(MX(l.a),yy,MX(Math.min(l.b,lastY())),yy,`stroke="${l.c}" stroke-opacity=".45" stroke-width="2"`);for(const e of EV)if(e.who.includes(l.id))s+=C(MX(e.y),yy,1.8,`fill="${l.c}"`)});
+  s+=R(MX(ya),500,MX(yb)-MX(ya),N===1?20:34,'rx="4" fill="var(--ink)" fill-opacity=".06" stroke="var(--ink)" stroke-width="1.5"')+T(mx0,550,'570','class="sm"')+T(mx1,550,String(lastY()),'class="sm" text-anchor="end"');
+  return svg(W,H,'Swimlane mockup for web',s,'c2w'+N);
+}
+function p2(){
+  const W=360,H=740,ya=619.5,yb=628.5,x0=52,x1=W+40,X=y=>x0+(y-ya)/(yb-ya)*(x1-x0);
+  const L=lives(),top=136,lh=N===1?220:92;
+  let s='';
+  pers().forEach((p,i)=>{const a=Math.max(X(p[1]),x0),b=Math.min(X(p[2]),W);if(b>a)s+=R(a,100,b-a,18,`fill="${i%2?'var(--wash-2)':'var(--wash-1)'}"`)+T(a+5,113,p[0],'class="sn" font-size="10"')});
+  for(let y=620;y<=628;y+=2){const x=X(y);s+=T(x,130,y,'class="sm" text-anchor="middle" font-size="10"')}
+  const E=evs();
+  L.forEach((l,k)=>{const y0=top+k*lh,by=y0+(N===1?100:44);s+=Ln(0,y0,W,y0,'stroke="var(--border)"')+Ln(Math.max(X(l.a),x0),by,Math.min(X(l.b),W),by,`stroke="${l.c}" stroke-width="3"`)});
+  for(const e of E){const g=who(e);if(g.length>1&&!e.w){const ys=g.map(l=>top+L.indexOf(l)*lh+44);s+=Ln(X(e.y),Math.min(...ys),X(e.y),Math.max(...ys),'stroke="var(--gilt)" stroke-width="2" stroke-opacity=".7"')}}
+  L.forEach((l,k)=>{const by=top+k*lh+(N===1?100:44);for(const e of E.filter(e=>e.who.includes(l.id))){if(e.w){const a=Math.max(X(e.w[0]),x0),b=Math.min(X(e.w[1]),W);if(b>a)s+=R(a,by+12,b-a,7,`rx="3.5" fill="${l.c}" fill-opacity=".2"`)}else s+=C(X(e.y),by,isSel(e)?6:4.5,`fill="${l.c}" stroke="${who(e).length>1?'var(--gilt)':'var(--paper)'}" stroke-width="2"`)}});
+  const sel=E.find(isSel);const sx=X(sel.y);s+=Ln(sx,100,sx,top+L.length*lh,'stroke="var(--rubric)" stroke-width="1.5"')+T(sx+6,top+(N===1?100:44)-12,'Battle of Badr','class="se halo" font-size="12.5" style="fill:var(--rubric)" font-weight="600"');
+  s+=R(0,top,46,L.length*lh,'fill="var(--paper)"')+Ln(46,top,46,top+L.length*lh,'stroke="var(--border)"');
+  L.forEach((l,k)=>{s+=avatar(23,top+k*lh+(N===1?100:44),l,12)});
+  const sy=N===1?400:432;
+  s+=R(0,sy,W,H-54-sy,'fill="var(--paper)"')+Ln(0,sy,W,sy,'stroke="var(--border)"')+R(W/2-18,sy+8,36,4,'rx="2" fill="var(--rule)"');
+  const MX=y=>20+(y-570)/(lastY()-570)*(W-40);L.forEach((l,k)=>{s+=Ln(MX(l.a),sy+24+k*5,MX(Math.min(l.b,lastY())),sy+24+k*5,`stroke="${l.c}" stroke-opacity=".5" stroke-width="2"`)});s+=R(MX(ya),sy+18,MX(yb)-MX(ya),N===1?12:20,'rx="3" fill="none" stroke="var(--ink)" stroke-width="1.4"');
+  const cy=sy+(N===1?52:62);s+=T(16,cy+8,sel.t,'class="se" font-size="20"')+T(16,cy+26,'2 AH · 624 CE','class="sm"');
+  who(sel).forEach((l,i)=>{s+=C(21,cy+48+i*21,4.5,`fill="${l.c}"`)+T(32,cy+52+i*21,`${l.short} · ${ROLE[l.id]}`,'class="sn" font-weight="400"')});
+  s+=R(16,H-102,W-32,38,'rx="19" fill="var(--ink)"')+T(W/2,H-78,'Read this event','text-anchor="middle" style="fill:var(--paper);font:500 13px var(--sans)"');
+  s+=phoneTop(W)+phoneTabs(W,H);
+  return svg(W,H,'Swimlane mockup for phone',s,'c2p'+N);
+}
+
+/* 3 chapters */
+function rowsOf(){
+  const E=[...evs()].sort((a,b)=>a.y-b.y);const rows=[];
+  pers().forEach((p,pi)=>{const inP=E.filter(e=>e.y>=p[1]&&(e.y<p[2]||pi===pers().length-1));if(!inP.length)return;rows.push({k:'h',p,n:inP.length});inP.forEach((e,i)=>{if(i&&e.y-inP[i-1].y>4)rows.push({k:'g',n:Math.round(e.y-inP[i-1].y)});rows.push({k:'e',e})})});
+  return rows;
+}
+function chapters(W,H,y0,phone,xMax){
+  const L=lives(),rows=rowsOf(),hh=phone?40:36,eh=phone?50:32,gh=phone?20:18;
+  const rx=k=>(phone?18:34)+k*(phone?14:20),dx=phone?0:rx(L.length-1)+118,tx=phone?rx(L.length-1)+20:dx+14;
+  const si=rows.findIndex(r=>r.k==='e'&&isSel(r.e));let start=Math.max(0,si-(phone?6:7));
+  let y=y0+hh;const pos=[];for(let i=start;i<rows.length;i++){const r=rows[i];const h=r.k==='h'?hh:r.k==='g'?gh:eh;pos.push({r,y,h});y+=h;if(y>H)break}
+  let s='';
+  const alive=(l,r)=>{const yr=r.k==='e'?r.e.y:r.k==='h'?r.p[1]:null;return yr==null?null:yr>=l.a-.01&&yr<=l.b+.01};
+  L.forEach((l,k)=>{let first=null,last=null;pos.forEach((q,i)=>{let a=alive(l,q.r);if(a==null)a=i>0&&alive(l,pos[i-1].r);if(a){if(first==null)first=q.y;last=q.y+q.h}});if(first!=null)s+=Ln(rx(k),first,rx(k),last,`stroke="${l.c}" stroke-opacity=".35" stroke-width="2"`)});
+  for(const q of pos){const r=q.r,cy=q.y+q.h/2;
+    if(r.k==='h'){s+=R(phone?6:12,q.y+4,xMax-(phone?12:24),q.h-8,'rx="7" fill="var(--wash-1)"')+T(phone?16:24,cy+5,'▾','class="sm"')+T(phone?30:40,cy+5,r.p[0],'class="se" font-size="15" font-weight="500"')+T(xMax-(phone?14:24),cy+4,`${Math.round(r.p[1])}–${Math.round(r.p[2])} · ${r.n} events`,'class="sm" text-anchor="end"')}
+    else if(r.k==='g'){s+=T(phone?tx:dx,cy+4,`${r.n} years`,`class="sm" font-size="10.5" ${phone?'':'text-anchor="end"'} font-style="italic"`)}
+    else{const e=r.e,g=who(e);
+      if(isSel(e))s+=R(0,q.y,xMax,q.h,'fill="var(--wash-2)"')+Ln(0,q.y,xMax,q.y,'stroke="var(--rubric)" stroke-width="2"');
+      if(g.length>1){const xs=g.map(l=>rx(L.indexOf(l)));s+=Ln(Math.min(...xs),cy,Math.max(...xs),cy,'stroke="var(--gilt)" stroke-width="2.5"')}
+      g.forEach(l=>{s+=C(rx(L.indexOf(l)),cy,phone?4.5:5,`fill="${l.c}" stroke="${g.length>1?'var(--gilt)':'var(--paper)'}" stroke-width="1.5"`)});
+      const ttl=phone?cut(e.t,N===1?30:27):e.t;
+      if(phone){s+=T(tx,cy-2,ttl,`class="se" font-size="14.5" ${e.key?'font-weight="600"':''}`)+T(tx,cy+14,e.w?'between '+e.d:e.d,'class="sm" font-size="10.5"')}
+      else{s+=T(dx,cy+4,e.d,'class="sm" text-anchor="end"');if(e.w){const ww=Math.min(56,(e.w[1]-e.w[0])*5);s+=Ln(dx-ww,cy+9,dx,cy+9,'stroke="var(--muted)" stroke-width="2" stroke-opacity=".5" stroke-linecap="round"')}s+=T(tx,cy+5,ttl,`class="se" font-size="15" ${e.key?'font-weight="600"':''}`)}
+      if(PASS[e.t]){const px=xMax-(phone?14:22);s+=T(px,cy+(phone?-2:4),`${PASS[e.t]} passage${PASS[e.t]>1?'s':''}`,'class="sm" text-anchor="end" font-size="10.5" style="fill:var(--gilt)"')}}}
+  const cur=pos.find(q=>q.r.k!=='h');const cp=pName(cur&&cur.r.k==='e'?cur.r.e.y:pos[0].r.p?pos[0].r.p[1]:610);
+  s+=R(0,y0,xMax,hh,'fill="var(--paper)"')+Ln(0,y0+hh,xMax,y0+hh,'stroke="var(--border)"');
+  L.forEach((l,k)=>{s+=avatar(rx(k),y0+hh/2,l,phone?6.5:8.5)});
+  s+=T(phone?tx:tx,y0+hh/2+5,cp,'class="se" font-size="14" font-style="italic"')+T(xMax-(phone?14:24),y0+hh/2+4,'Fold all','class="sm" text-anchor="end"');
+  return s;
+}
+function w3(){
+  const W=960,H=560;let s=chapters(W,H,52,false,620);
+  const px=636,sel=evs().find(isSel);s+=R(620,52,W-620,H-52,'fill="var(--paper)"')+Ln(620,52,620,H,'stroke="var(--border)"');
+  s+=T(px+8,88,'At the reading line','class="sn" style="fill:var(--rubric)" font-size="11"')+T(px+8,122,sel.t,'class="se" font-size="28"')+T(px+8,146,'2 AH · 624 CE · Medinan period','class="sm" font-size="12"');
+  s+=T(px+8,186,'Who was there','class="sn" font-size="11" style="fill:var(--faded)"');
+  who(sel).forEach((l,i)=>{s+=avatar(px+20,212+i*34,l,11)+T(px+40,209+i*34,l.short,'class="se" font-size="14"')+T(px+40,223+i*34,ROLE[l.id],'class="sm" font-size="10.5"')});
+  const ty=226+who(sel).length*34;s+=T(px+8,ty,'4 passages tied to this event','class="sm" style="fill:var(--gilt)"');
+  s+=R(px+8,ty+22,140,40,'rx="20" fill="var(--ink)"')+T(px+78,ty+47,'Read this event','text-anchor="middle" style="fill:var(--paper);font:500 13px var(--sans)"');
+  s+=R(px+158,ty+22,64,40,'rx="20" fill="none" stroke="var(--border)"')+T(px+190,ty+47,'‹  ›','text-anchor="middle" class="sn" font-size="15"');
+  s+=webBar(W);
+  return svg(W,H,'Chapters mockup for web',s,'c3w'+N);
+}
+function p3(){const W=360,H=740;let s=chapters(W,H-54,94,true,W);s+=phoneTop(W)+phoneTabs(W,H);return svg(W,H,'Chapters mockup for phone',s,'c3p'+N)}
+
+/* 4 overview + detail */
+function strip(x0,x1,y0,rowH,ya,yb,labels){
+  const L=lives(),X=y=>x0+(y-570)/(lastY()-570)*(x1-x0);let s='';
+  pers().forEach((p,i)=>{s+=R(X(p[1]),y0-6,X(Math.min(p[2],lastY()))-X(p[1]),L.length*rowH+8,`fill="${i%2?'var(--wash-2)':'var(--wash-1)'}" fill-opacity=".8"`)});
+  L.forEach((l,k)=>{const yy=y0+k*rowH+rowH/2-2;s+=Ln(X(l.a),yy,X(Math.min(l.b,lastY())),yy,`stroke="${l.c}" stroke-opacity=".4" stroke-width="2"`);if(labels)s+=T(x0-10,yy+4,l.short,'class="sn" text-anchor="end" font-size="11.5"');
+    let last=-99,alt=0;for(const e of [...EV].filter(e=>e.who.includes(l.id)).sort((a,b)=>a.y-b.y)){const x=X(e.y);let dy=0;if(x-last<5){alt++;dy=(alt%2?-1:1)*Math.min(4,rowH/4)}else alt=0;last=x;s+=C(x,yy+dy,2.4,`fill="${l.c}" ${e.w?'fill-opacity=".45"':''}`)}});
+  s+=R(X(ya),y0-8,X(yb)-X(ya),L.length*rowH+12,'rx="5" fill="var(--ink)" fill-opacity=".05" stroke="var(--ink)" stroke-width="1.6"');
+  [X(ya),X(yb)].forEach(x=>{s+=R(x-3,y0+L.length*rowH/2-10,6,16,'rx="3" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.4"')});
+  return s;
+}
+function w4(){
+  const W=960,H=560,ya=619,yb=634,x0=130,x1=936,X=y=>x0+(y-ya)/(yb-ya)*(x1-x0);
+  let s=webBar(W)+R(0,52,W,N===1?70:96,'fill="var(--paper)"')+strip(x0,x1,72,N===1?26:20,ya,yb,true);
+  const dy=N===1?136:162;s+=Ln(0,dy-8,W,dy-8,'stroke="var(--border)"');
+  for(let y=620;y<=yb;y+=1){const x=X(y);s+=Ln(x,dy+4,x,H,'stroke="var(--rule)" stroke-opacity=".35"')+(y%2===0?T(x,dy+12,y,'class="sm" text-anchor="middle"')+(y>=623?T(x,dy+24,(Math.floor((y-622.54)*1.0307)+1)+' AH','class="sm" text-anchor="middle" font-size="9.5"'):''):'')}
+  const L=lives(),E=evs().filter(e=>(e.w?e.w[1]:e.y)>=ya&&e.y<=yb);
+  const lanes=N===1?[{name:L[0].short,c:L[0].c,ev:E,l:L[0]}]:[{name:'Together',c:'var(--gilt)',ev:E.filter(e=>who(e).length>1)},...L.map(l=>({name:l.short,c:l.c,l,ev:E.filter(e=>who(e).length===1&&e.who.includes(l.id))}))];
+  let y=dy+34;
+  for(const ln of lanes){const rows=[];let pl='';
+    for(const e of ln.ev.sort((a,b)=>(a.w?a.w[0]:a.y)-(b.w?b.w[0]:b.y))){const w=Math.min(tw(e.t,6.5)+26,200),x=Math.min(Math.max(X(e.w?e.w[0]:e.y),x0),W-w-10);let r=rows.findIndex(v=>v<x-6);if(r<0){r=rows.length;rows.push(0)}rows[r]=x+w;
+      const cy=y+8+r*30,sel=isSel(e);pl+=R(x,cy,w,24,`rx="12" fill="${sel?'var(--ink)':'var(--paper)'}" stroke="${ln.c}" ${e.w?'stroke-dasharray="3 3"':''}`)+C(x+12,cy+12,3.5,`fill="${sel?'var(--paper)':ln.c}"`)+T(x+21,cy+16.5,e.t,`class="se" font-size="12" ${sel?'style="fill:var(--paper)"':''}`)}
+    const h=Math.max(1,rows.length)*30+14;s+=R(0,y,W,h,`fill="${ln.name==='Together'?'var(--gilt)':'transparent'}" fill-opacity=".07"`)+Ln(0,y+h,W,y+h,'stroke="var(--border)"');
+    s+=(ln.l?avatar(24,y+20,ln.l,10):C(24,y+20,10,'fill="none" stroke="var(--gilt)" stroke-width="2"'))+T(42,y+24,cut(ln.name,11),'class="sn" font-size="11.5"')+pl;y+=h}
+  const sx=X(624.2);s+=Ln(sx,dy+28,sx,y,'stroke="var(--rubric)" stroke-width="1.5"');
+  return svg(W,Math.max(y+24,380),'Overview and detail mockup for web',s,'c4w'+N);
+}
+function p4(){
+  const W=360,H=740,ya=622,yb=633;
+  let s=R(0,94,W,N===1?56:74,'fill="var(--paper)"')+strip(16,W-16,112,N===1?22:16,ya,yb,false)+Ln(0,N===1?150:168,W,N===1?150:168,'stroke="var(--border)"');
+  const E=[...evs().filter(e=>!e.w&&e.y>=ya&&e.y<=yb).sort((a,b)=>a.y-b.y),...evs().filter(e=>e.w&&e.w[1]>ya&&e.w[0]<yb)];let y=N===1?164:182,lastD='';const L=lives();
+  for(const e of E){const d=e.w?'Sometime in these years':e.d+' CE';if(d!==lastD){s+=T(16,y+12,d,'class="sn" style="fill:var(--faded)" font-size="11"')+Ln(16,y+18,W-16,y+18,'stroke="var(--border)"');y+=26;lastD=d}
+    if(isSel(e))s+=R(0,y,W,46,'fill="var(--wash-2)"')+Ln(0,y,W,y,'stroke="var(--rubric)" stroke-width="2"');
+    const g=who(e);g.forEach((l,i)=>{s+=C(22+L.indexOf(l)*11,y+23,4.5,`fill="${l.c}" stroke="${g.length>1?'var(--gilt)':'var(--paper)'}" stroke-width="1.5"`)});
+    s+=T(24+L.length*11+8,y+28,e.t,`class="se" font-size="15" ${e.key?'font-weight="600"':''}`);y+=46;if(y>H-60)break}
+  s+=phoneTop(W)+phoneTabs(W,H);
+  return svg(W,H,'Overview and detail mockup for phone',s,'c4p'+N);
+}
+
+/* 5 year grid */
+function weights(l,b0,b1){let c=0,u=0;for(const e of EV){if(!e.who.includes(l.id))continue;if(e.w){const a=e.w[0],b=e.w[1],ov=Math.max(0,Math.min(b,b1)-Math.max(a,b0));if(ov>0)u+=ov/(b-a)}else if(e.y>=b0&&e.y<b1)c++}return{c,u}}
+function cell(x,y,w,h,l,v,alive,sel){
+  if(!alive)return C(x+w/2,y+h/2,1.5,'fill="var(--rule)"');
+  let a=`rx="4" fill="var(--wash-1)"`;
+  if(v.c>0)a=`rx="4" fill="${l.c}" fill-opacity="${f(.3+.7*Math.min(1,v.c/3))}"`;else if(v.u>.02)a=`rx="4" fill="${l.c}" fill-opacity=".12" stroke="${l.c}" stroke-opacity=".6" stroke-dasharray="2.5 2"`;
+  return R(x,y,w,h,a)+(sel?R(x-2,y-2,w+4,h+4,'rx="5" fill="none" stroke="var(--rubric)" stroke-width="2"'):'');
+}
+function listFor(x,y,w,b0,b1,title,max){
+  const E=evs();const known=E.filter(e=>!e.w&&e.y>=b0&&e.y<b1),could=E.filter(e=>e.w&&e.w[0]<b1&&e.w[1]>b0);
+  let s=T(x,y,title,'class="se" font-size="20"');y+=26;
+  const row=(e,yy)=>{const g=who(e);let r='';g.forEach((l,i)=>{r+=C(x+5+lives().indexOf(l)*10,yy-4,4,`fill="${l.c}"`)});return r+T(x+12+lives().length*10,yy,cut(e.t,max),`class="se" font-size="14" ${isSel(e)?'font-weight="600"':''}`)};
+  s+=T(x,y,'Known to fall here','class="sm"');y+=20;for(const e of known){s+=row(e,y);y+=22}
+  if(could.length){y+=8;s+=T(x,y,'Could fall here','class="sm"');y+=20;for(const e of could.slice(0,5)){s+=row(e,y);y+=22}}
+  return s;
+}
+function w5(){
+  const W=960,H=560,L=lives();let s=webBar(W);
+  if(N===3){const x0=134,step=20.5,cw=17.5,B=[];for(let y=570;y<646;y+=2)B.push(y);const X=i=>x0+i*step;
+    pers().forEach((p,i)=>{const a=X((p[1]-570)/2),b=X((Math.min(p[2],646)-570)/2);s+=R(a,70,b-a-3,20,`rx="4" fill="${i%2?'var(--wash-2)':'var(--wash-1)'}"`)+T(a+6,84,cut(p[0],Math.floor((b-a)/6.5)),'class="sn" font-size="10.5"')});
+    B.forEach((y,i)=>{if(y%10===0)s+=T(X(i),108,y,'class="sm"')});
+    L.forEach((l,k)=>{const yy=120+k*34;s+=avatar(24,yy+13,l,10)+T(42,yy+17,cut(l.short,11),'class="sn" font-size="11.5"');B.forEach((b,i)=>{s+=cell(X(i),yy,cw,26,l,weights(l,b,b+2),b+2>l.a&&b<l.b,b===624)})});
+    const ty=120+L.length*34;s+=C(24,ty+11,9,'fill="none" stroke="var(--gilt)" stroke-width="2"')+T(42,ty+15,'Together','class="sn" font-size="11.5"');
+    B.forEach((b,i)=>{const n=evs().filter(e=>!e.w&&who(e).length>1&&e.y>=b&&e.y<b+2).length;s+=n?R(X(i),ty,cw,22,`rx="4" fill="var(--gilt)" fill-opacity="${f(.35+.3*n)}"`):''});
+    s+=Ln(0,ty+40,W,ty+40,'stroke="var(--border)"')+listFor(110,ty+76,500,624,626,'624–625 CE · 2–3 AH',40);
+    s+=T(640,ty+76,'How to read it','class="sn"')+R(640,ty+92,19,22,'rx="4" fill="var(--t1)" fill-opacity=".9"')+T(668,ty+107,'More known events','class="sm"')+R(640,ty+122,19,22,'rx="4" fill="var(--t1)" fill-opacity=".12" stroke="var(--t1)" stroke-dasharray="2.5 2"')+T(668,ty+137,'An event could fall here','class="sm"')+R(640,ty+152,19,22,'rx="4" fill="var(--gilt)" fill-opacity=".65"')+T(668,ty+167,'A shared moment','class="sm"')}
+  else{const l=L[0],x0=110,cw=40,ch=40,gap=6;
+    for(let d=0;d<7;d++){const yy=78+d*(ch+gap);s+=T(x0-14,yy+25,`${570+d*10}s`,'class="sm" text-anchor="end"');
+      for(let j=0;j<10;j++){const y=570+d*10+j,x=x0+j*(cw+gap);if(y>633)continue;s+=cell(x,yy,cw,ch,l,weights(l,y,y+1),y+1>l.a&&y<l.b,y===624)+T(x+5,yy+13,String(y).slice(1),'class="sm" font-size="9.5"')}}
+    s+=listFor(600,96,330,624,625,'624 CE · 2 AH',30)}
+  return svg(W,N===3?H:400,'Year grid mockup for web',s,'c5w'+N);
+}
+function p5(){
+  const W=360,H=740,L=lives();let s='';
+  if(N===3){const B=[];for(let y=600;y<646;y+=2)B.push(y);const rh=23,y0=136;
+    L.forEach((l,k)=>{s+=avatar(70+k*26+10,116,l,8)});s+=C(70+L.length*26+10,116,7,'fill="none" stroke="var(--gilt)" stroke-width="2"');
+    B.forEach((b,i)=>{const yy=y0+i*rh;if(yy>H-70)return;if(b===624)s+=R(0,yy-3,W,rh+1,'fill="var(--wash-2)"')+Ln(0,yy-3,W,yy-3,'stroke="var(--rubric)" stroke-width="1.5"');s+=T(56,yy+14,b,'class="sm" text-anchor="end" font-size="10.5"');
+      L.forEach((l,k)=>{s+=cell(70+k*26,yy,20,18,l,weights(l,b,b+2),b+2>l.a&&b<l.b,false)});
+      const n=evs().filter(e=>!e.w&&who(e).length>1&&e.y>=b&&e.y<b+2).length;if(n)s+=R(70+L.length*26,yy,20,18,`rx="4" fill="var(--gilt)" fill-opacity="${f(.35+.3*n)}"`);
+      const ev=evs().filter(e=>!e.w&&e.y>=b&&e.y<b+2).sort((a,c)=>c.key-a.key)[0];
+      if(ev)s+=T(176,yy+14,cut(ev.t,22),`class="se" font-size="12.5" ${isSel(ev)?'font-weight="600"':''}`)})}
+  else{const l=L[0],x0=56,cw=26,gap=3;
+    for(let d=0;d<7;d++){const yy=112+d*(cw+gap);s+=T(x0-8,yy+17,`${570+d*10}s`,'class="sm" text-anchor="end" font-size="10"');for(let j=0;j<10;j++){const y=570+d*10+j;if(y>633)continue;s+=cell(x0+j*(cw+gap),yy,cw,cw,l,weights(l,y,y+1),y+1>l.a&&y<l.b,y===624)}}
+    s+=Ln(0,330,W,330,'stroke="var(--border)"')+listFor(16,362,W-32,624,625,'624 CE · 2 AH',28)}
+  s+=phoneTop(W)+phoneTabs(W,H);
+  return svg(W,H,'Year grid mockup for phone',s,'c5p'+N);
+}
+
+function landW(){
+  // Same split as the reader v2 page: main column 1fr, side column 400px, gap clamp(40px,5vw,80px); drawn at 0.75 scale of a 1280px window.
+  const W=960,H=460,L=48,LW=540,X=636,RW=276;let s='';
+  const sel=[LIVES[0],LIVES[1]],rm=(x,y)=>Ln(x-4,y-4,x+4,y+4,'stroke="var(--muted)" stroke-width="1.5"')+Ln(x-4,y+4,x+4,y-4,'stroke="var(--muted)" stroke-width="1.5"');
+  s+=T(L,62,'Weave lives together','class="se" font-size="28"')+T(L,86,'Pick a period or two or more people, and their events are woven on one timeline.','class="sm" font-size="13"');
+  s+=T(L,128,'People or a period','class="sn" font-size="13"')+R(L,140,LW-140,40,'rx="20" fill="var(--paper)" stroke="var(--border)"')+C(L+22,159,6,'fill="none" stroke="var(--muted)" stroke-width="1.5"')+T(L+36,165,'Search 214 lives or a period','class="sm" font-size="13"');
+  s+=`<g data-go="n3" style="cursor:pointer">`+R(L+LW-130,140,130,40,'rx="20" fill="var(--ink)"')+T(L+LW-65,165,'Show weave · 2','text-anchor="middle" style="fill:var(--paper);font:600 13px var(--sans)"')+'</g>';
+  s+=T(L,206,'Picked for this weave','class="sm"');
+  sel.forEach((l,i)=>{const y=216+i*40;s+=R(L,y,LW,34,'rx="8" fill="var(--paper)" stroke="var(--border)"')+avatar(L+20,y+17,l,10)+T(L+38,y+22,l.short,'class="sn" font-size="13"')+rm(L+LW-20,y+17)});
+  s+=T(X,128,'A period','class="sn" font-size="13"');
+  PER.forEach((p,i)=>{const x=X+(i%2)*142,y=140+Math.floor(i/2)*56,n=EV.filter(e=>e.y>=p[1]&&e.y<p[2]).length;s+=`<g data-go="p${i}" style="cursor:pointer">`+R(x,y,134,48,'rx="10" fill="var(--paper)" stroke="var(--border)"')+R(x,y+10,3,28,`rx="1.5" fill="${i%2?'var(--rule)':'var(--gilt)'}"`)+T(x+11,y+21,p[0],'class="se" font-size="12.5"')+T(x+12,y+38,`${Math.floor(p[1])}–${Math.floor(Math.min(p[2],645))} · ${n} events`,'class="sm" font-size="10.5"')+'</g>'});
+  s+=T(X,284,'Suggested weaves','class="sn" font-size="13"');
+  [['Muhammed ﷺ with Abū Bakr',23],['Muhammed ﷺ with ʿUmar',22],['Muhammed ﷺ with Abū Sufyān',15]].forEach(([t,n],i)=>{const y=296+i*52;s+=`<g data-go="n3" style="cursor:pointer">`+R(X,y,RW,44,'rx="10" fill="var(--paper)" stroke="var(--border)"')+T(X+12,y+19,t,'class="se" font-size="14"')+T(X+12,y+35,`${n} shared events`,'class="sm" font-size="10.5"')+T(X+RW-12,y+27,'›','class="sm" text-anchor="end" font-size="14"')+'</g>'});
+  return svg(W,H,'Weaves landing page for web',s,'lw');
+}
+function landP(){
+  const W=360,H=740;let s=siteP(W);
+  const sel=[LIVES[0],LIVES[1]],rm=(x,y)=>Ln(x-4.5,y-4.5,x+4.5,y+4.5,'stroke="var(--muted)" stroke-width="1.5"')+Ln(x-4.5,y+4.5,x+4.5,y-4.5,'stroke="var(--muted)" stroke-width="1.5"');
+  s+=T(16,98,'Weave lives together','class="se" font-size="26"')+T(16,122,'Pick a period or people.','class="sm" font-size="13"');
+  s+=T(16,166,'People or a period','class="sn"')+R(16,178,W-32,44,'rx="22" fill="var(--paper)" stroke="var(--border)"')+C(38,200,6,'fill="none" stroke="var(--muted)" stroke-width="1.5"')+T(54,205,'Search lives or a period','class="sm" font-size="14"');
+  s+=T(16,256,'Picked for this weave','class="sm"');
+  sel.forEach((l,i)=>{const y=268+i*52;s+=R(16,y,W-32,44,'rx="10" fill="var(--paper)" stroke="var(--border)"')+avatar(40,y+22,l,12)+T(62,y+27,l.short,'class="sn" font-size="14"')+rm(W-38,y+22)});
+  s+=T(16,404,'A period','class="sn"');
+  PER.forEach((p,i)=>{const cw=(W-42)/2,x=16+(i%2)*(cw+10),y=416+Math.floor(i/2)*66,n=EV.filter(e=>e.y>=p[1]&&e.y<p[2]).length;s+=`<g data-go="p${i}" style="cursor:pointer">`+R(x,y,cw,56,'rx="12" fill="var(--paper)" stroke="var(--border)"')+R(x,y+13,3,30,`rx="1.5" fill="${i%2?'var(--rule)':'var(--gilt)'}"`)+T(x+14,y+25,cut(p[0],18),'class="se" font-size="14"')+T(x+14,y+43,`${Math.floor(p[1])}–${Math.floor(Math.min(p[2],645))} · ${n} events`,'class="sm" font-size="11"')+'</g>'});
+  s+=T(16,578,'Suggested weaves','class="sn"');
+  [['Muhammed ﷺ with Abū Bakr',23],['Muhammed ﷺ with ʿUmar',22]].forEach(([t,n],i)=>{const yy=590+i*62;s+=`<g data-go="n3" style="cursor:pointer">`+R(16,yy,W-32,54,'rx="12" fill="var(--paper)" stroke="var(--border)"')+T(30,yy+23,t,'class="se" font-size="15"')+T(30,yy+41,`${n} shared events`,'class="sm" font-size="11"')+'</g>'});
+  const dy=H-54-72;
+  s+=`<defs><linearGradient id="lpfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ground)" stop-opacity="0"/><stop offset="1" stop-color="var(--ground)"/></linearGradient></defs>`+R(0,dy-24,W,24,'fill="url(#lpfade)"')+R(0,dy,W,72,'fill="var(--ground)"');
+  s+=`<g data-go="n3" style="cursor:pointer">`+R(16,dy+12,W-32,48,'rx="24" fill="var(--ink)"')+T(W/2,dy+41,'Show weave · 2 lives','text-anchor="middle" style="fill:var(--paper);font:600 15px var(--sans)"')+'</g>';
+  s+=phoneTabs(W,H);
+  return svg(W,H,'Weaves landing page for phone',s,'lp');
+}
+function evIdx(){return evs().filter(e=>true).sort((a,b)=>a.y-b.y)}
+function people(e){const badr=e.t==='Battle of Badr';return `<ul class="ppl">${who(e).map(l=>`<li><i style="background:${l.c}">${l.ini}</i><span>${l.short}<small>${badr?ROLE[l.id]:'Took part'}</small></span></li>`).join('')}</ul>`}
+function pane(){const e=EV.find(x=>x.t===VSEL)||EV[11];const list=evIdx(),i=list.indexOf(e);
+  document.getElementById('pane').innerHTML=`<div class="k">Open event</div><div class="phead"><h4>${e.t}</h4><div class="arrows"><button class="ib" type="button" data-nav="-1" aria-label="Earlier event" title="Earlier event" ${i<=0?'disabled':''}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12.5l5-5 5 5"/></svg></button><button class="ib" type="button" data-nav="1" aria-label="Later event" title="Later event" ${i>=list.length-1?'disabled':''}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5l5 5 5-5"/></svg></button></div></div><div class="m">${e.w?'Sometime between '+e.d:e.d+' CE'} · ${pName(e.y)}</div>${people(e)}<p class="lede-ph">The event’s opening lines show here, as in today’s reading panel.</p>${PASS[e.t]?`<div class="m" style="color:var(--gilt)">${PASS[e.t]} passage${PASS[e.t]>1?'s':''} tied to this event</div>`:''}<div class="btns"><button class="btn dark" type="button">Read this event</button></div>`}
+function tray(open){const ph=document.getElementById('ph'),e=EV.find(x=>x.t===VSEL)||EV[11];
+  if(open)document.getElementById('tray').innerHTML=`<button class="handle" type="button" aria-label="Close" data-close="1"></button><h4>${e.t}</h4><div class="m">${e.w?'Sometime between '+e.d:e.d+' CE'} · ${pName(e.y)}</div>${people(e)}<p class="lede-ph">The event’s opening lines.</p><div class="btns"><button class="btn dark" type="button">Read this event</button></div>`;
+  ph.classList.toggle('open',open)}
+function renderV(){for(const id of ['w1v','p1']){const el=document.getElementById(id),st=el.scrollTop;el.innerHTML=id==='w1v'?storyV(vW(),false):storyV(360,true);el.scrollTop=st}fixW()}
+function pick(i,phone){VSEL=EV[i].t;renderV();pane();if(phone)tray(true)}
+document.getElementById('w1v').addEventListener('click',ev=>{const g=ev.target.closest('[data-ev]');if(g)pick(+g.getAttribute('data-ev'),false)});
+document.getElementById('p1').addEventListener('click',ev=>{const g=ev.target.closest('[data-ev]');if(g)pick(+g.getAttribute('data-ev'),true)});
+document.getElementById('ph').addEventListener('click',ev=>{if(ev.target.id==='scrim'||ev.target.closest('[data-close]'))tray(false)});
+document.getElementById('pane').addEventListener('click',ev=>{const b=ev.target.closest('[data-nav]');if(!b)return;const list=evIdx(),i=list.findIndex(x=>x.t===VSEL),n=list[i+(+b.getAttribute('data-nav'))];if(n){VSEL=n.t;renderV();pane()}});
+{const grip=document.getElementById('grip'),split=document.getElementById('split');
+  const setPW=w=>{const max=split.clientWidth-212;split.style.setProperty('--pw',Math.round(Math.max(240,Math.min(w,max)))+'px')};
+  grip.addEventListener('pointerdown',ev=>{grip.setPointerCapture(ev.pointerId);grip.classList.add('drag')});
+  grip.addEventListener('pointermove',ev=>{if(!grip.classList.contains('drag'))return;const r=split.getBoundingClientRect();setPW(r.right-ev.clientX)});
+  const end=()=>grip.classList.remove('drag');grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end);
+  grip.addEventListener('keydown',ev=>{const pw=document.getElementById('pane').getBoundingClientRect().width;if(ev.key==='ArrowLeft'){setPW(pw+24);ev.preventDefault()}if(ev.key==='ArrowRight'){setPW(pw-24);ev.preventDefault()}});
+  let lastW=0;const ro=new ResizeObserver(()=>{const w=vW();if(Math.abs(w-lastW)<2)return;lastW=w;renderV()});ro.observe(document.getElementById('w1v'));}
+for(const id of ['lw','lp'])document.getElementById(id).addEventListener('click',ev=>{const g=ev.target.closest('[data-go]');if(!g)return;const v=g.getAttribute('data-go');
+  if(v[0]==='p'){if(N!==3){N=3;b3.setAttribute('aria-pressed',true);b1.setAttribute('aria-pressed',false)}PSEL=+v.slice(1);draw()}else setN(+v.slice(1));
+  document.getElementById('v1b').scrollIntoView({behavior:'smooth'})});
+const draws=[['lw',landW],['lp',landP],['w1',w1],['w1t',()=>svg(960,52,'Toolbar',webBar(960),'t1w'+N)],['w1v',()=>storyV(vW(),false)],['p1t',()=>svg(360,94,'Toolbar',phoneTop(360),'t1p'+N)],['p1',()=>storyV(360,true)],['p1b',()=>svg(360,54,'Tabs',phoneTabs(360,54),'t1b'+N)],['w2',w2],['p2',p2],['w3',w3],['p3',p3],['w4',w4],['p4',p4],['w5',w5],['p5',p5]];
+function vW(){const el=document.getElementById('w1v');return Math.max(520,Math.round(el.clientWidth||640))}
+function fixW(){const sv=document.querySelector('#w1v svg');if(sv)sv.style.width=sv.viewBox.baseVal.width+'px'}
+function draw(){for(const [id,fn] of draws){const el=document.getElementById(id);try{el.innerHTML=fn()}catch(err){el.textContent='Could not draw: '+err.message}}
+  fixW();chips();pane();for(const b of document.querySelectorAll('.sb'))if(!b.firstChild)b.innerHTML=svg(960,48,'Siyar header, the same on every screen',siteW(960),'sb'+Math.random().toString(36).slice(2,7));
+  for(const id of ['w1v','p1']){const el=document.getElementById(id),sv=el.querySelector('svg'),m=sv&&sv.querySelector('[data-sel]');if(PSEL>=0||!m){el.scrollTop=0;continue}const vb=sv.viewBox.baseVal,k=sv.clientWidth/vb.width;el.scrollTop=Math.max(0,(+m.getAttribute('data-sel'))*k-el.clientHeight*.35)}}
+const b3=document.getElementById('b3'),b1=document.getElementById('b1');
+function setN(n){N=n;b3.setAttribute('aria-pressed',n===3);b1.setAttribute('aria-pressed',n===1);draw()}
+b3.addEventListener('click',()=>setN(3));
+function chips(){const c=document.getElementById('pchips');c.innerHTML=['All periods',...pers().map(p=>p[0])].map((t,i)=>`<button type="button" data-p="${i-1}" aria-pressed="${i-1===PSEL}">${t}</button>`).join('')}
+function setP(i){PSEL=i;draw()}
+for(const id of ['w1v','p1','pchips'])document.getElementById(id).addEventListener('click',ev=>{const g=ev.target.closest('[data-p]');if(g)setP(+g.getAttribute('data-p'))});b1.addEventListener('click',()=>setN(1));
+draw();
+}
+</script>
+</body>
+</html>

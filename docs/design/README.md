@@ -7,6 +7,8 @@ These designs implement [`time-weave-plan.md`](../../time-weave-plan.md), includ
 
 **Reader v2** (an event reading page built beside the current one, agreed 9 December 2026) has its own boards and spec in [`reader-v2/`](reader-v2/README.md).
 
+**Weave v2** (a vertical storyline that opens inside the Weaves page, built beside the current weave, agreed 10 December 2026) has its spec, pictures and the full exploration page in [`weave-v2/`](weave-v2/README.md).
+
 **Brand** (the logo and the avatar for each kind of life, chosen 9 December 2026) has its own boards in [`brand/`](brand/README.md).
 
 ## How to read the files

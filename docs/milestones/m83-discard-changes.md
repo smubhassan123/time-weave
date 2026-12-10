@@ -1,6 +1,6 @@
 # M83 — Discard changes, and say what Draft does to a published item
 
-[← M82](m82-choose-avatar.md) · [All milestones](README.md)
+[← M82](m82-choose-avatar.md) · [All milestones](README.md) · [M84 →](m84-weave-v2-storyline-layout.md)
 
 | Module | Plan phase | Depends on |
 |---|---|---|
