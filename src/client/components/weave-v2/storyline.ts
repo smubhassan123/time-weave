@@ -1,0 +1,425 @@
+import type { DateWords } from '@/shared/calendar';
+import type { ComparisonResponse, NumrangeBounds } from '@/shared/model';
+import { addRational, negateRational, parseRational } from '@/shared/timing';
+
+import { layoutWeave } from '../weave/layout';
+import type { LaneLayout, PlacedMark, Wash } from '../weave/layout';
+import { eventsInOrder, periodOf } from '../weave/list-rows';
+import { extentOf } from '../weave/marks';
+
+import { orderColumns } from './column-order';
+
+/**
+ * The geometry of the weave v2 storyline (M84, design `weave-v2`, "The storyline canvas (1b)"):
+ * one row for each drawn event, down the page, and one thread for each life, across it. It is
+ * pure: no React and no drawing. The order of the rows, the lives' lifespans, the frayed ends and
+ * the period washes all come from the current weave's layout, so the list and the storyline never
+ * disagree; what is new is the spacing, the columns, and the knots.
+ *
+ * The spacing follows the order of the events, not a true scale. Nothing here dates anything: the
+ * years between two rows only widen the step (and are labelled in whole years where a gap is long),
+ * and every date shown is the event's own words (hard rule 5).
+ */
+
+/** What a row is, in pixels, on the web and on a phone. */
+const SIZES = {
+  web: { unit: 46, pitch: 36, lead: 13, top: 40, periodTop: 104, ruleGap: 14 },
+  phone: { unit: 40, pitch: 20, lead: 11, top: 40, periodTop: 96, ruleGap: 10 },
+};
+/** A row's step is a unit plus this much of a unit for each year between the events, up to six. */
+const STEP_PER_YEAR = 0.3;
+const MAX_STEP_YEARS = 6;
+/** A gap of more than this many years is shortened and labelled. */
+const LABELLED_GAP_YEARS = 6;
+/** A window's range mark under its date on the web: 5px a year, at most 56. */
+const RANGE_PX_PER_YEAR = 5;
+const RANGE_MAX_PX = 56;
+/** Room under the last row, and from the last row to the rule above "might fall in this period". */
+const BOTTOM = 50;
+const MAYBE_HEAD = 40;
+/** Under this width the period bands are a strip at the left edge. */
+const NARROW_WIDTH = 760;
+/** The mean Gregorian year in seconds (the same as the weave's scale, which does not export it). */
+const SECONDS_PER_YEAR = 31_556_952;
+/** The shapes of a date that is a window: sometime between two dates, or on one side only. */
+const WINDOW_SHAPES: readonly string[] = ['between', 'after', 'before'];
+
+export interface StorylineWeave {
+  readonly comparison: ComparisonResponse;
+  /** The lives in lane order; one that still goes on has no end to its thread. */
+  readonly lives: readonly { readonly id: string; readonly isOngoing: boolean }[];
+}
+
+export interface StorylineOptions {
+  readonly phone: boolean;
+  /** The width of the canvas in pixels: under 760 the period bands are a strip. */
+  readonly width: number;
+  /** Rows are only the events two or more lives share. */
+  readonly sharedOnly: boolean;
+  /** A period's event id: rows are what is dated for certain inside it, the rest `maybe`. */
+  readonly period?: string;
+  readonly openEventId?: string;
+  /** The key events (bold titles, filled dots). The release does not mark them, so the page says. */
+  readonly keyEventIds?: ReadonlySet<string>;
+}
+
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** A life's own event: a dot on its column. */
+export interface StorylineDot {
+  readonly entityId: string;
+  readonly x: number;
+}
+
+/** An event of two or more lives: one knot, in the first of their columns, whatever the number. */
+export interface StorylineKnot {
+  readonly x: number;
+  readonly entityIds: readonly string[];
+}
+
+export interface StorylineRow {
+  readonly eventId: string;
+  readonly title: string;
+  /** The row's centre, pixels from the top of the canvas. */
+  readonly y: number;
+  /** The event's own date words, both calendars. */
+  readonly words: DateWords;
+  readonly key: boolean;
+  /** The date is a window (between, before or after): its dots are dashed. */
+  readonly window: boolean;
+  /** The web's range mark under the date, in pixels; `null` for a date that is not a window. */
+  readonly rangeMark: number | null;
+  /** One for an event of one life; one for each life of a `maybe` row, which has no knot. */
+  readonly dots: readonly StorylineDot[];
+  readonly knot: StorylineKnot | null;
+}
+
+/** A shortened stretch of more than six years, labelled "N years" halfway between two rows. */
+export interface GapLabel {
+  /** The row above it. */
+  readonly afterRow: number;
+  readonly y: number;
+  readonly years: number;
+}
+
+export interface StorylineThread {
+  readonly firstRow: number;
+  readonly lastRow: number;
+  /** The thread's points down the column, bending to the column of each knot it takes part in. */
+  readonly points: readonly Point[];
+  /** The thread goes on past its first row (dashed), because its start is uncertain or not drawn. */
+  readonly frayedStart: boolean;
+  readonly frayedEnd: boolean;
+}
+
+export interface StorylineColumn {
+  readonly entityId: string;
+  /** 1 to 7: the life's pigment, by its place in the selection. */
+  readonly pigment: number;
+  readonly x: number;
+  /** `null` when the life has no dated lifespan and no events that bound one. */
+  readonly thread: StorylineThread | null;
+}
+
+export interface PeriodBand {
+  readonly eventId: string;
+  readonly name: string;
+  readonly years: DateWords;
+  /** The first and the last row of the band. */
+  readonly firstRow: number;
+  readonly lastRow: number;
+  readonly eventCount: number;
+  readonly y0: number;
+  readonly y1: number;
+  /** A strip at the left edge (a phone, or a window under 760px) instead of a label at the right. */
+  readonly narrow: boolean;
+}
+
+export interface Storyline {
+  readonly rows: readonly StorylineRow[];
+  /** Period mode: events that only might fall in the period, below the rows, with dots only. */
+  readonly maybe: readonly StorylineRow[];
+  /** Period mode: where the rule above `maybe` is, or `null` when there are none. */
+  readonly maybeRule: number | null;
+  readonly gaps: readonly GapLabel[];
+  /** The columns in order, one for each drawn life. */
+  readonly columns: readonly StorylineColumn[];
+  readonly bands: readonly PeriodBand[];
+  /** The open event's row, so the canvas can draw its wash and rubric line. */
+  readonly selected: { readonly index: number; readonly y: number; readonly maybe: boolean } | null;
+  readonly height: number;
+}
+
+/** The years from one axis value to a later one (a distance, never a date). */
+function yearsBetween(from: string, to: string): number {
+  const { num, den } = addRational(parseRational(to), negateRational(parseRational(from)));
+  return Number(num) / Number(den) / SECONDS_PER_YEAR;
+}
+
+const sizeOfWindow = (window: NumrangeBounds): number =>
+  window.lower === null || window.upper === null
+    ? Infinity
+    : yearsBetween(window.lower, window.upper);
+
+/**
+ * The events of a period, in time order: those whose every possible moment is inside the part of
+ * the period that is certain (as the list's sections say), and, apart, those that only overlap the
+ * period's possible extent.
+ */
+function splitByPeriod(
+  ordered: readonly PlacedMark[],
+  wash: Wash | undefined,
+): { certain: PlacedMark[]; maybe: PlacedMark[] } {
+  const core = wash?.core ?? null;
+  const inside = (mark: PlacedMark) => core !== null && core.y0 <= mark.y0 && mark.y1 <= core.y1;
+  return {
+    certain: ordered.filter(inside),
+    maybe: ordered.filter(
+      (mark) => wash !== undefined && !inside(mark) && mark.y1 > wash.y0 && mark.y0 < wash.y1,
+    ),
+  };
+}
+
+/** Where a column is across the canvas, by the number of its life. */
+type ColumnOf = (life: number) => number;
+
+/** The knot of a shared event is in the first of its lives' columns, whatever the number. */
+const knotX = (mark: PlacedMark, columnOf: ColumnOf) => Math.min(...mark.sharedWith.map(columnOf));
+
+/**
+ * The rows' centres: a unit apart, and a little more for the years between the two events (up to
+ * six), with a label for a gap that is longer. An open side has no position to measure from, so
+ * it adds no years.
+ */
+function placeRows(
+  marks: readonly PlacedMark[],
+  extents: ReadonlyMap<string, NumrangeBounds>,
+  top: number,
+  unit: number,
+): { ys: number[]; gaps: GapLabel[] } {
+  const ys: number[] = [];
+  const gaps: GapLabel[] = [];
+  marks.forEach((mark, row) => {
+    const before = marks[row - 1];
+    const previous = ys[row - 1];
+    if (before === undefined || previous === undefined) {
+      ys.push(top);
+      return;
+    }
+    const from = extents.get(before.eventId)?.lower ?? null;
+    const to = extents.get(mark.eventId)?.lower ?? null;
+    const years = from === null || to === null ? 0 : Math.max(0, yearsBetween(from, to));
+    const y = previous + unit * (1 + STEP_PER_YEAR * Math.min(years, MAX_STEP_YEARS));
+    ys.push(y);
+    if (years > LABELLED_GAP_YEARS) {
+      gaps.push({ afterRow: row - 1, y: (previous + y) / 2, years: Math.round(years) });
+    }
+  });
+  return { ys, gaps };
+}
+
+/**
+ * A life's thread: from the first row at or after its start to the last row at or before its end,
+ * bending through the knot of each shared event it takes part in. An end that is outside the rows
+ * (it is clamped to the first or last), or that the life's dates do not give to the day, frays.
+ */
+function threadOf(
+  life: LaneLayout,
+  marks: readonly PlacedMark[],
+  ys: readonly number[],
+  columnOf: ColumnOf,
+  lead: number,
+): StorylineThread | null {
+  const span = life.thread;
+  const firstMark = marks[0];
+  const lastMark = marks.at(-1);
+  if (span === null || firstMark === undefined || lastMark === undefined) {
+    return null;
+  }
+  const firstRow = marks.findIndex((mark) => mark.y1 >= span.y0);
+  const lastRow = marks.findLastIndex((mark) => mark.y0 <= span.y1);
+  if (firstRow < 0 || lastRow < firstRow) {
+    return null;
+  }
+  const start = ys[firstRow] ?? 0;
+  const end = ys[lastRow] ?? 0;
+  const x = columnOf(life.index);
+  const knots = marks.flatMap((mark, row) =>
+    row >= firstRow &&
+    row <= lastRow &&
+    mark.sharedWith.length > 1 &&
+    mark.sharedWith.includes(life.index)
+      ? [{ y: ys[row] ?? 0, knot: knotX(mark, columnOf) }]
+      : [],
+  );
+  // The thread leaves its column `lead` before the knot's row, meets the knot's column at the row,
+  // and is back `lead` after, where there is room for it between the ends.
+  const points = [
+    { x, y: start },
+    ...knots.flatMap(({ y, knot }) => [
+      ...(y - lead > start ? [{ x, y: y - lead }] : []),
+      { x: knot, y },
+      ...(y + lead < end ? [{ x, y: y + lead }] : []),
+    ]),
+    { x, y: end },
+  ].filter(
+    (point, at, all) => at === 0 || point.x !== all[at - 1]?.x || point.y !== all[at - 1]?.y,
+  );
+  return {
+    firstRow,
+    lastRow,
+    points,
+    frayedStart: span.mark.frayedStart || span.y0 < firstMark.y0,
+    frayedEnd: span.mark.frayedEnd || (span.mark.shape !== 'continues' && span.y1 > lastMark.y1),
+  };
+}
+
+/**
+ * The periods that hold rows, each from halfway to the row before its first to halfway to the row
+ * after its last, so the bands meet and no row is in two. A period holds the events dated for
+ * certain inside it (the list's sections); one with no rows has no band.
+ */
+function bandsOf(
+  marks: readonly PlacedMark[],
+  ys: readonly number[],
+  washes: readonly Wash[],
+  unit: number,
+  narrow: boolean,
+): PeriodBand[] {
+  const holder = marks.map((mark) => periodOf(mark, washes));
+  const edge = (row: number, side: 1 | -1) => {
+    const own = ys[row] ?? 0;
+    const next = ys[row + side];
+    return next === undefined ? own + (side * unit) / 2 : (own + next) / 2;
+  };
+  return washes
+    .flatMap((wash): PeriodBand[] => {
+      const held = holder.flatMap((each, row) => (each === wash ? [row] : []));
+      const firstRow = held[0];
+      const lastRow = held.at(-1);
+      return firstRow === undefined || lastRow === undefined
+        ? []
+        : [
+            {
+              eventId: wash.eventId,
+              name: wash.title,
+              years: wash.words,
+              firstRow,
+              lastRow,
+              eventCount: held.length,
+              y0: edge(firstRow, -1),
+              y1: edge(lastRow, 1),
+              narrow,
+            },
+          ];
+    })
+    .sort((a, b) => a.firstRow - b.firstRow);
+}
+
+export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions): Storyline {
+  const { comparison } = weave;
+  const size = options.phone ? SIZES.phone : SIZES.web;
+  const extents = new Map(comparison.events.map((event) => [event.id, extentOf(event.timing)]));
+
+  // The rows are the list's: the canvas's own marks in time order, an event once. Nothing is left
+  // out for being crowded, because every title is printed in full.
+  const layout = layoutWeave(
+    comparison,
+    new Set(weave.lives.filter((life) => life.isOngoing).map((life) => life.id)),
+    { mode: 'lanes', sharedOnly: options.sharedOnly, keep: new Set(extents.keys()) },
+  );
+  const ordered = eventsInOrder(layout.marks);
+  const { certain: marks, maybe: mayMarks } =
+    options.period === undefined
+      ? { certain: ordered, maybe: [] }
+      : splitByPeriod(
+          ordered,
+          layout.washes.find((wash) => wash.eventId === options.period),
+        );
+
+  const top = options.period === undefined ? size.top : size.periodTop;
+  const { ys, gaps } = placeRows(marks, extents, top, size.unit);
+  const lastY = ys.at(-1) ?? top;
+  const rule = lastY + BOTTOM + size.ruleGap;
+  const mayYs = mayMarks.map((_, at) => rule + MAYBE_HEAD + size.unit * (at + 0.5));
+
+  // One column for each life with a thread or an event here, in the order with fewest crossings.
+  const drawn = layout.lanes.filter(
+    (lane) =>
+      lane.thread !== null ||
+      [...marks, ...mayMarks].some((mark) => mark.sharedWith.includes(lane.index)),
+  );
+  const order = orderColumns(
+    drawn.map((lane) => lane.index),
+    marks.map((mark) => mark.sharedWith),
+  );
+  const columnOf: ColumnOf = (life) => order.indexOf(life) * size.pitch;
+  const entityOf = (life: number) => layout.lanes[life]?.entityId ?? '';
+
+  const rowOf = (mark: PlacedMark, y: number, isMaybe: boolean): StorylineRow => {
+    const isWindow = WINDOW_SHAPES.includes(mark.mark.shape);
+    const extent = extents.get(mark.eventId);
+    const shared = !isMaybe && mark.sharedWith.length > 1;
+    return {
+      eventId: mark.eventId,
+      title: mark.title,
+      y,
+      words: mark.words,
+      key: options.keyEventIds?.has(mark.eventId) === true,
+      window: isMaybe || isWindow,
+      rangeMark:
+        options.phone || !isWindow
+          ? null
+          : Math.min(
+              RANGE_MAX_PX,
+              RANGE_PX_PER_YEAR * (extent === undefined ? Infinity : sizeOfWindow(extent)),
+            ),
+      dots: shared
+        ? []
+        : mark.sharedWith.map((life) => ({ entityId: entityOf(life), x: columnOf(life) })),
+      knot: shared ? { x: knotX(mark, columnOf), entityIds: mark.sharedWith.map(entityOf) } : null,
+    };
+  };
+  const rows = marks.map((mark, at) => rowOf(mark, ys[at] ?? top, false));
+  const maybe = mayMarks.map((mark, at) => rowOf(mark, mayYs[at] ?? rule, true));
+
+  const columns = order.flatMap((index): StorylineColumn[] => {
+    const lane = layout.lanes[index];
+    return lane === undefined
+      ? []
+      : [
+          {
+            entityId: lane.entityId,
+            pigment: lane.pigment,
+            x: columnOf(index),
+            thread: threadOf(lane, marks, ys, columnOf, size.lead),
+          },
+        ];
+  });
+
+  const openAt = rows.findIndex((row) => row.eventId === options.openEventId);
+  const openMaybe = maybe.findIndex((row) => row.eventId === options.openEventId);
+  const selectedRow = rows[openAt] ?? maybe[openMaybe];
+  return {
+    rows,
+    maybe,
+    maybeRule: maybe.length === 0 ? null : rule,
+    gaps,
+    columns,
+    bands: bandsOf(
+      marks,
+      ys,
+      layout.washes,
+      size.unit,
+      options.phone || options.width < NARROW_WIDTH,
+    ),
+    selected:
+      selectedRow === undefined
+        ? null
+        : { index: openAt >= 0 ? openAt : openMaybe, y: selectedRow.y, maybe: openAt < 0 },
+    height: (mayYs.at(-1) ?? lastY) + BOTTOM,
+  };
+}
