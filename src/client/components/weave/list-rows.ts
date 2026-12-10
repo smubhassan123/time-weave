@@ -3,7 +3,7 @@ import type { ComparisonResponse, EventSummary, ParticipationSummary } from '@/s
 
 import { noteWords } from './date-words';
 import { layoutWeave } from './layout';
-import type { Part, PlacedMark } from './layout';
+import type { Part, PlacedMark, Wash } from './layout';
 
 /**
  * The weave as a table in time order (W10, M12): the same events, dates, and parts the canvas
@@ -54,6 +54,23 @@ const rowOf = (placed: PlacedMark): ListRow => ({
   parts: placed.parts,
 });
 
+/** The weave's marks in time order, an event once (one mark per life in it). */
+export function eventsInOrder(marks: readonly PlacedMark[]): PlacedMark[] {
+  return [...new Map(marks.map((mark) => [mark.eventId, mark])).values()].sort(
+    (a, b) => a.y0 - b.y0 || a.y1 - b.y1,
+  );
+}
+
+/**
+ * The period that holds an event: one holds it only where every moment the event could be is
+ * inside the part of the period that is certain; the innermost such period names it.
+ */
+export function periodOf(mark: PlacedMark, washes: readonly Wash[]): Wash | undefined {
+  return washes
+    .filter(({ core }) => core !== null && core.y0 <= mark.y0 && mark.y1 <= core.y1)
+    .sort((a, b) => a.y1 - a.y0 - (b.y1 - b.y0))[0];
+}
+
 export function listOfWeave(
   comparison: ComparisonResponse,
   undated: UndatedEvents,
@@ -61,24 +78,12 @@ export function listOfWeave(
 ): WeaveListData {
   const layout = layoutWeave(comparison, new Set(), { mode: 'lanes', sharedOnly });
   // One mark per life in an event: the event is one row.
-  const placed = [...new Map(layout.marks.map((mark) => [mark.eventId, mark])).values()].sort(
-    (a, b) => a.y0 - b.y0 || a.y1 - b.y1,
-  );
-
-  // A period holds an event only where every moment the event could be is inside the part of the
-  // period that is certain; the innermost such period names it.
-  const periods = layout.washes.flatMap((wash) =>
-    wash.core === null ? [] : [{ wash, ...wash.core }],
-  );
-  const periodOf = (mark: PlacedMark) =>
-    periods
-      .filter((period) => period.y0 <= mark.y0 && mark.y1 <= period.y1)
-      .sort((a, b) => a.y1 - a.y0 - (b.y1 - b.y0))[0]?.wash;
+  const placed = eventsInOrder(layout.marks);
 
   const sections: { period: ListSection['period']; undated: boolean; rows: ListRow[] }[] = [];
   let last: string | null | undefined;
   for (const mark of placed) {
-    const wash = periodOf(mark);
+    const wash = periodOf(mark, layout.washes);
     const key = wash?.eventId ?? null;
     if (last !== key || sections.length === 0) {
       sections.push({

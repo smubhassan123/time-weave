@@ -27,6 +27,12 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 - **FU-92** (from M44) "Download the data behind this view" (CSV and JSON, W12, M14) is left out of the share section (`src/client/components/share-section.tsx`) until exports exist. → P1
 
+## M86
+
+- **FU-233** (from M84) No event is marked "key" in the data (`EventSummary` has no such flag), so `layoutStoryline` takes an optional `keyEventIds` set and marks nothing key without it. Decide where key events come from (an author flag, or a rule such as central-figure events) before drawing bold titles and filled dots. → M86
+- **FU-234** (from M84) The v1 list view drops crowded events (`listOfWeave` calls `layoutWeave` without `keep`), while the storyline keeps every event, so v2 can show more rows than the v1 list for the same lives. The order is shared (`eventsInOrder`). When `view=list` is wired to v2, pass `keep` for every event so the two agree. → M86
+- **FU-235** (from M84) `storyline.ts` repeats `SECONDS_PER_YEAR` because `scale.ts` keeps it private and M84 leaves v1's layout files unchanged. Share one constant when v1 is retired. → v1 retirement
+
 ## Any
 
 - **FU-180** (from M50) The Sources editor can attach only a PDF that is already uploaded and verified (from an event's attachments); a PDF cannot be uploaded from the Sources page itself (`source-editor.tsx` lists `loadSourceEditor`'s `files`). Offer the same upload as the event editor's media list. → next change to the Sources editor
