@@ -25,11 +25,11 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## M86
 
-- **FU-235** (from M85, PR #111) Move Shared moments only and the Revelation/Hadith band toggles into the phone View menu when the storyline replaces the list body (design README "Toolbar"). → M86
+- **FU-236** (from M85, PR #111) Move Shared moments only and the Revelation/Hadith band toggles into the phone View menu when the storyline replaces the list body (design README "Toolbar"). → M86
 
 ## M87
 
-- **FU-236** (from M85, PR #111) `getReleaseWeavePeriods` already returns each period's `extent` and `busiest` people; read them for `?period=` instead of a second read. → M87
+- **FU-237** (from M85, PR #111) `getReleaseWeavePeriods` already returns each period's `extent` and `busiest` people; read them for `?period=` instead of a second read. → M87
 
 ## P1
 

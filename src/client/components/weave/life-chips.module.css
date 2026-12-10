@@ -51,12 +51,12 @@
   text-decoration: none;
 }
 
-/* "+ Add a life": a link on the weave and a button on weave v2, drawn the same. */
+/* "+ Add a life": a link on the weave and a button on weave v2, drawn the same. Only those: weave v2 puts its closed Sheet (a <dialog>) beside the button, and a display here would show it. */
 .add {
   flex: none;
 }
 
-.add > * {
+.add > :is(a, button) {
   display: flex;
   align-items: center;
   min-height: 36px;
@@ -83,7 +83,7 @@
     display: none;
   }
 
-  .add > * {
+  .add > :is(a, button) {
     min-height: 32px;
     padding: 0 var(--space-3);
     font-size: 12.5px;
