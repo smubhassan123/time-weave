@@ -186,9 +186,10 @@ async function canvas(
 /**
  * Weave v2 (M85, design 1b and 1c): one page, `/weaves/v2`, beside the Weaves page and the weave.
  * With no lives or period in the address it is the landing; with `entities=` or `period=` it is
- * the canvas state; a `period=` the release does not have is left out, with a notice. `release=` pins a published release (an old or merged link is followed as on
- * the weave), and without it the current release is read. A query that does not parse opens the
- * landing, and `zoom`, `mode`, `from` and `to` of the current weave's addresses are ignored.
+ * the canvas state; a `period=` the release does not have is left out, with a notice. `release=`
+ * pins a published release (an old or merged link is followed as on the weave), and without it
+ * the current release is read. A query that does not parse opens the landing, and `zoom`,
+ * `mode`, `from` and `to` of the current weave's addresses are ignored.
  */
 export default async function WeavesV2Page({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams;

@@ -36,10 +36,10 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 ## P1
 
 - **FU-92** (from M44) "Download the data behind this view" (CSV and JSON, W12, M14) is left out of the share section (`src/client/components/share-section.tsx`) until exports exist. → P1
-- **FU-245** (from M87) "‹ previous" and "next ›" of a period follow the whole list of released periods in start order (`getReleaseWeavePeriods`), so a period nested inside another (release 1 has 31 periods) can be the neighbour of its parent. Skip or group nested periods once the open decision on what the landing shows is made. → P1
 
 ## Any
 
+- **FU-245** (from M87) "‹ previous" and "next ›" of a period follow the whole list of released periods in start order (`getReleaseWeavePeriods`), so a period nested inside another (release 1 has 31 periods) can be the neighbour of its parent. Skip or group nested periods once the open decision on what the landing shows is made. → Any
 - **FU-239** (from M86) A storyline row sits at the spacing the layout gives it, and the layout does not measure text, so a title that wraps to three lines (a phone with six lives leaves about 220px for it) runs into the rows beside it, though every title is still printed in full. Let `layoutStoryline` take a height for each row (an estimate of its lines) if long titles show it. → Any
 - **FU-238** (from M86) Key events need a source, e.g. an author "key event" flag on events in the release; until then nothing is key. The storyline already draws a key event (bold title, filled dot, paper knot centre) from the layout's `key` flag, and the page passes no `keyEventIds`. → Any
 - **FU-180** (from M50) The Sources editor can attach only a PDF that is already uploaded and verified (from an event's attachments); a PDF cannot be uploaded from the Sources page itself (`source-editor.tsx` lists `loadSourceEditor`'s `files`). Offer the same upload as the event editor's media list. → next change to the Sources editor
