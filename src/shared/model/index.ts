@@ -466,6 +466,7 @@ export {
   unplacedResponseSchema,
   compareQuerySchema,
   weavesQuerySchema,
+  weavesV2QuerySchema,
   WEAVE_BANDS,
   weaveBandSchema,
   weaveQuerySchema,
@@ -608,7 +609,7 @@ export {
   releaseApiRoot,
   releaseRoot,
 } from './preview';
-export type { ComparisonState } from './hrefs';
+export type { ComparisonState, WeavesV2State } from './hrefs';
 
 export {
   displayOverridesOf,

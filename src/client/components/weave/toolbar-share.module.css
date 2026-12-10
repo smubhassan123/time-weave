@@ -1,0 +1,19 @@
+/* The Share button of a weave's toolbar (W3, M85): the one dark pill at its right end. */
+
+.share {
+  display: flex;
+  flex: none;
+}
+
+.share > button {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--ground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}

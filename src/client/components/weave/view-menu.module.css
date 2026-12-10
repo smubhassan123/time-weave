@@ -56,6 +56,19 @@
   display: none;
 }
 
+.settings > button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
 .segmented {
   display: flex;
   padding: var(--space-1);

@@ -22,6 +22,7 @@ import Quran from './r/[release]/quran/loading';
 import Search from './r/[release]/search/loading';
 import Weave from './r/[release]/weave/loading';
 import Weaves from './weaves/loading';
+import WeavesV2 from './weaves/v2/loading';
 
 const here = import.meta.dirname;
 
@@ -30,6 +31,7 @@ const loadings: Record<string, () => ReactElement> = {
   '.': Home,
   lives: Lives,
   weaves: Weaves,
+  'weaves/v2': WeavesV2,
   'r/[release]/compare': Compare,
   'r/[release]/events/[id]': EventLoading,
   'r/[release]/events/[id]/people': People,

@@ -1,0 +1,26 @@
+/* The landing is a page of two columns (M85); the canvas state fills the width under its toolbar. */
+
+.landing {
+  display: flex;
+  flex-direction: column;
+}
+
+.empty {
+  margin: 0;
+  color: var(--faded-ink);
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.canvas {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Room for the pinned Show weave button, so the last row scrolls clear of it (M85). */
+@media (max-width: 719px) {
+  .landing {
+    padding-bottom: var(--space-8);
+  }
+}

@@ -22,12 +22,8 @@ describe('reader v2’s layout on a phone (M80)', () => {
     expect(order.every((at) => at >= 0)).toBe(true);
   });
 
-  it('is one column until 900px, and two from there', () => {
-    const [phone = '', wide = ''] = styles.split('@media (min-width: 900px)');
-    expect(phone).toMatch(/\.columns\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\);/);
-    expect(wide).toMatch(/grid-template-columns: minmax\(0, 1fr\) 400px/);
-    // The row of Aa, Share and the way back wraps instead of scrolling sideways.
-    expect(phone).toMatch(/\.crumbs\s*\{[^}]*flex-wrap: wrap;/);
+  it('wraps the row of Aa, Share and the way back instead of scrolling sideways', () => {
+    expect(styles).toMatch(/\.crumbs\s*\{[^}]*flex-wrap: wrap;/);
   });
 });
 

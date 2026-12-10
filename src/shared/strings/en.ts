@@ -2450,6 +2450,34 @@ export const en = {
     suggestedTitle: '{first} with {second}',
     listHeading: 'Weaves in this release',
   },
+  // Weave v2's landing (M85, design 1c): search and picks beside the periods and suggested weaves.
+  weavesV2: {
+    title: 'Weave lives together',
+    heading: 'Weave lives together',
+    intro: 'Pick a period or two or more people, and their events are woven on one timeline.',
+    peopleHeading: 'People or a period',
+    searchLabel: 'Search people, empires, tribes and periods',
+    searchPlaceholder: 'Search {count} lives or a period',
+    matches: { one: '{count} match', other: '{count} matches' },
+    noMatch: 'Nothing matches “{query}”.',
+    // The button beside the search box: the number picked, lives and a period together.
+    show: 'Show weave · {count}',
+    pickFirst: 'Show weave',
+    pickedHeading: 'Picked for this weave',
+    periodsHeading: 'A period',
+    periodEvents: { one: '{count} event', other: '{count} events' },
+    suggestedHeading: 'Suggested weaves',
+    // Between the two names of a suggested weave: "Muhammad ﷺ with Abū Bakr".
+    suggestedWith: 'with',
+    include: 'Pick {name}',
+    // The page of the canvas states: its frame, until the storyline is drawn in it (M86).
+    canvas: {
+      title: { one: '{count} life', other: '{count} lives' },
+      addLife: 'Add a life to this weave',
+      addLifeSearch: 'Search lives to add',
+      nobody: 'No lives to add match “{query}”.',
+    },
+  },
   // The static pages of the shell (plan 1.5, 5.3, 9.1, 10.9, 11.3, 11.4, 11.7; ADR 0001). Each
   // block is a paragraph, or a list when it is an array.
   howDates: {

@@ -12,16 +12,27 @@ export interface SharedCount {
   readonly shared: number;
 }
 
+/** The kinds of life a ranking looks at, with each life's kind (an entity's `entity_type`). */
+export interface OnlyTypes {
+  readonly only: readonly string[];
+  readonly typeOf: (id: string) => string | undefined;
+}
+
 /**
  * Who took part in each event, each life once however many roles it had there. Both rankings
  * below count shared events from it, so a life that took part in an event twice counts it once.
+ * With `types`, lives of other kinds are left out (weave v2 suggests people, never groups).
  */
 function peopleByEvent(
   participations: readonly Pick<ReleasedParticipation, 'entity_id' | 'event_id'>[],
+  types?: OnlyTypes,
 ): Map<string, Set<string>> {
   const people = new Map<string, Set<string>>();
   for (const row of participations) {
-    people.set(row.event_id, (people.get(row.event_id) ?? new Set()).add(row.entity_id));
+    const type = types?.typeOf(row.entity_id);
+    if (types === undefined || (type !== undefined && types.only.includes(type))) {
+      people.set(row.event_id, (people.get(row.event_id) ?? new Set()).add(row.entity_id));
+    }
   }
   return people;
 }
@@ -67,16 +78,17 @@ export interface SharedPair {
 /**
  * The pairs of lives that share the most events (M63's suggested weaves), most first. A pair
  * with fewer than `minShared` events is left out, and only the first `limit` are kept. Pairs
- * with the same count come in the name order of their lives, then by id.
+ * with the same count come in the name order of their lives, then by id. With `types`, only
+ * lives of those kinds are paired.
  */
 export function rankSharedPairs(
   participations: readonly Pick<ReleasedParticipation, 'entity_id' | 'event_id'>[],
   nameOf: (id: string) => string,
-  { minShared, limit }: { minShared: number; limit: number },
+  { minShared, limit, types }: { minShared: number; limit: number; types?: OnlyTypes },
 ): SharedPair[] {
   const before = (a: string, b: string) => compareText(nameOf(a), nameOf(b)) || compareText(a, b);
   const shared = new Map<string, SharedPair>();
-  for (const people of peopleByEvent(participations).values()) {
+  for (const people of peopleByEvent(participations, types).values()) {
     const ordered = [...people].sort(before);
     for (const [index, first] of ordered.entries()) {
       for (const second of ordered.slice(index + 1)) {
@@ -91,7 +103,7 @@ export function rankSharedPairs(
     .slice(0, limit);
 }
 
-/** Every released life with its name, and the participations of them all, read once per release. */
+/** Every released life with its name and kind, and the participations of them all, read once per release. */
 export async function releasedParticipations(deps: PublicDeps, release: PublishedRelease) {
   const { content } = deps.repos;
   const entities = await content.releasedEntities(release);
@@ -100,7 +112,8 @@ export async function releasedParticipations(deps: PublicDeps, release: Publishe
     entities.map((entity) => entity.id),
   );
   const names = new Map(entities.map((entity) => [entity.id, entity.version.display_name]));
-  return { participations, names };
+  const types = new Map(entities.map((entity) => [entity.id, entity.entity_type]));
+  return { participations, names, types };
 }
 
 /**

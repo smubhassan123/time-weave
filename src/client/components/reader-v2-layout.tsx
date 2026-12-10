@@ -6,6 +6,7 @@ import { strings } from '@/shared/strings';
 import { IsolatedText } from './isolated-text';
 import type { LifeListItem } from './life-list';
 import { LifeSwitcher } from './life-switcher';
+import { PageColumns } from './page-columns';
 import { publicRoutes } from './public-routes';
 import { ReaderSwitchLink } from './reader-switch-link';
 import styles from './reader-v2-layout.module.css';
@@ -64,15 +65,7 @@ export function ReaderV2Layout({
   readonly main: ReactNode;
   readonly side: ReactNode;
 }) {
-  return (
-    <div className={styles.page}>
-      {breadcrumb}
-      <div className={styles.columns}>
-        <div className={styles.main}>{main}</div>
-        <aside className={styles.side}>{side}</aside>
-      </div>
-    </div>
-  );
+  return <PageColumns head={breadcrumb} main={main} side={side} />;
 }
 
 /** The last link of the side column. */

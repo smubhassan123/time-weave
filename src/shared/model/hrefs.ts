@@ -38,6 +38,23 @@ export interface ComparisonState extends DisplayOverrides {
 }
 
 /**
+ * What a weave v2 address carries (M85): the lives, the period, and where the view is, with the
+ * same names and meanings as the weave's (`view=list`, `shared=1`, `bands=`, `open=`, `as=`,
+ * `cursor=event:{id}`). With neither lives nor a period the address opens the landing.
+ */
+export interface WeavesV2State extends DisplayOverrides {
+  readonly entities?: readonly string[];
+  /** The period event the canvas is for. */
+  readonly period?: string;
+  readonly eventId?: string;
+  readonly sharedOnly?: boolean;
+  readonly bands?: readonly WeaveBand[];
+  readonly view?: 'list';
+  readonly open?: string;
+  readonly as?: string;
+}
+
+/**
  * What the "Compare with…" page carries: the lives in view, the lives picked to weave in beside
  * them, the event read, and the zoom to keep.
  */
@@ -157,6 +174,34 @@ export const hrefs = {
   /** The Weaves page, with the lives picked so far (the same `entities=` the weave itself reads). */
   weaves: (picked: readonly string[]) =>
     picked.length === 0 ? '/weaves' : `/weaves?entities=${picked.join(',')}`,
+  /** Weave v2's page (M85), without its query. */
+  weavesV2Path: '/weaves/v2',
+  /**
+   * Weave v2: the landing with no lives or period, else the canvas for them. `release` pins a
+   * published release, and is left out when it is `null` (the current release).
+   */
+  weavesV2: (release: number | null, state: WeavesV2State = {}) =>
+    `/weaves/v2${query([
+      [
+        'entities',
+        state.entities === undefined || state.entities.length === 0
+          ? undefined
+          : state.entities.join(','),
+      ],
+      ['period', state.period],
+      ['open', state.open],
+      ['as', state.as],
+      ['cursor', state.eventId === undefined ? undefined : `event:${state.eventId}`],
+      ['view', state.view],
+      ['shared', state.sharedOnly === true ? '1' : undefined],
+      [
+        'bands',
+        state.bands === undefined || state.bands.length === 0 ? undefined : state.bands.join(','),
+      ],
+      ['dates', state.dates],
+      ['ages', state.ages],
+      ['release', release === null ? undefined : String(release)],
+    ])}`,
   /** "Compare with…": pick lives to weave in beside the ones in view. */
   compare: (release: number, state: CompareState) =>
     `${comparePath(release)}?${[

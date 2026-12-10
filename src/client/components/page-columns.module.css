@@ -1,0 +1,43 @@
+/*
+ * A page of two columns (M77, M85): a head over a main column and a side column of 400px, the
+ * columns reader v2's board draws, and the same on weave v2's landing. Under 900px (M80) it is
+ * one column: the main column, then the side column's sections in order.
+ */
+
+.page {
+  /* The gap between the columns, which grows with the window. */
+  --column-gap: clamp(40px, 5vw, 80px);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.main,
+.side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.main {
+  gap: var(--space-5);
+}
+
+.side {
+  gap: var(--space-6);
+}
+
+@media (min-width: 900px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    column-gap: var(--column-gap);
+    align-items: start;
+  }
+}

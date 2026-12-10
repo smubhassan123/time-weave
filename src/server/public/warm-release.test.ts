@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   home: vi.fn(),
   lives: vi.fn(),
   suggested: vi.fn(),
+  suggestedPeople: vi.fn(),
+  periods: vi.fn(),
   person: vi.fn(),
   opening: vi.fn(),
 }));
@@ -14,7 +16,9 @@ vi.mock('./current-home', () => ({ getReleaseHome: mocks.home }));
 vi.mock('./current-lives', () => ({ getReleaseLives: mocks.lives }));
 vi.mock('./current-suggested-weaves', () => ({
   getReleaseSuggestedWeaves: mocks.suggested,
+  getReleaseSuggestedPeopleWeaves: mocks.suggestedPeople,
 }));
+vi.mock('./current-weave-periods', () => ({ getReleaseWeavePeriods: mocks.periods }));
 vi.mock('./read-person', () => ({ getLifePerson: mocks.person }));
 vi.mock('./read-life', () => ({ readLifeOpening: mocks.opening }));
 
@@ -64,6 +68,9 @@ describe('warming a release', () => {
     expect(mocks.home).toHaveBeenCalledWith(3);
     expect(mocks.lives).toHaveBeenCalledWith(3);
     expect(mocks.suggested).toHaveBeenCalledWith(3);
+    // Weave v2's landing reads, under their own keys.
+    expect(mocks.suggestedPeople).toHaveBeenCalledWith(3);
+    expect(mocks.periods).toHaveBeenCalledWith(3);
     const warmed = mocks.person.mock.calls.map(([, id]) => id as string);
     expect(warmed).toEqual(
       Array.from({ length: WARM_LIVES }, (_, index) => `p${String(index + 1)}`),
@@ -73,7 +80,7 @@ describe('warming a release', () => {
     expect(metric).toMatchObject({
       metric: 'release_warm',
       release: 3,
-      done: 3 + 2 * WARM_LIVES,
+      done: 5 + 2 * WARM_LIVES,
       failed: 0,
       skipped: 0,
     });
@@ -132,7 +139,7 @@ describe('warming a release', () => {
     });
     await warmRelease(3, () => time);
     expect(mocks.person).not.toHaveBeenCalled();
-    expect(metric).toMatchObject({ done: 2, skipped: 2 * WARM_LIVES + 1 });
+    expect(metric).toMatchObject({ done: 2, skipped: 2 * WARM_LIVES + 3 });
   });
 
   it('logs a read that fails, ignores it, and goes on with the rest', async () => {
@@ -146,7 +153,7 @@ describe('warming a release', () => {
       'Warming release 3 failed: timeout',
     ]);
     expect(mocks.opening).toHaveBeenCalledTimes(WARM_LIVES);
-    expect(metric).toMatchObject({ failed: 2, done: 2 * WARM_LIVES + 1 });
+    expect(metric).toMatchObject({ failed: 2, done: 2 * WARM_LIVES + 3 });
   });
 
   it('warms no life when the lives cannot be read, and does not throw', async () => {
