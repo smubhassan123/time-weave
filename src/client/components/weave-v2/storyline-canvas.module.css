@@ -68,7 +68,8 @@
   align-self: flex-start;
   gap: var(--space-1);
   box-sizing: border-box;
-  width: 220px;
+  z-index: 1;
+  width: var(--inset);
   padding: var(--space-3) var(--space-4);
   font-family: var(--font-sans);
   font-size: 12px;
@@ -85,21 +86,32 @@
   color: var(--faded-ink);
 }
 
+/* The years keep to their own line (the two calendars side by side), and "· N events" follows. */
+.bandWhen :global(.date) {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .bandLink {
   color: var(--ink);
 }
 
-/* Under 760px a period is a 14px strip at the left edge, its name written down it; the strip is the link. */
+/*
+ * Under 760px a period is a 14px strip at the left edge, its name and years written down it; the
+ * strip is the link, above the rows that run under it. The text runs down the strip, so its
+ * padding is along the inline axis (padding-inline), not the block axis.
+ */
 .strip {
   position: absolute;
+  z-index: 1;
   left: 0;
   box-sizing: border-box;
   width: 14px;
-  padding-block: var(--space-2);
+  padding-inline: var(--space-2);
   overflow: hidden;
   color: var(--faded-ink);
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 14px;
   text-decoration: none;
   white-space: nowrap;
@@ -277,6 +289,7 @@
   font-family: var(--font-sans);
   font-size: 12px;
   text-align: right;
+  white-space: nowrap;
 }
 
 .range {

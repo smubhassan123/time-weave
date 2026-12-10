@@ -2484,6 +2484,8 @@ export const en = {
       passages: { one: '{count} passage', other: '{count} passages' },
       // A stretch of more than six years that the storyline shortens, written between two rows.
       gap: { one: '{count} year', other: '{count} years' },
+      // A phone's date line for a window of years: "between 589–591".
+      between: 'between',
       // The link of a period band, to the weave of that period (the period's own view is M87).
       seePeriod: 'See this period ›',
     },

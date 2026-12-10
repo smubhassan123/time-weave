@@ -45,7 +45,7 @@ const FRAY = 18;
 const MARGIN = { web: 24, strip: 26 };
 const GUTTER_AFTER = 24;
 /** The room a period's label takes at the right of the rows on the web. */
-const LABEL_WIDTH = 220;
+const LABEL_WIDTH = 260;
 
 interface CanvasLife {
   readonly id: string;
@@ -296,17 +296,25 @@ export function StorylineCanvas({
     inView(row.y) || row.eventId === open || row.eventId === focused ? [{ row, at }] : [],
   );
 
+  // An arrow key to a row that is not drawn asks for it by setting `focused`, which draws it; the
+  // browser scrolls to it when it takes the focus here.
+  useLayoutEffect(() => {
+    const at = rows.findIndex((row) => row.eventId === focused);
+    const el = scroller.current?.querySelector<HTMLElement>(`[data-row="${String(at)}"]`);
+    if (el !== null && el !== undefined && el !== document.activeElement) {
+      el.focus();
+    }
+  }, [focused, rows]);
+
   const moveFocus = (event: KeyboardEvent<HTMLElement>) => {
     const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
     const at = Number(event.target instanceof HTMLElement ? event.target.dataset.row : NaN);
-    if (step === 0 || !Number.isInteger(at)) {
+    const next = rows[at + step];
+    if (step === 0 || !Number.isInteger(at) || next === undefined) {
       return;
     }
-    const next = scroller.current?.querySelector<HTMLElement>(`[data-row="${String(at + step)}"]`);
-    if (next !== null && next !== undefined) {
-      event.preventDefault();
-      next.focus();
-    }
+    event.preventDefault();
+    setFocused(next.eventId);
   };
 
   const rowContent = (row: StorylineRow): ReactNode => {
@@ -323,7 +331,12 @@ export function StorylineCanvas({
           )}
         </span>
         <span className={styles.when}>
-          <DateLabel {...row.words} />
+          {row.years === null ? null : (
+            <>
+              {phone && row.between ? `${text.between} ` : ''}
+              <DateLabel {...row.years} />
+            </>
+          )}
           {row.rangeMark === null ? null : (
             <span className={styles.range} style={{ width: row.rangeMark }} aria-hidden="true" />
           )}

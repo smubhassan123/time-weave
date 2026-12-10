@@ -42,6 +42,18 @@ describe('the storyline canvas’s styles (M86)', () => {
     expect(web).toMatch(/\.strip\s*\{[^}]*width: 14px;[^}]*writing-mode: vertical-rl;/);
   });
 
+  it('keeps the strip’s text readable: 12px, padded along the text (not across the 14px), above the rows', () => {
+    expect(web).toMatch(/\.strip\s*\{[^}]*z-index: 1;/);
+    expect(web).toMatch(/\.strip\s*\{[^}]*padding-inline: var\(--space-2\);/);
+    expect(web).toMatch(/\.strip\s*\{[^}]*font-size: 12px;/);
+    expect(web).not.toMatch(/\.strip\s*\{[^}]*padding-block/);
+  });
+
+  it('keeps a period’s label above the selected row’s wash, and its years on a line of their own', () => {
+    expect(web).toMatch(/\.bandLabel\s*\{[^}]*z-index: 1;/);
+    expect(web).toMatch(/\.bandWhen :global\(\.date\)\s*\{[^}]*display: flex;/);
+  });
+
   it('colours the knot and the passage count in gilt, and never clips or cuts a title', () => {
     expect(web).toMatch(/\.passages\s*\{[^}]*color: var\(--gilt\);/);
     expect(source).not.toMatch(/text-overflow|line-clamp|overflow:\s*hidden;[^}]*\.title/);

@@ -128,7 +128,7 @@ describe('the rows of the storyline', () => {
     expected.forEach((row, at) => {
       const button = buttons[at];
       expect(button?.textContent).toContain(row.title);
-      expect(button?.querySelector('.date')?.textContent).toContain(row.words.ce);
+      expect(button?.querySelector('.date')?.textContent).toContain(row.years?.ce);
     });
     // Nothing of a title is cut: it is the whole text of its element.
     expect(buttons[0]?.querySelector('span > span')?.textContent).toBe('Birth of the Prophet');
@@ -182,7 +182,19 @@ describe('the rows of the storyline', () => {
     // The date comes after the title in each row, which the phone's CSS puts on its own line under it.
     const first = rowButtons(container)[0];
     expect(first?.children[0]?.textContent).toBe('Birth of the Prophet');
-    expect(first?.children[1]?.textContent).toContain('570');
+    expect(first?.children[1]?.textContent).toBe('570 CE');
+    // A stretch of years reads "between …" on a phone, and a day or a single year does not.
+    const second = rowButtons(container)[1];
+    expect(second?.children[0]?.textContent).toBe('Ḥilf al-Fuḍūl');
+    expect(second?.children[1]?.textContent).toBe('between 588–590 CE');
+  });
+
+  it('keeps the web’s date to its years on one line, never the day-level words', () => {
+    const page = draw();
+    const dates = rowButtons(page).map((button) => button.querySelector('.date')?.textContent);
+    expect(dates.slice(0, 3)).toEqual(['570 CE', '588–590 CE', '593–595 CE']);
+    expect(dates.every((date) => !/sometime|between/i.test(date ?? ''))).toBe(true);
+    expect(rowButtons(page)[1]?.textContent).not.toContain('between');
   });
 
   it('is bold for the selected row, which says so, and for a key event of the layout', () => {
@@ -455,6 +467,28 @@ describe('a long weave', () => {
     });
     expect(texts().some((text) => text.includes('Event 200'))).toBe(true);
     expect(texts().some((text) => text.includes('Event 0'))).toBe(false);
+  });
+
+  it('moves focus with the arrow keys to a row that is not drawn yet, and draws it', () => {
+    const page = draw(props);
+    const last = found(rowButtons(page).at(-1));
+    const at = Number(last.dataset.row);
+    expect(at).toBeLessThan(COUNT - 1);
+    last.focus();
+    act(() => {
+      last.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+    });
+    const next = rowButtons(page).find((button) => button.dataset.row === String(at + 1));
+    expect(next?.textContent).toContain(`Event ${String(at + 1)}`);
+    expect(document.activeElement).toBe(next);
+    act(() => {
+      next?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }),
+      );
+    });
+    expect(document.activeElement).toBe(rowButtons(page).find((b) => b.dataset.row === String(at)));
   });
 
   it('says each drawn row’s place among all of them', () => {
