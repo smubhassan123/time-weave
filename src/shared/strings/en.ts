@@ -2470,12 +2470,24 @@ export const en = {
     // Between the two names of a suggested weave: "Muhammad ﷺ with Abū Bakr".
     suggestedWith: 'with',
     include: 'Pick {name}',
-    // The page of the canvas states: its frame, until the storyline is drawn in it (M86).
+    // The links between the current weave and weave v2 (M86), in each one's toolbar.
+    try: 'Try the new weave',
+    back: 'Back to the current weave',
+    // The page of the canvas states: the toolbar and the storyline (M86).
     canvas: {
       title: { one: '{count} life', other: '{count} lives' },
       addLife: 'Add a life to this weave',
       addLifeSearch: 'Search lives to add',
       nobody: 'No lives to add match “{query}”.',
+      // The rows are buttons in time order; the drawing beside them is hidden from a screen reader.
+      rows: 'Events of this weave, in time order',
+      passages: { one: '{count} passage', other: '{count} passages' },
+      // A stretch of more than six years that the storyline shortens, written between two rows.
+      gap: { one: '{count} year', other: '{count} years' },
+      // A phone's date line for a window of years: "between 589–591".
+      between: 'between',
+      // The link of a period band, to the weave of that period (the period's own view is M87).
+      seePeriod: 'See this period ›',
     },
   },
   // The static pages of the shell (plan 1.5, 5.3, 9.1, 10.9, 11.3, 11.4, 11.7; ADR 0001). Each

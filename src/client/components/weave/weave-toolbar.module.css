@@ -56,6 +56,15 @@
   flex: none;
 }
 
+/* "Try the new weave" (M86): in the bar on the web, in the View menu on a phone. */
+.tryOnWeb {
+  flex: none;
+}
+
+.tryOnPhone {
+  display: none;
+}
+
 @media (max-width: 719px) {
   /* Row one: back, title, Weave | List, Share, View. Row two: the lives. */
   .toolbar {
@@ -91,5 +100,13 @@
     order: 1;
     flex: 0 0 100%;
     padding: var(--space-2) var(--space-1);
+  }
+
+  .tryOnWeb {
+    display: none;
+  }
+
+  .tryOnPhone {
+    display: block;
   }
 }

@@ -19,6 +19,8 @@
     - The passage count in gilt ("3 passages") when the event has passages.
     - On a phone, the date line under the title ("2 AH · 624", "between 589–591").
   - Titles are never cut, hidden or clipped (`ellipsis.test.ts` applies; the canvas-label allowlist entry does not cover v2).
+  - **Key events.** No data marks an event as key, so the page passes no `keyEventIds` and nothing is key: only the selected row's title is bold, and dots are paper (dashed for a window). The canvas still draws a key event (bold title, filled dot, paper knot centre) from the layout's `key` flag, so a future author flag only has to be passed in (FU-238).
+  - The passage count is the passages placed at the event (revealed or said during it, not "about" links). A band that is on (`bands=`) puts M56's passage marker before the count on the rows that have a passage of that band.
   - Gap labels ("20 years") are italic, in the title column.
 - **Threads, dots, knots.**
   - Threads are 3px, in their life's pigment, with smooth curves into and out of knots.
@@ -34,15 +36,16 @@
   - The canvas scrolls vertically inside the page below the toolbar (web and phone), and opens scrolled to `cursor=event:` or `open=`.
   - Draw only the rows near the view when there are more than about 300 rows. Reuse `virtual.ts` if it fits; otherwise make it fit, don't add a second one.
 - **Toolbar** (from M85) now drives the canvas:
-  - Weave / List switches `view=list`.
-  - The View menu holds Shared moments only (`shared=1`), the Revelation and Hadith bands (`bands=`, drawn as M56's markers on the rows) and Display settings.
+  - Weave / List switches `view=list`, and the list shows every event the storyline draws (the current weave's list still leaves out crowded ones).
+  - The View menu, on the web as well as on a phone, holds Shared moments only (`shared=1`), the Revelation and Hadith bands (`bands=`, drawn as M56's markers on the rows) and Display settings; on a phone it also holds Weave / List and the way back. The list has no Shared moments only link of its own any more.
+  - The canvas's state (the open row, Shared moments only, the bands) is in the view, and the address follows it with `replaceState`.
   - Removing a life chip re-reads the weave.
   - Share copies the v2 address without `release=` (like reader v2, it follows the latest release).
 - **Not in v2.** Zoom, the reading line and its cross-section panel, Lanes / Merged, brackets, hatching, the crowd pill, the hidden-labels note and "Spread them out". Their v1 components stay for v1.
 - **Links between the weaves.**
-  - v1's toolbar gets "Try the new weave", and v1's `/weaves` page gets the same link. This is the only change to v1.
+  - v1's toolbar gets "Try the new weave" (at the right on the web and in the View menu on a phone; not in the author's preview, which v2 cannot read), and v1's `/weaves` page gets the same link, to the v2 landing. This is the only change to v1's behaviour.
   - v2's toolbar gets "Back to the current weave", at the right on the web and in the View menu on a phone.
-  - Both keep the lives, `open`, `as` and `cursor`; v2 → v1 adds `release`. A v2 period with no lives opens v1 with the period's busiest people.
+  - Both keep the lives, `open`, `as` and `cursor`, and the choices that mean the same on both (`shared`, `bands`, `view`, `dates`, `ages`); v2 → v1 adds `release`. A v2 period with no lives opens v1 with the period's busiest people. One pure helper writes both (`weaveV2Href`, `weaveV1Href`, `src/shared/model/weave-links.ts`).
 - **Keyboard and screen readers.**
   - Rows are buttons in time order with the title and the date as their name.
   - Up and down arrows move between rows when one has focus.

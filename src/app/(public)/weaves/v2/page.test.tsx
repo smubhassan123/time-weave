@@ -349,7 +349,7 @@ describe('the release a link opens', () => {
 describe('weave v2’s canvas state, for lives', () => {
   const entities = `${MUHAMMAD},${ABU_BAKR}`;
 
-  it('draws the toolbar and the list of the weave, under one h1 and with the lives as chips', async () => {
+  it('draws the toolbar and the storyline of the weave, under one h1 and with the lives as chips', async () => {
     const root = await open({ entities });
     expect(mocks.weave).toHaveBeenCalledWith(5, {
       entities: [MUHAMMAD, ABU_BAKR],
@@ -366,10 +366,13 @@ describe('weave v2’s canvas state, for lives', () => {
       '+ Add a l',
     ]);
     expect(chips[2]?.querySelector('button')?.textContent).toBe('+ Add a life');
-    expect(root.querySelector('table caption')?.textContent).toBe(
-      'Events of Muhammad and Abū Bakr in time order',
-    );
-    expect(root.textContent).toContain('The Hijra');
+    expect(root.querySelector('table')).toBeNull();
+    const rows = [
+      ...root.querySelectorAll('ol[aria-label="Events of this weave, in time order"] button'),
+    ];
+    // Badr has no part of these lives in the sample, so the Hijra, shared by both, is the one row, with its knot.
+    expect(rows.map((row) => row.querySelector('span > span')?.textContent)).toEqual(['The Hijra']);
+    expect(root.querySelectorAll('circle[data-mark="knot"]')).toHaveLength(1);
     // The landing is gone: its search box and its periods are not on the page (the add-a-life sheet has a search of its own).
     expect(root.querySelector('input[placeholder^="Search 3 lives"]')).toBeNull();
     expect(root.textContent).not.toContain('Suggested weaves');
@@ -395,6 +398,43 @@ describe('weave v2’s canvas state, for lives', () => {
     ).toBe(`/weaves/v2?entities=${entities}`);
   });
 
+  it('has the way back to the current weave in the bar and in the View menu, to the same lives and event, in the release it read', async () => {
+    const root = await open({ entities, open: HIJRA, as: MUHAMMAD, cursor: `event:${HIJRA}` });
+    const back = [...root.querySelectorAll('a')].filter(
+      (link) => link.textContent === 'Back to the current weave',
+    );
+    expect(back).toHaveLength(2);
+    for (const link of back) {
+      expect(link.getAttribute('href')).toBe(
+        `/r/5/weave?entities=${entities}&mode=lanes&cursor=event:${HIJRA}&open=${HIJRA}&as=${MUHAMMAD}`,
+      );
+    }
+    // A period with no lives opens the current weave with the period's busiest people.
+    const period = await open({ period: MECCAN });
+    expect(
+      [...period.querySelectorAll('a')]
+        .find((link) => link.textContent === 'Back to the current weave')
+        ?.getAttribute('href'),
+    ).toBe(`/r/5/weave?entities=${MUHAMMAD},${ABU_BAKR}&mode=lanes`);
+  });
+
+  it('holds Shared moments only, the two bands and Display settings in the View menu', async () => {
+    const root = await open({ entities, shared: '1', bands: 'hadith' });
+    const menu = root.querySelector('[aria-label="View options"]');
+    const switches = [...(menu?.querySelectorAll('button[aria-pressed]') ?? [])].map((button) => [
+      button.textContent,
+      button.getAttribute('aria-pressed'),
+    ]);
+    expect(switches).toEqual([
+      ['Shared moments only', 'true'],
+      ['Revelation', 'false'],
+      ['Hadith', 'true'],
+    ]);
+    expect(menu?.textContent).toContain('Display settings');
+    // Weave | List is in the menu too, for a phone.
+    expect(menu?.querySelector('[aria-label="View"]')).not.toBeNull();
+  });
+
   it('removes a life with a link to the weave without it, and not the last life', async () => {
     const root = await open({ entities });
     expect(
@@ -417,13 +457,15 @@ describe('weave v2’s canvas state, for lives', () => {
     expect(
       root.querySelector('a[aria-label="Remove Abū Bakr from this weave"]')?.getAttribute('href'),
     ).toBe(`/weaves/v2?entities=${MUHAMMAD}&cursor=event:${HIJRA}&view=list&shared=1&release=5`);
-    // The list's filter link turns the filter off and keeps the rest.
-    const toggle = [...root.querySelectorAll('a')].find(
-      (link) => link.textContent === 'Shared moments only',
+    // The filter is a switch in the View menu, on in the list as in the storyline; the list has no link of its own for it.
+    expect(root.querySelector('table')).not.toBeNull();
+    expect([...root.querySelectorAll('a')].map((link) => link.textContent)).not.toContain(
+      'Shared moments only',
     );
-    expect(toggle?.getAttribute('href')).toBe(
-      `/weaves/v2?entities=${entities}&cursor=event:${HIJRA}&view=list&release=5`,
+    const toggle = [...root.querySelectorAll('button[aria-pressed]')].find(
+      (button) => button.textContent === 'Shared moments only',
     );
+    expect(toggle?.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('opens a life that is not in the release as a 404', async () => {
@@ -442,7 +484,7 @@ describe('weave v2’s canvas state, for a period', () => {
       mode: 'lanes',
     });
     expect(root.querySelector('h1')?.textContent).toBe('2 lives');
-    expect(root.querySelector('table')).not.toBeNull();
+    expect(root.querySelectorAll('ol[aria-label] button')).toHaveLength(1);
     expect(root.textContent).toContain('Muhammad');
   });
 

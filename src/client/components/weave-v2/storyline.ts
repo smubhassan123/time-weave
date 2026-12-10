@@ -1,3 +1,4 @@
+import { labelDateYears, labelDates } from '@/shared/calendar';
 import type { DateWords } from '@/shared/calendar';
 import type { ComparisonResponse, NumrangeBounds } from '@/shared/model';
 import { addRational, negateRational, parseRational } from '@/shared/timing';
@@ -18,7 +19,7 @@ import { orderColumns } from './column-order';
  *
  * The spacing follows the order of the events, not a true scale. Nothing here dates anything: the
  * years between two rows only widen the step (and are labelled in whole years where a gap is long),
- * and every date shown is the event's own words (hard rule 5).
+ * and every date shown is the event's own years, never a midpoint (hard rule 5).
  */
 
 /** What a row is, in pixels, on the web and on a phone. */
@@ -85,8 +86,13 @@ export interface StorylineRow {
   readonly title: string;
   /** The row's centre, pixels from the top of the canvas. */
   readonly y: number;
-  /** The event's own date words, both calendars. */
-  readonly words: DateWords;
+  /**
+   * The years the event can fall in, in both calendars ("624", "589–591"); an open window reads
+   * "After …" or "Before …", and an event with no date at all has none.
+   */
+  readonly years: DateWords | null;
+  /** The years are a stretch of them, so a phone writes "between 589–591". */
+  readonly between: boolean;
   readonly key: boolean;
   /** The date is a window (between, before or after): its dots are dashed. */
   readonly window: boolean;
@@ -139,6 +145,8 @@ export interface PeriodBand {
 }
 
 export interface Storyline {
+  /** What a row is, in pixels (46 on the web, 40 on a phone), for the canvas's row buttons and washes. */
+  readonly unit: number;
   readonly rows: readonly StorylineRow[];
   /** Period mode: events that only might fall in the period, below the rows, with dots only. */
   readonly maybe: readonly StorylineRow[];
@@ -363,11 +371,14 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
     const isWindow = WINDOW_SHAPES.includes(mark.mark.shape);
     const extent = extents.get(mark.eventId);
     const shared = !isMaybe && mark.sharedWith.length > 1;
+    const years = extent === undefined ? null : (labelDateYears(extent) ?? labelDates(extent));
     return {
       eventId: mark.eventId,
       title: mark.title,
       y,
-      words: mark.words,
+      years,
+      // Only a window of the event's own, and only when its years are more than one ("589–591").
+      between: mark.mark.shape === 'between' && years?.ce.includes('–') === true,
       key: options.keyEventIds?.has(mark.eventId) === true,
       window: isMaybe || isWindow,
       rangeMark:
@@ -404,6 +415,7 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
   const openMaybe = maybe.findIndex((row) => row.eventId === options.openEventId);
   const selectedRow = rows[openAt] ?? maybe[openMaybe];
   return {
+    unit: size.unit,
     rows,
     maybe,
     maybeRule: maybe.length === 0 ? null : rule,

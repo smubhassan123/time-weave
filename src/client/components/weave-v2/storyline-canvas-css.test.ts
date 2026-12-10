@@ -1,0 +1,66 @@
+import { readFileSync } from 'node:fs';
+
+import { describe, expect, it } from 'vitest';
+
+const source = readFileSync(new URL('./storyline-canvas.module.css', import.meta.url), 'utf8');
+const [web = '', phone = ''] = source.split('@media (max-width: 719px)');
+
+describe('the storyline canvas’s styles (M86)', () => {
+  it('sets a title in Newsreader 16px on the web and 14px on a phone, bold for a key event and the selected row', () => {
+    expect(web).toMatch(/\.title\s*\{[^}]*font-family: var\(--font-serif\);[^}]*font-size: 16px;/);
+    expect(phone).toMatch(/\.title\s*\{[^}]*font-size: 14px;/);
+    expect(web).toMatch(
+      /\.key \.title,\s*\.row\[aria-current='true'\] \.title\s*\{[^}]*font-weight: 600;/,
+    );
+  });
+
+  it('puts the date in a column before the title on the web, and under it on a phone', () => {
+    expect(web).toMatch(/\.row\s*\{[^}]*grid-template-areas: 'when text';/);
+    expect(web).toMatch(/\.when\s*\{[^}]*justify-self: end;[^}]*text-align: right;/);
+    expect(phone).toMatch(/\.row\s*\{[^}]*grid-template-areas:\s*'text'\s*'when';/);
+    expect(phone).toMatch(/\.when\s*\{[^}]*justify-self: start;/);
+  });
+
+  it('draws threads 3px wide, frayed ends dashed, dots with paper, filled or dashed, and a gilt knot with a paper ring', () => {
+    expect(web).toMatch(/\.thread\s*\{[^}]*stroke-width: 3;/);
+    expect(web).toMatch(/\.fray\s*\{[^}]*stroke-dasharray: [^;]+;[^}]*stroke-width: 3;/);
+    expect(web).toMatch(/\.dot\s*\{[^}]*fill: var\(--paper\);[^}]*stroke: var\(--pigment\);/);
+    expect(web).toMatch(/\.dot\[data-key\]\s*\{[^}]*fill: var\(--pigment\);/);
+    expect(web).toMatch(/\.dot\[data-window\]\s*\{[^}]*stroke-dasharray:/);
+    expect(web).toMatch(/\.knot\s*\{[^}]*fill: var\(--gilt\);[^}]*stroke: var\(--paper\);/);
+    expect(web).toMatch(/\.knotCentre\s*\{[^}]*fill: var\(--paper\);/);
+  });
+
+  it('puts the second wash and a 2px rubric line on the selected row, and rubric on the ring of its knot', () => {
+    expect(web).toMatch(
+      /\.selected\s*\{[^}]*height: var\(--row\);[^}]*border-top: 2px solid var\(--rubric\);[^}]*background: var\(--wash-2\);/,
+    );
+    expect(web).toMatch(/\.ring\s*\{[^}]*stroke: var\(--rubric\);/);
+  });
+
+  it('gives a period a 14px strip with its name written down it', () => {
+    expect(web).toMatch(/\.strip\s*\{[^}]*width: 14px;[^}]*writing-mode: vertical-rl;/);
+  });
+
+  it('keeps the strip’s text readable: 12px, padded along the text (not across the 14px), above the rows', () => {
+    expect(web).toMatch(/\.strip\s*\{[^}]*z-index: 1;/);
+    expect(web).toMatch(/\.strip\s*\{[^}]*padding-inline: var\(--space-2\);/);
+    expect(web).toMatch(/\.strip\s*\{[^}]*font-size: 12px;/);
+    expect(web).not.toMatch(/\.strip\s*\{[^}]*padding-block/);
+  });
+
+  it('keeps a period’s label above the selected row’s wash, and its years on a line of their own', () => {
+    expect(web).toMatch(/\.bandLabel\s*\{[^}]*z-index: 1;/);
+    expect(web).toMatch(/\.bandWhen :global\(\.date\)\s*\{[^}]*display: flex;/);
+  });
+
+  it('colours the knot and the passage count in gilt, and never clips or cuts a title', () => {
+    expect(web).toMatch(/\.passages\s*\{[^}]*color: var\(--gilt\);/);
+    expect(source).not.toMatch(/text-overflow|line-clamp|overflow:\s*hidden;[^}]*\.title/);
+  });
+
+  it('scrolls inside the page, vertically, under the toolbar', () => {
+    expect(web).toMatch(/\.scroller\s*\{[^}]*overflow-y: auto;/);
+    expect(web).toMatch(/\.scroller\s*\{[^}]*height: calc\(100dvh - var\(--above\)/);
+  });
+});

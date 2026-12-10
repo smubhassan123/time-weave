@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
 
-import type { WeavesV2State } from '@/shared/model';
+import type { WeaveBand, WeavesV2State } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import type { LifeListItem } from './life-list';
+import { ReaderSwitchLink } from './reader-switch-link';
 import { LifeChips } from './weave/life-chips';
 import type { ChipLife } from './weave/life-chips';
+import { ToggleSwitch } from './weave/toggle-switch';
 import { ToolbarShare } from './weave/toolbar-share';
-import { ViewMenu, ViewMenuSettings } from './weave/view-menu';
+import { BandToggles, ViewMenu, ViewMenuSettings } from './weave/view-menu';
 import { ViewSwitch } from './weave/view-switch';
 import { WeaveV2AddLife } from './weave-v2-add-life';
 import styles from './weave-v2-toolbar.module.css';
@@ -26,12 +28,21 @@ export interface WeaveV2ToolbarProps {
   readonly listHref: string;
   /** The Share button. */
   readonly share: ReactNode;
+  /** Shared moments only, and the bands that are on: the View menu's switches. */
+  readonly sharedOnly: boolean;
+  readonly bands: readonly WeaveBand[];
+  readonly onSharedOnly: () => void;
+  readonly onBand: (band: WeaveBand) => void;
+  /** The same weave in the current weave (M86). */
+  readonly backHref: string;
 }
 
 /**
- * Weave v2's toolbar (M85), under the site header: on the web the lives as chips with "+ Add a
- * life" on the left, and Weave | List and Share on the right; on a phone the chips, Share, and a
- * settings button that opens the View menu (Weave | List and Display settings).
+ * Weave v2's toolbar (M85, M86), under the site header: on the web the lives as chips with "+ Add
+ * a life" on the left, and on the right "Back to the current weave", Weave | List, Share and the
+ * View menu (Shared moments only, the Revelation and Hadith bands, Display settings); on a phone
+ * the chips, Share, and a settings button that opens the View menu, which then also holds Weave |
+ * List and the way back.
  */
 export function WeaveV2Toolbar({
   title,
@@ -43,8 +54,14 @@ export function WeaveV2Toolbar({
   weaveHref,
   listHref,
   share,
+  sharedOnly,
+  bands,
+  onSharedOnly,
+  onBand,
+  backHref,
 }: WeaveV2ToolbarProps) {
   const switcher = <ViewSwitch current={current} weaveHref={weaveHref} listHref={listHref} />;
+  const back = <ReaderSwitchLink href={backHref} label={strings.weavesV2.back} />;
   return (
     <div className={styles.toolbar} role="group" aria-label={strings.weave.controls.label}>
       <h1 className="visually-hidden">{title}</h1>
@@ -53,11 +70,17 @@ export function WeaveV2Toolbar({
         className={styles.lives}
         add={<WeaveV2AddLife release={release} state={state} lives={allLives} />}
       />
+      <div className={styles.back}>{back}</div>
       <div className={styles.switch}>{switcher}</div>
       <ToolbarShare>{share}</ToolbarShare>
       <div className={styles.menu}>
         <ViewMenu>
-          {switcher}
+          <div className={styles.onPhone}>{switcher}</div>
+          <ToggleSwitch pressed={sharedOnly} onToggle={onSharedOnly}>
+            {strings.weave.controls.sharedOnly}
+          </ToggleSwitch>
+          <BandToggles bands={bands} onBand={onBand} />
+          <div className={styles.onPhone}>{back}</div>
           <ViewMenuSettings />
         </ViewMenu>
       </div>

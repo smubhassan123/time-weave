@@ -1,0 +1,166 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+
+import { WEAVE_BANDS, hrefs, weaveV1Href } from '@/shared/model';
+import type { ComparisonResponse, WeaveBand, WeavePassages, WeavesV2State } from '@/shared/model';
+
+import type { LifeListItem } from '../life-list';
+import type { UndatedEvents } from '../weave/list-rows';
+import { WeaveListBody } from '../weave/weave-list';
+import type { WeaveLifeView } from '../weave/weave-names';
+import { WeaveV2Toolbar } from '../weave-v2-toolbar';
+
+import { StorylineCanvas } from './storyline-canvas';
+
+/** A life of the weave as the page sends it: its names, and whether its thread ends. */
+export type WeaveV2Life = Pick<WeaveLifeView, 'id' | 'name' | 'arabic' | 'honorific'> & {
+  readonly isOngoing: boolean;
+};
+
+export interface WeaveV2ViewProps {
+  /** The release the weave was read in. */
+  readonly release: number;
+  /** The release the address pins, or `null` when it follows the current one. */
+  readonly pinned: number | null;
+  /** "4 lives": the page's heading, in the toolbar. */
+  readonly title: string;
+  /**
+   * The address as it was opened: the lives it names (none for a period alone), the period, the
+   * event the weave was at, the view and the display choices. Whether only shared moments are
+   * drawn, the bands, and the open event are the view's to change from here.
+   */
+  readonly state: WeavesV2State;
+  /** The lives of the weave in lane order. */
+  readonly lives: readonly WeaveV2Life[];
+  /** Every life of the release, for "+ Add a life". */
+  readonly allLives: readonly LifeListItem[];
+  /** The period's busiest people, which the current weave opens with when no life is named. */
+  readonly busiest: readonly string[];
+  readonly comparison: ComparisonResponse;
+  readonly undated: UndatedEvents;
+  readonly passages: WeavePassages;
+  /** The Share button of the toolbar. */
+  readonly share: ReactNode;
+}
+
+/**
+ * Weave v2's canvas state (M86, design 1b): the toolbar over the storyline, or over the list when
+ * the address says `view=list`. It holds what the reader changes without leaving the page: Shared
+ * moments only, the bands, and the open row, and keeps the address in step with them
+ * (`replaceState`), so a link to it opens the same view. The pane and the tray that show the open
+ * event are M88's.
+ */
+export function WeaveV2View({
+  release,
+  pinned,
+  title,
+  state,
+  lives,
+  allLives,
+  busiest,
+  comparison,
+  undated,
+  passages,
+  share,
+}: WeaveV2ViewProps) {
+  const [sharedOnly, setSharedOnly] = useState(state.sharedOnly === true);
+  const [bands, setBands] = useState<readonly WeaveBand[]>(state.bands ?? []);
+  const [open, setOpen] = useState<string | null>(state.open ?? null);
+
+  // What the address says now: the lives it named, and what the reader changed since it opened.
+  const { sharedOnly: _shared, bands: _bands, open: _open, ...fixed } = state;
+  const now: WeavesV2State = {
+    ...fixed,
+    ...(sharedOnly ? { sharedOnly } : {}),
+    ...(bands.length === 0 ? {} : { bands }),
+    ...(open === null ? {} : { open }),
+  };
+  const ids = lives.map((life) => life.id);
+  const address = hrefs.weavesV2(pinned, now);
+
+  // The address follows the view, never before the first change.
+  const touched = useRef(false);
+  useEffect(() => {
+    if (!touched.current) {
+      touched.current = true;
+      return;
+    }
+    window.history.replaceState(window.history.state, '', address);
+  }, [address]);
+
+  // The links keep the lives that are drawn, however the address named them.
+  const withLives: WeavesV2State = { ...now, entities: ids };
+  const { view: _view, ...withoutView } = withLives;
+  const toolbarLives = lives.map((life) => ({
+    ...life,
+    readHref: hrefs.lifeReading(release, life.id),
+    removeHref:
+      lives.length < 2
+        ? null
+        : hrefs.weavesV2(pinned, {
+            ...withLives,
+            entities: ids.filter((id) => id !== life.id),
+          }),
+  }));
+  const current = state.view === 'list' ? 'list' : 'weave';
+
+  const toggleBand = (band: WeaveBand) => {
+    setBands(WEAVE_BANDS.filter((each) => (each === band) !== bands.includes(each)));
+  };
+
+  return (
+    <>
+      <WeaveV2Toolbar
+        title={title}
+        release={pinned}
+        state={withLives}
+        lives={toolbarLives}
+        allLives={allLives}
+        current={current}
+        weaveHref={hrefs.weavesV2(pinned, withoutView)}
+        listHref={hrefs.weavesV2(pinned, { ...withoutView, view: 'list' })}
+        share={share}
+        sharedOnly={sharedOnly}
+        bands={bands}
+        onSharedOnly={() => {
+          setSharedOnly(!sharedOnly);
+        }}
+        onBand={toggleBand}
+        backHref={weaveV1Href(release, now, busiest)}
+      />
+      {current === 'list' ? (
+        <WeaveListBody
+          release={release}
+          comparison={comparison}
+          lives={lives}
+          undated={undated}
+          sharedOnly={sharedOnly}
+          currentEventId={state.eventId ?? null}
+          sharedToggleHref={null}
+          everyEvent
+        />
+      ) : (
+        <StorylineCanvas
+          comparison={comparison}
+          lives={lives}
+          passages={passages}
+          sharedOnly={sharedOnly}
+          bands={bands}
+          open={open}
+          target={state.open ?? state.eventId ?? null}
+          periodHref={(period) =>
+            hrefs.weavesV2(pinned, {
+              entities: ids,
+              period,
+              ...(state.dates === undefined ? {} : { dates: state.dates }),
+              ...(state.ages === undefined ? {} : { ages: state.ages }),
+            })
+          }
+          onOpen={setOpen}
+        />
+      )}
+    </>
+  );
+}

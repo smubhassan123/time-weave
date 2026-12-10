@@ -21,28 +21,30 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 - **FU-167** (from M48b) Keyboard and focus on the public pages, checked by reading the code only (`docs/reviews/m48-launch-review.md`): the skip link lands on `<main id="main">`, the display settings dialog takes focus in and gives it back to its button, the weave pane and the sheet hand focus back to the mark, the contents rail opens and closes by keyboard, and the focus ring (`:focus-visible`) shows on every pigment and in dark appearance. Check Tab and Shift+Tab through each page type in a browser test. → M49
 - **FU-168** (from M48b) Right-to-left and screen reader checks that need a browser: the tab title and history entry of a page whose title holds an Arabic name (`titled` isolates each part with U+2068 and U+2069), the `aria-label`s that hold names and titles (`isolate`), mixed-direction lines (a name in both scripts, a source title, a search match), the weave's lane heads with an Arabic name, 200% text and a 320-pixel width, light and dark appearance, and the weave's scroll with `prefers-reduced-motion` (`scrollToLine`, `weave-view.tsx`). → M49
+- **FU-240** (from M86) Browser checks of the weave v2 storyline, which unit tests cannot make: it opens scrolled to the `cursor=` row on a real window, it fills the window under the toolbar (`--above`, measured in `storyline-canvas.tsx`), Tab walks only the rows drawn when there are more than 300 (`aria-posinset`), a date column that shows both calendars stays in its 150px, and the sticky period label and the vertical strip look as the mockups do on a phone. → M49
 - **FU-161** (from M47b) The canvas draws only the marks near the view, so Tab walks the marks drawn and a screen reader meets only those (each says its place among all, `aria-posinset`); the list view has them all. Check Tab and focus across the drawn region, and with a screen reader, in a browser test. → M49
-
-## M86
-
-- **FU-236** (from M85, PR #111) Move Shared moments only and the Revelation/Hadith band toggles into the phone View menu when the storyline replaces the list body (design README "Toolbar"). → M86
 
 ## M87
 
 - **FU-237** (from M85, PR #111) `getReleaseWeavePeriods` already returns each period's `extent` and `busiest` people; read them for `?period=` instead of a second read. → M87
+- **FU-241** (from M86) `WeaveV2View` does not tell the canvas or `layoutStoryline` about `period=`, so a `?period=` weave is drawn as its lives with their period bands and no header. In period mode pass `period` to the layout (rows and `maybe` rows), draw the header and the rule, and leave out the bands and strips. → M87
+
+## M88
+
+- **FU-242** (from M86) The open row is the view's state (`WeaveV2View`, `onOpen(eventId)` only sets it and writes `open=`), and the canvas scrolls only when it opens and when its target row moves. The pane needs a way to close (open back to `null`), stepping that scrolls to the row, and a canvas that narrows to 520px and then scrolls sideways (`.scroller` is `overflow-x: hidden`). → M88
+
+## v1 retirement
+
+- **FU-243** (from M84) `storyline.ts` repeats `SECONDS_PER_YEAR` because `scale.ts` keeps it private and M84 leaves v1's layout files unchanged. Share one constant when v1 is retired. → v1 retirement
 
 ## P1
 
 - **FU-92** (from M44) "Download the data behind this view" (CSV and JSON, W12, M14) is left out of the share section (`src/client/components/share-section.tsx`) until exports exist. → P1
 
-## M86
-
-- **FU-233** (from M84) No event is marked "key" in the data (`EventSummary` has no such flag), so `layoutStoryline` takes an optional `keyEventIds` set and marks nothing key without it. Decide where key events come from (an author flag, or a rule such as central-figure events) before drawing bold titles and filled dots. → M86
-- **FU-234** (from M84) The v1 list view drops crowded events (`listOfWeave` calls `layoutWeave` without `keep`), while the storyline keeps every event, so v2 can show more rows than the v1 list for the same lives. The order is shared (`eventsInOrder`). When `view=list` is wired to v2, pass `keep` for every event so the two agree. → M86
-- **FU-235** (from M84) `storyline.ts` repeats `SECONDS_PER_YEAR` because `scale.ts` keeps it private and M84 leaves v1's layout files unchanged. Share one constant when v1 is retired. → v1 retirement
-
 ## Any
 
+- **FU-239** (from M86) A storyline row sits at the spacing the layout gives it, and the layout does not measure text, so a title that wraps to three lines (a phone with six lives leaves about 220px for it) runs into the rows beside it, though every title is still printed in full. Let `layoutStoryline` take a height for each row (an estimate of its lines) if long titles show it. → Any
+- **FU-238** (from M86) Key events need a source, e.g. an author "key event" flag on events in the release; until then nothing is key. The storyline already draws a key event (bold title, filled dot, paper knot centre) from the layout's `key` flag, and the page passes no `keyEventIds`. → Any
 - **FU-180** (from M50) The Sources editor can attach only a PDF that is already uploaded and verified (from an event's attachments); a PDF cannot be uploaded from the Sources page itself (`source-editor.tsx` lists `loadSourceEditor`'s `files`). Offer the same upload as the event editor's media list. → next change to the Sources editor
 - **FU-181** (from M50) A source that was archived leaves the list (`listSourcesFrom`) and has no page to open (`loadSourceEditor` answers `null`), and the app has no restore for any archived record (`archive` has no inverse operation), so the only way back is undoing the archive edit. A citation of an archived source shows its title under the cite control but cannot be fixed from the source. Add "Show archived" to the list and an unarchive operation for all record types. → the milestone that adds restoring
 - **FU-182** (from M50) A record cites a source once, at one place (`source_links` keeps one row per source and target revision), so a book cited at two pages by one event needs the second citation on a participation or in a quotation. Widen the key to `(.., source_id, coalesce(locator, ''))` if authors need two pages of one source on one record. → next change to `source_links`

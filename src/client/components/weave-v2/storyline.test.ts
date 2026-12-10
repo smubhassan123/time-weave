@@ -112,7 +112,7 @@ describe('the same weave', () => {
     );
   });
 
-  it('has the rows of the list view, in its order and with its words', () => {
+  it('has the rows of the list view, in its order', () => {
     const response = releaseOne(3);
     const listed = listOfWeave(
       response,
@@ -121,7 +121,6 @@ describe('the same weave', () => {
     ).sections.flatMap((section) => section.rows);
     const storyline = layout(response);
     expect(storyline.rows.map((row) => row.eventId)).toEqual(listed.map((row) => row.eventId));
-    expect(storyline.rows.map((row) => row.words)).toEqual(listed.map((row) => row.words));
   });
 });
 
@@ -322,6 +321,28 @@ describe('the date column', () => {
     ],
   });
 
+  it('has the years an event can fall in, short, and a phone reads "between" for a stretch of them', () => {
+    const storyline = layout(releaseOne(3));
+    // A day is its year in both calendars; a window is the years it touches.
+    expect(rowOf(storyline, 101)).toMatchObject({
+      years: { ah: null, ce: '570 CE' },
+      between: false,
+    });
+    expect(rowOf(storyline, 112)).toMatchObject({
+      years: { ah: '2 AH', ce: '624 CE' },
+      between: false,
+    });
+    expect(rowOf(storyline, 102)).toMatchObject({
+      years: { ah: null, ce: '588–590 CE' },
+      between: true,
+    });
+    expect(rowOf(storyline, 108).years).toEqual({ ah: null, ce: '612–622 CE' });
+    // The words are the same on a phone: only how it writes them differs.
+    expect(layout(releaseOne(3), phone).rows.map((row) => row.years)).toEqual(
+      storyline.rows.map((row) => row.years),
+    );
+  });
+
   it('has a range mark of 5px a year for a window, at most 56px, on the web only', () => {
     const storyline = layout(response);
     expect(rowOf(storyline, 100).rangeMark).toBe(10);
@@ -343,9 +364,9 @@ describe('the date column', () => {
 describe('no date from the order', () => {
   it('has only each event’s own words, and none for a gap', () => {
     const storyline = layout(oneLife([0, 1, 27]));
-    const own = layout(oneLife([0, 1, 27]), phone).rows.map((row) => row.words);
-    expect(storyline.rows.map((row) => row.words)).toEqual(own);
-    expect(new Set(storyline.rows.map((row) => row.words.ce)).size).toBe(3);
+    const own = layout(oneLife([0, 1, 27]), phone).rows.map((row) => row.years);
+    expect(storyline.rows.map((row) => row.years)).toEqual(own);
+    expect(new Set(storyline.rows.map((row) => row.years?.ce)).size).toBe(3);
     expect(storyline.gaps).toHaveLength(1);
     expect(Object.keys(storyline.gaps[0] ?? {}).sort()).toEqual(['afterRow', 'y', 'years']);
   });
@@ -363,7 +384,8 @@ describe('no date from the order', () => {
       ],
     });
     const storyline = layout(open);
-    expect(rowOf(storyline, 100).words.ce).toMatch(/after/i);
+    expect(rowOf(storyline, 100).years?.ce).toMatch(/after/i);
+    expect(rowOf(storyline, 100).between).toBe(false);
     // Before it, in time, is nothing: with no lower side the gap adds no years.
     const before = comparison({
       lives: [{ n: 1, born: years(-10), died: years(500) }],
@@ -675,6 +697,17 @@ describe('a crowd of events', () => {
   it('leaves none out: every title has a row', () => {
     const at = [...Array.from({ length: 30 }, (_, index) => index / 100), 80];
     expect(layout(oneLife(at)).rows).toHaveLength(31);
+  });
+
+  it('is the list’s too once the list asks for every event, though the current weave’s list drops them', () => {
+    const response = oneLife([...Array.from({ length: 30 }, (_, index) => index / 100), 80]);
+    const none = { events: [], participations: [] };
+    const listed = (everyEvent: boolean) =>
+      listOfWeave(response, none, false, everyEvent).sections.flatMap((section) => section.rows);
+    expect(listed(false).length).toBeLessThan(31);
+    expect(listed(true).map((row) => row.eventId)).toEqual(
+      layout(response).rows.map((row) => row.eventId),
+    );
   });
 });
 
