@@ -81,3 +81,11 @@ describe('weave v2’s toolbar', () => {
     expect(toolbar.web).toMatch(/\.switch > div > \*\s*\{[^}]*min-width: 80px;/);
   });
 });
+
+describe('the chips’ "+ Add a life"', () => {
+  it('styles only its link or button, so the closed sheet beside it on weave v2 stays hidden', () => {
+    const chips = css('./weave/life-chips.module.css');
+    expect(chips).not.toMatch(/\.add > \*/);
+    expect(chips).toMatch(/\.add > :is\(a, button\)\s*\{[^}]*display: flex;/);
+  });
+});

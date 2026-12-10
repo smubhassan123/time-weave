@@ -26,7 +26,7 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## M87
 
-- **FU-236** (from M85, PR #111) `getReleaseWeavePeriods` already returns each period's `extent` and `busiest` people; read them for `?period=` instead of a second read. → M87
+- **FU-237** (from M85, PR #111) `getReleaseWeavePeriods` already returns each period's `extent` and `busiest` people; read them for `?period=` instead of a second read. → M87
 - **FU-241** (from M86) `WeaveV2View` does not tell the canvas or `layoutStoryline` about `period=`, so a `?period=` weave is drawn as its lives with their period bands and no header. In period mode pass `period` to the layout (rows and `maybe` rows), draw the header and the rule, and leave out the bands and strips. → M87
 
 ## M88
@@ -35,7 +35,7 @@ Open items only, grouped by the milestone that should do them. Format and rules:
 
 ## v1 retirement
 
-- **FU-237** (from M84) `storyline.ts` repeats `SECONDS_PER_YEAR` because `scale.ts` keeps it private and M84 leaves v1's layout files unchanged. Share one constant when v1 is retired. → v1 retirement
+- **FU-243** (from M84) `storyline.ts` repeats `SECONDS_PER_YEAR` because `scale.ts` keeps it private and M84 leaves v1's layout files unchanged. Share one constant when v1 is retired. → v1 retirement
 
 ## P1
 
