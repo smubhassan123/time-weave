@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { Fragment } from 'react';
-import type { CSSProperties, MouseEvent, Ref, UIEvent } from 'react';
+import type { MouseEvent, Ref, UIEvent } from 'react';
 
+import { vars } from '@/client/helpers/css-vars';
 import type { DateWords } from '@/shared/calendar';
 import { fillTemplate, plural } from '@/shared/helpers';
 import { hrefs } from '@/shared/model';
@@ -29,6 +30,7 @@ import type {
   WeaveLayout,
 } from './layout';
 import type { MarkShape } from './marks';
+import { PassageMarker } from './passage-marker';
 import type { Crossing } from './reading-line';
 import { visibleSlice } from './virtual';
 import type { View } from './virtual';
@@ -43,9 +45,6 @@ export interface MarkKey {
   readonly eventId: string;
   readonly laneIndex: number;
 }
-
-/** CSS custom properties are not in `CSSProperties`; this is the one place that says so. */
-const vars = (values: Record<`--${string}`, string | number>): CSSProperties => values;
 
 const px = (value: number) => `${String(Math.round(value * 100) / 100)}px`;
 
@@ -238,7 +237,7 @@ function Mark({
         />
       </a>
       {placed.wide ? null : <MarkParts band={placed} shape={shape} />}
-      {tagged ? <PassageMarker /> : null}
+      {tagged ? <PassageMarker className={styles.passageMark} /> : null}
       {placed.mark.pending.length > 0 ? (
         <span className={styles.pendingBadge} aria-hidden="true">
           {text.badge.pending}
@@ -246,15 +245,6 @@ function Mark({
       ) : null}
       {merged ? <Badges placed={placed} pigmentOf={pigmentOf} /> : null}
     </li>
-  );
-}
-
-/** A small open book above a mark whose event has passages tied to it (the words say so too). */
-function PassageMarker() {
-  return (
-    <svg className={styles.passageMark} viewBox="0 0 10 8" aria-hidden="true">
-      <path d="M1 1.5C3 .8 4.3 1 5 1.8 5.7 1 7 .8 9 1.5V7C7 6.3 5.7 6.5 5 7.2 4.3 6.5 3 6.3 1 7Z" />
-    </svg>
   );
 }
 

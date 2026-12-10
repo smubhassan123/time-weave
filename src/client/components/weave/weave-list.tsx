@@ -3,7 +3,7 @@ import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 
 import { fillTemplate, plural } from '@/shared/helpers';
-import { hrefs } from '@/shared/model';
+import { hrefs, weaveV2Href } from '@/shared/model';
 import type { ComparisonResponse, ComparisonState, WeaveBand } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -100,8 +100,10 @@ export interface WeaveListBodyProps {
   readonly sharedOnly: boolean;
   /** The event the reader was at, which the table marks. */
   readonly currentEventId: string | null;
-  /** The same list with the shared-moments filter turned the other way. */
-  readonly sharedToggleHref: string;
+  /** The same list with the shared-moments filter turned the other way; `null` when the page's own menu has it. */
+  readonly sharedToggleHref: string | null;
+  /** Every event is listed, none left out for being crowded (weave v2, whose storyline draws them all). */
+  readonly everyEvent?: boolean;
 }
 
 /**
@@ -118,8 +120,13 @@ export function WeaveListBody({
   sharedOnly,
   currentEventId,
   sharedToggleHref,
+  everyEvent = false,
 }: WeaveListBodyProps) {
-  const { sections, dated, undated: undatedCount } = listOfWeave(comparison, undated, sharedOnly);
+  const {
+    sections,
+    dated,
+    undated: undatedCount,
+  } = listOfWeave(comparison, undated, sharedOnly, everyEvent);
   const events = plural(dated + undatedCount, text.events);
   const lead = fillTemplate(undatedCount === 0 ? text.lead : text.leadUndated, {
     events,
@@ -129,13 +136,15 @@ export function WeaveListBody({
     <div className={styles.body}>
       <div className={styles.controls}>
         <p className={styles.lead}>{lead}</p>
-        <Link
-          href={sharedToggleHref}
-          className={styles.toggle}
-          aria-current={sharedOnly ? 'true' : undefined}
-        >
-          {text.sharedOnly}
-        </Link>
+        {sharedToggleHref === null ? null : (
+          <Link
+            href={sharedToggleHref}
+            className={styles.toggle}
+            aria-current={sharedOnly ? 'true' : undefined}
+          >
+            {text.sharedOnly}
+          </Link>
+        )}
       </div>
       {sections.length === 0 ? (
         <p className={styles.empty}>{text.empty}</p>
@@ -249,6 +258,7 @@ export function WeaveList({
         weaveHref={hrefs.comparison(release, { ...state, sharedOnly })}
         listHref={hrefs.comparison(release, { ...state, sharedOnly, view: 'list' })}
         share={share}
+        v2Href={weaveV2Href(release, { ...state, sharedOnly, view: 'list' })}
       />
       <WeaveListBody
         release={release}

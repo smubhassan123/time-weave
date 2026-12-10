@@ -274,6 +274,18 @@ describe('the list view', () => {
     );
   });
 
+  it('links to the same list in weave v2, and not from the author’s preview, which v2 cannot read', () => {
+    const entities = lives.map((life) => life.id).join(',');
+    const links = (root: HTMLElement) =>
+      [...root.querySelectorAll('a')]
+        .filter((link) => link.textContent === 'Try the new weave')
+        .map((link) => link.getAttribute('href'));
+    expect(links(render({ sharedOnly: true }))).toEqual(
+      Array(2).fill(`/weaves/v2?entities=${entities}&cursor=event:${id(BADR)}&view=list&shared=1`),
+    );
+    expect(links(render({ release: 0 }))).toEqual([]);
+  });
+
   it('cannot remove the last life from the toolbar', () => {
     const [only] = lives;
     const root = render({ lives: only === undefined ? [] : [only] });

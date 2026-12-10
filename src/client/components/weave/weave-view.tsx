@@ -18,6 +18,7 @@ import {
   crossSectionAtText,
   displayOverridesOf,
   hrefs,
+  weaveV2Href,
 } from '@/shared/model';
 import type { ComparisonResponse, ComparisonState, WeaveBand, WeavePassages } from '@/shared/model';
 import { strings } from '@/shared/strings';
@@ -581,6 +582,15 @@ export function WeaveView({
           listHref={listHref}
           jump={docked ? null : jumpForm}
           share={share}
+          v2Href={weaveV2Href(release, {
+            entities: ids,
+            mode,
+            ...where,
+            sharedOnly,
+            bands,
+            ...(openEventId === null ? {} : { open: openEventId }),
+            ...(perspectiveId === null ? {} : { as: perspectiveId }),
+          })}
           viewOptions={
             <>
               <ViewOptions

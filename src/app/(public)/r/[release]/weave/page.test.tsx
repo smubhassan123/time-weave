@@ -326,6 +326,23 @@ describe('the weave page', () => {
     expect(open).toContain('The meeting');
   });
 
+  it('links to the same weave in weave v2, with the lives, the open event and who it is read as, as a weave and as a list', async () => {
+    const lives = LIVES.join(',');
+    const href = async (extra: Record<string, string>) =>
+      /<a [^>]*href="(\/weaves\/v2[^"]*)"[^>]*>Try the new weave<\/a>/
+        .exec(await render({ ...query, ...extra }))?.[1]
+        ?.replaceAll('&amp;', '&');
+    expect(await href({})).toBe(`/weaves/v2?entities=${lives}`);
+    expect(await href({ open: SHARED, as: ALI, cursor: `event:${SHARED}` })).toBe(
+      `/weaves/v2?entities=${lives}&open=${SHARED}&as=${ALI}&cursor=event:${SHARED}`,
+    );
+    expect(await href({ view: 'list', shared: '1' })).toBe(
+      `/weaves/v2?entities=${lives}&view=list&shared=1`,
+    );
+    // It is in the bar on the web and again in the View menu for a phone.
+    expect((await render()).match(/>Try the new weave</g)).toHaveLength(2);
+  });
+
   it('opens with the reading line panel, and takes a date or a year as where the line is', async () => {
     expect(await render()).toContain('aria-label="At the reading line"');
     expect(await render({ ...query, cursor: 'date:86400' })).toContain('At the reading line');

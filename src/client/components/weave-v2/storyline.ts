@@ -139,6 +139,8 @@ export interface PeriodBand {
 }
 
 export interface Storyline {
+  /** What a row is, in pixels (46 on the web, 40 on a phone), for the canvas's row buttons and washes. */
+  readonly unit: number;
   readonly rows: readonly StorylineRow[];
   /** Period mode: events that only might fall in the period, below the rows, with dots only. */
   readonly maybe: readonly StorylineRow[];
@@ -404,6 +406,7 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
   const openMaybe = maybe.findIndex((row) => row.eventId === options.openEventId);
   const selectedRow = rows[openAt] ?? maybe[openMaybe];
   return {
+    unit: size.unit,
     rows,
     maybe,
     maybeRule: maybe.length === 0 ? null : rule,

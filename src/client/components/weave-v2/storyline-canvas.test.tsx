@@ -1,0 +1,619 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { ComparisonResponse, WeaveBand } from '@/shared/model';
+
+import { polyfillDialog } from '../testing/dialog';
+import { WINDOW_HEIGHT } from '../weave/scale';
+import { between, comparison, event, id, passage, weavePassages } from '../weave/testing/builders';
+
+import { layoutStoryline } from './storyline';
+import { StorylineCanvas, VIRTUAL_ROWS } from './storyline-canvas';
+import type { StorylineCanvasProps } from './storyline-canvas';
+import { KEY_EVENTS, releaseOne } from './testing/release-one';
+import { WeaveV2View } from './weave-v2-view';
+import type { WeaveV2ViewProps } from './weave-v2-view';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/weaves/v2' }));
+
+beforeAll(polyfillDialog);
+
+/** What the browser says of the window: a phone is under 720px wide, and the canvas has a width. */
+let phone = false;
+let canvasWidth = 1280;
+beforeEach(() => {
+  phone = false;
+  canvasWidth = 1280;
+  window.matchMedia = ((query: string) => ({
+    matches: phone && query.includes('719'),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+    configurable: true,
+    get: () => canvasWidth,
+  });
+  window.history.replaceState(null, '', '/weaves/v2');
+});
+
+let container: HTMLDivElement;
+let root: Root;
+beforeEach(() => {
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  container.remove();
+});
+
+const NAMES = ['Muhammad', 'Abū Bakr', 'ʿUmar', 'ʿAlī', 'ʿUthmān', 'Khadījah'];
+const lifeOf = (n: number) => ({
+  id: id(n),
+  name: NAMES[n - 1] ?? `Life ${String(n)}`,
+  arabic: undefined,
+  honorific: undefined,
+  isOngoing: false,
+});
+const livesOf = (response: ComparisonResponse) =>
+  response.lanes.map((lane, at) => lifeOf(Number(lane.entityId.slice(-1)) || at + 1));
+
+const [REVELATION, BADR] = [104, 112].map(id) as [string, string];
+const PASSAGES = weavePassages({
+  passages: [
+    passage(1, '96:1-5', { eventNs: [104] }),
+    passage(2, '74:1-7', { eventNs: [104] }),
+    passage(3, 'Bukhari 3', { kind: 'hadith', eventNs: [104, 112] }),
+    passage(4, '8:1', { eventNs: [112] }),
+  ],
+  events: [],
+});
+const NO_PASSAGES = weavePassages({ passages: [], events: [] });
+
+const world = releaseOne(3);
+const web = { phone: false, width: 1280, sharedOnly: false };
+
+function canvasProps(extra: Partial<StorylineCanvasProps> = {}): StorylineCanvasProps {
+  return {
+    comparison: world,
+    lives: livesOf(world),
+    passages: PASSAGES,
+    sharedOnly: false,
+    bands: [],
+    open: null,
+    target: null,
+    periodHref: (eventId) => `/weaves/v2?period=${eventId}`,
+    onOpen: vi.fn(),
+    ...extra,
+  };
+}
+
+function draw(extra: Partial<StorylineCanvasProps> = {}): HTMLElement {
+  act(() => {
+    root.render(<StorylineCanvas {...canvasProps(extra)} />);
+  });
+  return container;
+}
+
+/** What a test looked for and needs, or a failure that says it is not there. */
+function found<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) {
+    throw new Error('Not in the page.');
+  }
+  return value;
+}
+
+const rowButtons = (page: ParentNode) => [...page.querySelectorAll<HTMLElement>('ol button')];
+const marks = (page: ParentNode, kind: 'dot' | 'knot') => [
+  ...page.querySelectorAll(`circle[data-mark="${kind}"]`),
+];
+const layout = (response: ComparisonResponse, options = web) =>
+  layoutStoryline({ comparison: response, lives: livesOf(response) }, options);
+
+describe('the rows of the storyline', () => {
+  it('is a button for each event of the layout, in time order, with its title in full and its date', () => {
+    const page = draw();
+    const expected = layout(world).rows;
+    const buttons = rowButtons(page);
+    expect(expected.length).toBeGreaterThan(15);
+    expect(buttons).toHaveLength(expected.length);
+    expected.forEach((row, at) => {
+      const button = buttons[at];
+      expect(button?.textContent).toContain(row.title);
+      expect(button?.querySelector('.date')?.textContent).toContain(row.words.ce);
+    });
+    // Nothing of a title is cut: it is the whole text of its element.
+    expect(buttons[0]?.querySelector('span > span')?.textContent).toBe('Birth of the Prophet');
+  });
+
+  it('says the passage count of an event that has passages, and nothing of one that has none', () => {
+    const page = draw();
+    const rows = layout(world).rows;
+    const buttonOf = (eventId: string) =>
+      rowButtons(page)[rows.findIndex((row) => row.eventId === eventId)];
+    expect(buttonOf(REVELATION)?.textContent).toContain('3 passages');
+    expect(buttonOf(BADR)?.textContent).toContain('2 passages');
+    expect(buttonOf(id(101))?.textContent).not.toContain('passage');
+    expect(page.textContent).not.toContain('1 passages');
+  });
+
+  it('marks the rows of a band that is on with the passage marker, and leaves the others without', () => {
+    const bands: WeaveBand[] = ['hadith'];
+    const page = draw({ bands });
+    const rows = layout(world).rows;
+    const buttonOf = (eventId: string) =>
+      rowButtons(page)[rows.findIndex((row) => row.eventId === eventId)];
+    // Only the hadith are marked: Bukhari 3 is said at the first revelation and at Badr.
+    expect(buttonOf(REVELATION)?.querySelector('svg')).not.toBeNull();
+    expect(buttonOf(BADR)?.querySelector('svg')).not.toBeNull();
+    expect(rowButtons(page).filter((button) => button.querySelector('svg'))).toHaveLength(2);
+    act(() => {
+      root.render(<StorylineCanvas {...canvasProps({ bands: [] })} />);
+    });
+    expect(container.querySelector('ol svg')).toBeNull();
+    expect(container.textContent).toContain('3 passages');
+  });
+
+  it('gives a window on the web a range mark under its date, and a phone none (its date is a line under the title)', () => {
+    const page = draw();
+    const row = layout(world).rows.find((one) => one.eventId === id(102));
+    expect(row?.rangeMark).not.toBeNull();
+    const button = rowButtons(page)[layout(world).rows.findIndex((one) => one.eventId === id(102))];
+    const mark = button?.querySelector<HTMLElement>('.date ~ span[aria-hidden="true"]');
+    expect(mark).not.toBeNull();
+    expect(parseFloat(found(mark).style.width)).toBeCloseTo(row?.rangeMark ?? 0, 3);
+
+    phone = true;
+    canvasWidth = 375;
+    act(() => {
+      root.unmount();
+      root = createRoot(container);
+    });
+    draw();
+    expect(container.querySelector('.date ~ span[aria-hidden="true"]')).toBeNull();
+    // The date comes after the title in each row, which the phone's CSS puts on its own line under it.
+    const first = rowButtons(container)[0];
+    expect(first?.children[0]?.textContent).toBe('Birth of the Prophet');
+    expect(first?.children[1]?.textContent).toContain('570');
+  });
+
+  it('is bold for the selected row, which says so, and for a key event of the layout', () => {
+    const page = draw({ open: BADR, keyEventIds: new Set(KEY_EVENTS) });
+    const rows = layout(world).rows;
+    const selected = page.querySelectorAll('ol button[aria-current="true"]');
+    expect(selected).toHaveLength(1);
+    expect(selected[0]).toBe(rowButtons(page)[rows.findIndex((row) => row.eventId === BADR)]);
+    // The key events are the ones the layout is told of; with none nothing is key.
+    const keyDots = marks(page, 'dot').filter((dot) => dot.hasAttribute('data-key'));
+    expect(keyDots.length).toBeGreaterThan(0);
+    act(() => {
+      root.render(<StorylineCanvas {...canvasProps({ open: BADR })} />);
+    });
+    expect(marks(container, 'dot').filter((dot) => dot.hasAttribute('data-key'))).toHaveLength(0);
+  });
+});
+
+describe('the threads, dots and knots of the storyline', () => {
+  it('draws a dot for each life of an event of one life, and one knot for an event of several', () => {
+    const page = draw();
+    const { rows } = layout(world);
+    expect(marks(page, 'dot')).toHaveLength(rows.reduce((sum, row) => sum + row.dots.length, 0));
+    expect(marks(page, 'knot')).toHaveLength(rows.filter((row) => row.knot !== null).length);
+    expect(marks(page, 'knot').length).toBeGreaterThan(0);
+    // The dot of a date that is a window is dashed; the others are not.
+    const windows = rows.filter((row) => row.window).reduce((sum, row) => sum + row.dots.length, 0);
+    expect(marks(page, 'dot').filter((dot) => dot.hasAttribute('data-window'))).toHaveLength(
+      windows,
+    );
+    expect(windows).toBeGreaterThan(0);
+  });
+
+  it('gives a knot the same radius for two lives and for three: 8 on the web and 7 on a phone', () => {
+    const shared = (lives: number) =>
+      comparison({
+        lives: Array.from({ length: lives }, (_, at) => ({
+          n: at + 1,
+          born: between(-50, -40),
+          died: between(900, 910),
+        })),
+        events: [event({ n: 100, start: between(100, 101) })],
+        parts: Array.from({ length: lives }, (_, at) => [at + 1, 100] as const),
+      });
+    const radii = (response: ComparisonResponse) =>
+      marks(draw({ comparison: response, lives: livesOf(response) }), 'knot').map((knot) =>
+        knot.getAttribute('r'),
+      );
+    expect(radii(shared(2))).toEqual(['8']);
+    expect(radii(shared(3))).toEqual(['8']);
+    phone = true;
+    canvasWidth = 375;
+    act(() => {
+      root.unmount();
+      root = createRoot(container);
+    });
+    expect(radii(shared(2))).toEqual(['7']);
+    expect(radii(shared(3))).toEqual(['7']);
+  });
+
+  it('draws a thread for each life, with its initial at the top, and dashes the frayed ends', () => {
+    const page = draw();
+    const threads = [...page.querySelectorAll('svg path')];
+    expect(threads).toHaveLength(3);
+    expect(page.querySelectorAll('svg text')).toHaveLength(3);
+    expect([...page.querySelectorAll('svg text')].map((text) => text.textContent)).toEqual(
+      layout(world).columns.map((column) => {
+        const name = livesOf(world).find((life) => life.id === column.entityId)?.name ?? '';
+        return name
+          .replace(/[^A-Za-z]/, '')
+          .charAt(0)
+          .toUpperCase();
+      }),
+    );
+    const frayed = layout(world).columns.reduce(
+      (sum, column) =>
+        sum +
+        (column.thread?.frayedStart === true ? 1 : 0) +
+        (column.thread?.frayedEnd === true ? 1 : 0),
+      0,
+    );
+    expect(frayed).toBeGreaterThan(0);
+    expect(page.querySelectorAll('svg line')).toHaveLength(frayed);
+  });
+
+  it('keeps the drawing out of the reach of a screen reader and out of the way of the rows', () => {
+    const page = draw();
+    expect(page.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(page.querySelectorAll('ol')).toHaveLength(1);
+    expect(page.querySelector('ol')?.getAttribute('aria-label')).toBe(
+      'Events of this weave, in time order',
+    );
+  });
+
+  it('draws only knots when only the shared moments are asked for', () => {
+    const page = draw({ sharedOnly: true });
+    const { rows } = layout(world, { ...web, sharedOnly: true });
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.length).toBeLessThan(layout(world).rows.length);
+    expect(rowButtons(page)).toHaveLength(rows.length);
+    expect(marks(page, 'dot')).toHaveLength(0);
+    expect(marks(page, 'knot')).toHaveLength(rows.length);
+  });
+
+  it('rings the selected row’s knot in rubric', () => {
+    const page = draw({ open: BADR });
+    expect(page.querySelectorAll('svg circle:not([data-mark])')).toHaveLength(1);
+    expect(draw({ open: id(101) }).querySelectorAll('svg circle:not([data-mark])')).toHaveLength(1);
+  });
+});
+
+describe('the gaps and the periods of the storyline', () => {
+  it('writes a shortened stretch as "N years" in italics between the rows', () => {
+    const page = draw();
+    const { gaps } = layout(world);
+    expect(gaps.length).toBeGreaterThan(0);
+    const written = [...page.querySelectorAll('p')].map((gap) => gap.textContent);
+    expect(written).toEqual(gaps.map((gap) => `${String(gap.years)} years`));
+  });
+
+  it('writes each period’s name, years and events at the right edge on the web, with a link to it', () => {
+    const page = draw();
+    const { bands } = layout(world);
+    expect(bands.length).toBeGreaterThan(1);
+    expect(bands.every((band) => !band.narrow)).toBe(true);
+    for (const band of bands) {
+      expect(page.textContent).toContain(band.name);
+      expect(page.textContent).toContain(`${String(band.eventCount)} event`);
+    }
+    const links = [...page.querySelectorAll('a')];
+    expect(links.map((link) => link.textContent)).toEqual(bands.map(() => 'See this period ›'));
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      bands.map((band) => `/weaves/v2?period=${band.eventId}`),
+    );
+  });
+
+  it('is a strip down the left edge under 760px, the name and years written in it, and the strip is the link', () => {
+    canvasWidth = 700;
+    const page = draw();
+    const { bands } = layout(world, { ...web, width: 700 });
+    expect(bands.every((band) => band.narrow)).toBe(true);
+    const links = [...page.querySelectorAll('a')];
+    expect(links).toHaveLength(bands.length);
+    links.forEach((link, at) => {
+      expect(link.textContent).toContain(bands[at]?.name);
+      expect(link.getAttribute('href')).toBe(`/weaves/v2?period=${bands[at]?.eventId ?? ''}`);
+    });
+    expect(page.textContent).not.toContain('See this period');
+  });
+
+  it('draws a phone’s strips too, whatever the width', () => {
+    phone = true;
+    canvasWidth = 375;
+    const page = draw();
+    expect([...page.querySelectorAll('a')]).toHaveLength(
+      layout(world, { phone: true, width: 375, sharedOnly: false }).bands.length,
+    );
+    expect(page.textContent).not.toContain('See this period');
+  });
+});
+
+describe('what the storyline leaves out', () => {
+  it('has no zoom control, reading line, crowd pill, hidden-labels note or Spread them out', () => {
+    const text = draw().textContent;
+    for (const word of [
+      'Zoom',
+      'zoom',
+      'Spread them out',
+      'events close together',
+      'left out for want of room',
+    ]) {
+      expect(text).not.toContain(word);
+    }
+    expect(container.querySelector('[aria-label="Zoom"]')).toBeNull();
+    expect(container.querySelector('[role="separator"]')).toBeNull();
+    // Nothing but the rows and the period links takes a click.
+    expect(container.querySelectorAll('button')).toHaveLength(layout(world).rows.length);
+  });
+});
+
+describe('a row', () => {
+  it('opens its event when it is clicked', () => {
+    const onOpen = vi.fn();
+    const page = draw({ onOpen });
+    const rows = layout(world).rows;
+    act(() => {
+      rowButtons(page)[rows.findIndex((row) => row.eventId === BADR)]?.click();
+    });
+    expect(onOpen).toHaveBeenCalledWith(BADR);
+  });
+
+  it('moves focus to the row after it on the down arrow and to the one before on the up arrow', () => {
+    const page = draw();
+    const buttons = rowButtons(page);
+    const press = (from: HTMLElement, key: string) => {
+      from.focus();
+      act(() => {
+        from.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      });
+    };
+    press(found(buttons[3]), 'ArrowDown');
+    expect(document.activeElement).toBe(buttons[4]);
+    press(found(buttons[4]), 'ArrowUp');
+    expect(document.activeElement).toBe(buttons[3]);
+    // At either end it stays where it is.
+    press(found(buttons[0]), 'ArrowUp');
+    expect(document.activeElement).toBe(buttons[0]);
+    const last = found(buttons.at(-1));
+    press(last, 'ArrowDown');
+    expect(document.activeElement).toBe(last);
+    // Other keys do nothing.
+    press(found(buttons[1]), 'ArrowRight');
+    expect(document.activeElement).toBe(buttons[1]);
+  });
+});
+
+describe('scrolling', () => {
+  it('opens scrolled to the row of the event asked for, a third of the window down', () => {
+    const page = draw({ target: BADR });
+    const row = layout(world).rows.find((one) => one.eventId === BADR);
+    // jsdom has no window height, so the row is at the top.
+    expect(row?.y).toBeGreaterThan(0);
+    expect(found(page.firstElementChild).scrollTop).toBe(row?.y);
+  });
+
+  it('stays at the top for an event that is not a row', () => {
+    const page = draw({ target: id(999) });
+    expect(found(page.firstElementChild).scrollTop).toBe(0);
+  });
+});
+
+describe('a long weave', () => {
+  const COUNT = VIRTUAL_ROWS + 100;
+  const long = comparison({
+    lives: [{ n: 1, born: between(-50, -40), died: between(90_000, 90_010) }],
+    events: Array.from({ length: COUNT }, (_, at) =>
+      event({ n: 100 + at, title: `Event ${String(at)}`, start: between(at * 10, at * 10 + 1) }),
+    ),
+    parts: Array.from({ length: COUNT }, (_, at) => [1, 100 + at] as const),
+  });
+  const props = { comparison: long, lives: [lifeOf(1)], passages: NO_PASSAGES };
+
+  it('draws only the rows near the view, and all of a weave of 300 rows or fewer', () => {
+    const page = draw(props);
+    const drawn = rowButtons(page);
+    expect(layout(long).rows).toHaveLength(COUNT);
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn.length).toBeLessThan(COUNT / 4);
+    expect(drawn[0]?.textContent).toContain('Event 0');
+    expect(marks(page, 'dot').length).toBe(drawn.length);
+    // The plane keeps its whole height, so the scrollbar and every position stay where they are.
+    expect(parseFloat(found(page.querySelector('ol')?.parentElement).style.height)).toBeCloseTo(
+      layout(long).height,
+      0,
+    );
+    expect(rowButtons(draw()).length).toBe(layout(world).rows.length);
+  });
+
+  it('draws the rows that scrolling brings near, and the screen of rows the open row keeps', () => {
+    const page = draw({ ...props, open: id(100 + COUNT - 1) });
+    const scroller = found(page.firstElementChild);
+    const texts = () => rowButtons(page).map((button) => button.textContent);
+    // The open row is always drawn, though it is far away.
+    expect(texts().some((text) => text.includes(`Event ${String(COUNT - 1)}`))).toBe(true);
+    expect(texts().some((text) => text.includes('Event 200'))).toBe(false);
+    const row200 = layout(long).rows[200];
+    act(() => {
+      scroller.scrollTop = (row200?.y ?? 0) - WINDOW_HEIGHT / 2;
+      scroller.dispatchEvent(new Event('scroll'));
+    });
+    expect(texts().some((text) => text.includes('Event 200'))).toBe(true);
+    expect(texts().some((text) => text.includes('Event 0'))).toBe(false);
+  });
+
+  it('says each drawn row’s place among all of them', () => {
+    const page = draw({ ...props, target: id(150) });
+    const items = [...page.querySelectorAll('ol > li')];
+    expect(items.every((item) => item.getAttribute('aria-setsize') === String(COUNT))).toBe(true);
+    expect(items[0]?.getAttribute('aria-posinset')).not.toBe('1');
+  });
+});
+
+describe('weave v2’s view of the storyline', () => {
+  const [A, B, C] = [1, 2, 3].map(id) as [string, string, string];
+  /** The view as the page opens it: each call is a fresh mount, with the state its address gives. */
+  function view(extra: Partial<WeaveV2ViewProps> = {}): HTMLElement {
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    act(() => {
+      root.render(
+        <WeaveV2View
+          release={5}
+          pinned={null}
+          title="3 lives"
+          state={{ entities: [A, B, C] }}
+          lives={livesOf(world)}
+          allLives={[]}
+          busiest={[]}
+          comparison={world}
+          undated={{ events: [], participations: [] }}
+          passages={NO_PASSAGES}
+          share={<button type="button">Share</button>}
+          {...extra}
+        />,
+      );
+    });
+    return container;
+  }
+  const hrefOf = (page: ParentNode, text: string) =>
+    [...page.querySelectorAll('a')].find((link) => link.textContent === text)?.getAttribute('href');
+
+  it('marks a row selected when it is clicked, and writes the event to the address as open=', () => {
+    const page = view();
+    expect(page.querySelector('[aria-current="true"]')).toBeNull();
+    const rows = layout(world).rows;
+    const at = rows.findIndex((row) => row.eventId === BADR);
+    act(() => {
+      found(rowButtons(page)[at]).click();
+    });
+    expect(rowButtons(page)[at]?.getAttribute('aria-current')).toBe('true');
+    expect(page.querySelectorAll('ol [aria-current="true"]')).toHaveLength(1);
+    expect(window.location.pathname + window.location.search).toBe(
+      `/weaves/v2?entities=${A},${B},${C}&open=${BADR}`,
+    );
+    // Another row takes the selection, and the address follows it.
+    act(() => {
+      found(rowButtons(page)[0]).click();
+    });
+    expect(page.querySelectorAll('ol [aria-current="true"]')).toHaveLength(1);
+    expect(window.location.search).toContain(`open=${id(101)}`);
+    expect(window.location.search).not.toContain(BADR);
+  });
+
+  it('opens with the row of the address selected, and scrolled to, whether it is open= or cursor=', () => {
+    const rows = layout(world).rows;
+    const opened = view({ state: { entities: [A, B, C], open: BADR } });
+    expect(
+      rowButtons(opened)[rows.findIndex((row) => row.eventId === BADR)]?.getAttribute(
+        'aria-current',
+      ),
+    ).toBe('true');
+    const row = rows.find((one) => one.eventId === BADR);
+    const scroller = found(opened.querySelector('ol')?.parentElement?.parentElement);
+    expect(scroller.scrollTop).toBe(row?.y);
+    // The cursor scrolls to a row without selecting it.
+    const at = view({ state: { entities: [A, B, C], eventId: id(113) } });
+    expect(at.querySelector('ol [aria-current="true"]')).toBeNull();
+    expect(found(at.querySelector('ol')?.parentElement?.parentElement).scrollTop).toBe(
+      rows.find((one) => one.eventId === id(113))?.y,
+    );
+  });
+
+  it('keeps the lives, the open event and who it is read as in the way back to the current weave', () => {
+    const page = view({
+      pinned: 3,
+      state: { entities: [A, B, C], open: BADR, as: B, eventId: id(113) },
+    });
+    expect(hrefOf(page, 'Back to the current weave')).toBe(
+      `/r/5/weave?entities=${A},${B},${C}&mode=lanes&cursor=event:${id(113)}&open=${BADR}&as=${B}`,
+    );
+    // The row that is clicked is in it at once.
+    const at = layout(world).rows.findIndex((row) => row.eventId === id(101));
+    act(() => {
+      found(rowButtons(page)[at]).click();
+    });
+    expect(hrefOf(page, 'Back to the current weave')).toContain(`open=${id(101)}`);
+  });
+
+  it('opens the current weave with the period’s busiest people when a period was opened with no lives', () => {
+    const page = view({ state: { period: id(201) }, busiest: [B, A] });
+    expect(hrefOf(page, 'Back to the current weave')).toBe(
+      `/r/5/weave?entities=${B},${A}&mode=lanes`,
+    );
+  });
+
+  it('turns Shared moments only on in the View menu, and the storyline shows knots only', () => {
+    const page = view();
+    const all = rowButtons(page).length;
+    const toggle = () =>
+      found(
+        [...page.querySelectorAll<HTMLElement>('button[aria-pressed]')].find(
+          (button) => button.textContent === 'Shared moments only',
+        ),
+      );
+    expect(toggle().getAttribute('aria-pressed')).toBe('false');
+    act(() => {
+      toggle().click();
+    });
+    expect(toggle().getAttribute('aria-pressed')).toBe('true');
+    expect(rowButtons(page).length).toBeLessThan(all);
+    expect(marks(page, 'dot')).toHaveLength(0);
+    expect(window.location.search).toContain('shared=1');
+    act(() => {
+      toggle().click();
+    });
+    expect(rowButtons(page)).toHaveLength(all);
+    expect(window.location.search).not.toContain('shared');
+  });
+
+  it('turns the Revelation and Hadith bands on in the View menu, in the address and on the rows', () => {
+    const page = view({ passages: PASSAGES });
+    const band = (name: string) =>
+      found(
+        [...page.querySelectorAll<HTMLElement>('button[aria-pressed]')].find(
+          (button) => button.textContent === name,
+        ),
+      );
+    expect(page.querySelector('ol svg')).toBeNull();
+    act(() => {
+      band('Hadith').click();
+    });
+    expect(band('Hadith').getAttribute('aria-pressed')).toBe('true');
+    expect(page.querySelectorAll('ol svg')).toHaveLength(2);
+    act(() => {
+      band('Revelation').click();
+    });
+    expect(window.location.search).toContain('bands=revelation,hadith');
+    act(() => {
+      band('Hadith').click();
+    });
+    expect(window.location.search).toContain('bands=revelation');
+    expect(window.location.search).not.toContain('hadith');
+  });
+
+  it('draws the list, with every event the storyline draws, for view=list', () => {
+    const page = view({ state: { entities: [A, B, C], view: 'list' } });
+    expect(page.querySelector('table')).not.toBeNull();
+    expect(page.querySelector('ol')).toBeNull();
+    const titles = [...page.querySelectorAll('tbody a')].map((link) => link.textContent);
+    expect(titles).toEqual(layout(world).rows.map((row) => row.title));
+  });
+});

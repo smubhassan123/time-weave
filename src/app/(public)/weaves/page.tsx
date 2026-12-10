@@ -1,6 +1,7 @@
 import { LinkList } from '@/client/components/link-list';
 import { PageHead } from '@/client/components/page-head';
 import { titled } from '@/client/components/page-title';
+import { ReaderSwitchLink } from '@/client/components/reader-switch-link';
 import { WeavesPicker } from '@/client/components/weaves-picker';
 import { getCurrentHome } from '@/server/public/current-home';
 import { getCurrentLives } from '@/server/public/current-lives';
@@ -38,6 +39,7 @@ export default async function WeavesPage({ searchParams }: { searchParams: Promi
   return (
     <div className={styles.weaves}>
       <PageHead title={text.heading} intro={text.intro} />
+      <ReaderSwitchLink href={hrefs.weavesV2(null)} label={strings.weavesV2.try} />
       {lives === null || listed.length === 0 ? (
         <p className={styles.empty}>{strings.lives.empty}</p>
       ) : (

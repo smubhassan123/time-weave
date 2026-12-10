@@ -71,12 +71,22 @@ export function periodOf(mark: PlacedMark, washes: readonly Wash[]): Wash | unde
     .sort((a, b) => a.y1 - a.y0 - (b.y1 - b.y0))[0];
 }
 
+/**
+ * The list of a weave. The current weave's list leaves out the events its canvas would crowd out
+ * (`layoutWeave` drops them); weave v2's storyline draws every event, so its list asks for
+ * `everyEvent` and the two agree.
+ */
 export function listOfWeave(
   comparison: ComparisonResponse,
   undated: UndatedEvents,
   sharedOnly: boolean,
+  everyEvent = false,
 ): WeaveListData {
-  const layout = layoutWeave(comparison, new Set(), { mode: 'lanes', sharedOnly });
+  const layout = layoutWeave(comparison, new Set(), {
+    mode: 'lanes',
+    sharedOnly,
+    ...(everyEvent ? { keep: new Set(comparison.events.map((event) => event.id)) } : {}),
+  });
   // One mark per life in an event: the event is one row.
   const placed = eventsInOrder(layout.marks);
 

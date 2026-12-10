@@ -1,7 +1,8 @@
 /*
- * Weave v2's toolbar (M85), one row under the site header: the lives on the left, taking the room
- * and scrolling sideways when there are more than fit; Weave | List and Share on the right. On a
- * phone Weave | List moves into the View menu, whose settings button follows Share.
+ * Weave v2's toolbar (M85, M86), one row under the site header: the lives on the left, taking the
+ * room and scrolling sideways when there are more than fit; the way back to the current weave,
+ * Weave | List, Share and the View menu on the right. On a phone Weave | List and the way back
+ * move into the View menu, whose settings button follows Share.
  */
 
 .toolbar {
@@ -24,7 +25,12 @@
   min-width: 80px;
 }
 
-.menu {
+.back {
+  flex: none;
+}
+
+/* What the View menu holds only on a phone: the web has these in the toolbar itself. */
+.onPhone {
   display: none;
 }
 
@@ -33,11 +39,12 @@
     gap: var(--space-1);
   }
 
-  .switch {
+  .switch,
+  .back {
     display: none;
   }
 
-  .menu {
+  .onPhone {
     display: block;
   }
 }

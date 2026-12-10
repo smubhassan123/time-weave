@@ -1,0 +1,314 @@
+/*
+ * The weave v2 storyline (M86, design 1b): one vertical canvas under the toolbar, drawn the same
+ * on the web and on a phone. The threads, dots and knots are one SVG that a screen reader skips;
+ * the rows are buttons laid over it, one for each event, in time order. Everything is placed by
+ * pixels from the layout (`storyline.ts`): a row's `top` is its centre, and --row is its height.
+ * Titles are never cut: a long one wraps.
+ */
+
+.scroller {
+  --above: 220px;
+  --when: 150px;
+
+  position: relative;
+  height: calc(100dvh - var(--above) - var(--screen-bottom, 0px));
+  min-height: 360px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--ground);
+}
+
+.plane {
+  position: relative;
+}
+
+.p1 {
+  --pigment: var(--thread-1);
+}
+.p2 {
+  --pigment: var(--thread-2);
+}
+.p3 {
+  --pigment: var(--thread-3);
+}
+.p4 {
+  --pigment: var(--thread-4);
+}
+.p5 {
+  --pigment: var(--thread-5);
+}
+.p6 {
+  --pigment: var(--thread-6);
+}
+.p7 {
+  --pigment: var(--thread-7);
+}
+
+/* The period washes: alternate bands are tinted, so each one reads as its own stretch of time. */
+.band {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.band[data-tone='0'],
+.strip[data-tone='0'] {
+  background: var(--wash-1);
+}
+
+/* The period's name, years and events at the right edge, and the way into it. */
+.bandLabel {
+  position: sticky;
+  top: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  align-self: flex-start;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: 220px;
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  text-align: right;
+}
+
+.bandName {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-style: italic;
+}
+
+.bandWhen {
+  color: var(--faded-ink);
+}
+
+.bandLink {
+  color: var(--ink);
+}
+
+/* Under 760px a period is a 14px strip at the left edge, its name written down it; the strip is the link. */
+.strip {
+  position: absolute;
+  left: 0;
+  box-sizing: border-box;
+  width: 14px;
+  padding-block: var(--space-2);
+  overflow: hidden;
+  color: var(--faded-ink);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  line-height: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+.strip::after {
+  content: '›';
+  display: inline-block;
+  margin-block-start: var(--space-1);
+}
+
+/* The open event's row: the second wash behind it, and a rubric line above. */
+.selected {
+  position: absolute;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  height: var(--row);
+  border-top: 2px solid var(--rubric);
+  background: var(--wash-2);
+}
+
+.drawing {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.thread {
+  fill: none;
+  stroke: var(--pigment);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* A frayed end: the life's start or end is uncertain, so the thread runs on dashed. */
+.fray {
+  stroke: var(--pigment);
+  stroke-dasharray: 3 4;
+  stroke-width: 3;
+}
+
+.initial {
+  fill: var(--pigment);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* A life's own event: paper for an ordinary one, filled for a key event, dashed for a date that is a window. */
+.dot {
+  fill: var(--paper);
+  stroke: var(--pigment);
+  stroke-width: 2;
+}
+
+.dot[data-key] {
+  fill: var(--pigment);
+}
+
+.dot[data-window] {
+  stroke-dasharray: 2 1.5;
+}
+
+/* An event of two or more lives: one gilt knot of the same size whoever is in it. */
+.knot {
+  fill: var(--gilt);
+  stroke: var(--paper);
+}
+
+.knotCentre {
+  fill: var(--paper);
+}
+
+.ring {
+  fill: none;
+  stroke: var(--rubric);
+  stroke-width: 2;
+}
+
+/* "20 years": a shortened stretch, in the title column. */
+.gap {
+  position: absolute;
+  left: calc(var(--gutter) + var(--when) + var(--space-4));
+  margin: 0;
+  color: var(--faded-ink);
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-style: italic;
+  transform: translateY(-50%);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row centred on its place, as wide as the canvas less the period labels. */
+.item {
+  position: absolute;
+  right: var(--inset);
+  left: 0;
+  height: var(--row);
+  transform: translateY(-50%);
+}
+
+.row {
+  display: grid;
+  grid-template-areas: 'when text';
+  grid-template-columns: var(--when) minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--space-3) 0 var(--gutter);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:focus-visible {
+  outline-offset: -2px;
+}
+
+.text {
+  grid-area: text;
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.key .title,
+.row[aria-current='true'] .title {
+  font-weight: 600;
+}
+
+.passages {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: var(--space-3);
+  color: var(--gilt);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.marker {
+  flex: none;
+  width: 10px;
+  height: 8px;
+  margin-inline-end: var(--space-1);
+  fill: none;
+  stroke: var(--gilt);
+  stroke-linejoin: round;
+  stroke-width: 1;
+}
+
+/* The date, right-aligned in its column, with the range mark under a window (never a bracket). */
+.when {
+  grid-area: when;
+  justify-self: end;
+  color: var(--faded-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  text-align: right;
+}
+
+.range {
+  display: block;
+  height: 2px;
+  margin-block-start: var(--space-1);
+  margin-inline-start: auto;
+  background: var(--rule);
+}
+
+/* A phone: the date is a line under the title, and the type is a little smaller. */
+@media (max-width: 719px) {
+  .gap {
+    left: var(--gutter);
+  }
+
+  .row {
+    grid-template-areas:
+      'text'
+      'when';
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    padding-inline-end: var(--space-3);
+  }
+
+  .title {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
+  .when {
+    justify-self: start;
+    text-align: left;
+  }
+}

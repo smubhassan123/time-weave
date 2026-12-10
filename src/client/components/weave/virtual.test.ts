@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { layoutWeave } from './layout';
 import { WINDOW_HEIGHT } from './scale';
 import { between, comparison, event, exact, id } from './testing/builders';
-import { visibleSlice } from './virtual';
+import { nearView, visibleSlice } from './virtual';
 
 /** Sixty events a hundred days apart, each with a wash, so every part of a layout has far-off members. */
 const events = Array.from({ length: 60 }, (_, index) =>
@@ -68,5 +68,24 @@ describe('what is drawn of a weave', () => {
     expect(wash).toBeDefined();
     const inside = { top: (wash?.y0 ?? 0) + 5, bottom: (wash?.y0 ?? 0) + 10 };
     expect(visibleSlice(layout, inside, none).washes).toHaveLength(1);
+  });
+});
+
+describe('what is near a view', () => {
+  it('is a screen of canvas, or the view’s own height when that is more, above and below it', () => {
+    const near = nearView({ top: 5000, bottom: 5300 });
+    expect(near({ y0: 5000 - WINDOW_HEIGHT, y1: 5000 - WINDOW_HEIGHT })).toBe(true);
+    expect(near({ y0: 5300 + WINDOW_HEIGHT, y1: 5300 + WINDOW_HEIGHT })).toBe(true);
+    expect(near({ y0: 5000 - WINDOW_HEIGHT - 1, y1: 5000 - WINDOW_HEIGHT - 1 })).toBe(false);
+    expect(near({ y0: 5300 + WINDOW_HEIGHT + 1, y1: 5300 + WINDOW_HEIGHT + 1 })).toBe(false);
+    // A range that starts above and runs into the margin is near.
+    expect(near({ y0: 0, y1: 5000 })).toBe(true);
+    const tall = nearView({ top: 0, bottom: 3 * WINDOW_HEIGHT });
+    expect(tall({ y0: 6 * WINDOW_HEIGHT, y1: 6 * WINDOW_HEIGHT })).toBe(true);
+    expect(tall({ y0: 6 * WINDOW_HEIGHT + 1, y1: 6 * WINDOW_HEIGHT + 1 })).toBe(false);
+  });
+
+  it('is everything when the view is not measured yet', () => {
+    expect(nearView(null)({ y0: 1e9, y1: 1e9 })).toBe(true);
   });
 });

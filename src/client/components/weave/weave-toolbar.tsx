@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { strings } from '@/shared/strings';
 
 import { publicRoutes } from '../public-routes';
+import { ReaderSwitchLink } from '../reader-switch-link';
 import { SiyarMark } from '../siyar-mark';
 
 import { LifeChips } from './life-chips';
@@ -31,12 +32,15 @@ export interface WeaveToolbarProps {
   readonly share: ReactNode;
   /** What the View menu lists above Display settings. */
   readonly viewOptions?: ReactNode;
+  /** The same weave in weave v2 (M86); `null` where v2 cannot show it (the author's preview). */
+  readonly v2Href: string | null;
 }
 
 /**
  * The one toolbar of the weave and of its list (W3, M5): the menu mark, the lives in view with
- * "+ Add a life", Jump, Weave | List, Share, and the View menu. A phone gets the same parts in two
- * rows: back, the title, Weave | List and Share on top, and the lives scrolling sideways under it.
+ * "+ Add a life", Jump, "Try the new weave", Weave | List, Share, and the View menu. A phone gets
+ * the same parts in two rows: back, the title, Weave | List and Share on top, and the lives
+ * scrolling sideways under it, and the link to weave v2 is in the View menu.
  */
 export function WeaveToolbar({
   title,
@@ -48,7 +52,10 @@ export function WeaveToolbar({
   jump = null,
   share,
   viewOptions = null,
+  v2Href,
 }: WeaveToolbarProps) {
+  const tryNew =
+    v2Href === null ? null : <ReaderSwitchLink href={v2Href} label={strings.weavesV2.try} />;
   return (
     <div className={styles.toolbar} role="group" aria-label={text.controls.label}>
       <Link href={publicRoutes.home} className={styles.mark} aria-label={strings.appName}>
@@ -68,10 +75,12 @@ export function WeaveToolbar({
         }
       />
       {jump === null ? null : <div className={styles.jump}>{jump}</div>}
+      {tryNew === null ? null : <div className={styles.tryOnWeb}>{tryNew}</div>}
       <ViewSwitch current={current} weaveHref={weaveHref} listHref={listHref} />
       <ToolbarShare>{share}</ToolbarShare>
       <ViewMenu>
         {viewOptions}
+        {tryNew === null ? null : <div className={styles.tryOnPhone}>{tryNew}</div>}
         <ViewMenuSettings />
       </ViewMenu>
     </div>

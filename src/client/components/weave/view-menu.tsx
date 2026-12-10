@@ -113,6 +113,31 @@ export function ViewMenuSettings() {
   );
 }
 
+/** The Revelation and Hadith bands as switches (the weave's View menu, and weave v2's). */
+export function BandToggles({
+  bands,
+  onBand,
+}: {
+  readonly bands: readonly WeaveBand[];
+  readonly onBand: (band: WeaveBand) => void;
+}) {
+  return (
+    <div className={styles.bands} role="group" aria-label={text.controls.bands}>
+      {WEAVE_BANDS.map((band) => (
+        <ToggleSwitch
+          key={band}
+          pressed={bands.includes(band)}
+          onToggle={() => {
+            onBand(band);
+          }}
+        >
+          {text.controls[band]}
+        </ToggleSwitch>
+      ))}
+    </div>
+  );
+}
+
 /**
  * What the weave lets the reader change about how it is drawn, as the View menu lists it: lanes
  * or one merged stream, the Revelation and Hadith bands, and the legend of the marks. Each calls the same function the
@@ -148,19 +173,7 @@ export function ViewOptions({
           </button>
         ))}
       </div>
-      <div className={styles.bands} role="group" aria-label={text.controls.bands}>
-        {WEAVE_BANDS.map((band) => (
-          <ToggleSwitch
-            key={band}
-            pressed={bands.includes(band)}
-            onToggle={() => {
-              onBand(band);
-            }}
-          >
-            {text.controls[band]}
-          </ToggleSwitch>
-        ))}
-      </div>
+      <BandToggles bands={bands} onBand={onBand} />
       {legend}
     </>
   );

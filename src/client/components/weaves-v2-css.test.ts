@@ -69,10 +69,12 @@ describe('the side column of weave v2’s landing', () => {
 describe('weave v2’s toolbar', () => {
   const toolbar = phoneSplit(css('./weave-v2-toolbar.module.css'));
 
-  it('shows Weave | List on the web and the View menu on a phone, never both', () => {
-    expect(toolbar.web).toMatch(/\.menu\s*\{[^}]*display: none;/);
-    expect(toolbar.phone).toMatch(/\.switch\s*\{[^}]*display: none;/);
-    expect(toolbar.phone).toMatch(/\.menu\s*\{[^}]*display: block;/);
+  it('has Weave | List and the way back in the bar on the web, and only in the View menu on a phone', () => {
+    // The View menu itself is there on every width: it holds the switches and Display settings.
+    expect(toolbar.web).not.toMatch(/\.menu\s*\{[^}]*display: none;/);
+    expect(toolbar.web).toMatch(/\.onPhone\s*\{[^}]*display: none;/);
+    expect(toolbar.phone).toMatch(/\.switch,\s*\.back\s*\{[^}]*display: none;/);
+    expect(toolbar.phone).toMatch(/\.onPhone\s*\{[^}]*display: block;/);
   });
 
   it('gives the two halves of the toggle the same width', () => {

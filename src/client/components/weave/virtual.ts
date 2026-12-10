@@ -30,6 +30,20 @@ export interface Slice {
 }
 
 /**
+ * What is near the view: a screen of canvas (at least `WINDOW_HEIGHT` pixels, for a view that has
+ * no height yet) above and below it. `null` (the view is not measured yet) is everything.
+ */
+export function nearView(view: View | null): (range: Range) => boolean {
+  if (view === null) {
+    return () => true;
+  }
+  const margin = Math.max(view.bottom - view.top, WINDOW_HEIGHT);
+  const top = view.top - margin;
+  const bottom = view.bottom + margin;
+  return ({ y0, y1 }) => y1 >= top && y0 <= bottom;
+}
+
+/**
  * Only what is in the view, and a screen of canvas (at least `WINDOW_HEIGHT` pixels, for a view
  * that has no height yet) above and below it, is drawn (plan 10.8): a weave of thousands of events
  * is as light to scroll as a small one. The plane keeps its full height, so the scrollbar and every position stay where they are. The marks of the events in
@@ -46,10 +60,7 @@ export function visibleSlice(
   if (view === null) {
     return layout;
   }
-  const margin = Math.max(view.bottom - view.top, WINDOW_HEIGHT);
-  const top = view.top - margin;
-  const bottom = view.bottom + margin;
-  const near = ({ y0, y1 }: Range) => y1 >= top && y0 <= bottom;
+  const near = nearView(view);
   const kept = (eventId: string) => keep.has(eventId);
   return {
     marks: layout.marks.filter((mark) => near(mark) || kept(mark.eventId)),

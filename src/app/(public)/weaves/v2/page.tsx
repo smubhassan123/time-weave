@@ -6,9 +6,8 @@ import { LinkNotices } from '@/client/components/link-notices';
 import { PageColumns } from '@/client/components/page-columns';
 import { PageHead } from '@/client/components/page-head';
 import { titled } from '@/client/components/page-title';
-import { WeaveListBody } from '@/client/components/weave/weave-list';
+import { WeaveV2View } from '@/client/components/weave-v2/weave-v2-view';
 import { WeaveV2Share } from '@/client/components/weave-v2-share';
-import { WeaveV2Toolbar } from '@/client/components/weave-v2-toolbar';
 import { WeavesV2Picker } from '@/client/components/weaves-v2-picker';
 import { WeavesV2Periods, WeavesV2Suggested } from '@/client/components/weaves-v2-side';
 import { toAppError } from '@/server/http';
@@ -131,9 +130,9 @@ async function readWeave(
 }
 
 /**
- * The canvas state (1b): the weave's frame, which is the site header, the weave v2 toolbar and,
- * for now, the current weave's list view. The lives are `entities=`, or the busiest people of the
- * `period=` when only that is given.
+ * The canvas state (1b): the weave v2 toolbar and the storyline, or the list when the address
+ * says `view=list` (both are `WeaveV2View`). The lives are `entities=`, or the busiest people of
+ * the `period=` when only that is given.
  */
 async function canvas(
   release: number,
@@ -155,43 +154,24 @@ async function canvas(
     getReleaseLives(release),
   ]);
 
+  // The lives that were named are in the address; a period alone is its busiest people (below).
   const kept = keptOf(request, period?.id ?? null);
-  const here: WeavesV2State = { ...kept, entities: weave.lives.map((life) => life.id) };
-  const sharedOnly = request.shared === '1';
-  const toolbarLives = weave.lives.map((life) => ({
-    ...life,
-    readHref: hrefs.lifeReading(weave.release, life.id),
-    removeHref:
-      weave.lives.length < 2
-        ? null
-        : hrefs.weavesV2(pinned, {
-            ...here,
-            entities: weave.lives.flatMap(({ id }) => (id === life.id ? [] : [id])),
-          }),
-  }));
-  const { view: _view, ...withoutView } = here;
   return (
     <div className={styles.canvas}>
-      <WeaveV2Toolbar
-        title={plural(weave.lives.length, strings.weavesV2.canvas.title)}
-        release={pinned}
-        state={here}
-        lives={toolbarLives}
-        allLives={listedLives(lives)}
-        current={request.view === 'list' ? 'list' : 'weave'}
-        weaveHref={hrefs.weavesV2(pinned, withoutView)}
-        listHref={hrefs.weavesV2(pinned, { ...withoutView, view: 'list' })}
-        share={<WeaveV2Share names={weave.lives.map((life) => life.name)} />}
-      />
-      {/* The list is the body until the storyline is drawn in this frame (M86). */}
-      <WeaveListBody
+      <WeaveV2View
+        // A soft navigation from Weave to List (or back) opens the view afresh from its address.
+        key={request.view ?? 'weave'}
         release={weave.release}
-        comparison={weave.comparison}
+        pinned={pinned}
+        title={plural(weave.lives.length, strings.weavesV2.canvas.title)}
+        state={{ ...kept, ...(named > 0 ? { entities } : {}) }}
         lives={weave.lives}
+        allLives={listedLives(lives)}
+        busiest={period?.busiest.map(({ id }) => id) ?? []}
+        comparison={weave.comparison}
         undated={weave.undated}
-        sharedOnly={sharedOnly}
-        currentEventId={request.cursor?.kind === 'event' ? request.cursor.eventId : null}
-        sharedToggleHref={hrefs.weavesV2(pinned, { ...here, sharedOnly: !sharedOnly })}
+        passages={weave.passages}
+        share={<WeaveV2Share names={weave.lives.map((life) => life.name)} />}
       />
     </div>
   );

@@ -676,6 +676,17 @@ describe('a crowd of events', () => {
     const at = [...Array.from({ length: 30 }, (_, index) => index / 100), 80];
     expect(layout(oneLife(at)).rows).toHaveLength(31);
   });
+
+  it('is the list’s too once the list asks for every event, though the current weave’s list drops them', () => {
+    const response = oneLife([...Array.from({ length: 30 }, (_, index) => index / 100), 80]);
+    const none = { events: [], participations: [] };
+    const listed = (everyEvent: boolean) =>
+      listOfWeave(response, none, false, everyEvent).sections.flatMap((section) => section.rows);
+    expect(listed(false).length).toBeLessThan(31);
+    expect(listed(true).map((row) => row.eventId)).toEqual(
+      layout(response).rows.map((row) => row.eventId),
+    );
+  });
 });
 
 describe('shared moments only', () => {
