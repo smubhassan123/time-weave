@@ -39,7 +39,13 @@ vi.mock('next/navigation', () => ({
 }));
 
 const [MUHAMMAD, ABU_BAKR, UMAR] = [1, 2, 3].map(id) as [string, string, string];
-const [HIJRA, BADR, MECCAN, MEDINAN] = [10, 11, 20, 21].map(id) as [string, string, string, string];
+const [HIJRA, BADR, MECCAN, MEDINAN, CALIPHATE] = [10, 11, 20, 21, 22].map(id) as [
+  string,
+  string,
+  string,
+  string,
+  string,
+];
 
 const listed = (lifeId: string, name: string, arabic?: string) => ({
   id: lifeId,
@@ -116,14 +122,26 @@ const weaveOf = (entities: readonly string[]): Weave => {
   return {
     release: 5,
     comparison: comparison({
-      lives: ordered.map((n) => ({ n, born: between(-9000, -8900), died: between(3000, 3100) })),
+      lives: ordered.map((n) => ({ n, born: between(-20, -10), died: between(390, 410) })),
       events: [
         event({ n: Number(HIJRA.slice(-2)), title: 'The Hijra', start: exact(70) }),
         event({ n: Number(BADR.slice(-2)), title: 'Battle of Badr', start: exact(400) }),
+        // A window that runs past the end of the Meccan period (days 1 to 139).
+        event({ n: 12, title: 'The Night Journey', start: between(135, 170) }),
       ],
-      periods: [],
+      periods: [
+        event({
+          n: Number(MECCAN.slice(-2)),
+          title: 'Meccan period',
+          kind: 'duration',
+          displayClass: 'period',
+          start: between(0, 1),
+          end: between(139, 140),
+        }),
+      ],
       parts: ordered.flatMap((n) => [
         [n, Number(HIJRA.slice(-2)), 'Companion'] as [number, number, string],
+        [n, 12, 'Companion'] as [number, number, string],
       ]),
       notes: {},
     }),
@@ -153,6 +171,18 @@ async function open(searchParams: Record<string, string | string[] | undefined> 
   root.innerHTML = await render(searchParams);
   return root;
 }
+
+/** What a test looked for and needs, or a failure that says it is not there. */
+function found<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) {
+    throw new Error('Not in the page.');
+  }
+  return value;
+}
+
+const hrefOfLink = (root: ParentNode, text: string) =>
+  [...root.querySelectorAll('a')].find((link) => link.textContent === text)?.getAttribute('href') ??
+  undefined;
 
 const hrefsOf = (root: ParentNode) =>
   [...root.querySelectorAll('a')].map((link) => link.getAttribute('href'));
@@ -305,7 +335,7 @@ describe('the release a link opens', () => {
         refs: [
           { type: 'entity', ref: MUHAMMAD },
           { type: 'entity', ref: ABU_BAKR },
-          { type: 'event', ref: MECCAN },
+          { type: 'event', ref: MECCAN, lenient: true },
         ],
       }),
     );
@@ -370,9 +400,12 @@ describe('weave v2’s canvas state, for lives', () => {
     const rows = [
       ...root.querySelectorAll('ol[aria-label="Events of this weave, in time order"] button'),
     ];
-    // Badr has no part of these lives in the sample, so the Hijra, shared by both, is the one row, with its knot.
-    expect(rows.map((row) => row.querySelector('span > span')?.textContent)).toEqual(['The Hijra']);
-    expect(root.querySelectorAll('circle[data-mark="knot"]')).toHaveLength(1);
+    // Badr has no part of these lives in the sample, so the Hijra and the Night Journey, shared by both, are the rows, with a knot each.
+    expect(rows.map((row) => row.querySelector('span > span')?.textContent)).toEqual([
+      'The Hijra',
+      'The Night Journey',
+    ]);
+    expect(root.querySelectorAll('circle[data-mark="knot"]')).toHaveLength(2);
     // The landing is gone: its search box and its periods are not on the page (the add-a-life sheet has a search of its own).
     expect(root.querySelector('input[placeholder^="Search 3 lives"]')).toBeNull();
     expect(root.textContent).not.toContain('Suggested weaves');
@@ -484,7 +517,11 @@ describe('weave v2’s canvas state, for a period', () => {
       mode: 'lanes',
     });
     expect(root.querySelector('h1')?.textContent).toBe('2 lives');
-    expect(root.querySelectorAll('ol[aria-label] button')).toHaveLength(1);
+    // The Hijra is woven; the Night Journey might fall in the period.
+    expect([...root.querySelectorAll('ol[aria-label]')].map((list) => list.textContent)).toEqual([
+      expect.stringContaining('The Hijra'),
+      expect.stringContaining('The Night Journey'),
+    ]);
     expect(root.textContent).toContain('Muhammad');
   });
 
@@ -524,7 +561,91 @@ describe('weave v2’s canvas state, for a period', () => {
     });
   });
 
-  it('is a 404 for an event that is not a period of the release', async () => {
-    await expect(render({ period: HIJRA })).rejects.toThrow('NEXT_NOT_FOUND');
+  it('says in the header how many events are woven and how many might fall in the period', async () => {
+    const root = await open({ period: MECCAN });
+    const head = found(root.querySelector('header'));
+    expect(found(head.querySelector('h2')).textContent).toBe('Meccan period');
+    // Of the weave's three events, one is dated inside the period and one overlaps it.
+    expect(head.textContent).toContain('570–610 CE · 1 event · 1 might fall here');
+    expect(found(root.querySelector('h3')).textContent).toBe('Might fall in this period (1)');
+  });
+
+  it('shows all of the same lives without the period, also when they are the busiest people', async () => {
+    const busiest = await open({ period: MECCAN });
+    expect(hrefOfLink(busiest, 'Show all')).toBe(`/weaves/v2?entities=${MUHAMMAD},${ABU_BAKR}`);
+    const given = await open({ period: MECCAN, entities: UMAR, dates: 'ce', ages: 'solar' });
+    expect(hrefOfLink(given, 'Show all')).toBe(`/weaves/v2?entities=${UMAR}&dates=ce&ages=solar`);
+  });
+
+  it('links to the periods either side in start order, and leaves out the one past an end', async () => {
+    mocks.periods.mockResolvedValue({
+      release: 5,
+      periods: [
+        ...periods.periods,
+        period(CALIPHATE, 'Caliphate', 2, [{ id: UMAR, name: 'ʿUmar', events: 2 }]),
+      ],
+    });
+    const middle = await open({ period: MEDINAN, entities: MUHAMMAD });
+    expect(hrefOfLink(middle, '‹ Meccan period')).toBe(
+      `/weaves/v2?entities=${MUHAMMAD}&period=${MECCAN}`,
+    );
+    expect(hrefOfLink(middle, 'Caliphate ›')).toBe(
+      `/weaves/v2?entities=${MUHAMMAD}&period=${CALIPHATE}`,
+    );
+    // A period opened with its busiest people moves on without them.
+    const busiest = await open({ period: MECCAN });
+    expect(hrefOfLink(busiest, '‹ Meccan period')).toBeUndefined();
+    expect(hrefOfLink(busiest, 'Medinan period ›')).toBe(`/weaves/v2?period=${MEDINAN}`);
+    const last = await open({ period: CALIPHATE });
+    expect(hrefOfLink(last, 'Caliphate ›')).toBeUndefined();
+    expect(hrefOfLink(last, '‹ Medinan period')).toBe(`/weaves/v2?period=${MEDINAN}`);
+  });
+
+  it('reads the periods once for a period’s canvas', async () => {
+    await render({ period: MECCAN });
+    expect(mocks.periods).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the weave of the lives with a notice, not a 404, for an event that is not a period', async () => {
+    const root = await open({ period: HIJRA, entities: `${MUHAMMAD},${ABU_BAKR}` });
+    expect(mocks.weave).toHaveBeenCalledWith(5, {
+      entities: [MUHAMMAD, ABU_BAKR],
+      from: undefined,
+      to: undefined,
+      mode: 'lanes',
+    });
+    expect(found(root.querySelector('div[role="status"]')).textContent).toContain(
+      'The period in this link is not in this edition, so it is left out.',
+    );
+    expect(root.querySelector('header')).toBeNull();
+    expect(root.querySelector('nav')).toBeNull();
+    // The addresses it writes leave the period out.
+    expect(
+      root.querySelector('a[aria-label="Remove Abū Bakr from this weave"]')?.getAttribute('href'),
+    ).toBe(`/weaves/v2?entities=${MUHAMMAD}`);
+  });
+
+  it('opens the landing with a notice for a period that is not in the release, when no life is named', async () => {
+    const root = await open({ period: HIJRA });
+    expect(mocks.weave).not.toHaveBeenCalled();
+    expect(root.querySelector('h1')?.textContent).toBe('Weave lives together');
+    expect(root.textContent).toContain(
+      'The period in this link is not in this edition, so it is left out.',
+    );
+  });
+
+  it('keeps the notice an old link brought beside the one for a period that is left out', async () => {
+    mocks.open.mockResolvedValue({
+      kind: 'open',
+      release: 5,
+      ids: [HIJRA],
+      notice: { edition: true, moved: null },
+    });
+    const root = await open({ period: HIJRA });
+    expect(root.querySelectorAll('div[role="status"]')).toHaveLength(2);
+  });
+
+  it('shows no notice for a period the release has', async () => {
+    expect((await open({ period: MECCAN })).querySelector('div[role="status"]')).toBeNull();
   });
 });

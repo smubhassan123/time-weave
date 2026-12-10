@@ -24,8 +24,8 @@ import { orderColumns } from './column-order';
 
 /** What a row is, in pixels, on the web and on a phone. */
 const SIZES = {
-  web: { unit: 46, pitch: 36, lead: 13, top: 40, periodTop: 104, ruleGap: 14 },
-  phone: { unit: 40, pitch: 20, lead: 11, top: 40, periodTop: 96, ruleGap: 10 },
+  web: { unit: 46, pitch: 36, lead: 13, top: 40, periodTop: 104, periodHead: 72, ruleGap: 14 },
+  phone: { unit: 40, pitch: 20, lead: 11, top: 40, periodTop: 96, periodHead: 64, ruleGap: 10 },
 };
 /** A row's step is a unit plus this much of a unit for each year between the events, up to six. */
 const STEP_PER_YEAR = 0.3;
@@ -148,6 +148,8 @@ export interface Storyline {
   /** What a row is, in pixels (46 on the web, 40 on a phone), for the canvas's row buttons and washes. */
   readonly unit: number;
   readonly rows: readonly StorylineRow[];
+  /** Period mode: the height of the header band at the top, above the first row; otherwise `null`. */
+  readonly head: number | null;
   /** Period mode: events that only might fall in the period, below the rows, with dots only. */
   readonly maybe: readonly StorylineRow[];
   /** Period mode: where the rule above `maybe` is, or `null` when there are none. */
@@ -155,6 +157,7 @@ export interface Storyline {
   readonly gaps: readonly GapLabel[];
   /** The columns in order, one for each drawn life. */
   readonly columns: readonly StorylineColumn[];
+  /** The period bands; none inside a period, whose own header says where it is. */
   readonly bands: readonly PeriodBand[];
   /** The open event's row, so the canvas can draw its wash and rubric line. */
   readonly selected: { readonly index: number; readonly y: number; readonly maybe: boolean } | null;
@@ -417,17 +420,21 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
   return {
     unit: size.unit,
     rows,
+    head: options.period === undefined ? null : size.periodHead,
     maybe,
     maybeRule: maybe.length === 0 ? null : rule,
     gaps,
     columns,
-    bands: bandsOf(
-      marks,
-      ys,
-      layout.washes,
-      size.unit,
-      options.phone || options.width < NARROW_WIDTH,
-    ),
+    bands:
+      options.period === undefined
+        ? bandsOf(
+            marks,
+            ys,
+            layout.washes,
+            size.unit,
+            options.phone || options.width < NARROW_WIDTH,
+          )
+        : [],
     selected:
       selectedRow === undefined
         ? null

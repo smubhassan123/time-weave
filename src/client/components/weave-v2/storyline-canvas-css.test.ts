@@ -64,3 +64,23 @@ describe('the storyline canvas’s styles (M86)', () => {
     expect(web).toMatch(/\.scroller\s*\{[^}]*height: calc\(100dvh - var\(--above\)/);
   });
 });
+
+describe('a period’s header and rule (M87)', () => {
+  it('sets the name in Newsreader 24px on the web and 19px on a phone', () => {
+    expect(web).toMatch(
+      /\.periodName\s*\{[^}]*font-family: var\(--font-serif\);[^}]*font-size: 24px;/,
+    );
+    expect(phone).toMatch(/\.periodName\s*\{[^}]*font-size: 19px;/);
+  });
+
+  it('is a wash band in the plane, as tall as the layout says, so it scrolls with the rows', () => {
+    expect(web).toMatch(
+      /\.head\s*\{[^}]*position: absolute;[^}]*height: var\(--head\);[^}]*background: var\(--wash-1\);/,
+    );
+    expect(web).not.toMatch(/\.head\s*\{[^}]*position: (sticky|fixed)/);
+  });
+
+  it('draws the rule above the might-fall rows as a 1px border in the rule colour', () => {
+    expect(web).toMatch(/\.mightFall\s*\{[^}]*border-top: 1px solid var\(--rule\);/);
+  });
+});

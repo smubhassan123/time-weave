@@ -8,11 +8,20 @@ import type { ComparisonResponse, WeaveBand } from '@/shared/model';
 
 import { polyfillDialog } from '../testing/dialog';
 import { WINDOW_HEIGHT } from '../weave/scale';
-import { between, comparison, event, id, passage, weavePassages } from '../weave/testing/builders';
+import {
+  between,
+  comparison,
+  event,
+  exact,
+  id,
+  passage,
+  weavePassages,
+} from '../weave/testing/builders';
 
 import { layoutStoryline } from './storyline';
+import type { StorylineOptions } from './storyline';
 import { StorylineCanvas, VIRTUAL_ROWS } from './storyline-canvas';
-import type { StorylineCanvasProps } from './storyline-canvas';
+import type { CanvasPeriod, StorylineCanvasProps } from './storyline-canvas';
 import { KEY_EVENTS, releaseOne } from './testing/release-one';
 import { WeaveV2View } from './weave-v2-view';
 import type { WeaveV2ViewProps } from './weave-v2-view';
@@ -115,7 +124,7 @@ const rowButtons = (page: ParentNode) => [...page.querySelectorAll<HTMLElement>(
 const marks = (page: ParentNode, kind: 'dot' | 'knot') => [
   ...page.querySelectorAll(`circle[data-mark="${kind}"]`),
 ];
-const layout = (response: ComparisonResponse, options = web) =>
+const layout = (response: ComparisonResponse, options: StorylineOptions = web) =>
   layoutStoryline({ comparison: response, lives: livesOf(response) }, options);
 
 describe('the rows of the storyline', () => {
@@ -356,6 +365,174 @@ describe('the gaps and the periods of the storyline', () => {
   });
 });
 
+describe('one period of the storyline', () => {
+  const [MEDINAN, MECCAN] = [203, 202].map(id) as [string, string];
+  const years = { ce: '622–632 CE', ah: null };
+  const periodProps = (extra: Partial<CanvasPeriod> = {}): CanvasPeriod => ({
+    eventId: MEDINAN,
+    name: 'Medinan period',
+    years,
+    showAllHref: '/weaves/v2?entities=all',
+    previous: { name: 'Meccan period', href: '/weaves/v2?period=meccan' },
+    next: { name: 'Caliphate', href: '/weaves/v2?period=caliphate' },
+    ...extra,
+  });
+  const inPeriod = layout(world, { ...web, period: MEDINAN });
+  const drawnPeriod = (extra: Partial<StorylineCanvasProps> = {}) =>
+    draw({ period: periodProps(), ...extra });
+  const mightFallList = (page: ParentNode) =>
+    found(
+      page.querySelector<HTMLElement>('ol[aria-label="Events that might fall in this period"]'),
+    );
+
+  it('has the certain events as rows and the ones that only overlap the period as "might fall" rows', () => {
+    expect(inPeriod.rows.map((row) => row.title)).toEqual([
+      'Battle of Badr',
+      'Battle of Uḥud',
+      'Conquest of Mecca',
+    ]);
+    expect(inPeriod.maybe).toHaveLength(5);
+    const page = drawnPeriod();
+    const lists = [...page.querySelectorAll('ol')];
+    expect(lists.map((list) => list.querySelectorAll('button').length)).toEqual([3, 5]);
+    expect(
+      rowButtons(page).map((button) => button.querySelector('.title, span span')?.textContent),
+    ).toEqual([...inPeriod.rows, ...inPeriod.maybe].map((row) => row.title));
+  });
+
+  it('counts the certain and the might-fall events in the header, with the period’s name and years', () => {
+    const page = drawnPeriod();
+    const head = found(page.querySelector('header'));
+    expect(found(head.querySelector('h2')).textContent).toBe('Medinan period');
+    expect(head.textContent).toContain('622–632 CE · 3 events · 5 might fall here');
+    // Nothing about them when none might fall, and no years when the period has none.
+    const lone = comparison({
+      lives: [{ n: 1, born: exact(0), died: exact(400) }],
+      events: [event({ n: 101, title: 'Inside', start: exact(150) })],
+      parts: [[1, 101]],
+      periods: [
+        event({
+          n: 200,
+          title: 'A period',
+          kind: 'duration',
+          displayClass: 'period',
+          start: between(100, 101),
+          end: between(199, 200),
+        }),
+      ],
+    });
+    const bare = drawnPeriod({
+      comparison: lone,
+      lives: livesOf(lone),
+      period: periodProps({ eventId: id(200), years: null }),
+    });
+    expect(found(bare.querySelector('header p')).textContent).toBe('1 event');
+    expect(bare.querySelector('h3')).toBeNull();
+    expect(bare.querySelectorAll('ol')).toHaveLength(1);
+  });
+
+  it('draws the header band and a "Show all" link to the address it was given, and no period bands or strips', () => {
+    const page = drawnPeriod();
+    expect(inPeriod.bands).toEqual([]);
+    const links = [...page.querySelectorAll('a')].map((link) => link.textContent);
+    expect(links).toEqual(['Show all', '‹ Meccan period', 'Caliphate ›']);
+    expect(page.textContent).not.toContain('See this period');
+    expect(
+      found(
+        [...page.querySelectorAll('a')].find((link) => link.textContent === 'Show all'),
+      ).getAttribute('href'),
+    ).toBe('/weaves/v2?entities=all');
+    // The rows begin under the header band.
+    expect(inPeriod.head).toBe(72);
+    expect(inPeriod.rows[0]?.y).toBe(104);
+  });
+
+  it('puts the rule and "Might fall in this period (5)" between the woven rows and the might-fall rows', () => {
+    const page = drawnPeriod();
+    const heading = found(page.querySelector('h3'));
+    expect(heading.textContent).toBe('Might fall in this period (5)');
+    expect(Number.parseFloat(heading.style.top)).toBeCloseTo(inPeriod.maybeRule ?? NaN, 2);
+    const [woven, might] = [...page.querySelectorAll('ol')];
+    expect(found(woven).compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(heading.compareDocumentPosition(found(might))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(Number.parseFloat(found(might).querySelector('li')?.style.top ?? '')).toBeCloseTo(
+      inPeriod.maybe[0]?.y ?? NaN,
+      2,
+    );
+  });
+
+  it('gives each might-fall row dashed dots on its lives’ columns, and its window in words', () => {
+    const page = drawnPeriod();
+    const dots = inPeriod.maybe.flatMap((row) => row.dots);
+    const dashed = [...page.querySelectorAll('circle[data-mark="dot"][data-window]')];
+    expect(dots.length).toBe(11);
+    expect(dashed).toHaveLength(dots.length);
+    // The woven rows of this period are dated exactly: none of their dots is dashed.
+    expect(inPeriod.rows.every((row) => !row.window)).toBe(true);
+    expect(page.querySelectorAll('circle[data-mark="knot"]')).toHaveLength(inPeriod.rows.length);
+    const buttons = [...mightFallList(page).querySelectorAll('button')];
+    expect(buttons[0]?.textContent).toContain('between 612–622 CE');
+    expect(buttons[2]?.textContent).toContain('622 CE');
+    expect(buttons[2]?.textContent).not.toContain('between');
+  });
+
+  it('opens the event of a might-fall row, and the arrow keys go on from the last woven row into them', () => {
+    const onOpen = vi.fn();
+    const page = drawnPeriod({ onOpen });
+    const buttons = rowButtons(page);
+    act(() => {
+      found(buttons[3]).click();
+    });
+    expect(onOpen).toHaveBeenCalledWith(inPeriod.maybe[0]?.eventId);
+    const last = found(buttons[2]);
+    last.focus();
+    act(() => {
+      last.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+    });
+    expect(document.activeElement).toBe(buttons[3]);
+    // The open might-fall row is the selected one.
+    const selected = drawnPeriod({ open: inPeriod.maybe[1]?.eventId ?? null });
+    expect(selected.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
+    expect(rowButtons(selected)[4]?.getAttribute('aria-current')).toBe('true');
+  });
+
+  it('puts the links to the periods either side at the bottom, and leaves out the one at an end', () => {
+    const page = drawnPeriod();
+    const nav = found(page.querySelector('nav'));
+    expect([...nav.querySelectorAll('a')].map((link) => link.textContent)).toEqual([
+      '‹ Meccan period',
+      'Caliphate ›',
+    ]);
+    expect([...nav.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
+      '/weaves/v2?period=meccan',
+      '/weaves/v2?period=caliphate',
+    ]);
+    expect(found(page.querySelector('ol')).compareDocumentPosition(nav)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    const first = drawnPeriod({ period: periodProps({ eventId: MECCAN, previous: null }) });
+    expect([...first.querySelectorAll('nav a')].map((link) => link.textContent)).toEqual([
+      'Caliphate ›',
+    ]);
+    const last = drawnPeriod({ period: periodProps({ next: null }) });
+    expect([...last.querySelectorAll('nav a')].map((link) => link.textContent)).toEqual([
+      '‹ Meccan period',
+    ]);
+    const alone = drawnPeriod({ period: periodProps({ previous: null, next: null }) });
+    expect(alone.querySelector('nav')).toBeNull();
+  });
+
+  it('has none of this without a period', () => {
+    const page = draw();
+    expect(page.querySelector('header')).toBeNull();
+    expect(page.querySelector('nav')).toBeNull();
+    expect(page.querySelector('h3')).toBeNull();
+    expect(layout(world).head).toBeNull();
+  });
+});
+
 describe('what the storyline leaves out', () => {
   it('has no zoom control, reading line, crowd pill, hidden-labels note or Spread them out', () => {
     const text = draw().textContent;
@@ -516,6 +693,7 @@ describe('weave v2’s view of the storyline', () => {
           state={{ entities: [A, B, C] }}
           lives={livesOf(world)}
           allLives={[]}
+          period={null}
           busiest={[]}
           comparison={world}
           undated={{ events: [], participations: [] }}
@@ -641,6 +819,81 @@ describe('weave v2’s view of the storyline', () => {
     });
     expect(window.location.search).toContain('bands=revelation');
     expect(window.location.search).not.toContain('hadith');
+  });
+
+  describe('of one period', () => {
+    const [MECCAN, MEDINAN, CALIPHATE] = [202, 203, 204].map(id) as [string, string, string];
+    const meccan = { id: MECCAN, name: 'Meccan period' };
+    const caliphate = { id: CALIPHATE, name: 'Caliphate' };
+    const inMedinan = (extra: Partial<WeaveV2ViewProps> = {}) =>
+      view({
+        period: {
+          id: MEDINAN,
+          name: 'Medinan period',
+          years: null,
+          previous: meccan,
+          next: caliphate,
+        },
+        ...extra,
+      });
+    const linksOf = (page: ParentNode) =>
+      Object.fromEntries(
+        [...page.querySelectorAll('a')].map((link) => [
+          link.textContent,
+          link.getAttribute('href'),
+        ]),
+      );
+
+    it('is the period’s header over its rows, and Show all goes to the same lives without the period', () => {
+      const page = inMedinan({
+        state: { entities: [A, B, C], period: MEDINAN, dates: 'ce', ages: 'solar' },
+      });
+      expect(found(page.querySelector('header h2')).textContent).toBe('Medinan period');
+      expect(linksOf(page)['Show all']).toBe(
+        `/weaves/v2?entities=${A},${B},${C}&dates=ce&ages=solar`,
+      );
+      expect(rowButtons(page)).toHaveLength(8);
+    });
+
+    it('keeps the lives that are drawn in Show all when they came from the period’s busiest people', () => {
+      const page = inMedinan({ state: { period: MEDINAN }, busiest: [A, B, C] });
+      expect(linksOf(page)['Show all']).toBe(`/weaves/v2?entities=${A},${B},${C}`);
+    });
+
+    it('keeps the lives as the address named them in the links to the periods either side', () => {
+      const named = inMedinan({
+        pinned: 3,
+        state: { entities: [B, A], period: MEDINAN, dates: 'ce', open: BADR },
+      });
+      expect(linksOf(named)['‹ Meccan period']).toBe(
+        `/weaves/v2?entities=${B},${A}&period=${MECCAN}&dates=ce&release=3`,
+      );
+      expect(linksOf(named)['Caliphate ›']).toBe(
+        `/weaves/v2?entities=${B},${A}&period=${CALIPHATE}&dates=ce&release=3`,
+      );
+    });
+
+    it('drops the lives from them when the lives were the period’s busiest people, so the next period has its own', () => {
+      const page = inMedinan({ state: { period: MEDINAN }, busiest: [A, B, C] });
+      expect(linksOf(page)['‹ Meccan period']).toBe(`/weaves/v2?period=${MECCAN}`);
+      expect(linksOf(page)['Caliphate ›']).toBe(`/weaves/v2?period=${CALIPHATE}`);
+    });
+
+    it('leaves out the link at the first and at the last period', () => {
+      const first = inMedinan({
+        period: { id: MECCAN, name: 'Meccan period', years: null, previous: null, next: caliphate },
+      });
+      expect(Object.keys(linksOf(first)).slice(-2)).toEqual(['Show all', 'Caliphate ›']);
+      const last = inMedinan({
+        period: { id: CALIPHATE, name: 'Caliphate', years: null, previous: meccan, next: null },
+      });
+      expect(Object.keys(linksOf(last)).slice(-2)).toEqual(['Show all', '‹ Meccan period']);
+    });
+
+    it('draws no period bands, and keeps the links to a period’s weave for the whole lives', () => {
+      expect(Object.keys(linksOf(inMedinan()))).not.toContain('See this period ›');
+      expect(Object.keys(linksOf(view()))).toContain('See this period ›');
+    });
   });
 
   it('draws the list, with every event the storyline draws, for view=list', () => {

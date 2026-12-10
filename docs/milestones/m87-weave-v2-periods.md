@@ -14,20 +14,20 @@
 - **Address.** `?period={eventId}` (from the landing's cards, "See this period" on the web, the strip on a phone, or the search).
   - With no `entities=`, the threads are the period's busiest people (up to three, from M85's periods list).
   - With `entities=`, those lives.
-  - A `period` id that is not a released period opens the whole weave with a notice, as an unknown event does today.
+  - A `period` id that is not a released period (an event that is not a period, or one the release does not have) is never a 404. With `entities=` it opens the whole weave of those lives, and with none it opens the landing, each with the notice "The period in this link is not in this edition, so it is left out." An unknown life still is a 404.
 - **Read.**
   - The weave is read with the period's extent as its window. Reuse the `from` / `to` window `getPinnedWeave` already supports; don't add a second read.
   - Lifespan rows outside the window are left out, so threads fray in at the top.
   - The layout's period mode (M84) splits the rows into certain and `maybe`.
 - **Header.** A wash band at the top of the canvas:
   - The period's name (Newsreader, 24px web, 19px phone).
-  - "years · N events · M might fall here", with the last part only when M > 0.
-  - A "Show all" button that drops `period=` and keeps the lives.
+  - "years · N events · M might fall here", with the last part only when M > 0. N is the number of woven rows drawn and M the number of "might fall" rows drawn, so the header matches the canvas and the "Might fall in this period (M)" heading. The years are the period's own words, left out when it has none.
+  - A "Show all" link (a soft navigation) that drops `period=` and keeps the lives that are drawn (also the period's busiest people) and the display choices (`dates`, `ages`).
   - The period bands and labels of M86 are not drawn inside a period.
 - **"Might fall in this period (M)".** Under a rule below the woven rows:
   - One row per `maybe` event, with dashed dots on its lives' columns and its date in words ("between 621–623").
-  - Rows are buttons, like the others, and open the event (M88).
-- **Moving between periods.** "‹ {previous period}" and "{next period} ›" links at the bottom, by start order. Each is left out at its end.
+  - Rows are buttons, like the others, and open the event (M88); the arrow keys go on from the last woven row into them.
+- **Moving between periods.** "‹ {previous period}" and "{next period} ›" links at the bottom, by start order of the released periods. Each is left out at its end. They keep `entities=` when the address named lives; a period opened with its busiest people moves on without them, so the next period opens with its own.
 - **Phone.** Same order. The header band is under the toolbar and scrolls with the canvas.
 - Strings in `strings.weavesV2`.
 

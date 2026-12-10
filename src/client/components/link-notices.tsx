@@ -59,6 +59,14 @@ export function LinkNotices({ notice }: { notice: LinkNotice | null }) {
           </span>
         </div>
       )}
+      {notice.unknownPeriod === true ? (
+        <div role="status" className={styles.notice}>
+          <span className={styles.mark} aria-hidden="true">
+            i
+          </span>
+          <span className={styles.text}>{text.unknownPeriod}</span>
+        </div>
+      ) : null}
     </div>
   );
 }

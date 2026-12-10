@@ -7,7 +7,8 @@ import type { KeyboardEvent, ReactNode, UIEvent } from 'react';
 import { vars } from '@/client/helpers/css-vars';
 import { useElementWidth } from '@/client/helpers/use-element-width';
 import { useMediaQuery } from '@/client/helpers/use-media-query';
-import { initialOf, plural } from '@/shared/helpers';
+import type { DateWords } from '@/shared/calendar';
+import { fillTemplate, initialOf, plural } from '@/shared/helpers';
 import type { ComparisonResponse, WeaveBand, WeavePassages } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -53,6 +54,26 @@ interface CanvasLife {
   readonly isOngoing: boolean;
 }
 
+/** A period next to the one in view, and the address of its weave. */
+export interface CanvasPeriodLink {
+  readonly name: string;
+  readonly href: string;
+}
+
+/**
+ * The period the canvas is of (design 1b, "A period"): its header, and the links to the periods
+ * on either side of it, which are `null` at the first and the last.
+ */
+export interface CanvasPeriod {
+  readonly eventId: string;
+  readonly name: string;
+  readonly years: DateWords | null;
+  /** The address of the same lives without the period. */
+  readonly showAllHref: string;
+  readonly previous: CanvasPeriodLink | null;
+  readonly next: CanvasPeriodLink | null;
+}
+
 export interface StorylineCanvasProps {
   readonly comparison: ComparisonResponse;
   /** The lives in lane order. */
@@ -71,6 +92,8 @@ export interface StorylineCanvasProps {
    * none and nothing is key until an author flag exists.
    */
   readonly keyEventIds?: ReadonlySet<string>;
+  /** The period in view: its header, "Might fall in this period", and the way on. No bands are drawn inside it. */
+  readonly period?: CanvasPeriod;
   /** The address of a period's own weave, for "See this period". */
   readonly periodHref: (eventId: string) => string;
   readonly onOpen: (eventId: string) => void;
@@ -223,6 +246,7 @@ export function StorylineCanvas({
   open,
   target,
   keyEventIds,
+  period,
   periodHref,
   onOpen,
 }: StorylineCanvasProps) {
@@ -232,6 +256,7 @@ export function StorylineCanvas({
   const [view, setView] = useState<View | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
 
+  const periodId = period?.eventId;
   const storyline: Storyline = useMemo(
     () =>
       layoutStoryline(
@@ -240,15 +265,18 @@ export function StorylineCanvas({
           phone,
           width,
           sharedOnly,
+          ...(periodId === undefined ? {} : { period: periodId }),
           ...(open === null ? {} : { openEventId: open }),
           ...(keyEventIds === undefined ? {} : { keyEventIds }),
         },
       ),
-    [comparison, lives, phone, width, sharedOnly, open, keyEventIds],
+    [comparison, lives, phone, width, sharedOnly, periodId, open, keyEventIds],
   );
   const counts = useMemo(() => passagesByEvent(passages, bands), [passages, bands]);
 
-  const { rows, columns, unit } = storyline;
+  const { rows, maybe, columns, unit } = storyline;
+  // The keyboard moves down the woven rows and on into the ones that might fall in the period.
+  const everyRow = useMemo(() => [...rows, ...maybe], [rows, maybe]);
   const knotRadius = phone ? KNOT_RADIUS.phone : KNOT_RADIUS.web;
   const stripped = storyline.bands.some((band) => band.narrow);
   const origin = stripped ? MARGIN.strip : MARGIN.web;
@@ -299,17 +327,17 @@ export function StorylineCanvas({
   // An arrow key to a row that is not drawn asks for it by setting `focused`, which draws it; the
   // browser scrolls to it when it takes the focus here.
   useLayoutEffect(() => {
-    const at = rows.findIndex((row) => row.eventId === focused);
+    const at = everyRow.findIndex((row) => row.eventId === focused);
     const el = scroller.current?.querySelector<HTMLElement>(`[data-row="${String(at)}"]`);
     if (el !== null && el !== undefined && el !== document.activeElement) {
       el.focus();
     }
-  }, [focused, rows]);
+  }, [focused, everyRow]);
 
   const moveFocus = (event: KeyboardEvent<HTMLElement>) => {
     const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
     const at = Number(event.target instanceof HTMLElement ? event.target.dataset.row : NaN);
-    const next = rows[at + step];
+    const next = everyRow[at + step];
     if (step === 0 || !Number.isInteger(at) || next === undefined) {
       return;
     }
@@ -317,7 +345,7 @@ export function StorylineCanvas({
     setFocused(next.eventId);
   };
 
-  const rowContent = (row: StorylineRow): ReactNode => {
+  const rowContent = (row: StorylineRow, mightFall: boolean): ReactNode => {
     const passage = counts.get(row.eventId);
     return (
       <>
@@ -333,7 +361,7 @@ export function StorylineCanvas({
         <span className={styles.when}>
           {row.years === null ? null : (
             <>
-              {phone && row.between ? `${text.between} ` : ''}
+              {(phone || mightFall) && row.between ? `${text.between} ` : ''}
               <DateLabel {...row.years} />
             </>
           )}
@@ -344,6 +372,46 @@ export function StorylineCanvas({
       </>
     );
   };
+
+  /** A row's button, in a list of `size` rows, as the `position`th (from 1); `at` is its place for the arrow keys. */
+  const rowItem = (row: StorylineRow, at: number, position: number, size: number) => (
+    <li
+      key={row.eventId}
+      className={styles.item}
+      style={{ top: row.y }}
+      aria-posinset={position}
+      aria-setsize={size}
+    >
+      <button
+        type="button"
+        className={[styles.row, row.key ? styles.key : ''].join(' ')}
+        data-row={at}
+        aria-current={row.eventId === open ? 'true' : undefined}
+        onClick={() => {
+          onOpen(row.eventId);
+        }}
+        onKeyDown={moveFocus}
+        onFocus={() => {
+          setFocused(row.eventId);
+        }}
+        onBlur={() => {
+          setFocused(null);
+        }}
+      >
+        {rowContent(row, at >= rows.length)}
+      </button>
+    </li>
+  );
+
+  const marksOf = (row: StorylineRow) => (
+    <Marks
+      key={row.eventId}
+      row={row}
+      selected={row.eventId === open}
+      pigments={pigments}
+      knotRadius={knotRadius}
+    />
+  );
 
   return (
     <div
@@ -364,10 +432,27 @@ export function StorylineCanvas({
             '--row': `${String(unit)}px`,
             '--gutter': `${String(gutter)}px`,
             '--inset': `${String(labelled ? LABEL_WIDTH : 0)}px`,
+            ...(storyline.head === null ? {} : { '--head': `${String(storyline.head)}px` }),
           }),
           height: storyline.height,
         }}
       >
+        {period === undefined || storyline.head === null ? null : (
+          <header className={styles.head}>
+            <div className={styles.headText}>
+              <h2 className={styles.periodName}>{period.name}</h2>
+              <p className={styles.periodWhen}>
+                <PeriodWords period={{ years: period.years, events: rows.length }} />
+                {maybe.length === 0
+                  ? null
+                  : ` · ${fillTemplate(text.mightFallHere, { count: maybe.length })}`}
+              </p>
+            </div>
+            <Link href={period.showAllHref} className={styles.showAll}>
+              {text.showAll}
+            </Link>
+          </header>
+        )}
         {storyline.bands.flatMap((band, at) =>
           near({ y0: band.y0, y1: band.y1 })
             ? [
@@ -413,15 +498,8 @@ export function StorylineCanvas({
                 knotRadius={knotRadius}
               />
             ))}
-            {drawn.map(({ row }) => (
-              <Marks
-                key={row.eventId}
-                row={row}
-                selected={row.eventId === open}
-                pigments={pigments}
-                knotRadius={knotRadius}
-              />
-            ))}
+            {drawn.map(({ row }) => marksOf(row))}
+            {maybe.map(marksOf)}
           </g>
         </svg>
         {storyline.gaps.map((gap) => (
@@ -430,36 +508,33 @@ export function StorylineCanvas({
           </p>
         ))}
         <ol className={styles.rows} aria-label={text.rows}>
-          {drawn.map(({ row, at }) => (
-            <li
-              key={row.eventId}
-              className={styles.item}
-              style={{ top: row.y }}
-              aria-posinset={at + 1}
-              aria-setsize={rows.length}
-            >
-              <button
-                type="button"
-                className={[styles.row, row.key ? styles.key : ''].join(' ')}
-                data-row={at}
-                aria-current={row.eventId === open ? 'true' : undefined}
-                onClick={() => {
-                  onOpen(row.eventId);
-                }}
-                onKeyDown={moveFocus}
-                onFocus={() => {
-                  setFocused(row.eventId);
-                }}
-                onBlur={() => {
-                  setFocused(null);
-                }}
-              >
-                {rowContent(row)}
-              </button>
-            </li>
-          ))}
+          {drawn.map(({ row, at }) => rowItem(row, at, at + 1, rows.length))}
         </ol>
+        {storyline.maybeRule === null ? null : (
+          <h3 className={styles.mightFall} style={{ top: storyline.maybeRule }}>
+            <span>{fillTemplate(text.mightFall, { count: maybe.length })}</span>
+          </h3>
+        )}
+        {maybe.length === 0 ? null : (
+          <ol className={styles.rows} aria-label={text.mightFallRows}>
+            {maybe.map((row, at) => rowItem(row, rows.length + at, at + 1, maybe.length))}
+          </ol>
+        )}
       </div>
+      {period === undefined || (period.previous === null && period.next === null) ? null : (
+        <nav className={styles.periods} aria-label={text.otherPeriods}>
+          {period.previous === null ? null : (
+            <Link href={period.previous.href} className={styles.previous}>
+              {fillTemplate(text.previousPeriod, { name: period.previous.name })}
+            </Link>
+          )}
+          {period.next === null ? null : (
+            <Link href={period.next.href} className={styles.next}>
+              {fillTemplate(text.nextPeriod, { name: period.next.name })}
+            </Link>
+          )}
+        </nav>
+      )}
     </div>
   );
 }

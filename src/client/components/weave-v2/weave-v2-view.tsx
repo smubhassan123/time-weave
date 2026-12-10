@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import type { DateWords } from '@/shared/calendar';
 import { WEAVE_BANDS, hrefs, weaveV1Href } from '@/shared/model';
 import type { ComparisonResponse, WeaveBand, WeavePassages, WeavesV2State } from '@/shared/model';
 
@@ -18,6 +19,15 @@ import { StorylineCanvas } from './storyline-canvas';
 export type WeaveV2Life = Pick<WeaveLifeView, 'id' | 'name' | 'arabic' | 'honorific'> & {
   readonly isOngoing: boolean;
 };
+
+/** The period the page opened (M87): its own words, and the periods either side of it in start order. */
+export interface WeaveV2Period {
+  readonly id: string;
+  readonly name: string;
+  readonly years: DateWords | null;
+  readonly previous: { readonly id: string; readonly name: string } | null;
+  readonly next: { readonly id: string; readonly name: string } | null;
+}
 
 export interface WeaveV2ViewProps {
   /** The release the weave was read in. */
@@ -36,6 +46,8 @@ export interface WeaveV2ViewProps {
   readonly lives: readonly WeaveV2Life[];
   /** Every life of the release, for "+ Add a life". */
   readonly allLives: readonly LifeListItem[];
+  /** The period the weave is of, with the periods before and after it; `null` for the whole lives. */
+  readonly period: WeaveV2Period | null;
   /** The period's busiest people, which the current weave opens with when no life is named. */
   readonly busiest: readonly string[];
   readonly comparison: ComparisonResponse;
@@ -59,6 +71,7 @@ export function WeaveV2View({
   state,
   lives,
   allLives,
+  period,
   busiest,
   comparison,
   undated,
@@ -104,6 +117,23 @@ export function WeaveV2View({
             entities: ids.filter((id) => id !== life.id),
           }),
   }));
+  // A period's links keep the lives as the address named them, so one that named none moves on
+  // with its own busiest people; Show all keeps the lives that are drawn.
+  const display: WeavesV2State = {
+    ...(state.dates === undefined ? {} : { dates: state.dates }),
+    ...(state.ages === undefined ? {} : { ages: state.ages }),
+  };
+  const periodAt = (next: { id: string; name: string } | null) =>
+    next === null
+      ? null
+      : {
+          name: next.name,
+          href: hrefs.weavesV2(pinned, {
+            ...display,
+            ...(state.entities === undefined ? {} : { entities: state.entities }),
+            period: next.id,
+          }),
+        };
   const current = state.view === 'list' ? 'list' : 'weave';
 
   const toggleBand = (band: WeaveBand) => {
@@ -150,13 +180,20 @@ export function WeaveV2View({
           bands={bands}
           open={open}
           target={state.open ?? state.eventId ?? null}
-          periodHref={(period) =>
-            hrefs.weavesV2(pinned, {
-              entities: ids,
-              period,
-              ...(state.dates === undefined ? {} : { dates: state.dates }),
-              ...(state.ages === undefined ? {} : { ages: state.ages }),
-            })
+          {...(period === null
+            ? {}
+            : {
+                period: {
+                  eventId: period.id,
+                  name: period.name,
+                  years: period.years,
+                  showAllHref: hrefs.weavesV2(pinned, { ...display, entities: ids }),
+                  previous: periodAt(period.previous),
+                  next: periodAt(period.next),
+                },
+              })}
+          periodHref={(periodId) =>
+            hrefs.weavesV2(pinned, { ...display, entities: ids, period: periodId })
           }
           onOpen={setOpen}
         />

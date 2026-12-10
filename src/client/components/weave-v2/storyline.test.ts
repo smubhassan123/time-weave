@@ -685,6 +685,19 @@ describe('a period', () => {
     expect(inPeriod(phone).rows[0]?.y).toBe(96);
   });
 
+  it('draws no period bands inside a period, though the weave has several', () => {
+    const world = releaseOne(3);
+    expect(layout(world).bands.length).toBeGreaterThan(1);
+    expect(layoutStoryline(weaveOf(world), { ...web, period: id(203) }).bands).toEqual([]);
+    expect(layoutStoryline(weaveOf(world), { ...phone, period: id(203) }).bands).toEqual([]);
+  });
+
+  it('has the header’s height only in a period: 72 on the web, 64 on a phone', () => {
+    expect(inPeriod().head).toBe(72);
+    expect(inPeriod(phone).head).toBe(64);
+    expect(layout(response).head).toBeNull();
+  });
+
   it('has no rows for a period the weave does not have', () => {
     const storyline = inPeriod({ period: id(999) });
     expect(storyline.rows).toEqual([]);
