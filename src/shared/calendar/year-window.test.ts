@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { getCalendar } from './calendars';
 import { labelDateYears } from './labels';
-import { readYear } from './year-window';
+import { readYear, readYearRange } from './year-window';
 
 const hijri = getCalendar('hijri');
 
@@ -62,5 +62,89 @@ describe('readYear', () => {
     expect(readYear('Badr', 'ah')).toBeNull();
     expect(readYear('5 AH 3', 'ah')).toBeNull();
     expect(readYear('', 'ah')).toBeNull();
+  });
+});
+
+describe('readYearRange', () => {
+  const span = (text: string, bareEra: 'ah' | 'ce' = 'ah') => {
+    const year = readYear(text, bareEra);
+    if (year === null) {
+      throw new Error(`${text} is not a year`);
+    }
+    return year;
+  };
+
+  it('reads each side with readYear, in either calendar, and a bare number in the era it is given', () => {
+    const range = readYearRange('1 AH', '632 CE', 'ah');
+    expect(range).toMatchObject({ ok: true, since: span('1 AH'), until: span('632 CE') });
+    const bare = readYearRange('5', '10', 'ce');
+    expect(bare).toMatchObject({ ok: true, since: span('5 CE'), until: span('10 CE') });
+    expect(readYearRange('5', undefined, 'ah')).toMatchObject({ ok: true, since: span('5 AH') });
+  });
+
+  it('counts both years in full: from the first moment of since to the last moment of until', () => {
+    const range = readYearRange('1 AH', '10 AH', 'ah');
+    expect(range.ok && range.extent).toEqual({
+      lower: span('1 AH').window.lower,
+      lowerInclusive: true,
+      upper: span('10 AH').window.upper,
+      upperInclusive: false,
+    });
+    // The last moment of 10 AH is the moment before 11 AH begins: nothing of 10 AH is left out, and none of 11 AH is in.
+    expect(span('10 AH').window.upper).toBe(span('11 AH').window.lower);
+    // "Before 5 AH" is until 4 AH.
+    const before = readYearRange(undefined, '4 AH', 'ah');
+    expect(before.ok && before.extent.upper).toBe(span('5 AH').window.lower);
+  });
+
+  it('leaves a side open when it is not given: since alone, until alone, and neither', () => {
+    const since = readYearRange('11 AH', undefined, 'ah');
+    expect(since).toMatchObject({ ok: true, until: null });
+    expect(since.ok && since.extent).toEqual({
+      lower: span('11 AH').window.lower,
+      lowerInclusive: true,
+      upper: null,
+      upperInclusive: false,
+    });
+    const until = readYearRange(undefined, '610 CE', 'ah');
+    expect(until).toMatchObject({ ok: true, since: null });
+    expect(until.ok && until.extent).toEqual({
+      lower: null,
+      lowerInclusive: false,
+      upper: span('610 CE').window.upper,
+      upperInclusive: false,
+    });
+    expect(readYearRange(undefined, undefined, 'ah')).toMatchObject({
+      ok: true,
+      since: null,
+      until: null,
+    });
+  });
+
+  it('names the side that is not a year, and both when both are not', () => {
+    expect(readYearRange('soon', '10 AH', 'ah')).toEqual({
+      ok: false,
+      problems: { since: true, until: false, order: false },
+    });
+    expect(readYearRange('1 AH', 'later', 'ah')).toEqual({
+      ok: false,
+      problems: { since: false, until: true, order: false },
+    });
+    expect(readYearRange('soon', 'later', 'ah')).toEqual({
+      ok: false,
+      problems: { since: true, until: true, order: false },
+    });
+    // Words that are blank or a year that does not exist are not years either.
+    expect(readYearRange('', undefined, 'ah').ok).toBe(false);
+    expect(readYearRange('0 AH', undefined, 'ah').ok).toBe(false);
+  });
+
+  it('refuses a since after the until, across calendars too, and takes the same year twice', () => {
+    const order = { ok: false, problems: { since: false, until: false, order: true } };
+    expect(readYearRange('10 AH', '1 AH', 'ah')).toEqual(order);
+    expect(readYearRange('700 CE', '10 AH', 'ah')).toEqual(order);
+    expect(readYearRange('1 CE', '44 BCE', 'ah')).toEqual(order);
+    expect(readYearRange('5 AH', '5 AH', 'ah').ok).toBe(true);
+    expect(readYearRange('1 AH', '700 CE', 'ah').ok).toBe(true);
   });
 });

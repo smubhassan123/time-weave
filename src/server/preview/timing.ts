@@ -2,7 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 
-import { extentsOverlap, isUnplaced } from '@/server/public/extent';
+import { isUnplaced } from '@/server/public/extent';
 import type { ReleasePlan } from '@/server/release/plan';
 import { createResultQueries, graphOf, rowsOf } from '@/server/release/results';
 import type { ArtifactRepo } from '@/server/repo';
@@ -11,7 +11,7 @@ import type {
   PublicExplanation,
   PublicResolvedEvent,
 } from '@/server/repo/public-timing';
-import { boundKindSchema, endpointSchema } from '@/shared/model';
+import { boundKindSchema, endpointSchema, extentsOverlap } from '@/shared/model';
 
 const sideSchema = z.enum(['lower', 'upper']);
 

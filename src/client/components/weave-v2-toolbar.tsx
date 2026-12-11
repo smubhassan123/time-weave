@@ -13,6 +13,7 @@ import { BandToggles, ViewMenu, ViewMenuSettings } from './weave/view-menu';
 import { ViewSwitch } from './weave/view-switch';
 import { WeaveV2AddLife } from './weave-v2-add-life';
 import styles from './weave-v2-toolbar.module.css';
+import { WeaveV2Years } from './weave-v2-years';
 
 export interface WeaveV2ToolbarProps {
   /** "4 lives": the page's heading, kept for the outline and screen readers. */
@@ -40,7 +41,7 @@ export interface WeaveV2ToolbarProps {
 
 /**
  * Weave v2's toolbar (M85, M86), under the site header: on the web the lives as chips, each with
- * its avatar (M89), and "+ Add a life" on the left, and on the right "Back to the current weave",
+ * its avatar (M89), and "+ Add a life" on the left, then Years (M93), and on the right "Back to the current weave",
  * Weave | List, Share and the View menu (Shared moments only, the Revelation and Hadith bands, Display settings); on a phone
  * the chips, Share, and a settings button that opens the View menu, which then also holds Weave |
  * List and the way back.
@@ -71,6 +72,9 @@ export function WeaveV2Toolbar({
         className={styles.lives}
         add={<WeaveV2AddLife release={release} state={state} lives={allLives} />}
       />
+      <WeaveV2Years release={release} state={state} className={styles.years}>
+        {strings.weavesV2.years.button}
+      </WeaveV2Years>
       <div className={styles.back}>{back}</div>
       <div className={styles.switch}>{switcher}</div>
       <ToolbarShare>{share}</ToolbarShare>

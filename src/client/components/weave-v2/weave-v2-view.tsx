@@ -8,6 +8,7 @@ import { WEAVE_BANDS, hrefs, weaveV1Href } from '@/shared/model';
 import type {
   ComparisonResponse,
   EntityType,
+  NumrangeBounds,
   WeaveBand,
   WeavePassages,
   WeavesV2State,
@@ -39,6 +40,12 @@ export interface WeaveV2Period {
   readonly next: { readonly id: string; readonly name: string } | null;
 }
 
+/** The range of years the page opened (M93): its title in both calendars, and the window it covers. */
+export interface WeaveV2Range {
+  readonly title: DateWords;
+  readonly extent: NumrangeBounds;
+}
+
 export interface WeaveV2ViewProps {
   /** The release the weave was read in. */
   readonly release: number;
@@ -58,7 +65,9 @@ export interface WeaveV2ViewProps {
   readonly allLives: readonly LifeListItem[];
   /** The period the weave is of, with the periods before and after it; `null` for the whole lives. */
   readonly period: WeaveV2Period | null;
-  /** The period's busiest people, which the current weave opens with when no life is named. */
+  /** The years the weave is of, in place of a period; none when it is of a period or the whole lives. */
+  readonly range?: WeaveV2Range;
+  /** The busiest people of the period or the years, which the current weave opens with when no life is named. */
   readonly busiest: readonly string[];
   readonly comparison: ComparisonResponse;
   readonly undated: UndatedEvents;
@@ -83,6 +92,7 @@ export function WeaveV2View({
   lives,
   allLives,
   period,
+  range,
   busiest,
   comparison,
   undated,
@@ -206,6 +216,14 @@ export function WeaveV2View({
                     showAllHref: hrefs.weavesV2(pinned, { ...display, entities: ids }),
                     previous: periodAt(period.previous),
                     next: periodAt(period.next),
+                  },
+                })}
+            {...(range === undefined
+              ? {}
+              : {
+                  range: {
+                    ...range,
+                    showAllHref: hrefs.weavesV2(pinned, { ...display, entities: ids }),
                   },
                 })}
             periodHref={(periodId) =>

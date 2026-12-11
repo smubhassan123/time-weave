@@ -345,6 +345,18 @@ describe('hrefs: weave v2 (M85)', () => {
     expect(hrefs.weavesV2(null, { period: A })).toBe(`/weaves/v2?period=${A}`);
   });
 
+  it('writes a range of years as since and until, each in full words with its space written out, either one alone', () => {
+    expect(hrefs.weavesV2(null, { since: '1 AH', until: '622 CE' })).toBe(
+      '/weaves/v2?since=1%20AH&until=622%20CE',
+    );
+    expect(hrefs.weavesV2(null, { entities: [A], until: '44 BCE' })).toBe(
+      `/weaves/v2?entities=${A}&until=44%20BCE`,
+    );
+    expect(hrefs.weavesV2(7, { since: '11 AH' })).toBe('/weaves/v2?since=11%20AH&release=7');
+    const href = hrefs.weavesV2(null, { since: '1 AH', until: '622 CE' });
+    expect(weavesV2QuerySchema.parse(search(href))).toEqual({ since: '1 AH', until: '622 CE' });
+  });
+
   it('leaves `release=` out without a release and ends with it otherwise', () => {
     expect(hrefs.weavesV2(7, { entities: [A] })).toBe(`/weaves/v2?entities=${A}&release=7`);
     expect(hrefs.weavesV2(7)).toBe('/weaves/v2?release=7');
@@ -395,6 +407,26 @@ describe('the query of weave v2', () => {
     expect(
       weavesV2QuerySchema.parse({ zoom: '1000', mode: 'sideways', from: 'x', to: '1' }),
     ).toEqual({});
+  });
+
+  it('reads since and until as the words they were written in, either one alone, and never refuses them', () => {
+    expect(weavesV2QuerySchema.parse({ since: '1 AH', until: '10 AH' })).toEqual({
+      since: '1 AH',
+      until: '10 AH',
+    });
+    expect(weavesV2QuerySchema.parse({ until: '610 CE' })).toEqual({ until: '610 CE' });
+    // Whether the words are a year is for `readYearRange`, so that the page can say so and open.
+    expect(weavesV2QuerySchema.parse({ since: 'soon', until: '' })).toEqual({
+      since: 'soon',
+      until: '',
+    });
+  });
+
+  it('still does not read the from and to of the current weave, beside the years', () => {
+    expect(weavesV2QuerySchema.parse({ from: '10', to: '20', since: '1 AH' })).toEqual({
+      since: '1 AH',
+    });
+    expect(weavesV2QuerySchema.parse({ from: '10', to: '20' })).toEqual({});
   });
 
   it('refuses what is not a life, a period, a published release or a bounded list', () => {

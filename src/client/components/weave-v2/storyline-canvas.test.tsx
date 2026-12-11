@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ComparisonResponse, WeaveBand } from '@/shared/model';
+import type { ComparisonResponse, NumrangeBounds, WeaveBand } from '@/shared/model';
 
 import { polyfillDialog } from '../testing/dialog';
 import { WINDOW_HEIGHT } from '../weave/scale';
@@ -21,14 +21,17 @@ import {
 import { layoutStoryline } from './storyline';
 import type { StorylineOptions } from './storyline';
 import { StorylineCanvas, VIRTUAL_ROWS } from './storyline-canvas';
-import type { CanvasPeriod, StorylineCanvasProps } from './storyline-canvas';
+import type { CanvasPeriod, CanvasRange, StorylineCanvasProps } from './storyline-canvas';
 import { KEY_EVENTS, releaseOne } from './testing/release-one';
 import { WeaveV2View } from './weave-v2-view';
 import type { WeaveV2ViewProps } from './weave-v2-view';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/weaves/v2' }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/weaves/v2',
+  useRouter: () => ({ push: vi.fn() }),
+}));
 
 beforeAll(polyfillDialog);
 
@@ -554,6 +557,72 @@ describe('one period of the storyline', () => {
   });
 });
 
+describe('a range of years of the storyline', () => {
+  /** Release 1's days, as its builders count them: 1 Muharram 1 AH is day 0, and a CE year is 365.2425 days. */
+  const dayOf = (year: number) => Math.round((year - 622.54) * 365.2425);
+  /** "To 609 CE": open at the start, and 609 CE counted in full, so it ends where 610 CE begins. */
+  const upTo610: NumrangeBounds = between(null, dayOf(610));
+  const rangeProps = (extra: Partial<CanvasRange> = {}): CanvasRange => ({
+    title: { ah: null, ce: 'Up to 609 CE' },
+    extent: upTo610,
+    showAllHref: '/weaves/v2?entities=all',
+    ...extra,
+  });
+  const inRange = layout(world, { ...web, range: upTo610 });
+  const drawnRange = (extra: Partial<StorylineCanvasProps> = {}) =>
+    draw({ range: rangeProps(), ...extra });
+
+  it('has the events before the end as rows, and the one whose window crosses it under "Might fall in these years"', () => {
+    expect(inRange.rows.map((row) => row.title)).toEqual([
+      'Birth of the Prophet',
+      'Ḥilf al-Fuḍūl',
+      'Marriage to Khadījah',
+    ]);
+    expect(inRange.maybe.map((row) => row.title)).toEqual(['The first revelation']);
+    const page = drawnRange();
+    const heading = found(page.querySelector('h3'));
+    expect(heading.textContent).toBe('Might fall in these years (1)');
+    expect(
+      page.querySelector('ol[aria-label="Events that might fall in these years"] button'),
+    ).not.toBeNull();
+    expect(page.querySelector('ol[aria-label="Events that might fall in this period"]')).toBeNull();
+  });
+
+  it('titles the header with the years in both calendars, and counts the rows drawn', () => {
+    const page = drawnRange({
+      range: rangeProps({ title: { ah: '1 AH – 10 AH', ce: '622 CE – 632 CE' } }),
+    });
+    const head = found(page.querySelector('header'));
+    expect(found(head.querySelector('h2')).querySelector('.date-ah')?.textContent).toBe(
+      '1 AH – 10 AH',
+    );
+    expect(found(head.querySelector('h2')).querySelector('.date-ce')?.textContent).toBe(
+      '622 CE – 632 CE',
+    );
+    expect(found(head.querySelector('p')).textContent).toBe('3 events · 1 might fall here');
+    expect(found(head.querySelector('p')).textContent).toContain(
+      `${String(inRange.rows.length)} events`,
+    );
+    const bare = drawnRange();
+    expect(found(bare.querySelector('header h2')).textContent).toBe('Up to 609 CE');
+  });
+
+  it('has Show all, and no links to other periods, no period bands and no strips', () => {
+    const page = drawnRange();
+    expect(inRange.bands).toEqual([]);
+    expect([...page.querySelectorAll('a')].map((link) => link.textContent)).toEqual(['Show all']);
+    expect(
+      found(
+        [...page.querySelectorAll('a')].find((link) => link.textContent === 'Show all'),
+      ).getAttribute('href'),
+    ).toBe('/weaves/v2?entities=all');
+    expect(page.querySelector('nav')).toBeNull();
+    expect(page.textContent).not.toContain('See this period');
+    expect(inRange.head).toBe(72);
+    expect(inRange.rows[0]?.y).toBe(104);
+  });
+});
+
 describe('what the storyline leaves out', () => {
   it('has no zoom control, reading line, crowd pill, hidden-labels note or Spread them out', () => {
     const text = draw().textContent;
@@ -914,6 +983,59 @@ describe('weave v2’s view of the storyline', () => {
     it('draws no period bands, and keeps the links to a period’s weave for the whole lives', () => {
       expect(Object.keys(linksOf(inMedinan()))).not.toContain('See this period ›');
       expect(Object.keys(linksOf(view()))).toContain('See this period ›');
+    });
+  });
+
+  describe('of a range of years', () => {
+    const extent = between(null, 0);
+    const inRange = (extra: Partial<WeaveV2ViewProps> = {}) =>
+      view({
+        range: { title: { ah: null, ce: 'Up to 622 CE' }, extent },
+        state: { entities: [A, B, C], until: '622 CE', dates: 'ce' },
+        ...extra,
+      });
+
+    it('is the header of the years over their rows, and Show all drops the years and keeps the lives and display choices', () => {
+      const page = inRange({
+        state: { entities: [A, B, C], until: '622 CE', dates: 'ce', ages: 'solar' },
+      });
+      expect(found(page.querySelector('header h2')).textContent).toBe('Up to 622 CE');
+      const show = found(
+        [...page.querySelectorAll('a')].find((link) => link.textContent === 'Show all'),
+      );
+      expect(show.getAttribute('href')).toBe(
+        `/weaves/v2?entities=${A},${B},${C}&dates=ce&ages=solar`,
+      );
+      expect(page.querySelector('nav')).toBeNull();
+    });
+
+    it('keeps the years, with the lives drawn, in the addresses of the toolbar', () => {
+      const page = inRange({
+        state: { until: '622 CE' },
+        busiest: [A, B, C],
+        lives: livesOf(world),
+      });
+      const list = found(
+        [...page.querySelectorAll('a')].find((link) => link.textContent === 'List'),
+      );
+      expect(list.getAttribute('href')).toBe(
+        `/weaves/v2?entities=${A},${B},${C}&until=622%20CE&view=list`,
+      );
+    });
+
+    it('writes the years into the address as the view changes, as it writes the period', () => {
+      const page = inRange({ state: { entities: [A, B, C], since: '1 AH', until: '10 AH' } });
+      const toggle = found(
+        [...page.querySelectorAll<HTMLElement>('button[aria-pressed]')].find(
+          (button) => button.textContent === 'Shared moments only',
+        ),
+      );
+      act(() => {
+        toggle.click();
+      });
+      expect(window.location.search).toBe(
+        `?entities=${A},${B},${C}&since=1%20AH&until=10%20AH&shared=1`,
+      );
     });
   });
 

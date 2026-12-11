@@ -2497,6 +2497,27 @@ export const en = {
       otherPeriods: 'Other periods',
       previousPeriod: '‹ {name}',
       nextPeriod: '{name} ›',
+      // The header of a range of years (M93): "1 AH – 10 AH", "Up to 610 CE", "From 11 AH".
+      rangeBetween: '{from} – {to}',
+      rangeUpTo: 'Up to {to}',
+      rangeFrom: 'From {from}',
+      // The rule under the woven rows of a range, and the list of events that only overlap its years.
+      mightFallInYears: 'Might fall in these years ({count})',
+      mightFallInYearsRows: 'Events that might fall in these years',
+    },
+    // The Years button of the toolbar and the "Pick years" row of the landing open one dialog (M93).
+    years: {
+      button: 'Years',
+      title: 'See a range of years',
+      pickRow: 'Pick years',
+      pickRowMeta: 'From one year to another, or up to or from one',
+      from: 'From',
+      to: 'To',
+      placeholder: 'e.g. 1 AH or 622',
+      apply: 'Show these years',
+      clear: 'Clear',
+      notYear: 'Type a year, like 5 AH or 625 CE',
+      order: 'From must come before To',
     },
     // The open event (M88): a pane beside the canvas on the web, a tray that slides up on a phone.
     pane: {
@@ -3082,6 +3103,9 @@ export const en = {
     },
     // Weave v2 was opened for an event that is not a released period (M87).
     unknownPeriod: 'The period in this link is not in this edition, so it is left out.',
+    // Weave v2 was opened with a period and years together, or with years that are not years (M93).
+    periodAndYears: 'This link names a period and years, so only the period is shown.',
+    unreadableYears: 'The years in this link could not be read, so they are left out.',
     archived: {
       title: '“{title}” is no longer in the collection',
       text: 'The author retired it and nothing took its place, so there is nothing more to read here. Old links never lead to a dead end, so here is the way on.',

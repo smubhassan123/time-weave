@@ -25,6 +25,23 @@
   min-width: 80px;
 }
 
+/* "Years" (M93), a pill like "+ Add a life" and always in view, after the lives that scroll. */
+.years {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 1px dashed var(--rule);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 .back {
   flex: none;
 }
@@ -37,6 +54,12 @@
 @media (max-width: 719px) {
   .toolbar {
     gap: var(--space-1);
+  }
+
+  .years {
+    min-height: 32px;
+    padding: 0 var(--space-3);
+    font-size: 12.5px;
   }
 
   .switch,

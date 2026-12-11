@@ -49,6 +49,14 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  width: 100%;
+  font: inherit;
+  text-align: start;
+}
+
+/* "Pick years" is a button, and the others are links, so it needs the pointer of a link. */
+button.suggestion {
+  cursor: pointer;
 }
 
 .title {

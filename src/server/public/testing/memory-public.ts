@@ -35,7 +35,7 @@ import {
 } from '@/server/workspace/testing/builders';
 import type { SearchGroup } from '@/shared/editor';
 import { normalizeSearchText } from '@/shared/helpers';
-import { boundKindSchema, endpointSchema } from '@/shared/model';
+import { boundKindSchema, endpointSchema, extentsOverlap } from '@/shared/model';
 import type {
   Endpoint,
   EntityVersion,
@@ -46,7 +46,7 @@ import type {
 } from '@/shared/model';
 
 import type { PublicDeps } from '../deps';
-import { extentsOverlap, isUnplaced } from '../extent';
+import { isUnplaced } from '../extent';
 
 /**
  * A small release built by the real release builder, and in-memory stand-ins for the public

@@ -36,6 +36,16 @@
 - **Phone.** Same order as a period. The header band is under the toolbar and scrolls with the canvas.
 - Strings in `strings.weavesV2`. Schema change in `weavesV2QuerySchema` (`src/shared/model/public-api.ts`).
 
+**Decisions** (made while building; the scope above is otherwise as written)
+- **One `Sheet`.** `DialogShell` does not exist (M69 made it `Sheet`, as M83 notes), so the Years dialog is one `Sheet`: a small centred card on the web and a bottom sheet on a phone. It does not use `fixedHeight`: that is for sheets with a search box whose results change as you type (M91), and it would make a 640px card (and a nearly full-screen phone sheet) for two fields. Only an inline error line changes its height.
+- **The years are read by `readYearRange`** (`src/shared/calendar/year-window.ts`), which calls `readYear` for each side and returns the extent (first moment of `since`, last moment of `until`, an exclusive upper bound like every year's span) or what is wrong with each side. The page and the dialog both use it. `labelYearEdges` words the year each end is in, in both calendars, for the title.
+- **A bare number** in an address is read in the first calendar of the address's own `dates=`, else AH, since the page cannot see the reader's Display settings (FU-249). The dialog reads a bare number in the reader's first calendar and writes the year with its era, so the address is the same wherever it is opened. The title carries both calendars and the reader's setting picks (`DateLabel`).
+- **`busiestIn(extent, counted)`** (`src/server/public/weave-periods.ts`) counts what the periods reader already holds: `WeavePeriods.counted`, the placed events with their extents and people, and the people's names. It replaces the loop inside `getWeavePeriods`, so a period and a range count by one function and the release is read once. M94 replaces `counted` with the cached timeline.
+- **`extentWithin`, `extentsOverlap` and `compareBounds` moved** from `src/server/public/extent.ts` to `src/shared/model/extent.ts`, since the layout in the browser splits certain and `maybe` with them too.
+- **Range in the layout:** `layoutStoryline` takes `range` (an extent) beside `period`; both give the header band, the rule and the `maybe` rows, and no period bands. The canvas takes `range` beside `period`, with one header and no previous or next links for a range.
+- **Show these years** with both fields empty is Clear. The Years button is in the toolbar's own row, after "+ Add a life" and always in view; applying keeps the lives drawn and the display choices, and a `period=` gives way to the years.
+- **Notices** are two more fields of `LinkNotice` (`periodAndYears`, `unreadableYears`), shown beside `unknownPeriod`. With `period=` the years are dropped whether or not they read.
+
 **Out of scope:** months or days (whole years only); dragging on the canvas to pick years; anything on v1; filtering lives by whether they were alive in the range (an "Alive then" filter waits until more death dates are filled in); everyone's events in a range (M94).
 
 **Unit tests:**

@@ -742,6 +742,121 @@ describe('a period', () => {
   });
 });
 
+describe('a range of years', () => {
+  const response = comparison({
+    lives: [
+      { n: 1, born: years(50), died: years(300) },
+      { n: 2, born: years(120), died: years(300) },
+    ],
+    events: [
+      event({ n: 100, title: 'Before', start: years(90) }),
+      event({ n: 101, title: 'Inside', start: years(150) }),
+      event({ n: 102, title: 'Window inside', start: window(160, 170) }),
+      event({ n: 103, title: 'Straddles the start', start: window(90, 110) }),
+      event({ n: 104, title: 'Straddles the end', start: window(195, 210) }),
+      event({ n: 105, title: 'After', start: years(250) }),
+      event({ n: 106, title: 'Undated', start: between(null, null) }),
+      event({ n: 107, title: 'Shared inside', start: years(180) }),
+    ],
+    parts: [
+      [1, 100],
+      [1, 101],
+      [1, 102],
+      [1, 103],
+      [2, 104],
+      [1, 105],
+      [1, 106],
+      [1, 107],
+      [2, 107],
+    ],
+  });
+  const closed = window(100, 200);
+  const inRange = (range: NumrangeBounds, options: Partial<StorylineOptions> = {}) =>
+    layoutStoryline(weaveOf(response), { ...web, range, ...options });
+  const titles = (rows: readonly StorylineRow[]) => rows.map((row) => row.title);
+
+  it('has what lies wholly inside as rows and what only overlaps as maybe, as extentWithin and extentsOverlap say', () => {
+    const storyline = inRange(closed);
+    expect(titles(storyline.rows)).toEqual(['Inside', 'Window inside', 'Shared inside']);
+    expect(titles(storyline.maybe)).toEqual(['Straddles the start', 'Straddles the end']);
+    const all = titles([...storyline.rows, ...storyline.maybe]);
+    for (const left of ['Before', 'After', 'Undated']) {
+      expect(all).not.toContain(left);
+    }
+  });
+
+  it('holds everything on the open side: from a year on, and up to a year', () => {
+    const from = inRange({ ...closed, upper: null });
+    expect(titles(from.rows)).toEqual([
+      'Inside',
+      'Window inside',
+      'Shared inside',
+      'Straddles the end',
+      'After',
+    ]);
+    expect(titles(from.maybe)).toEqual(['Straddles the start']);
+    const upTo = inRange({ ...closed, lower: null, lowerInclusive: false });
+    expect(titles(upTo.rows)).toEqual([
+      'Before',
+      'Straddles the start',
+      'Inside',
+      'Window inside',
+      'Shared inside',
+    ]);
+    expect(titles(upTo.maybe)).toEqual(['Straddles the end']);
+  });
+
+  it('gives the same rows as a period over the same window, with the same header band, rule and maybe rows', () => {
+    const period = event({
+      n: 200,
+      title: 'Medinan',
+      kind: 'duration',
+      displayClass: 'period',
+      start: window(100, 101),
+      end: window(199, 200),
+    });
+    const withPeriod = comparison({
+      lives: [
+        { n: 1, born: years(50), died: years(300) },
+        { n: 2, born: years(120), died: years(300) },
+      ],
+      events: [
+        event({ n: 101, title: 'Inside', start: years(150) }),
+        event({ n: 103, title: 'Straddles the start', start: window(90, 110) }),
+      ],
+      parts: [
+        [1, 101],
+        [1, 103],
+      ],
+      periods: [period],
+    });
+    const byPeriod = layoutStoryline(weaveOf(withPeriod), { ...web, period: id(200) });
+    const byRange = layoutStoryline(weaveOf(withPeriod), { ...web, range: closed });
+    expect(byRange.rows.map((row) => [row.title, row.y])).toEqual(
+      byPeriod.rows.map((row) => [row.title, row.y]),
+    );
+    expect(byRange.maybe.map((row) => row.title)).toEqual(byPeriod.maybe.map((row) => row.title));
+    expect(byRange.head).toBe(byPeriod.head);
+    expect(byRange.maybeRule).toBe(byPeriod.maybeRule);
+  });
+
+  it('draws no period bands, though the weave has several, and has the header band', () => {
+    const world = releaseOne(3);
+    expect(layout(world).bands.length).toBeGreaterThan(1);
+    const range = window(0, 1);
+    expect(layoutStoryline(weaveOf(world), { ...web, range }).bands).toEqual([]);
+    expect(layoutStoryline(weaveOf(world), { ...phone, range }).bands).toEqual([]);
+    expect(inRange(closed).head).toBe(72);
+    expect(inRange(closed, phone).head).toBe(64);
+    expect(inRange(closed).rows[0]?.y).toBe(104);
+  });
+
+  it('finds an open event among the maybe rows too', () => {
+    const storyline = inRange(closed, { openEventId: id(103) });
+    expect(storyline.selected).toEqual({ index: 0, y: storyline.maybe[0]?.y, maybe: true });
+  });
+});
+
 describe('a crowd of events', () => {
   it('leaves none out: every title has a row', () => {
     const at = [...Array.from({ length: 30 }, (_, index) => index / 100), 80];

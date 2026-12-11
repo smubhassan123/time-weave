@@ -4,12 +4,12 @@ import { AppError } from '@/server/http';
 import type { EntityRecord } from '@/server/repo/public-content';
 import type { PublishedRelease } from '@/server/repo/public-release';
 import type { PublicResolvedEvent } from '@/server/repo/public-timing';
-import { entityNamesSchema, entityTypeSchema } from '@/shared/model';
+import { entityNamesSchema, entityTypeSchema, extentWithin } from '@/shared/model';
 import type { ContentsOrder, ContentsResponse, EntityResponse, EventSummary } from '@/shared/model';
 import { pointId } from '@/shared/timing';
 
 import type { PublicDeps } from './deps';
-import { compareInTime, extentWithin, isUnplaced, timeKeyOf } from './extent';
+import { compareInTime, isUnplaced, timeKeyOf } from './extent';
 import { boundRuns, inLifeOrder, tiedComponents } from './life-order';
 import { renderStored } from './rich-text';
 import { listedSources } from './sources';

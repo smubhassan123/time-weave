@@ -1,5 +1,6 @@
 import { labelDateYears, labelDates } from '@/shared/calendar';
 import type { DateWords } from '@/shared/calendar';
+import { extentWithin, extentsOverlap } from '@/shared/model';
 import type { ComparisonResponse, NumrangeBounds } from '@/shared/model';
 import { addRational, negateRational, parseRational } from '@/shared/timing';
 
@@ -90,6 +91,12 @@ export interface StorylineOptions {
   readonly sharedOnly: boolean;
   /** A period's event id: rows are what is dated for certain inside it, the rest `maybe`. */
   readonly period?: string;
+  /**
+   * A range of years (M93), in place of a period: rows are the events whose whole window is inside
+   * it (`extentWithin`), the rest that overlap it (`extentsOverlap`) are `maybe`. A side that is
+   * `null` is open and holds everything on that side. It never has a period beside it.
+   */
+  readonly range?: NumrangeBounds;
   readonly openEventId?: string;
   /** The key events (bold titles, filled dots). The release does not mark them, so the page says. */
   readonly keyEventIds?: ReadonlySet<string>;
@@ -181,9 +188,9 @@ export interface Storyline {
   /** What a row is, in pixels (46 on the web, 40 on a phone), for the canvas's row buttons and washes. */
   readonly unit: number;
   readonly rows: readonly StorylineRow[];
-  /** Period mode: the height of the header band at the top, above the first row; otherwise `null`. */
+  /** Period or range mode: the height of the header band at the top, above the first row; otherwise `null`. */
   readonly head: number | null;
-  /** Period mode: events that only might fall in the period, below the rows, with dots only. */
+  /** Period or range mode: events that only might fall in the period or years, below the rows, with dots only. */
   readonly maybe: readonly StorylineRow[];
   /** Period mode: where the rule above `maybe` is, or `null` when there are none. */
   readonly maybeRule: number | null;
@@ -194,7 +201,7 @@ export interface Storyline {
   readonly dotRadius: number;
   /** The columns in order, one for each drawn life. */
   readonly columns: readonly StorylineColumn[];
-  /** The period bands; none inside a period, whose own header says where it is. */
+  /** The period bands; none inside a period or a range, whose own header says where it is. */
   readonly bands: readonly PeriodBand[];
   /** The open event's row, so the canvas can draw its wash and rubric line. */
   readonly selected: { readonly index: number; readonly y: number; readonly maybe: boolean } | null;
@@ -223,6 +230,26 @@ function splitByPeriod(
     maybe: ordered.filter(
       (mark) => wash !== undefined && !inside(mark) && mark.y1 > wash.y0 && mark.y0 < wash.y1,
     ),
+  };
+}
+
+/**
+ * The events of a range of years, in time order: those whose whole possible extent is inside the
+ * range, and, apart, those that only overlap it.
+ */
+function splitByRange(
+  ordered: readonly PlacedMark[],
+  extents: ReadonlyMap<string, NumrangeBounds>,
+  range: NumrangeBounds,
+): { certain: PlacedMark[]; maybe: PlacedMark[] } {
+  const relates = (mark: PlacedMark, test: (a: NumrangeBounds, b: NumrangeBounds) => boolean) => {
+    const extent = extents.get(mark.eventId);
+    return extent !== undefined && test(extent, range);
+  };
+  const inside = (mark: PlacedMark) => relates(mark, extentWithin);
+  return {
+    certain: ordered.filter(inside),
+    maybe: ordered.filter((mark) => !inside(mark) && relates(mark, extentsOverlap)),
   };
 }
 
@@ -378,15 +405,18 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
     { mode: 'lanes', sharedOnly: options.sharedOnly, keep: new Set(extents.keys()) },
   );
   const ordered = eventsInOrder(layout.marks);
+  const windowed = options.period !== undefined || options.range !== undefined;
   const { certain: marks, maybe: mayMarks } =
-    options.period === undefined
-      ? { certain: ordered, maybe: [] }
-      : splitByPeriod(
-          ordered,
-          layout.washes.find((wash) => wash.eventId === options.period),
-        );
+    options.range !== undefined
+      ? splitByRange(ordered, extents, options.range)
+      : options.period === undefined
+        ? { certain: ordered, maybe: [] }
+        : splitByPeriod(
+            ordered,
+            layout.washes.find((wash) => wash.eventId === options.period),
+          );
 
-  const top = options.period === undefined ? size.top : size.periodTop;
+  const top = windowed ? size.periodTop : size.top;
   const { ys, gaps } = placeRows(marks, extents, top, size.unit);
   const lastY = ys.at(-1) ?? top;
   const rule = lastY + BOTTOM + size.ruleGap;
@@ -451,23 +481,16 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
   return {
     unit: size.unit,
     rows,
-    head: options.period === undefined ? null : size.periodHead,
+    head: windowed ? size.periodHead : null,
     maybe,
     maybeRule: maybe.length === 0 ? null : rule,
     gaps,
     threadWidth: thread,
     dotRadius: dot,
     columns,
-    bands:
-      options.period === undefined
-        ? bandsOf(
-            marks,
-            ys,
-            layout.washes,
-            size.unit,
-            options.phone || options.width < NARROW_WIDTH,
-          )
-        : [],
+    bands: windowed
+      ? []
+      : bandsOf(marks, ys, layout.washes, size.unit, options.phone || options.width < NARROW_WIDTH),
     selected:
       selectedRow === undefined
         ? null

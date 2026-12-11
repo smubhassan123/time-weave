@@ -11,9 +11,11 @@ import {
   labelDates,
   labelHijriWindow,
   labelWindow,
+  labelYearEdges,
   labelYears,
 } from './labels';
 import type { AxisWindow, Bucket, CalendarId, Precision } from './types';
+import { readYear } from './year-window';
 
 const julian = getCalendar('julian');
 const gregorian = getCalendar('gregorian');
@@ -403,5 +405,42 @@ describe('afterVerb', () => {
       ah: 'Ramaḍān 2 AH',
     });
     expect(afterVerb({ ce: 'Inkwell', ah: null }).ce).toBe('Inkwell');
+  });
+});
+
+describe('labelYearEdges', () => {
+  const years = (from: string, to: string | null): AxisWindow => {
+    const first = readYear(from, 'ah');
+    const last = to === null ? null : readYear(to, 'ah');
+    return {
+      lower: first?.window.lower ?? null,
+      lowerInclusive: first !== null,
+      upper: last?.window.upper ?? null,
+      upperInclusive: false,
+    };
+  };
+
+  it('words the year the window starts in and the year it ends in, in both calendars', () => {
+    expect(labelYearEdges(years('1 AH', '10 AH'))).toEqual({
+      first: { ah: '1 AH', ce: '622 CE' },
+      last: { ah: '10 AH', ce: '632 CE' },
+    });
+  });
+
+  it('has no words for an open side', () => {
+    expect(labelYearEdges(years('11 AH', null))).toEqual({
+      first: { ah: '11 AH', ce: '632 CE' },
+      last: null,
+    });
+    const upTo = { ...years('1 AH', '610 CE'), lower: null, lowerInclusive: false };
+    expect(labelYearEdges(upTo).first).toBeNull();
+  });
+
+  it('has no Hijri words before 1 AH, so the CE words stand alone', () => {
+    const before = readYear('610 CE', 'ah');
+    expect(before === null ? null : labelYearEdges(before.window)).toEqual({
+      first: { ah: null, ce: '610 CE' },
+      last: { ah: null, ce: '610 CE' },
+    });
   });
 });
