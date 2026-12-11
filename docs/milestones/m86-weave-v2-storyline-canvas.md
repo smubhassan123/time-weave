@@ -14,7 +14,7 @@
 - **Component.** `src/client/components/weave-v2/storyline-canvas.tsx` (`'use client'`), rendered by the v2 page in place of the list when `view` is not `list`. It draws SVG from `storyline.ts`; no layout rules in the component.
 - **Rows.**
   - A row is a button for its whole width: on the web the canvas width, minus the period label area when bands are shown. It holds:
-    - The date column (web): right-aligned, small sans, with the range mark under a window.
+    - The date column (web): right-aligned, small sans (the range mark under a window was removed in M90).
     - The title (Newsreader 16px on the web, 14px on a phone, bold for a key event and for the selected one).
     - The passage count in gilt ("3 passages") when the event has passages.
     - On a phone, the date line under the title ("2 AH · 624", "between 589–591").

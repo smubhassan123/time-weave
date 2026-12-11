@@ -37,7 +37,6 @@ export const VIRTUAL_ROWS = 300;
 const SERVER_WIDTH = 1280;
 
 /** What is drawn, in pixels: the design's sizes (the layout only says where). */
-const DOT_RADIUS = 4.5;
 const KNOT_RADIUS = { web: 8, phone: 7 };
 /** The paper ring round a knot, and the rubric ring round the selected one. */
 const KNOT_RING = 2;
@@ -161,11 +160,13 @@ function Marks({
   row,
   selected,
   pigments,
+  dotRadius,
   knotRadius,
 }: {
   row: StorylineRow;
   selected: boolean;
   pigments: ReadonlyMap<string, number>;
+  dotRadius: number;
   knotRadius: number;
 }) {
   const ring = (radius: number, x: number) =>
@@ -179,13 +180,13 @@ function Marks({
           <circle
             cx={dot.x}
             cy={row.y}
-            r={DOT_RADIUS}
+            r={dotRadius}
             className={styles.dot}
             data-mark="dot"
             data-key={row.key ? '' : undefined}
             data-window={row.window ? '' : undefined}
           />
-          {ring(DOT_RADIUS, dot.x)}
+          {ring(dotRadius, dot.x)}
         </g>
       ))}
       {row.knot === null ? null : (
@@ -412,9 +413,6 @@ export function StorylineCanvas({
               <DateLabel {...row.years} />
             </>
           )}
-          {row.rangeMark === null ? null : (
-            <span className={styles.range} style={{ width: row.rangeMark }} aria-hidden="true" />
-          )}
         </span>
       </>
     );
@@ -456,6 +454,7 @@ export function StorylineCanvas({
       row={row}
       selected={row.eventId === open}
       pigments={pigments}
+      dotRadius={storyline.dotRadius}
       knotRadius={knotRadius}
     />
   );
@@ -536,6 +535,7 @@ export function StorylineCanvas({
             className={styles.drawing}
             width={gutter}
             height={storyline.height}
+            style={vars({ '--thread': storyline.threadWidth })}
             aria-hidden="true"
             focusable="false"
           >
