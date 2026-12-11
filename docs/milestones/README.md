@@ -289,6 +289,16 @@ M84 and M85 are independent and can be built in parallel. M86 needs both. M87 an
 | M87 | [Weave v2: see one period](m87-weave-v2-periods.md) | public UI, server | M86 | `?period=`, its header, "Might fall in this period", previous and next periods. |
 | M88 | [Weave v2: the event pane and the phone tray](m88-weave-v2-event-pane-tray.md) | public UI | M86 | Resizable right pane on the web, bottom tray on phones, earlier/later arrows beside the title. |
 
+### Weave v2 polish (Mubashir, 2026-12-11)
+
+Feedback on `/weaves/v2` after M84–M88. Item 7 (a Hijri switch on the weave) was dropped: the site's Display settings already choose AH or CE dates, and the weave follows them. M89 and M90 touch different files and can be built in parallel; M91 is independent of both.
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M89 | [Weave v2 polish: avatars on the lives, and the event pane's header](m89-weave-v2-pane-and-avatars.md) | public UI | M76, M82, M88 | Avatars instead of dots on the lives; earlier, later and close on one line; "Selected event"; Read this event in a new tab with an icon. |
+| M90 | [Weave v2 polish: gap labels, dates without underline, and columns on phones](m90-weave-v2-rows-and-phone-columns.md) | client (pure), public UI | M84, M86 | Every gap of 2+ years labelled in a quiet grey sans-serif; no line under dates; phone thread spacing and width by number of lives. |
+| M91 | [Search sheets keep one size while you type](m91-search-sheet-fixed-size.md) | public UI | M69, M85 | Add a life and the life switcher keep a fixed height set by the screen; results scroll inside; no layout shift. |
+
 ### Testing
 
 | # | Milestone | Module | Depends on | What it does |
