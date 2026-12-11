@@ -67,6 +67,7 @@ export function LifeSwitcher({
           setOpen(false);
         }}
         title={text.title}
+        fixedHeight
       >
         <div className={styles.body}>
           <LifeSearchBox

@@ -6,14 +6,28 @@ export const GRIP = '[data-sheet-grip]';
 /** A finger that has rested this long, in milliseconds, is not flicking when it lifts. */
 const REST = 100;
 
+/** Whether the target, or anything it sits in up to the body, is scrolled down from its top. */
+function scrolledWithin(target: Element, body: HTMLElement): boolean {
+  for (let element: Element | null = target; element !== null; element = element.parentElement) {
+    if (element.scrollTop > 0) {
+      return true;
+    }
+    if (element === body) {
+      return false;
+    }
+  }
+  return false;
+}
+
 /**
  * Lets a finger pull a bottom sheet down (M69): from its handle or header, or from its body when
- * the body is scrolled to the top. The sheet follows the finger; on letting go it closes if
+ * whatever scrolls under the finger (the body, or a list inside it) is at its top. The sheet follows the finger; on letting go it closes if
  * `shouldCloseSheet` says so, and springs back if not. The page's own scrolling is left alone
  * until the sheet is the thing being moved. Returns the function that unbinds it.
  */
 export function bindSheetSwipe(panel: HTMLDialogElement, body: HTMLElement | null): () => void {
-  let start: { readonly y: number; readonly onGrip: boolean } | null = null;
+  let start: { readonly y: number; readonly target: Element; readonly onGrip: boolean } | null =
+    null;
   let last = { y: 0, at: 0 };
   let speed = 0;
   let distance = 0;
@@ -35,8 +49,8 @@ export function bindSheetSwipe(panel: HTMLDialogElement, body: HTMLElement | nul
     }
     const onGrip = target.closest(GRIP) !== null;
     // A thumb that began on text further down scrolls it; it does not go on to pull the sheet.
-    if (onGrip || (body?.contains(target) === true && body.scrollTop <= 0)) {
-      start = { y: touch.clientY, onGrip };
+    if (onGrip || (body?.contains(target) === true && !scrolledWithin(target, body))) {
+      start = { y: touch.clientY, target, onGrip };
       last = { y: touch.clientY, at: event.timeStamp };
       speed = 0;
       distance = 0;
@@ -49,7 +63,7 @@ export function bindSheetSwipe(panel: HTMLDialogElement, body: HTMLElement | nul
       return;
     }
     const pulled = touch.clientY - start.y;
-    const atTop = start.onGrip || (body?.scrollTop ?? 0) <= 0;
+    const atTop = start.onGrip || body === null || !scrolledWithin(start.target, body);
     if (!atTop || (pulled <= 0 && distance === 0)) {
       return;
     }

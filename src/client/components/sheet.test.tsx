@@ -108,6 +108,20 @@ describe('Sheet', () => {
     expect(grip(true).className).not.toContain('over');
   });
 
+  it('has a fixed height only when it is asked to', () => {
+    const sheet = (fixedHeight: boolean) => (
+      <Sheet open onClose={closed} title="Find" fixedHeight={fixedHeight}>
+        <p>Body</p>
+      </Sheet>
+    );
+    const page = render(sheet(true));
+    expect(dialog(page).className).toContain('fixed');
+    act(() => {
+      root?.render(sheet(false));
+    });
+    expect(dialog(page).className).not.toContain('fixed');
+  });
+
   it('has no footer when it is given none', () => {
     expect(dialog(render()).querySelector('[class*="footer"]')).toBeNull();
   });
@@ -276,6 +290,25 @@ describe('Sheet pulled down by a finger', () => {
     Object.defineProperty(body, 'scrollTop', { value: 0, configurable: true });
     expect(pull(text, 100, 300, 300).defaultPrevented).toBe(true);
     expect(state(page)).toBe('closed');
+  });
+
+  it('pulls from a list inside the body only when that list is scrolled to its top', () => {
+    const page = render(
+      <Sheet open onClose={closed} title="Find" fixedHeight>
+        <ul>
+          <li>Row</li>
+        </ul>
+      </Sheet>,
+    );
+    sized(dialog(page));
+    const row = find(page, 'li');
+    const list = find(page, 'ul');
+    Object.defineProperty(list, 'scrollTop', { value: 40, configurable: true });
+    expect(pull(row, 100, 300, 300).defaultPrevented).toBe(false);
+    expect(dialog(page).hasAttribute('open')).toBe(true);
+    Object.defineProperty(list, 'scrollTop', { value: 0, configurable: true });
+    expect(pull(row, 100, 300, 300).defaultPrevented).toBe(true);
+    expect(dialog(page).hasAttribute('open')).toBe(false);
   });
 
   it('leaves a thumb that moves up in the body to scroll it', () => {

@@ -68,6 +68,10 @@ describe('the life switcher', () => {
     expect(links[0]?.getAttribute('href')).toBe('/r/4/lives/a2/read');
   });
 
+  it('keeps one height, whatever the results', () => {
+    expect(render().querySelector('dialog')?.className).toContain('fixed');
+  });
+
   it('opens the life chosen in reader v2 when it is the v2 breadcrumb’s', () => {
     const page = render(true);
     expect(page.querySelector('li a')?.getAttribute('href')).toBe('/r/4/v2/lives/a2/read');

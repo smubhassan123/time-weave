@@ -88,6 +88,11 @@ describe('"+ Add a life" of weave v2’s toolbar', () => {
     ]);
   });
 
+  it('keeps one height, whatever the results', () => {
+    mount();
+    expect(dialog()?.className).toContain('fixed');
+  });
+
   it('keeps the period, the view and the pinned release in the address of a pick', () => {
     mount({ entities: [MUHAMMAD.id], period: PERIOD, view: 'list', sharedOnly: true }, 4);
     expect(links()[0]?.[1]).toBe(
