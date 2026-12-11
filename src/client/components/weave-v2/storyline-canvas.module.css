@@ -249,7 +249,9 @@
 .thread {
   fill: none;
   stroke: var(--pigment);
-  stroke-width: 3;
+
+  /* The layout's thread width (--thread, set on the svg): 3px on the web, thinner on a phone with many lives. */
+  stroke-width: var(--thread, 3);
   stroke-linecap: round;
 }
 
@@ -257,7 +259,7 @@
 .fray {
   stroke: var(--pigment);
   stroke-dasharray: 3 4;
-  stroke-width: 3;
+  stroke-width: var(--thread, 3);
 }
 
 .initial {
@@ -298,15 +300,16 @@
   stroke-width: 2;
 }
 
-/* "20 years": a shortened stretch, in the title column. */
+/* "5 years": the gap between two rows of two years or more, in small grey UI type in the title column. */
 .gap {
   position: absolute;
   left: calc(var(--gutter) + var(--when) + var(--space-4));
   margin: 0;
   color: var(--faded-ink);
-  font-family: var(--font-serif);
-  font-size: 14px;
-  font-style: italic;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
   transform: translateY(-50%);
 }
 
@@ -384,7 +387,7 @@
   stroke-width: 1;
 }
 
-/* The date, right-aligned in its column, with the range mark under a window (never a bracket). */
+/* The date, right-aligned in its column, with no line under it (a window's dots are dashed instead). */
 .when {
   grid-area: when;
   justify-self: end;
@@ -393,14 +396,6 @@
   font-size: 12px;
   text-align: right;
   white-space: nowrap;
-}
-
-.range {
-  display: block;
-  height: 2px;
-  margin-block-start: var(--space-1);
-  margin-inline-start: auto;
-  background: var(--rule);
 }
 
 /* A phone: the date is a line under the title, and the type is a little smaller. */

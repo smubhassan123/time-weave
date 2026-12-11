@@ -21,14 +21,24 @@ describe('the storyline canvas’s styles (M86)', () => {
     expect(phone).toMatch(/\.when\s*\{[^}]*justify-self: start;/);
   });
 
-  it('draws threads 3px wide, frayed ends dashed, dots with paper, filled or dashed, and a gilt knot with a paper ring', () => {
-    expect(web).toMatch(/\.thread\s*\{[^}]*stroke-width: 3;/);
-    expect(web).toMatch(/\.fray\s*\{[^}]*stroke-dasharray: [^;]+;[^}]*stroke-width: 3;/);
+  it('draws threads as wide as the layout says (3px unless it sets --thread), frayed ends dashed, dots with paper, filled or dashed, and a gilt knot with a paper ring', () => {
+    expect(web).toMatch(/\.thread\s*\{[^}]*stroke-width: var\(--thread, 3\);/);
+    expect(web).toMatch(
+      /\.fray\s*\{[^}]*stroke-dasharray: [^;]+;[^}]*stroke-width: var\(--thread, 3\);/,
+    );
     expect(web).toMatch(/\.dot\s*\{[^}]*fill: var\(--paper\);[^}]*stroke: var\(--pigment\);/);
     expect(web).toMatch(/\.dot\[data-key\]\s*\{[^}]*fill: var\(--pigment\);/);
     expect(web).toMatch(/\.dot\[data-window\]\s*\{[^}]*stroke-dasharray:/);
     expect(web).toMatch(/\.knot\s*\{[^}]*fill: var\(--gilt\);[^}]*stroke: var\(--paper\);/);
     expect(web).toMatch(/\.knotCentre\s*\{[^}]*fill: var\(--paper\);/);
+  });
+
+  it('writes a gap in small grey upright sans-serif with tabular numerals, the same on a phone, and draws no line under a date', () => {
+    expect(web).toMatch(
+      /\.gap\s*\{[^}]*color: var\(--faded-ink\);[^}]*font-family: var\(--font-sans\);[^}]*font-size: 12px;[^}]*font-style: normal;[^}]*font-variant-numeric: tabular-nums;/,
+    );
+    expect(phone).not.toMatch(/\.gap\s*\{[^}]*(font-|color)/);
+    expect(source).not.toMatch(/\.range\b/);
   });
 
   it('puts the second wash and a 2px rubric line on the selected row, and rubric on the ring of its knot', () => {

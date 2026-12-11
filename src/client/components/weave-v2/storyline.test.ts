@@ -6,7 +6,7 @@ import type { ComparisonResponse, NumrangeBounds } from '@/shared/model';
 import { listOfWeave } from '../weave/list-rows';
 import { between, comparison, event, id } from '../weave/testing/builders';
 
-import { layoutStoryline } from './storyline';
+import { PHONE_COLUMNS, layoutStoryline } from './storyline';
 import type { Storyline, StorylineOptions, StorylineRow } from './storyline';
 import { KEY_EVENTS, releaseOne } from './testing/release-one';
 
@@ -72,13 +72,31 @@ describe('row spacing', () => {
     expect((small.rows[1]?.y ?? 0) - (small.rows[0]?.y ?? 0)).toBeCloseTo(40 * 1.3, 6);
   });
 
-  it('labels a gap in whole years, halfway between the rows, exactly when it is over 6 years', () => {
+  it('labels a gap in whole years, halfway between the rows, exactly when it is 2 years or more', () => {
     expect(rows.gaps).toEqual([
+      { afterRow: 1, years: 6, y: ((rows.rows[1]?.y ?? 0) + (rows.rows[2]?.y ?? 0)) / 2 },
       { afterRow: 2, years: 20, y: ((rows.rows[2]?.y ?? 0) + (rows.rows[3]?.y ?? 0)) / 2 },
     ]);
     expect(layout(oneLife([0, 6.001])).gaps.map((gap) => gap.years)).toEqual([6]);
-    expect(layout(oneLife([0, 6])).gaps).toEqual([]);
-    expect(layout(oneLife([0, 5, 12])).gaps).toHaveLength(1);
+    expect(layout(oneLife([0, 5, 12])).gaps.map((gap) => gap.years)).toEqual([5, 7]);
+  });
+
+  it('labels a gap of 2, 5 and 20 years, and not one of 1.5; a labelled step is at least 2.2 units', () => {
+    const labelled = (gap: number) => layout(oneLife([0, gap]));
+    expect(labelled(1.5).gaps).toEqual([]);
+    expect(labelled(2).gaps.map((one) => one.years)).toEqual([2]);
+    expect(labelled(5).gaps.map((one) => one.years)).toEqual([5]);
+    expect(labelled(20).gaps.map((one) => one.years)).toEqual([20]);
+    const step = (gap: number) => {
+      const [first, second] = labelled(gap).rows;
+      return (second?.y ?? 0) - (first?.y ?? 0);
+    };
+    expect(step(1.5)).toBeCloseTo(46 * 1.45, 6);
+    expect(step(2)).toBeCloseTo(46 * 2.2, 6);
+    expect(step(3)).toBeCloseTo(46 * 2.2, 6);
+    expect(step(4.5)).toBeCloseTo(46 * 2.35, 6);
+    expect(step(5)).toBeCloseTo(46 * 2.5, 6);
+    expect(step(20)).toBeCloseTo(46 * 2.8, 6);
   });
 
   it('is as tall as the last row and its room', () => {
@@ -133,7 +151,7 @@ describe('release 1', () => {
       it(`lays out ${String(lives)} ${lives === 1 ? 'life' : 'lives'} on ${name}`, () => {
         const storyline = layout(releaseOne(lives), options);
         const unit = options.phone ? 40 : 46;
-        const pitch = options.phone ? 20 : 36;
+        const pitch = options.phone ? 28 : 36;
         expect(storyline.columns.map((column) => column.x)).toEqual(
           Array.from({ length: lives }, (_, at) => at * pitch),
         );
@@ -219,9 +237,9 @@ describe('columns', () => {
     expect(layout(one).columns.map((column) => column.entityId)).toEqual([id(2), id(1)]);
   });
 
-  it('is a column for a life with a thread or an event, 36px apart on the web and 20 on a phone', () => {
+  it('is a column for a life with a thread or an event, 36px apart on the web and 28 on a phone with 3 lives', () => {
     expect(layout(pairs).columns.map((column) => column.x)).toEqual([0, 36, 72]);
-    expect(layout(pairs, phone).columns.map((column) => column.x)).toEqual([0, 20, 40]);
+    expect(layout(pairs, phone).columns.map((column) => column.x)).toEqual([0, 28, 56]);
   });
 });
 
@@ -300,27 +318,13 @@ describe('knots and dots', () => {
       ...web,
       keyEventIds: new Set([id(100)]),
     });
-    expect(rowOf(storyline, 100)).toMatchObject({ key: true, window: false, rangeMark: null });
+    expect(rowOf(storyline, 100)).toMatchObject({ key: true, window: false });
     expect(rowOf(storyline, 101)).toMatchObject({ key: false, window: true });
     expect(rowOf(storyline, 102)).toMatchObject({ key: false, window: true });
   });
 });
 
 describe('the date column', () => {
-  const response = comparison({
-    lives: [{ n: 1, born: years(-10), died: years(500) }],
-    events: [
-      event({ n: 100, start: window(10, 12) }),
-      event({ n: 101, start: window(20, 80) }),
-      event({ n: 102, start: years(90) }),
-    ],
-    parts: [
-      [1, 100],
-      [1, 101],
-      [1, 102],
-    ],
-  });
-
   it('has the years an event can fall in, short, and a phone reads "between" for a stretch of them', () => {
     const storyline = layout(releaseOne(3));
     // A day is its year in both calendars; a window is the years it touches.
@@ -342,22 +346,54 @@ describe('the date column', () => {
       storyline.rows.map((row) => row.years),
     );
   });
+});
 
-  it('has a range mark of 5px a year for a window, at most 56px, on the web only', () => {
-    const storyline = layout(response);
-    expect(rowOf(storyline, 100).rangeMark).toBe(10);
-    expect(rowOf(storyline, 101).rangeMark).toBe(56);
-    expect(rowOf(storyline, 102).rangeMark).toBeNull();
-    expect(layout(response, phone).rows.map((row) => row.rangeMark)).toEqual([null, null, null]);
+describe('the columns by the number of lives', () => {
+  /** `count` lives, each with a thread and an event of its own. */
+  const lives = (count: number) =>
+    comparison({
+      lives: Array.from({ length: count }, (_, at) => ({
+        n: at + 1,
+        born: years(-10),
+        died: years(500),
+      })),
+      events: Array.from({ length: count }, (_, at) => event({ n: 100 + at, start: years(at) })),
+      parts: Array.from({ length: count }, (_, at) => [at + 1, 100 + at] as const),
+    });
+  const pitchOf = (storyline: Storyline) => storyline.columns[1]?.x;
+
+  it('is roomy for a few lives on a phone and tighter and thinner as more are drawn', () => {
+    const table = [
+      [1, 28, 3, 4.5],
+      [3, 28, 3, 4.5],
+      [4, 20, 2.5, 4.5],
+      [6, 20, 2.5, 4.5],
+      [7, 12, 2, 4.5],
+      [10, 12, 2, 4.5],
+      [11, 10, 1.5, 3.5],
+      [20, 10, 1.5, 3.5],
+    ] as const;
+    for (const [count, pitch, thread, dot] of table) {
+      const storyline = layout(lives(count), phone);
+      expect(storyline.columns).toHaveLength(count);
+      expect(storyline.columns.at(-1)?.x).toBe((count - 1) * pitch);
+      expect(storyline).toMatchObject({ threadWidth: thread, dotRadius: dot });
+    }
+    // The tiers are in the order of the table, each tighter than the one before.
+    expect(PHONE_COLUMNS.map((tier) => tier.pitch)).toEqual([28, 20, 12, 10]);
   });
 
-  it('has a range mark of the most for a date that is open on one side', () => {
-    const open = comparison({
-      lives: [{ n: 1, born: years(-10), died: years(500) }],
-      events: [event({ n: 100, start: { ...years(30), upper: null, upperInclusive: false } })],
-      parts: [[1, 100]],
-    });
-    expect(rowOf(layout(open), 100)).toMatchObject({ window: true, rangeMark: 56 });
+  it('follows the thresholds for 2, 5 and 10 lives', () => {
+    expect([2, 5, 10].map((count) => pitchOf(layout(lives(count), phone)))).toEqual([28, 20, 12]);
+    expect([2, 5, 10].map((count) => layout(lives(count), phone).threadWidth)).toEqual([3, 2.5, 2]);
+  });
+
+  it('leaves the web as it was: 36px apart and 3px thick, whatever the number of lives', () => {
+    for (const count of [2, 5, 10, 20]) {
+      const storyline = layout(lives(count));
+      expect(pitchOf(storyline)).toBe(36);
+      expect(storyline).toMatchObject({ threadWidth: 3, dotRadius: 4.5 });
+    }
   });
 });
 

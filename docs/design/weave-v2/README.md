@@ -78,20 +78,20 @@ The canvas is one vertical storyline that scrolls, drawn the same way on the web
 **Rows.**
 
 - Each event is one row, in time order. Spacing follows the order of events, not a true scale: rows are 46px apart on the web and 40px on a phone, plus a little more for the years between them (0.3 of a row per year, counted up to 6 years).
-- A gap of more than 6 years is shortened and labelled in italics between the rows ("20 years").
+- A gap of 2 years or more is labelled between the rows ("5 years"), in small grey upright sans-serif. A labelled gap is at least 2.2 units tall so its label has room; the step stops growing at 6 years, so a longer gap is no taller.
 - Every title is printed in full, never cut or hidden. A title is bold for a key event and for the selected one.
 
 **Dates.**
 
 - **Web:** dates are a right-aligned column before the titles ("624", "589–591").
 - **Phone:** the date is a small line under the title ("2 AH · 624", "between 589–591").
-- A date window gets a small range mark under the date on the web, its length growing with the window (at most 56px). It is never drawn as a bracket or as hatching.
+- A date is never underlined, bracketed or hatched. A window shows only as the dashed outline of its dots.
 
 **Passages.** An event with passages shows a gilt count after its title ("3 passages").
 
 **Threads.**
 
-- Each life is one thread in its own column (36px apart on the web, 20px on a phone), with its initial at the top.
+- Each life is one thread in its own column (36px apart and 3px thick on the web; on a phone the spacing and thickness shrink as more lives are drawn: 28px and 3px for 1–3 lives, 20px and 2.5px for 4–6, 12px and 2px for 7–10, 10px and 1.5px for 11–20), with its initial at the top.
 - A thread runs from its birth row to its death row. Uncertain or undated ends fray (dashed), as in M65. A life with no dated lifespan runs from its first event to its last.
 - A life's own event is a 4.5px dot on its thread: filled with the life's pigment for a key event, paper for others, and with a dashed outline when its date is a window.
 
