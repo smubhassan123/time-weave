@@ -52,9 +52,10 @@
   font-size: 13px;
 }
 
+/* Cards size to their content and share what is left of the row; a row's cards are as tall as its tallest. */
 .panel {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-4);
 }
 
@@ -73,8 +74,8 @@
   }
 
   .panel {
-    display: flex;
     flex-direction: column;
+    flex-wrap: nowrap;
     gap: 0;
   }
 }

@@ -24,36 +24,33 @@
   line-height: 1.15;
 }
 
-/* Under the name, as in the design. Once the reader chooses Arabic, the name above shows it. */
-.arabic {
-  display: none;
-  align-self: flex-start;
-  color: var(--faded-ink);
-  font-size: 16px;
-}
-
-:global(html[data-names='arabic']) .arabic,
-:global(html[data-names='both']) .arabic {
-  display: none;
-}
-
 .meta {
   color: var(--muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
-/* Never taller than its clamp: two lines, and three on the featured card. */
+/*
+ * Never taller than its clamp: two lines, and three on the featured card. The room for the
+ * clamp is kept when there is no summary, so every card of a row has the same height. The summary
+ * adds nothing to the card's width (`width: 0` with `min-width: 100%`): a card is as wide as its
+ * name asks, and the summary wraps to that.
+ */
 .summary {
+  --summary-lines: 2;
+
   display: none;
+  width: 0;
+  min-width: 100%;
+  min-height: calc(var(--summary-lines) * 1.45em);
   margin: 0;
   overflow: hidden;
   color: var(--faded-ink);
   font-size: 13px;
   line-height: 1.45;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: var(--summary-lines);
+  line-clamp: var(--summary-lines);
 }
 
 .chevron {
@@ -61,13 +58,26 @@
   font-size: 18px;
 }
 
-/* Wide screens: a card, with the glyph beside the name and the summary under both. */
+/*
+ * Wide screens: a card. The glyph and the two lines of the name and the years sit side by side,
+ * with the glyph as tall as the two lines together (`--glyph-size`) and centred on them, and the
+ * summary under both. The lines have fixed heights so that they sit at the same place on every
+ * card of a row, and the name stays on one line so that the card grows instead.
+ */
 @media (min-width: 720px) {
   .tile {
+    --name-line: 26px;
+    --meta-line: 16px;
+    --block-gap: 2px;
+    --glyph-size: calc(var(--name-line) + var(--block-gap) + var(--meta-line));
+
     display: grid;
     grid-template-columns: auto 1fr;
-    align-items: start;
+    grid-template-rows: auto 1fr;
+    align-items: center;
     gap: var(--space-3);
+    flex: 1 1 auto;
+    min-width: min(280px, 100%);
     min-height: 0;
     padding: var(--space-4);
     border: 1px solid var(--border);
@@ -75,21 +85,26 @@
     background: var(--paper);
   }
 
-  .tile .name {
-    font-size: 22px;
+  .tile .main {
+    gap: var(--block-gap);
   }
 
-  .tile .arabic {
-    display: block;
+  .tile .name {
+    font-size: 22px;
+    line-height: var(--name-line);
+    white-space: nowrap;
   }
 
   .tile .meta {
     font-size: 12.5px;
+    line-height: var(--meta-line);
+    white-space: nowrap;
   }
 
   .tile .summary {
     display: -webkit-box;
     grid-column: 1 / -1;
+    align-self: start;
   }
 
   .tile .chevron {
@@ -97,13 +112,13 @@
   }
 
   .feature {
-    grid-column: span 2;
+    flex-grow: 2;
+    min-width: min(460px, 100%);
     border-color: var(--rule);
     background: var(--wash-1);
   }
 
   .tile .summaryFeature {
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    --summary-lines: 3;
   }
 }

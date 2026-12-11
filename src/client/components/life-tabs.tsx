@@ -17,7 +17,7 @@ export interface LifeTab {
 }
 
 /**
- * "Start with a life": the kinds of life as buttons, and the cards of the chosen kind. Every
+ * "Start reading": the kinds of life as buttons, and the cards of the chosen kind. Every
  * panel is in the server HTML (the others are only hidden), so the page reads without scripts.
  * A tab with no lives is left out by the caller.
  */

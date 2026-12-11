@@ -16,12 +16,12 @@ import type { ContinueIndex, EntityType, NumrangeBounds } from '@/shared/model';
 import type { PublicDeps } from './deps';
 import { lifespanOf, namesOf } from './views';
 
-/** The lives shown under each tab of "Start with a life". */
+/** The lives shown under each tab of "Start reading". */
 export const HOME_LIVES_PER_TAB = 8;
 
 type HonorificForms = NonNullable<ContinueIndex['lives'][string]['honorific']>;
 
-/** A card of "Start with a life". */
+/** A card of "Start reading". */
 export interface HomeLife {
   readonly id: string;
   readonly name: string;
