@@ -299,6 +299,14 @@ Feedback on `/weaves/v2` after M84–M88. Item 7 (a Hijri switch on the weave) w
 | M90 | [Weave v2 polish: gap labels, dates without underline, and columns on phones](m90-weave-v2-rows-and-phone-columns.md) | client (pure), public UI | M84, M86 | Every gap of 2+ years labelled in a quiet grey sans-serif; no line under dates; phone thread spacing and width by number of lives. |
 | M91 | [Search sheets keep one size while you type](m91-search-sheet-fixed-size.md) | public UI | M69, M85 | Add a life and the life switcher keep a fixed height set by the screen; results scroll inside; no layout shift. |
 
+### Home page refresh (Mubashir, 2026-12-11)
+
+Feedback on the public home page. One milestone: the copy and the cards share files, so they are built together. Independent of M89–M91.
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M92 | [Home page: new hero, plainer copy, aligned header and life cards](m92-home-page-refresh.md) | public UI, shared | M34, M61, M62, M76 | Hero "Siyar سِيَر" with its meaning; new intro, "Start reading", "Jump to any moment", footer line; wordmark level with the logo; life cards without the Arabic name line, taller avatar, width fits the name, even rows; no eyebrow. |
+
 ### Testing
 
 | # | Milestone | Module | Depends on | What it does |
