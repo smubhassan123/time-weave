@@ -5,7 +5,6 @@ import { plural } from '@/shared/helpers';
 import type { EntityType } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { ArabicText } from './arabic-text';
 import { DateLabel } from './date-label';
 import type { Honorific } from './honorific';
 import styles from './life-card.module.css';
@@ -22,13 +21,13 @@ export interface LifeCardProps {
   readonly entityType: EntityType;
   readonly honorificKey: string | null;
   readonly avatarKey: string | null;
-  /** Shown on a card only, clamped to two lines (three on the featured card). */
+  /** Shown on a card only, clamped to two lines (three on the featured card). A card without one keeps the room for it. */
   readonly summary?: string | null;
   readonly events: number;
   readonly lifespan: DateWords | null;
   /** The first card may be wider than the rest. */
   readonly feature?: boolean;
-  /** A list row on every width, without the Arabic line or the summary (All lives). */
+  /** A list row on every width, without the summary (All lives). */
   readonly compact?: boolean;
   /** Called when the reader follows the link, for a card in a sheet that closes with it (weave v2's "+ Add a life"). */
   readonly onOpen?: () => void;
@@ -82,14 +81,9 @@ export function LifeCard({
         <span className={styles.name}>
           <LifeName name={name} arabic={arabic} honorific={honorific} />
         </span>
-        {compact || arabic === undefined ? null : (
-          <span className={styles.arabic}>
-            <ArabicText>{arabic}</ArabicText>
-          </span>
-        )}
         <LifeMeta lifespan={lifespan} events={events} />
       </span>
-      {compact || summary === null ? null : (
+      {compact ? null : (
         <span className={[styles.summary, feature ? styles.summaryFeature : ''].join(' ')}>
           {summary}
         </span>

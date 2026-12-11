@@ -50,6 +50,10 @@ const home: Home = {
   index: { lives: { [ALI]: { name: 'ʿAlī', total: 3 } }, paths: {} },
 };
 
+const ISOLATE = /<bdi lang="ar" dir="rtl"[^>]*>([^<]*)<\/bdi>/g;
+const isolated = (html: string) => [...html.matchAll(ISOLATE)].map((match) => match[1] ?? '');
+const words = (html: string) => html.replaceAll(/<[^>]+>/g, '');
+
 const render = async () => renderToStaticMarkup(await HomePage());
 
 describe('the home page', () => {
@@ -60,9 +64,7 @@ describe('the home page', () => {
   it('shows the headline, the sections, and links pinned to the live release', async () => {
     current.home.mockResolvedValue(home);
     const html = await render();
-    expect(html).toContain('The early history of Islam,');
-    expect(html).toContain('through the lives that shaped it.');
-    expect(html).toContain('Start with a life');
+    expect(html).toContain('Start reading');
     expect(html).toContain('People');
     expect(html).toContain('Empires');
     expect(html).toContain(`href="/r/5/lives/${ALI}/read"`);
@@ -75,6 +77,30 @@ describe('the home page', () => {
     expect(html).not.toContain('Tribes');
   });
 
+  it('opens with Siyar and what it means, the new intro and the three steps, in the new words', async () => {
+    current.home.mockResolvedValue(home);
+    const html = await render();
+    expect(isolated(html)).toContain('سِيَر');
+    expect(html).toMatch(/<h1[^>]*>Siyar <bdi[^>]*>سِيَر<\/bdi><\/h1>/);
+    expect(words(html)).toContain('The plural of sīra (سِيرَة): biographies, lives, journeys.');
+    expect(isolated(html)).toContain('سِيرَة');
+    expect(html).toContain('Read the early history of Islam, curated from authentic sources.');
+    expect(html).toContain('Jump to any moment');
+    expect(html).toContain(
+      'Go to any year or period and see who was alive and what was happening.',
+    );
+    for (const gone of [
+      'Islamic history · the first collection',
+      'Start with a life',
+      'Stop at any moment',
+      'how old they were',
+      'instead of choosing a date',
+      'The early history of Islam,',
+    ]) {
+      expect(html).not.toContain(gone);
+    }
+  });
+
   it('has no "Continue reading" in the server HTML, whatever the reader has saved', async () => {
     current.home.mockResolvedValue(home);
     expect(await render()).not.toContain('Continue reading');
@@ -83,9 +109,9 @@ describe('the home page', () => {
   it('shows only the headline and how it works before a release is published', async () => {
     current.home.mockResolvedValue(null);
     const html = await render();
-    expect(html).toContain('The early history of Islam,');
+    expect(html).toContain('Siyar');
     expect(html).toContain('How Siyar works');
-    for (const hidden of ['Start with a life', 'Or open a weave', 'tellings', 'All lives']) {
+    for (const hidden of ['Start reading', 'Or open a weave', 'tellings', 'All lives']) {
       expect(html).not.toContain(hidden);
     }
   });
@@ -93,7 +119,7 @@ describe('the home page', () => {
   it('leaves out a section the release has nothing for', async () => {
     current.home.mockResolvedValue({ ...home, tabs: [], weaves: [] });
     const html = await render();
-    expect(html).not.toContain('Start with a life');
+    expect(html).not.toContain('Start reading');
     expect(html).not.toContain('Or open a weave');
     expect(html).toContain('The author’s tellings');
   });
