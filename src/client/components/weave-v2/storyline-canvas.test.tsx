@@ -399,6 +399,7 @@ describe('one period of the storyline', () => {
     showAllHref: '/weaves/v2?entities=all',
     previous: { name: 'Meccan period', href: '/weaves/v2?period=meccan' },
     next: { name: 'Caliphate', href: '/weaves/v2?period=caliphate' },
+    everyone: { href: '/weaves/v2?period=medinan&everyone=1', count: 12 },
     ...extra,
   });
   const inPeriod = layout(world, { ...web, period: MEDINAN });
@@ -459,7 +460,14 @@ describe('one period of the storyline', () => {
     const page = drawnPeriod();
     expect(inPeriod.bands).toEqual([]);
     const links = [...page.querySelectorAll('a')].map((link) => link.textContent);
-    expect(links).toEqual(['Show all', '‹ Meccan period', 'Caliphate ›']);
+    expect(links).toEqual(['Everyone’s events (12)', 'Show all', '‹ Meccan period', 'Caliphate ›']);
+    expect(
+      found(
+        [...page.querySelectorAll('a')].find(
+          (link) => link.textContent === 'Everyone’s events (12)',
+        ),
+      ).getAttribute('href'),
+    ).toBe('/weaves/v2?period=medinan&everyone=1');
     expect(page.textContent).not.toContain('See this period');
     expect(
       found(
@@ -566,6 +574,7 @@ describe('a range of years of the storyline', () => {
     title: { ah: null, ce: 'Up to 609 CE' },
     extent: upTo610,
     showAllHref: '/weaves/v2?entities=all',
+    everyone: { href: '/weaves/v2?until=609%20CE&everyone=1', count: 9 },
     ...extra,
   });
   const inRange = layout(world, { ...web, range: upTo610 });
@@ -610,7 +619,10 @@ describe('a range of years of the storyline', () => {
   it('has Show all, and no links to other periods, no period bands and no strips', () => {
     const page = drawnRange();
     expect(inRange.bands).toEqual([]);
-    expect([...page.querySelectorAll('a')].map((link) => link.textContent)).toEqual(['Show all']);
+    expect([...page.querySelectorAll('a')].map((link) => link.textContent)).toEqual([
+      'Everyone’s events (9)',
+      'Show all',
+    ]);
     expect(
       found(
         [...page.querySelectorAll('a')].find((link) => link.textContent === 'Show all'),
@@ -923,6 +935,7 @@ describe('weave v2’s view of the storyline', () => {
           years: null,
           previous: meccan,
           next: caliphate,
+          everyone: 12,
         },
         ...extra,
       });
@@ -943,6 +956,27 @@ describe('weave v2’s view of the storyline', () => {
         `/weaves/v2?entities=${A},${B},${C}&dates=ce&ages=solar`,
       );
       expect(rowButtons(page)).toHaveLength(8);
+    });
+
+    it('has "Everyone\u2019s events (K)" for the period, which keeps its lives and display choices and sets everyone=1', () => {
+      const named = inMedinan({
+        pinned: 3,
+        state: {
+          entities: [B, A],
+          period: MEDINAN,
+          dates: 'ce',
+          open: BADR,
+          as: A,
+        },
+      });
+      expect(linksOf(named)['Everyone\u2019s events (12)']).toBe(
+        `/weaves/v2?entities=${B},${A}&period=${MEDINAN}&everyone=1&dates=ce&release=3`,
+      );
+      // With no lives named, the link names none: the weave it goes back to opens the period's own busiest people.
+      const alone = inMedinan({ state: { period: MEDINAN }, busiest: [A, B, C] });
+      expect(linksOf(alone)['Everyone\u2019s events (12)']).toBe(
+        `/weaves/v2?period=${MEDINAN}&everyone=1`,
+      );
     });
 
     it('keeps the lives that are drawn in Show all when they came from the period’s busiest people', () => {
@@ -971,11 +1005,25 @@ describe('weave v2’s view of the storyline', () => {
 
     it('leaves out the link at the first and at the last period', () => {
       const first = inMedinan({
-        period: { id: MECCAN, name: 'Meccan period', years: null, previous: null, next: caliphate },
+        period: {
+          id: MECCAN,
+          name: 'Meccan period',
+          years: null,
+          previous: null,
+          next: caliphate,
+          everyone: 3,
+        },
       });
       expect(Object.keys(linksOf(first)).slice(-2)).toEqual(['Show all', 'Caliphate ›']);
       const last = inMedinan({
-        period: { id: CALIPHATE, name: 'Caliphate', years: null, previous: meccan, next: null },
+        period: {
+          id: CALIPHATE,
+          name: 'Caliphate',
+          years: null,
+          previous: meccan,
+          next: null,
+          everyone: 3,
+        },
       });
       expect(Object.keys(linksOf(last)).slice(-2)).toEqual(['Show all', '‹ Meccan period']);
     });
@@ -987,10 +1035,17 @@ describe('weave v2’s view of the storyline', () => {
   });
 
   describe('of a range of years', () => {
+    const linksOf = (page: ParentNode) =>
+      Object.fromEntries(
+        [...page.querySelectorAll('a')].map((link) => [
+          link.textContent,
+          link.getAttribute('href'),
+        ]),
+      );
     const extent = between(null, 0);
     const inRange = (extra: Partial<WeaveV2ViewProps> = {}) =>
       view({
-        range: { title: { ah: null, ce: 'Up to 622 CE' }, extent },
+        range: { title: { ah: null, ce: 'Up to 622 CE' }, extent, everyone: 4 },
         state: { entities: [A, B, C], until: '622 CE', dates: 'ce' },
         ...extra,
       });
@@ -1007,6 +1062,15 @@ describe('weave v2’s view of the storyline', () => {
         `/weaves/v2?entities=${A},${B},${C}&dates=ce&ages=solar`,
       );
       expect(page.querySelector('nav')).toBeNull();
+    });
+
+    it('has "Everyone\u2019s events (K)" for the years, keeping them and the lives as named', () => {
+      const page = inRange({
+        state: { entities: [A, B, C], since: '1 AH', until: '10 AH', ages: 'solar' },
+      });
+      expect(linksOf(page)['Everyone\u2019s events (4)']).toBe(
+        `/weaves/v2?entities=${A},${B},${C}&since=1%20AH&until=10%20AH&everyone=1&ages=solar`,
+      );
     });
 
     it('keeps the years, with the lives drawn, in the addresses of the toolbar', () => {

@@ -361,6 +361,7 @@ describe('the earlier and later buttons', () => {
       years: null,
       previous: null,
       next: null,
+      everyone: 3,
     };
 
     it('go on from the last woven row into the rows that might fall in it, and stop at the last of those', async () => {

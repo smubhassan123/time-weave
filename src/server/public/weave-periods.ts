@@ -4,11 +4,12 @@ import type { PublishedRelease } from '@/server/repo/public-release';
 import { labelDateYears } from '@/shared/calendar';
 import type { DateWords } from '@/shared/calendar';
 import { compareText } from '@/shared/helpers';
-import { extentWithin } from '@/shared/model';
 import type { NumrangeBounds } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
 import { compareInTime, isUnplaced, timeKeyOf } from './extent';
+import { eventsIn } from './release-timeline';
+import type { ReleaseTimeline } from './release-timeline';
 
 /** How many of its busiest people a period lists. */
 export const PERIOD_PEOPLE = 3;
@@ -34,25 +35,10 @@ export interface WeavePeriod {
   readonly busiest: readonly PeriodPerson[];
 }
 
-/**
- * What `busiestIn` counts, held by the periods reader so that a window of years is counted from
- * the same read as a period: every placed event of display class `event` with its extent and the
- * people (never groups) who took part, and the people's names.
- */
-export interface CountedEvents {
-  readonly events: readonly {
-    readonly id: string;
-    readonly extent: NumrangeBounds;
-    readonly people: readonly string[];
-  }[];
-  readonly names: Readonly<Record<string, string>>;
-}
-
-/** The periods of one release, in time order, and the events they were counted from. */
+/** The periods of one release, in time order. */
 export interface WeavePeriods {
   readonly release: number;
   readonly periods: readonly WeavePeriod[];
-  readonly counted: CountedEvents;
 }
 
 /**
@@ -64,9 +50,9 @@ export interface WeavePeriods {
  */
 export function busiestIn(
   extent: NumrangeBounds,
-  counted: CountedEvents,
+  timeline: ReleaseTimeline,
 ): { readonly events: number; readonly busiest: readonly PeriodPerson[] } {
-  const inside = counted.events.filter((event) => extentWithin(event.extent, extent));
+  const inside = eventsIn(extent, timeline).certain;
   const eventsOf = new Map<string, number>();
   for (const event of inside) {
     for (const person of event.people) {
@@ -74,7 +60,7 @@ export function busiestIn(
     }
   }
   const busiest = [...eventsOf]
-    .map(([id, events]) => ({ id, name: counted.names[id] ?? id, events }))
+    .map(([id, events]) => ({ id, name: timeline.names[id] ?? id, events }))
     .sort((a, b) => b.events - a.events || compareText(a.name, b.name) || compareText(a.id, b.id))
     .slice(0, PERIOD_PEOPLE);
   return { events: inside.length, busiest };
@@ -82,7 +68,8 @@ export function busiestIn(
 
 /**
  * Every period event of a release with how many events fall in it and who has the most of them
- * (the landing's "A period", and the people a period's weave starts with).
+ * (the landing's "A period", and the people a period's weave starts with), counted from the
+ * release's timeline (`getReleaseTimeline`), so the resolved events are read once.
  *
  * An event is inside a period when the whole window it may fall in lies inside the window the
  * period may cover (`extentWithin`), so an event that only overlaps the period is not counted,
@@ -93,44 +80,20 @@ export function busiestIn(
 export async function getWeavePeriods(
   deps: PublicDeps,
   release: PublishedRelease,
+  timeline: ReleaseTimeline,
 ): Promise<WeavePeriods> {
   const { content, timing } = deps.repos;
-  const [periodIds, eventIds, entities] = await Promise.all([
-    content.eventIdsOfClass(release, 'period'),
-    content.eventIdsOfClass(release, 'event'),
-    content.releasedEntities(release),
-  ]);
-  const people = entities.filter((entity) => entity.entity_type === 'person');
-  const [resolvedPeriods, resolvedEvents, rows, participations] = await Promise.all([
+  const periodIds = await content.eventIdsOfClass(release, 'period');
+  const [resolvedPeriods, rows] = await Promise.all([
     timing.resolved(release, periodIds),
-    timing.resolved(release, eventIds),
     content.eventSummaries(release, periodIds),
-    content.participations(
-      release,
-      people.map((person) => person.id),
-    ),
   ]);
   const titles = new Map(rows.map((row) => [row.event_id, row.title]));
-  const peopleOf = new Map<string, Set<string>>();
-  for (const row of participations) {
-    peopleOf.set(row.event_id, (peopleOf.get(row.event_id) ?? new Set()).add(row.entity_id));
-  }
-  const counted: CountedEvents = {
-    events: resolvedEvents
-      .filter((event) => !isUnplaced(event))
-      .map((event) => ({
-        id: event.eventId,
-        extent: event.possibleExtent,
-        people: [...(peopleOf.get(event.eventId) ?? [])],
-      })),
-    names: Object.fromEntries(people.map((person) => [person.id, person.version.display_name])),
-  };
-
   const periods = resolvedPeriods
     .filter((period) => !isUnplaced(period) && titles.has(period.eventId))
     .sort((a, b) => compareInTime(timeKeyOf(a), timeKeyOf(b)))
     .map((period): WeavePeriod => {
-      const { events, busiest } = busiestIn(period.possibleExtent, counted);
+      const { events, busiest } = busiestIn(period.possibleExtent, timeline);
       return {
         id: period.eventId,
         name: titles.get(period.eventId) ?? period.eventId,
@@ -140,5 +103,5 @@ export async function getWeavePeriods(
         busiest,
       };
     });
-  return { release: release.number, periods, counted };
+  return { release: release.number, periods };
 }

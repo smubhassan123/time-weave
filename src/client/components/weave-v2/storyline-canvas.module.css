@@ -132,55 +132,15 @@
 }
 
 /*
- * One period's header (M87, design 1b): a wash band at the top of the canvas, in the plane so it
- * scrolls with the rows. Its height is the layout's (--head); the name is Newsreader 24px, 19px on
- * a phone, and "Show all" is a pill link at the right.
+ * The header band of a period or of years (M87, M93) is placed here and drawn by `period-parts`:
+ * in the plane, as tall as the layout says (--head), so it scrolls with the rows.
  */
 .head {
   position: absolute;
   top: 0;
   right: 0;
   left: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  box-sizing: border-box;
   height: var(--head);
-  padding: 0 var(--space-5);
-  border-bottom: 1px solid var(--rule);
-  background: var(--wash-1);
-}
-
-.headText {
-  min-width: 0;
-}
-
-.periodName {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: 24px;
-  font-weight: 400;
-  line-height: 1.2;
-}
-
-.periodWhen {
-  margin: var(--space-1) 0 0;
-  color: var(--faded-ink);
-  font-family: var(--font-sans);
-  font-size: 12px;
-}
-
-.showAll {
-  flex: none;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--rule);
-  border-radius: 20px;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  text-decoration: none;
 }
 
 /* The rule above the events that only might fall in the period, with its heading in the title column. */
@@ -205,26 +165,6 @@
 
 .mightFall span {
   grid-column: 2;
-}
-
-/* The links to the periods on either side, under the rows. */
-.periods {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-5) var(--space-6);
-  font-family: var(--font-serif);
-  font-size: 16px;
-}
-
-.previous,
-.next {
-  color: var(--ink);
-}
-
-.next {
-  margin-inline-start: auto;
-  text-align: right;
 }
 
 /* The open event's row: the second wash behind it, and a rubric line above. */
@@ -400,14 +340,6 @@
 
 /* A phone: the date is a line under the title, and the type is a little smaller. */
 @media (max-width: 719px) {
-  .head {
-    padding: 0 var(--space-4);
-  }
-
-  .periodName {
-    font-size: 19px;
-  }
-
   .mightFall {
     grid-template-columns: minmax(0, 1fr);
     padding-inline-end: var(--space-3);
@@ -415,10 +347,6 @@
 
   .mightFall span {
     grid-column: 1;
-  }
-
-  .periods {
-    padding-inline: var(--space-4);
   }
 
   .gap {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { fillTemplate, plural } from '@/shared/helpers';
 import { hrefs } from '@/shared/model';
@@ -14,6 +14,7 @@ import type { FilterableLife } from './life-filter';
 import styles from './life-list.module.css';
 import { LifeSearchBox } from './life-search-box';
 import { LifeTabs } from './life-tabs';
+import { ShowMore } from './show-more';
 
 export interface LifeListItem
   extends FilterableLife, Omit<LifeCardProps, 'href' | 'summary' | 'onOpen'> {}
@@ -21,32 +22,6 @@ export interface LifeListItem
 export interface LifeListTab {
   readonly type: EntityType;
   readonly lives: readonly LifeListItem[];
-}
-
-/** A button that reveals more rows, and does so by itself when the reader scrolls it into view. */
-function ShowMore({ rows, onMore }: { readonly rows: number; readonly onMore: () => void }) {
-  const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const target = button.current;
-    if (target === null) {
-      return undefined;
-    }
-    // Watching again after every reveal asks again while the button is still in view.
-    const watcher = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        onMore();
-      }
-    });
-    watcher.observe(target);
-    return () => {
-      watcher.disconnect();
-    };
-  }, [rows, onMore]);
-  return (
-    <button ref={button} type="button" className={styles.more} onClick={onMore}>
-      {strings.lives.showMore}
-    </button>
-  );
 }
 
 /**
@@ -102,7 +77,11 @@ export function LifeList({
               {shown.map((life) => (
                 <LifeCard key={life.id} {...life} href={hrefs.entity(release, life.id)} compact />
               ))}
-              {shown.length < total ? <ShowMore rows={shown.length} onMore={reveal} /> : null}
+              {shown.length < total ? (
+                <ShowMore rows={shown.length} onMore={reveal}>
+                  {text.showMore}
+                </ShowMore>
+              ) : null}
             </div>
           ),
         };

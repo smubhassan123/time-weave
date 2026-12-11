@@ -422,6 +422,26 @@ describe('the query of weave v2', () => {
     });
   });
 
+  it('reads everyone=1 for everyone’s events, and writes it after the years; any other value is not read', () => {
+    expect(weavesV2QuerySchema.parse({ period: A, everyone: '1' })).toEqual({
+      period: A,
+      everyone: '1',
+    });
+    expect(weavesV2QuerySchema.parse({ period: A, everyone: '0' })).toEqual({ period: A });
+    expect(weavesV2QuerySchema.parse({ everyone: 'yes' })).toEqual({});
+    const href = hrefs.weavesV2(null, {
+      entities: [A],
+      since: '1 AH',
+      everyone: true,
+      dates: 'ce',
+    });
+    expect(href).toBe(`/weaves/v2?entities=${A}&since=1%20AH&everyone=1&dates=ce`);
+    expect(
+      weavesV2QuerySchema.parse(Object.fromEntries(new URL(href, 'https://x').searchParams)),
+    ).toMatchObject({ everyone: '1' });
+    expect(hrefs.weavesV2(null, { period: A })).not.toContain('everyone');
+  });
+
   it('still does not read the from and to of the current weave, beside the years', () => {
     expect(weavesV2QuerySchema.parse({ from: '10', to: '20', since: '1 AH' })).toEqual({
       since: '1 AH',

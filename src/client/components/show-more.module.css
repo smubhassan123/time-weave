@@ -1,0 +1,15 @@
+/* The "Show more" button under a list that reveals its rows a page at a time (M62, M94). */
+
+.more {
+  align-self: center;
+  min-height: 44px;
+  margin-top: var(--space-4);
+  padding: 0 var(--space-5);
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}

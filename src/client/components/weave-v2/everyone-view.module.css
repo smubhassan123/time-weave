@@ -1,0 +1,6 @@
+/* The list of everyone's events and the event pane side by side (M94), as the storyline's are (M88). */
+
+.split {
+  display: flex;
+  align-items: stretch;
+}

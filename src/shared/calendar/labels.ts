@@ -285,6 +285,15 @@ export function labelDateYears(window: AxisWindow): DateWords | null {
   return ce === null ? null : { ah: labelYears(window, 'hijri'), ce };
 }
 
+/**
+ * The years of a window as a list row says them (`labelDateYears`), or, for a window with an open
+ * side that has no short years, its wording in full (`labelDates`: "After 610 CE"). `null` only
+ * when the window has no bound at all.
+ */
+export function labelEventYears(window: AxisWindow): DateWords | null {
+  return labelDateYears(window) ?? labelDates(window);
+}
+
 /** The year of an axis day in both calendars, `ah` being `null` for a day before 1 AH. */
 function yearWordsOfDay(day: number): DateWords {
   try {

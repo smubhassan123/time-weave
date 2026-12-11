@@ -5,6 +5,7 @@ import { runBeforeDeadline } from '@/server/helpers/run-before-deadline';
 
 import { getReleaseHome } from './current-home';
 import { getReleaseLives } from './current-lives';
+import { getReleaseTimeline } from './current-release-timeline';
 import {
   getReleaseSuggestedPeopleWeaves,
   getReleaseSuggestedWeaves,
@@ -30,7 +31,7 @@ export const WARM_BUDGET_MS = 20_000;
 
 /**
  * Fills the per-release caches of the pages a first visitor opens (the home page, the page of
- * all lives, the Weaves page's suggestions, weave v2's periods and suggestions, and for the `WARM_LIVES` lives with the most events their page and the page they
+ * all lives, the Weaves page's suggestions, weave v2's periods, timeline and suggestions, and for the `WARM_LIVES` lives with the most events their page and the page they
  * open to read), by calling the cached readers the pages call, so the keys are the pages' own.
  * Without it the first visitor of a new release waits 1.5 to 2.5 s per page.
  *
@@ -53,9 +54,11 @@ export async function warmRelease(
         read.lives = await getReleaseLives(releaseNumber);
       },
       () => getReleaseSuggestedWeaves(releaseNumber),
-      // Weave v2's landing (M85): the periods, and the suggestions of people only.
+      // Weave v2's landing (M85): the periods, and the suggestions of people only; and the
+      // timeline the periods and everyone's events (M94) are read from.
       () => getReleaseWeavePeriods(releaseNumber),
       () => getReleaseSuggestedPeopleWeaves(releaseNumber),
+      () => getReleaseTimeline(releaseNumber),
     ],
     options,
   );
