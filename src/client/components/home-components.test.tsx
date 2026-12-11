@@ -37,8 +37,8 @@ describe('LifeCard', () => {
     expect(html).toContain('Raised in the Prophet’s house; the fourth caliph.');
   });
 
-  it('isolates every Arabic string: the name the display setting chooses, and the line under it', () => {
-    expect(isolated(html)).toEqual(['علي', 'علي']);
+  it('isolates the Arabic name that the display setting chooses, and shows no second Arabic line', () => {
+    expect(isolated(html)).toEqual(['علي']);
   });
 
   it('clamps the summary by class: two lines, and three on the featured card', () => {
@@ -51,14 +51,14 @@ describe('LifeCard', () => {
     expect(classes(true)).toEqual([cardStyles.summary, cardStyles.summaryFeature]);
   });
 
-  it('puts the avatar, the name, the Arabic name and the years in the card before the summary', () => {
-    const order = ['<svg', 'name-latin', cardStyles.arabic ?? '?', 'date-ah', 'Raised'];
+  it('puts the avatar, the name and the years in the card before the summary', () => {
+    const order = ['<svg', 'name-latin', 'date-ah', 'Raised'];
     const positions = order.map((part) => html.indexOf(part));
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
     expect(positions.every((position) => position >= 0)).toBe(true);
   });
 
-  it('is a row without the Arabic line and the summary when compact', () => {
+  it('is a row without the summary when compact', () => {
     const row = renderToStaticMarkup(<LifeCard {...card} compact />);
     expect(row).not.toContain(cardStyles.summary ?? '?');
     expect(row).not.toContain('Raised');
@@ -75,14 +75,19 @@ describe('LifeCard', () => {
 
   it('shows the honorific forms after the name when the life has one', () => {
     const forms = { ligature: 'ﷺ', english: 'peace be upon him', abbreviation: '(pbuh)' };
-    expect(renderToStaticMarkup(<LifeCard {...card} honorific={forms} />)).toContain(
-      'honorific-english',
-    );
+    const named = renderToStaticMarkup(<LifeCard {...card} honorific={forms} />);
+    expect(named).toContain('honorific-english');
+    expect(isolated(named)).toEqual(['علي', 'ﷺ']);
   });
 
-  it('has no Arabic line for a name with no Arabic form', () => {
+  it('has no Arabic for a name with no Arabic form', () => {
     const plain = renderToStaticMarkup(<LifeCard {...card} name="Umayyads" arabic={undefined} />);
     expect(isolated(plain)).toEqual([]);
+  });
+
+  it('keeps the room of the summary for a card that has none', () => {
+    const plain = renderToStaticMarkup(<LifeCard {...card} summary={null} />);
+    expect(plain).toMatch(new RegExp(`<span class="${cardStyles.summary ?? '?'} *"></span>`));
   });
 
   it('shows the avatar of the life’s kind instead of a first letter', () => {
@@ -121,7 +126,7 @@ describe('LifeTabs', () => {
     expect(html.match(/<button type="button"[^>]* aria-pressed="true"/g)).toHaveLength(1);
     expect(html.match(/<button /g)).toHaveLength(2);
     expect(html).toContain('href="/lives"');
-    expect(html).toContain('Start with a life');
+    expect(html).toContain('Start reading');
   });
 
   it('has no buttons when there is only one kind of life', () => {
@@ -156,7 +161,7 @@ describe('LinkList', () => {
 describe('HowItWorks', () => {
   it('names the three steps', () => {
     const html = renderToStaticMarkup(<HowItWorks />);
-    for (const step of ['Read one life', 'Weave in others', 'Stop at any moment']) {
+    for (const step of ['Read one life', 'Weave in others', 'Jump to any moment']) {
       expect(html).toContain(step);
     }
     expect(html.match(/<li /g)).toHaveLength(3);

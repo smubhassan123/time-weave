@@ -5,25 +5,19 @@
   max-width: 760px;
 }
 
-.eyebrow {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
 .heading {
   margin: 0;
   font-size: clamp(40px, 5vw, 60px);
   line-height: 1.04;
   letter-spacing: -0.015em;
-  text-wrap: balance;
 }
 
-.emphasis {
+.meaning {
+  margin: 0;
   color: var(--faded-ink);
-  font-style: italic;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 1.4;
 }
 
 .intro {
@@ -34,10 +28,10 @@
   line-height: 1.5;
 }
 
-/* Narrow screens (M1): the headline alone, without its eyebrow and introduction. */
+/* Narrow screens (M1): the headline and what it means, without the introduction. */
 @media (max-width: 719px) {
   .hero {
-    gap: 0;
+    gap: var(--space-1);
   }
 
   .heading {
@@ -45,7 +39,10 @@
     line-height: 1.1;
   }
 
-  .eyebrow,
+  .meaning {
+    font-size: 16px;
+  }
+
   .intro {
     display: none;
   }

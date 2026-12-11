@@ -21,6 +21,8 @@
   font-family: var(--font-serif);
   font-size: 23px;
   font-weight: 500;
+  /* One line box as tall as the text, so the flex row centres the glyphs on the mark. */
+  line-height: 1;
 }
 
 .links {

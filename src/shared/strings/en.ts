@@ -42,7 +42,7 @@ export const en = {
   },
   footer: {
     disclaimer:
-      "Dates and roles are the author's curation, and every event cites its sources. Where the sources are vague, Siyar shows the uncertainty instead of choosing a date.",
+      'Dates and roles are the author’s curation, and every event cites its sources. Where the sources are vague, Siyar shows the uncertainty.',
     sourcesAndMethod: 'Sources and method',
     privacy: 'Privacy',
     displaySettings: 'Display settings',
@@ -64,18 +64,22 @@ export const en = {
     photograph_of_person: 'Photograph of a person',
   },
   home: {
-    eyebrow: 'Islamic history · the first collection',
-    headingLead: 'The early history of Islam,',
-    headingEmphasis: 'through the lives that shaped it.',
-    intro:
-      'Drawn from the classical sources. Every date and role is cited, and where the record is uncertain, the uncertainty is shown rather than hidden.',
+    title: 'Siyar',
+    titleArabic: 'سِيَر',
+    /** The meaning line, in two parts: the Arabic word (`arabic`) sits between them, through `ArabicText`. */
+    meaning: {
+      before: 'The plural of sīra (',
+      arabic: 'سِيرَة',
+      after: '): biographies, lives, journeys.',
+    },
+    intro: 'Read the early history of Islam, curated from authentic sources.',
     continueReading: {
       label: 'Continue reading',
       position: '{position} of {total}',
       action: 'Continue',
     },
     start: {
-      heading: 'Start with a life',
+      heading: 'Start reading',
       allLives: 'All lives',
       filter: 'Kinds of lives',
       tabs: { person: 'People', polity: 'Empires', group: 'Tribes' },
@@ -99,8 +103,8 @@ export const en = {
           body: 'Add the people they met. Their lives run on one calendar and draw together wherever they shared a moment.',
         },
         {
-          title: 'Stop at any moment',
-          body: 'Scroll to any year and see who was alive, how old they were, and which era it was.',
+          title: 'Jump to any moment',
+          body: 'Go to any year or period and see who was alive and what was happening.',
         },
       ],
     },
