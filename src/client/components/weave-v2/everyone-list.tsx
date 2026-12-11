@@ -4,11 +4,13 @@ import { Fragment, useLayoutEffect, useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 
 import { useFitBelow } from '@/client/helpers/use-fit-below';
+import { honorificKeySchema, honorifics } from '@/shared/conventions';
 import { fillTemplate } from '@/shared/helpers';
 import type { EveryoneEvent } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { DateLabel } from '../date-label';
+import { Honorific } from '../honorific';
 import { IsolatedText } from '../isolated-text';
 import { ShowMore } from '../show-more';
 
@@ -26,12 +28,21 @@ function People({ event }: { readonly event: EveryoneEvent }) {
   }
   return (
     <span className={styles.people}>
-      {event.names.map((name, at) => (
-        <Fragment key={name}>
-          {at === 0 ? '' : ', '}
-          <IsolatedText>{name}</IsolatedText>
-        </Fragment>
-      ))}
+      {event.names.map(({ name, honorificKey }, at) => {
+        const key = honorificKeySchema.safeParse(honorificKey);
+        return (
+          <Fragment key={name}>
+            {at === 0 ? '' : ', '}
+            <IsolatedText>{name}</IsolatedText>
+            {key.success ? (
+              <>
+                {' '}
+                <Honorific forms={honorifics[key.data].forms} />
+              </>
+            ) : null}
+          </Fragment>
+        );
+      })}
       {event.more === 0 ? null : ` ${fillTemplate(text.andMore, { count: event.more })}`}
     </span>
   );

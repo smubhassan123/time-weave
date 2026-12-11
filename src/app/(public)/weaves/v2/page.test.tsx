@@ -206,7 +206,7 @@ beforeEach(() => {
   mocks.current.mockResolvedValue({ release: 5 });
   mocks.lives.mockResolvedValue(lives);
   mocks.periods.mockResolvedValue(periods);
-  mocks.timeline.mockResolvedValue({ release: 5, events: [], names: {} });
+  mocks.timeline.mockResolvedValue({ release: 5, events: [], names: {}, honorifics: {} });
   mocks.suggestedPeople.mockResolvedValue(suggested);
   mocks.weave.mockImplementation((_release: number, request: { entities: readonly string[] }) =>
     Promise.resolve(weaveOf(request.entities)),
@@ -867,6 +867,7 @@ describe('weave v2’s canvas state, for a range of years', () => {
         },
       ],
       names: { [MUHAMMAD]: 'Muhammad', [ABU_BAKR]: 'Abū Bakr', [UMAR]: 'ʿUmar' },
+      honorifics: {},
     };
     beforeEach(() => {
       mocks.timeline.mockResolvedValue(timeline);
@@ -1040,6 +1041,7 @@ describe('weave v2’s everyone’s events (M94)', () => {
   const timeline = {
     release: 5,
     names: { [MUHAMMAD]: 'Muhammad', [ABU_BAKR]: 'Abū Bakr', [UMAR]: 'ʿUmar' },
+    honorifics: {},
     events: [
       taking(STARTS_BEFORE, 'Crossing the start', [90, 110], [UMAR]),
       taking(IN_A, 'First revelation', [120, 121], [MUHAMMAD, ABU_BAKR]),

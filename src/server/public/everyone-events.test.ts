@@ -24,6 +24,7 @@ function years(from: number, to: number = from): NumrangeBounds {
 const timeline: ReleaseTimeline = {
   release: 4,
   names: { m: 'Muhammad', a: 'Abū Bakr', k: 'Khadījah', z: 'Zayd', u: 'ʿUmar' },
+  honorifics: { a: 'companion' },
   events: [
     { id: 'e1', title: 'Before', extent: years(600), people: [] },
     { id: 'e2', title: 'Revelation', extent: years(610), people: ['m', 'k'] },
@@ -56,12 +57,19 @@ describe('everyone’s events in a window', () => {
       id: 'e2',
       title: 'Revelation',
       years: { ce: '610 CE', ah: null },
-      names: ['Khadījah', 'Muhammad'],
+      names: [
+        { name: 'Khadījah', honorificKey: null },
+        { name: 'Muhammad', honorificKey: null },
+      ],
       more: 0,
     });
     expect(certain[1]).toMatchObject({
       years: { ce: '611–613 CE', ah: null },
-      names: ['Abū Bakr', 'Khadījah', 'Muhammad'],
+      names: [
+        { name: 'Abū Bakr', honorificKey: 'companion' },
+        { name: 'Khadījah', honorificKey: null },
+        { name: 'Muhammad', honorificKey: null },
+      ],
       more: 2,
     });
     expect(maybe[0]?.years).toEqual({ ce: '609–611 CE', ah: null });

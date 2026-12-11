@@ -17,8 +17,13 @@ export interface EveryoneEvents {
 }
 
 /** A row: the years of the event's window, and its first people by name (alphabetical, so the row never changes order). */
-function rowOf(event: TimelineEvent, names: ReleaseTimeline['names']): EveryoneEvent {
-  const named = event.people.map((id) => names[id] ?? id).sort((a, b) => compareText(a, b));
+function rowOf(event: TimelineEvent, timeline: ReleaseTimeline): EveryoneEvent {
+  const named = event.people
+    .map((id) => ({
+      name: timeline.names[id] ?? id,
+      honorificKey: timeline.honorifics[id] ?? null,
+    }))
+    .sort((a, b) => compareText(a.name, b.name));
   return {
     id: event.id,
     title: event.title,
@@ -41,7 +46,7 @@ export function everyoneEventsIn(
 ): EveryoneEvents {
   const { certain, maybe } = eventsIn(window, timeline);
   return {
-    certain: certain.map((event) => rowOf(event, timeline.names)),
-    maybe: maybe.map((event) => rowOf(event, timeline.names)),
+    certain: certain.map((event) => rowOf(event, timeline)),
+    maybe: maybe.map((event) => rowOf(event, timeline)),
   };
 }

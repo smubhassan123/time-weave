@@ -6,6 +6,7 @@ import type { NumrangeBounds } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
 import { compareInTime, isUnplaced, timeKeyOf } from './extent';
+import { namesOf } from './views';
 
 /** An event of display class `event` that the release places: what the windows and lists read of it. */
 export interface TimelineEvent {
@@ -27,6 +28,8 @@ export interface ReleaseTimeline {
   readonly release: number;
   readonly events: readonly TimelineEvent[];
   readonly names: Readonly<Record<string, string>>;
+  /** The honorific key of each person who has one (a row's names carry it). */
+  readonly honorifics: Readonly<Record<string, string>>;
 }
 
 /**
@@ -92,5 +95,11 @@ export async function readReleaseTimeline(
         people: [...(peopleOf.get(event.eventId) ?? [])],
       })),
     names: Object.fromEntries(people.map((person) => [person.id, person.version.display_name])),
+    honorifics: Object.fromEntries(
+      people.flatMap((person) => {
+        const { honorificKey } = namesOf(person);
+        return honorificKey === null ? [] : [[person.id, honorificKey]];
+      }),
+    ),
   };
 }

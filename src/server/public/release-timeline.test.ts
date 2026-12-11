@@ -56,7 +56,11 @@ function read(events: Record<string, NumrangeBounds>, taking: Record<string, str
         releasedEntities: () =>
           Promise.resolve([
             { id: 'm', entity_type: 'person', version: { display_name: 'Muhammad' } },
-            { id: 'a', entity_type: 'person', version: { display_name: 'Abū Bakr' } },
+            {
+              id: 'a',
+              entity_type: 'person',
+              version: { display_name: 'Abū Bakr', honorific_key: 'companion' },
+            },
             { id: 'q', entity_type: 'group', version: { display_name: 'Quraysh' } },
           ]),
         eventSummaries: (_: unknown, ids: readonly string[]) =>
@@ -106,6 +110,7 @@ describe('the timeline of a release', () => {
     });
     expect(timeline.events[1]?.people).toEqual(['m', 'a']);
     expect(timeline.names).toEqual({ m: 'Muhammad', a: 'Abū Bakr' });
+    expect(timeline.honorifics).toEqual({ a: 'companion' });
     // The resolved events of the release are read once, for the events (never the periods).
     expect(asked.classes).toEqual(['event']);
     expect(asked.resolved).toBe(1);

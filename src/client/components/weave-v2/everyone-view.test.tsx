@@ -89,7 +89,7 @@ const event = (
   id,
   title: `Event ${id}`,
   years: { ce: years, ah: null },
-  names,
+  names: names.map((name) => ({ name, honorificKey: name === 'Abū Bakr' ? 'companion' : null })),
   more,
 });
 const many = (prefix: string, count: number): EveryoneEvent[] =>
@@ -171,7 +171,7 @@ describe('the list of everyone’s events', () => {
     );
   });
 
-  it('names at most three people, and how many more', async () => {
+  it('names at most three people with their honorific, and how many more', async () => {
     const page = await view({
       certain: [
         event('a', '610 CE', ['Abū Bakr', 'Khadījah', 'Muhammad'], 4),
@@ -180,7 +180,7 @@ describe('the list of everyone’s events', () => {
       maybe: [],
     });
     expect(rowButtons(page).map((row) => row.textContent)).toEqual([
-      'Event aAbū Bakr, Khadījah, Muhammad and 4 more610 CE',
+      'Event aAbū Bakr رضي الله عنهmay God be pleased with him(ra), Khadījah, Muhammad and 4 more610 CE',
       'Event bZayd611 CE',
     ]);
   });
