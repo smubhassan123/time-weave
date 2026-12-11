@@ -1,4 +1,4 @@
-import { labelDateYears, labelDates } from '@/shared/calendar';
+import { labelEventYears } from '@/shared/calendar';
 import type { DateWords } from '@/shared/calendar';
 import { extentWithin, extentsOverlap } from '@/shared/model';
 import type { ComparisonResponse, NumrangeBounds } from '@/shared/model';
@@ -440,7 +440,7 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
     const isWindow = WINDOW_SHAPES.includes(mark.mark.shape);
     const extent = extents.get(mark.eventId);
     const shared = !isMaybe && mark.sharedWith.length > 1;
-    const years = extent === undefined ? null : (labelDateYears(extent) ?? labelDates(extent));
+    const years = extent === undefined ? null : labelEventYears(extent);
     return {
       eventId: mark.eventId,
       title: mark.title,

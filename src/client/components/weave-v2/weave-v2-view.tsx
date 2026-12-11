@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { useReplaceAddress } from '@/client/helpers/use-replace-address';
 import type { DateWords } from '@/shared/calendar';
 import { WEAVE_BANDS, hrefs, weaveV1Href } from '@/shared/model';
 import type {
@@ -20,6 +21,7 @@ import { WeaveListBody } from '../weave/weave-list';
 import type { WeaveLifeView } from '../weave/weave-names';
 import { WeaveV2Toolbar } from '../weave-v2-toolbar';
 
+import { displayChoices, neighbourLink } from './period-links';
 import { StorylineCanvas } from './storyline-canvas';
 import styles from './weave-v2-view.module.css';
 
@@ -38,12 +40,16 @@ export interface WeaveV2Period {
   readonly years: DateWords | null;
   readonly previous: { readonly id: string; readonly name: string } | null;
   readonly next: { readonly id: string; readonly name: string } | null;
+  /** How many events "Everyone's events" lists for it: those dated inside, and those that might fall inside (M94). */
+  readonly everyone: number;
 }
 
 /** The range of years the page opened (M93): its title in both calendars, and the window it covers. */
 export interface WeaveV2Range {
   readonly title: DateWords;
   readonly extent: NumrangeBounds;
+  /** How many events "Everyone's events" lists for the years (M94). */
+  readonly everyone: number;
 }
 
 export interface WeaveV2ViewProps {
@@ -116,14 +122,7 @@ export function WeaveV2View({
   const address = hrefs.weavesV2(pinned, now);
 
   // The address follows the view, never before the first change.
-  const touched = useRef(false);
-  useEffect(() => {
-    if (!touched.current) {
-      touched.current = true;
-      return;
-    }
-    window.history.replaceState(window.history.state, '', address);
-  }, [address]);
+  useReplaceAddress(address);
 
   // The links keep the lives that are drawn, however the address named them.
   const withLives: WeavesV2State = { ...now, entities: ids };
@@ -140,23 +139,14 @@ export function WeaveV2View({
             entities: ids.filter((id) => id !== life.id),
           }),
   }));
-  // A period's links keep the lives as the address named them, so one that named none moves on
-  // with its own busiest people; Show all keeps the lives that are drawn.
-  const display: WeavesV2State = {
-    ...(state.dates === undefined ? {} : { dates: state.dates }),
-    ...(state.ages === undefined ? {} : { ages: state.ages }),
-  };
-  const periodAt = (next: { id: string; name: string } | null) =>
-    next === null
-      ? null
-      : {
-          name: next.name,
-          href: hrefs.weavesV2(pinned, {
-            ...display,
-            ...(state.entities === undefined ? {} : { entities: state.entities }),
-            period: next.id,
-          }),
-        };
+  // A period's neighbours keep the lives as the address named them (`neighbourLink`); Show all
+  // keeps the lives that are drawn; "Everyone's events" keeps the window and the lives as named.
+  const display = displayChoices(state);
+  const { view: _list, open: _opened, as: _readAs, eventId: _at, ...weaveNow } = now;
+  const everyoneAt = (count: number) => ({
+    href: hrefs.weavesV2(pinned, { ...weaveNow, everyone: true }),
+    count,
+  });
   const current = state.view === 'list' ? 'list' : 'weave';
 
   const toggleBand = (band: WeaveBand) => {
@@ -214,15 +204,18 @@ export function WeaveV2View({
                     name: period.name,
                     years: period.years,
                     showAllHref: hrefs.weavesV2(pinned, { ...display, entities: ids }),
-                    previous: periodAt(period.previous),
-                    next: periodAt(period.next),
+                    previous: neighbourLink(pinned, state, period.previous),
+                    next: neighbourLink(pinned, state, period.next),
+                    everyone: everyoneAt(period.everyone),
                   },
                 })}
             {...(range === undefined
               ? {}
               : {
                   range: {
-                    ...range,
+                    title: range.title,
+                    extent: range.extent,
+                    everyone: everyoneAt(range.everyone),
                     showAllHref: hrefs.weavesV2(pinned, { ...display, entities: ids }),
                   },
                 })}

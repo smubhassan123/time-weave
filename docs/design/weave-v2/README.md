@@ -31,6 +31,7 @@ The address is `/weaves/v2`, a page that holds both the landing and the canvas.
 | none | The landing (below). No canvas code is loaded. |
 | `?entities=a,b` | The canvas for those lives. This is the same parameter `/weaves` already uses for picks. |
 | `?period={eventId}` | The canvas for one period event. Until the reader picks lives, its threads are the period's busiest people (up to three). `entities=` can be given as well. |
+| `&everyone=1` (M94) | With `period=` or `since` / `until`: the list of every event of those years, whoever took part, in place of the canvas. `entities=` stays in the address for "Back to the weave" but does not narrow the list. Without a period or years it is dropped with a notice. |
 | `&open={eventId}&as={id\|everyone}` | The event open in the pane (web) or the tray (phone), with the same meaning as today. |
 | `&cursor=event:{id}` | The canvas opens scrolled to that event's row. |
 | `&view=list`, `&shared=1`, `&bands=` | The same meaning as on the current weave. |

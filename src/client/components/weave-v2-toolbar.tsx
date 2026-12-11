@@ -92,3 +92,43 @@ export function WeaveV2Toolbar({
     </div>
   );
 }
+
+/**
+ * The toolbar over the list of everyone's events (M94): "Everyone" in place of the lives, Years
+ * (which keeps `everyone=1` in the address it opens), "Back to the weave" of the same window and
+ * lives (in the View menu too, on a phone), Share and the settings. There are no lives to add
+ * and no Weave | List switch, as the list is all there is.
+ */
+export function WeaveV2EveryoneToolbar({
+  release,
+  state,
+  share,
+  backHref,
+}: {
+  readonly release: number | null;
+  /** The address now, which Years keeps. */
+  readonly state: WeavesV2State;
+  readonly share: ReactNode;
+  /** The weave of the same period or years and the same lives, or their busiest people. */
+  readonly backHref: string;
+}) {
+  const text = strings.weavesV2.everyone;
+  const back = <ReaderSwitchLink href={backHref} label={text.back} />;
+  return (
+    <div className={styles.toolbar} role="group" aria-label={strings.weave.controls.label}>
+      <h1 className="visually-hidden">{text.title}</h1>
+      <p className={styles.everyone}>{text.label}</p>
+      <WeaveV2Years release={release} state={state} className={styles.years}>
+        {strings.weavesV2.years.button}
+      </WeaveV2Years>
+      <div className={styles.back}>{back}</div>
+      <ToolbarShare>{share}</ToolbarShare>
+      <div className={styles.menu}>
+        <ViewMenu>
+          <div className={styles.onPhone}>{back}</div>
+          <ViewMenuSettings />
+        </ViewMenu>
+      </div>
+    </div>
+  );
+}

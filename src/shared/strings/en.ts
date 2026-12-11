@@ -2523,6 +2523,22 @@ export const en = {
       notYear: 'Type a year, like 5 AH or 625 CE',
       order: 'From must come before To',
     },
+    // Everyone's events in a period or in years (M94): the entry link on a header, and the list.
+    everyone: {
+      // The link on a period's or range's header, with how many events it lists.
+      link: 'Everyone’s events ({count})',
+      // The toolbar in place of the lives, and the way back to the weave of the same window.
+      label: 'Everyone',
+      title: 'Everyone’s events',
+      back: 'Back to the weave',
+      rows: 'Everyone’s events, in time order',
+      mightFallRows: 'Everyone’s events that might fall in this period',
+      mightFallInYearsRows: 'Everyone’s events that might fall in these years',
+      // After the first names of an event: "Muhammad, Khadījah, Abū Bakr and 4 more".
+      andMore: 'and {count} more',
+      empty: 'No events are dated in these years yet.',
+      showMore: 'Show more',
+    },
     // The open event (M88): a pane beside the canvas on the web, a tray that slides up on a phone.
     pane: {
       rubric: 'Selected event',
@@ -3110,6 +3126,8 @@ export const en = {
     // Weave v2 was opened with a period and years together, or with years that are not years (M93).
     periodAndYears: 'This link names a period and years, so only the period is shown.',
     unreadableYears: 'The years in this link could not be read, so they are left out.',
+    // Weave v2 was asked for everyone's events with no period or years (M94).
+    everyoneNeedsWindow: 'Everyone’s events need a period or years, so the weave is shown.',
     archived: {
       title: '“{title}” is no longer in the collection',
       text: 'The author retired it and nothing took its place, so there is nothing more to read here. Old links never lead to a dead end, so here is the way on.',

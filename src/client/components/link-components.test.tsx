@@ -68,6 +68,10 @@ describe('LinkNotices', () => {
     );
     expect(unread).toContain('The years in this link could not be read, so they are left out.');
     expect(unread).not.toContain('Got it');
+    const everyone = renderToStaticMarkup(
+      <LinkNotices notice={{ edition: false, moved: null, everyoneNeedsWindow: true }} />,
+    );
+    expect(everyone).toContain('Everyone’s events need a period or years, so the weave is shown.');
     const both = renderToStaticMarkup(
       <LinkNotices
         notice={{ edition: false, moved: null, unknownPeriod: true, periodAndYears: true }}

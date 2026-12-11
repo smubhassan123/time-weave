@@ -10,20 +10,6 @@
   font-size: 13px;
 }
 
-.more {
-  align-self: center;
-  min-height: 44px;
-  margin-top: var(--space-4);
-  padding: 0 var(--space-5);
-  border: 1px solid var(--rule);
-  border-radius: 22px;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
 /* Empty until the reader types, and kept in the page so the count is announced. */
 .status:empty {
   margin: 0;

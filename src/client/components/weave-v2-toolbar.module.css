@@ -19,6 +19,17 @@
   padding: var(--space-1) 0;
 }
 
+/* "Everyone" (M94), in the place of the lives: it takes their room. */
+.everyone {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  font-size: 13.5px;
+}
+
 /* The two halves of the toggle take the same room, so neither looks fuller. */
 .switch > div > * {
   justify-content: center;

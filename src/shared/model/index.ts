@@ -612,6 +612,7 @@ export {
 } from './preview';
 export type { ComparisonState, WeavesV2State } from './hrefs';
 export { weaveV1Href, weaveV2Href } from './weave-links';
+export type { EveryoneEvent } from './everyone-events';
 
 export {
   displayOverridesOf,

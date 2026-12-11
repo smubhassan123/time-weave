@@ -7,7 +7,8 @@ import { PageColumns } from '@/client/components/page-columns';
 import { PageHead } from '@/client/components/page-head';
 import { titled } from '@/client/components/page-title';
 import { firstEra } from '@/client/components/weave/reading-words';
-import type { WeaveV2Range } from '@/client/components/weave-v2/weave-v2-view';
+import { EveryoneView } from '@/client/components/weave-v2/everyone-view';
+import type { WeaveV2Period, WeaveV2Range } from '@/client/components/weave-v2/weave-v2-view';
 import { WeaveV2View } from '@/client/components/weave-v2/weave-v2-view';
 import { WeaveV2Share } from '@/client/components/weave-v2-share';
 import { rangeWords } from '@/client/components/weaves-v2-period';
@@ -19,12 +20,16 @@ import {
 } from '@/client/components/weaves-v2-side';
 import { toAppError } from '@/server/http';
 import { getReleaseLives } from '@/server/public/current-lives';
+import { getReleaseTimeline } from '@/server/public/current-release-timeline';
 import { getReleaseSuggestedPeopleWeaves } from '@/server/public/current-suggested-weaves';
 import { getReleaseWeavePeriods } from '@/server/public/current-weave-periods';
+import { everyoneEventsIn } from '@/server/public/everyone-events';
 import { listedLives } from '@/server/public/lives';
 import { orNull } from '@/server/public/or-null';
 import { getPinnedWeave } from '@/server/public/pinned-weave';
 import { getCurrentReleaseNumber } from '@/server/public/release';
+import { eventsIn } from '@/server/public/release-timeline';
+import type { ReleaseTimeline } from '@/server/public/release-timeline';
 import { busiestIn } from '@/server/public/weave-periods';
 import type { WeavePeriod } from '@/server/public/weave-periods';
 import { labelYearEdges, readYearRange } from '@/shared/calendar';
@@ -186,6 +191,28 @@ async function readWeave(
   }
 }
 
+/** The years the address named (M93), with who took part most in them. */
+type CanvasYears = Years & { busiest: readonly string[] };
+
+/** What the view shows of the period in the address: its words, the periods either side of it, and how many events "Everyone's events" lists for it. */
+function periodOf(
+  period: WeavePeriod,
+  periods: readonly WeavePeriod[],
+  everyone: number,
+): WeaveV2Period {
+  const at = periods.findIndex((one) => one.id === period.id);
+  const beside = (one: WeavePeriod | undefined) =>
+    one === undefined ? null : { id: one.id, name: one.name };
+  return {
+    id: period.id,
+    name: period.name,
+    years: period.years,
+    previous: beside(periods[at - 1]),
+    next: beside(periods[at + 1]),
+    everyone,
+  };
+}
+
 /**
  * The canvas state (1b): the weave v2 toolbar and the storyline, or the list when the address
  * says `view=list` (both are `WeaveV2View`). The lives are `entities=`, or the busiest people of
@@ -200,8 +227,10 @@ async function canvas(
   /** The period the address named, when the release has it, and the release's periods in start order. */
   period: WeavePeriod | null,
   periods: readonly WeavePeriod[],
-  /** The years the address named (M93), when they read, and who took part most in them. */
-  years: (Years & { busiest: readonly string[] }) | null,
+  /** The years the address named (M93), when they read. */
+  years: CanvasYears | null,
+  /** How many events "Everyone's events" lists for the period or the years. */
+  everyone: number,
 ) {
   const busiest = period?.busiest.map(({ id }) => id) ?? years?.busiest ?? [];
   const entities = named.length > 0 ? named : busiest;
@@ -212,9 +241,6 @@ async function canvas(
 
   // The lives that were named are in the address; a period or years alone are its busiest people (below).
   const kept = keptOf(request, period?.id ?? null, years?.state);
-  const at = periods.findIndex((one) => one.id === period?.id);
-  const beside = (one: WeavePeriod | undefined) =>
-    one === undefined ? null : { id: one.id, name: one.name };
   return (
     <div className={styles.canvas}>
       <WeaveV2View
@@ -226,18 +252,10 @@ async function canvas(
         state={{ ...kept, ...(named.length > 0 ? { entities } : {}) }}
         lives={weave.lives}
         allLives={listedLives(lives)}
-        period={
-          period === null
-            ? null
-            : {
-                id: period.id,
-                name: period.name,
-                years: period.years,
-                previous: beside(periods[at - 1]),
-                next: beside(periods[at + 1]),
-              }
-        }
-        {...(years === null ? {} : { range: { title: years.title, extent: years.extent } })}
+        period={period === null ? null : periodOf(period, periods, everyone)}
+        {...(years === null
+          ? {}
+          : { range: { title: years.title, extent: years.extent, everyone } })}
         busiest={busiest}
         comparison={weave.comparison}
         undated={weave.undated}
@@ -249,13 +267,49 @@ async function canvas(
 }
 
 /**
+ * Everyone's events (M94): every event of the period or the years, whoever took part, from the
+ * release's timeline. The lives the address named stay in it, for "Back to the weave", but do
+ * not narrow the list, and `view` is not read: it is always the list.
+ */
+function everyoneList(
+  pinned: number | null,
+  request: Request,
+  named: readonly string[],
+  period: WeavePeriod | null,
+  periods: readonly WeavePeriod[],
+  years: Years | null,
+  window: NumrangeBounds,
+  timeline: ReleaseTimeline,
+) {
+  const listed = everyoneEventsIn(window, timeline);
+  const everyone = listed.certain.length + listed.maybe.length;
+  const { view: _view, ...kept } = keptOf(request, period?.id ?? null, years?.state);
+  return (
+    <div className={styles.canvas}>
+      <EveryoneView
+        release={timeline.release}
+        pinned={pinned}
+        state={{ ...kept, ...(named.length > 0 ? { entities: named } : {}), everyone: true }}
+        period={period === null ? null : periodOf(period, periods, everyone)}
+        range={years === null ? null : { title: years.title, extent: years.extent, everyone }}
+        certain={listed.certain}
+        maybe={listed.maybe}
+        share={<WeaveV2Share names={[strings.weavesV2.everyone.label]} />}
+      />
+    </div>
+  );
+}
+
+/**
  * Weave v2 (M85, design 1b and 1c): one page, `/weaves/v2`, beside the Weaves page and the weave.
  * With no lives, period or years in the address it is the landing; with `entities=`, `period=` or
- * `since=` and `until=` (M93) it is the canvas state; a `period=` the release does not have, years
- * beside a period, and years that are not years are left out, with a notice. `release=`
- * pins a published release (an old or merged link is followed as on the weave), and without it
- * the current release is read. A query that does not parse opens the landing, and `zoom`,
- * `mode`, `from` and `to` of the current weave's addresses are ignored.
+ * `since=` and `until=` (M93) it is the canvas state, and with `everyone=1` beside a period or
+ * years (M94) it is the list of everyone's events in them; a `period=` the release does not have,
+ * years beside a period, years that are not years, and `everyone=1` with no period or years are
+ * left out, with a notice. `release=` pins a published release (an old or merged link is
+ * followed as on the weave), and without it the current release is read. A query that does not
+ * parse opens the landing, and `zoom`, `mode`, `from` and `to` of the current weave's addresses
+ * are ignored.
  */
 export default async function WeavesV2Page({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams;
@@ -299,23 +353,38 @@ export default async function WeavesV2Page({ searchParams }: { searchParams: Pro
   const named = link.ids.slice(0, request.entities?.length ?? 0);
   const periodId = request.period === undefined ? null : (link.ids[named.length] ?? null);
   const { years, dropped } = readYears(request);
-  // The periods are read for a period, and for the busiest people of years that name no lives.
-  const read =
-    periodId !== null || (years !== null && named.length === 0)
-      ? await getReleaseWeavePeriods(link.release)
-      : null;
-  const periods = periodId === null ? [] : (read?.periods ?? []);
+  // The periods are read for a period, and the timeline for a period or years: for the busiest
+  // people of years that name no lives, and for how many events everyone's events lists.
+  const [read, timeline] = await Promise.all([
+    periodId === null ? null : getReleaseWeavePeriods(link.release),
+    periodId !== null || years !== null ? getReleaseTimeline(link.release) : null,
+  ]);
+  const periods = read?.periods ?? [];
   const period = periods.find((one) => one.id === periodId) ?? null;
+  const window = period?.extent ?? years?.extent;
   // What the address named and the release cannot show is left out, with a notice: a period it
-  // does not have, years beside a period, or years that are not years.
+  // does not have, years beside a period, years that are not years, or everyone's events with
+  // no period or years to list them in.
   const left = {
     ...(periodId === null || period !== null ? {} : { unknownPeriod: true as const }),
     ...(dropped === null ? {} : { [dropped]: true as const }),
+    ...(request.everyone === '1' && window === undefined
+      ? { everyoneNeedsWindow: true as const }
+      : {}),
   };
   const notice: LinkNotice | null =
     Object.keys(left).length === 0
       ? link.notice
       : { edition: false, moved: null, ...link.notice, ...left };
+  if (request.everyone === '1' && window !== undefined && timeline !== null) {
+    return (
+      <>
+        <LinkNotices notice={notice} />
+        {everyoneList(pinned, request, named, period, periods, years, window, timeline)}
+      </>
+    );
+  }
+  const inWindow = window === undefined || timeline === null ? null : eventsIn(window, timeline);
   return (
     <>
       <LinkNotices notice={notice} />
@@ -328,15 +397,13 @@ export default async function WeavesV2Page({ searchParams }: { searchParams: Pro
             named,
             period,
             periods,
-            years === null
+            years === null || timeline === null
               ? null
               : {
                   ...years,
-                  busiest:
-                    read === null
-                      ? []
-                      : busiestIn(years.extent, read.counted).busiest.map(({ id }) => id),
+                  busiest: busiestIn(years.extent, timeline).busiest.map(({ id }) => id),
                 },
+            inWindow === null ? 0 : inWindow.certain.length + inWindow.maybe.length,
           )}
     </>
   );

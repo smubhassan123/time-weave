@@ -45,6 +45,8 @@ export interface LinkNotice {
   readonly periodAndYears?: true;
   /** The years of the link (weave v2) are not years, or the first is after the last, so they are left out. */
   readonly unreadableYears?: true;
+  /** The link asked for everyone's events (weave v2) with no period or years to list them in, so the weave is shown. */
+  readonly everyoneNeedsWindow?: true;
 }
 
 /** The kinds of item that can be merged into another, which a notice then names (a passage cannot). */

@@ -12,11 +12,12 @@ import styles from './link-notices.module.css';
 
 const text = strings.links;
 
-/** What weave v2 leaves out of an address, and says so: a period, years beside a period, or years that are not years. */
+/** What weave v2 leaves out of an address, and says so: a period, years beside a period, years that are not years, or everyone's events with nowhere to list them. */
 const weaveV2Notices = [
   ['unknownPeriod', text.unknownPeriod],
   ['periodAndYears', text.periodAndYears],
   ['unreadableYears', text.unreadableYears],
+  ['everyoneNeedsWindow', text.everyoneNeedsWindow],
 ] as const;
 
 /**

@@ -19,12 +19,16 @@ const mocks = vi.hoisted(() => ({
   current: vi.fn(),
   lives: vi.fn(),
   periods: vi.fn(),
+  timeline: vi.fn(),
   suggestedPeople: vi.fn(),
   weave: vi.fn(),
 }));
 vi.mock('../../r/[release]/open-link', () => ({ openLink: mocks.open }));
 vi.mock('@/server/public/release', () => ({ getCurrentReleaseNumber: mocks.current }));
 vi.mock('@/server/public/current-lives', () => ({ getReleaseLives: mocks.lives }));
+vi.mock('@/server/public/current-release-timeline', () => ({
+  getReleaseTimeline: mocks.timeline,
+}));
 vi.mock('@/server/public/current-weave-periods', () => ({
   getReleaseWeavePeriods: mocks.periods,
 }));
@@ -92,7 +96,6 @@ const period = (
 });
 const periods: WeavePeriods = {
   release: 5,
-  counted: { events: [], names: {} },
   periods: [
     period(MECCAN, 'Meccan period', 7, [
       { id: MUHAMMAD, name: 'Muhammad', events: 6 },
@@ -203,6 +206,7 @@ beforeEach(() => {
   mocks.current.mockResolvedValue({ release: 5 });
   mocks.lives.mockResolvedValue(lives);
   mocks.periods.mockResolvedValue(periods);
+  mocks.timeline.mockResolvedValue({ release: 5, events: [], names: {}, honorifics: {} });
   mocks.suggestedPeople.mockResolvedValue(suggested);
   mocks.weave.mockImplementation((_release: number, request: { entities: readonly string[] }) =>
     Promise.resolve(weaveOf(request.entities)),
@@ -844,9 +848,11 @@ describe('weave v2’s canvas state, for a range of years', () => {
     const taking = (when: string, people: string[], event = id(60)) => ({
       id: event,
       extent: inYear(when),
+      title: `Event ${event}`,
       people,
     });
-    const counted = {
+    const timeline = {
+      release: 5,
       events: [
         taking('1 AH', [MUHAMMAD, ABU_BAKR, UMAR], id(61)),
         taking('1 AH', [MUHAMMAD, ABU_BAKR], id(62)),
@@ -855,14 +861,16 @@ describe('weave v2’s canvas state, for a range of years', () => {
         taking('5 AH', [UMAR], id(64)),
         {
           id: id(65),
+          title: 'Event 65',
           extent: { ...inYear('1 AH'), upper: inYear('2 AH').upper },
           people: [UMAR, UMAR],
         },
       ],
       names: { [MUHAMMAD]: 'Muhammad', [ABU_BAKR]: 'Abū Bakr', [UMAR]: 'ʿUmar' },
+      honorifics: {},
     };
     beforeEach(() => {
-      mocks.periods.mockResolvedValue({ ...periods, counted });
+      mocks.timeline.mockResolvedValue(timeline);
     });
 
     it('opens the busiest people of the years, as the periods count theirs', async () => {
@@ -1016,5 +1024,158 @@ describe('weave v2’s canvas state, for a range of years', () => {
       expect(order[3]).toContain('Muhammad with Abū Bakr');
       expect(hrefsOf(root)).not.toContain(null);
     });
+  });
+});
+
+describe('weave v2’s everyone’s events (M94)', () => {
+  const [IN_A, IN_B, IN_LATE, STARTS_BEFORE, ENDS_AFTER, OUTSIDE] = [70, 71, 72, 73, 74, 75].map(
+    id,
+  ) as [string, string, string, string, string, string];
+  const taking = (eventId: string, title: string, when: [number, number], people: string[]) => ({
+    id: eventId,
+    title,
+    extent: extent(...when),
+    people,
+  });
+  // The Meccan period is days 100 to 200 on the axis the tests use; the list is in time order.
+  const timeline = {
+    release: 5,
+    names: { [MUHAMMAD]: 'Muhammad', [ABU_BAKR]: 'Abū Bakr', [UMAR]: 'ʿUmar' },
+    honorifics: {},
+    events: [
+      taking(STARTS_BEFORE, 'Crossing the start', [90, 110], [UMAR]),
+      taking(IN_A, 'First revelation', [120, 121], [MUHAMMAD, ABU_BAKR]),
+      taking(IN_B, 'Second revelation', [130, 131], []),
+      taking(IN_LATE, 'Late in the period', [190, 199], [UMAR]),
+      taking(ENDS_AFTER, 'Crossing the end', [195, 260], [MUHAMMAD]),
+      taking(OUTSIDE, 'Long after', [300, 301], [UMAR]),
+    ],
+  };
+  const titlesOf = (root: ParentNode) =>
+    [...root.querySelectorAll('ol button')].map(
+      (row) => row.querySelector('span span')?.textContent,
+    );
+  const notices = (root: ParentNode) =>
+    [...root.querySelectorAll('div[role="status"]')].map((notice) =>
+      notice.textContent.replace(/^i/, ''),
+    );
+  const NEEDS_WINDOW = 'Everyone’s events need a period or years, so the weave is shown.';
+
+  beforeEach(() => {
+    mocks.timeline.mockResolvedValue(timeline);
+  });
+
+  it('lists every event of a period, whoever took part: those inside in time order, then those that might fall in it', async () => {
+    const root = await open({ period: MECCAN, everyone: '1' });
+    expect(titlesOf(root)).toEqual([
+      'First revelation',
+      'Second revelation',
+      'Late in the period',
+      'Crossing the start',
+      'Crossing the end',
+    ]);
+    expect(found(root.querySelector('header h2')).textContent).toBe('Meccan period');
+    expect(found(root.querySelector('header p')).textContent).toBe(
+      '570–610 CE · 3 events · 2 might fall here',
+    );
+    expect(found(root.querySelector('h3')).textContent).toBe('Might fall in this period (2)');
+    // Names come with the rows, so the page needs nothing else of the release.
+    expect(root.textContent).toContain('Abū Bakr, Muhammad');
+    expect(mocks.weave).not.toHaveBeenCalled();
+    expect(mocks.lives).not.toHaveBeenCalled();
+  });
+
+  it('counts the same events as the header of the period’s weave and its "Everyone’s events (K)" link', async () => {
+    const list = await open({ period: MECCAN, everyone: '1' });
+    const listed = list.querySelectorAll('ol button').length;
+    expect(listed).toBe(5);
+    const weave = await open({ period: MECCAN });
+    expect(hrefOfLink(weave, `Everyone’s events (${String(listed)})`)).toBe(
+      `/weaves/v2?period=${MECCAN}&everyone=1`,
+    );
+  });
+
+  it('lists the events of years the same way, with an open side holding everything on it', async () => {
+    // The tests' events are a few seconds from the epoch: after 1 AH, and before nothing.
+    const from = await open({ since: '1 AH', everyone: '1' });
+    expect(found(from.querySelector('header h2')).textContent).toBe('From 1 AHFrom 622 CE');
+    expect(found(from.querySelector('header p')).textContent).toBe('6 events');
+    expect(titlesOf(from)).toHaveLength(6);
+    expect(from.querySelector('h3')).toBeNull();
+    expect(mocks.weave).not.toHaveBeenCalled();
+    const weave = await open({ since: '1 AH' });
+    expect(hrefOfLink(weave, 'Everyone’s events (6)')).toBe('/weaves/v2?since=1%20AH&everyone=1');
+    const none = await open({ until: '1 AH', everyone: '1' });
+    expect(none.textContent).toContain('No events are dated in these years yet.');
+  });
+
+  it('keeps entities= in the address for the way back, without narrowing the list', async () => {
+    const root = await open({
+      period: MECCAN,
+      everyone: '1',
+      entities: UMAR,
+      dates: 'ce',
+      view: 'list',
+    });
+    expect(titlesOf(root)).toHaveLength(5);
+    expect(hrefOfLink(root, 'Back to the weave')).toBe(
+      `/weaves/v2?entities=${UMAR}&period=${MECCAN}&dates=ce`,
+    );
+    expect(mocks.weave).not.toHaveBeenCalled();
+  });
+
+  it('goes back to the weave of the same window with no lives named, so it opens the busiest people', async () => {
+    const root = await open({ period: MECCAN, everyone: '1' });
+    expect(hrefOfLink(root, 'Back to the weave')).toBe(`/weaves/v2?period=${MECCAN}`);
+    expect(root.querySelector('a[href*="view=list"]')).toBeNull();
+  });
+
+  it('keeps everyone=1 in the links to the next and the previous period', async () => {
+    const root = await open({ period: MEDINAN, everyone: '1', entities: UMAR });
+    expect(hrefOfLink(root, '‹ Meccan period')).toBe(
+      `/weaves/v2?entities=${UMAR}&period=${MECCAN}&everyone=1`,
+    );
+    const first = await open({ period: MECCAN, everyone: '1' });
+    expect(hrefOfLink(first, 'Medinan period ›')).toBe(`/weaves/v2?period=${MEDINAN}&everyone=1`);
+  });
+
+  it('says so when the window has no events', async () => {
+    mocks.timeline.mockResolvedValue({ ...timeline, events: [] });
+    const root = await open({ period: MECCAN, everyone: '1' });
+    expect(root.textContent).toContain('No events are dated in these years yet.');
+  });
+
+  it('falls back to the weave with the notice when there is no period or years, and never a 404', async () => {
+    const landing = await open({ everyone: '1' });
+    expect(landing.querySelector('h1')?.textContent).toBe('Weave lives together');
+    expect(notices(landing)).toEqual([NEEDS_WINDOW]);
+    const lives = await open({ everyone: '1', entities: `${MUHAMMAD},${ABU_BAKR}` });
+    expect(notices(lives)).toEqual([NEEDS_WINDOW]);
+    expect(mocks.weave).toHaveBeenCalledWith(
+      5,
+      expect.objectContaining({ entities: [MUHAMMAD, ABU_BAKR] }),
+    );
+    expect(lives.querySelector('ol button')).not.toBeNull();
+    // A window the page left out does not count: an unknown period, years that are not years.
+    const unknown = await open({ everyone: '1', entities: MUHAMMAD, period: HIJRA });
+    expect(notices(unknown)).toHaveLength(2);
+    expect(notices(unknown)[1]).toBe(NEEDS_WINDOW);
+    const unread = await open({ everyone: '1', entities: MUHAMMAD, since: 'soon' });
+    expect(notices(unread)).toHaveLength(2);
+  });
+
+  it('does not read view: it is always the list, and the weave’s own view=list stays a weave', async () => {
+    const root = await open({ period: MECCAN, everyone: '1', view: 'list' });
+    expect(root.querySelector('table')).toBeNull();
+    expect(root.querySelectorAll('ol button').length).toBe(5);
+  });
+
+  it('does not list everyone for a link that names a period and years: the period alone is shown', async () => {
+    const root = await open({ period: MECCAN, since: '1 AH', everyone: '1' });
+    expect(found(root.querySelector('header h2')).textContent).toBe('Meccan period');
+    expect(notices(root)).toEqual([
+      'This link names a period and years, so only the period is shown.',
+    ]);
+    expect(root.querySelectorAll('ol button').length).toBe(5);
   });
 });

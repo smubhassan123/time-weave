@@ -49,6 +49,8 @@ export interface WeavesV2State extends DisplayOverrides {
   /** A range of years, in words ("1 AH", "622 CE"), either side left out (M93). It has no period beside it. */
   readonly since?: string;
   readonly until?: string;
+  /** Every event of the period or years, whoever took part (M94); it always shows the list. */
+  readonly everyone?: true;
   readonly eventId?: string;
   readonly sharedOnly?: boolean;
   readonly bands?: readonly WeaveBand[];
@@ -194,6 +196,7 @@ export const hrefs = {
       ['period', state.period],
       ['since', state.since === undefined ? undefined : encodeURIComponent(state.since)],
       ['until', state.until === undefined ? undefined : encodeURIComponent(state.until)],
+      ['everyone', state.everyone === true ? '1' : undefined],
       ['open', state.open],
       ['as', state.as],
       ['cursor', state.eventId === undefined ? undefined : `event:${state.eventId}`],

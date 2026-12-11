@@ -8,6 +8,7 @@ import {
   afterVerb,
   isOneDay,
   labelDateYears,
+  labelEventYears,
   labelDates,
   labelHijriWindow,
   labelWindow,
@@ -325,6 +326,14 @@ describe('labelDates and labelDateYears', () => {
     expect(labelDateYears(wide)).toEqual({ ce: '605–615 CE', ah: null });
     const after = window(julianStart(570, 1, 1), true, null, false);
     expect(labelDates(after)).toEqual({ ce: 'On or after 570 CE', ah: null });
+  });
+
+  it('labelEventYears gives the years of a window, and the words of a one-sided one', () => {
+    const wide = julianSpan(yearOf(605), yearOf(615));
+    expect(labelEventYears(wide)).toEqual(labelDateYears(wide));
+    const after = window(julianStart(570, 1, 1), true, null, false);
+    expect(labelEventYears(after)).toEqual({ ce: 'On or after 570 CE', ah: null });
+    expect(labelEventYears(window(null, false, null, false))).toBeNull();
   });
 
   it('give no Hijri words before 1 AH, so the CE words stand alone', () => {

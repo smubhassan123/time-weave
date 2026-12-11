@@ -1,4 +1,10 @@
-import { afterVerb, isOneDay, labelDateYears, labelDates } from '@/shared/calendar';
+import {
+  afterVerb,
+  isOneDay,
+  labelDateYears,
+  labelDates,
+  labelEventYears,
+} from '@/shared/calendar';
 import type { DateWords } from '@/shared/calendar';
 
 import type { NumrangeBounds } from './bounds';
@@ -85,7 +91,7 @@ export function lifeAtAGlance(life: {
       id: chapter.id,
       title: chapter.title,
       // The years are what a row has room for; a window with an open side is worded in full.
-      when: labelDateYears(chapter.extent) ?? labelDates(chapter.extent),
+      when: labelEventYears(chapter.extent),
     })),
     life.isOngoing
       ? { kind: 'continues' }

@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 const source = readFileSync(new URL('./storyline-canvas.module.css', import.meta.url), 'utf8');
 const [web = '', phone = ''] = source.split('@media (max-width: 719px)');
+const parts = readFileSync(new URL('./period-parts.module.css', import.meta.url), 'utf8');
+const [partsWeb = '', partsPhone = ''] = parts.split('@media (max-width: 719px)');
 
 describe('the storyline canvas’s styles (M86)', () => {
   it('sets a title in Newsreader 16px on the web and 14px on a phone, bold for a key event and the selected row', () => {
@@ -77,16 +79,15 @@ describe('the storyline canvas’s styles (M86)', () => {
 
 describe('a period’s header and rule (M87)', () => {
   it('sets the name in Newsreader 24px on the web and 19px on a phone', () => {
-    expect(web).toMatch(
+    expect(partsWeb).toMatch(
       /\.periodName\s*\{[^}]*font-family: var\(--font-serif\);[^}]*font-size: 24px;/,
     );
-    expect(phone).toMatch(/\.periodName\s*\{[^}]*font-size: 19px;/);
+    expect(partsPhone).toMatch(/\.periodName\s*\{[^}]*font-size: 19px;/);
   });
 
   it('is a wash band in the plane, as tall as the layout says, so it scrolls with the rows', () => {
-    expect(web).toMatch(
-      /\.head\s*\{[^}]*position: absolute;[^}]*height: var\(--head\);[^}]*background: var\(--wash-1\);/,
-    );
+    expect(web).toMatch(/\.head\s*\{[^}]*position: absolute;[^}]*height: var\(--head\);/);
+    expect(partsWeb).toMatch(/\.head\s*\{[^}]*background: var\(--wash-1\);/);
     expect(web).not.toMatch(/\.head\s*\{[^}]*position: (sticky|fixed)/);
   });
 

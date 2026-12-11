@@ -14,6 +14,7 @@ export {
   isOneDay,
   labelHijriWindow,
   labelDateYears,
+  labelEventYears,
   labelDates,
   labelWindow,
   labelYearEdges,

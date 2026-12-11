@@ -626,7 +626,8 @@ export const weaveQuerySchema = z
  * rest says where the view is, as on the weave. `since` and `until` (M93) are a range of years in
  * words ("1 AH", "622 CE", "44 BCE"), either of them left out: they are read with `readYearRange`,
  * not here, so words that are not a year are the page's notice and never a query that fails.
- * `release` pins a published release. `zoom`, `mode`, `from` and `to` mean nothing in v2: they
+ * `everyone=1` (M94) lists every event of the period or years, whoever took part; it needs one of
+ * them, which the page checks. `release` pins a published release. `zoom`, `mode`, `from` and `to` mean nothing in v2: they
  * are not read, so an address of the current weave opens whatever they hold.
  */
 export const weavesV2QuerySchema = z.object({
@@ -634,6 +635,7 @@ export const weavesV2QuerySchema = z.object({
   period: idSchema.optional(),
   since: z.string().optional(),
   until: z.string().optional(),
+  everyone: z.literal('1').optional().catch(undefined),
   release: publishedReleaseParamSchema.optional(),
   ...weaveViewShape,
 });

@@ -6,6 +6,7 @@ import type { KeyboardEvent, ReactNode, UIEvent } from 'react';
 
 import { vars } from '@/client/helpers/css-vars';
 import { useElementWidth } from '@/client/helpers/use-element-width';
+import { useFitBelow } from '@/client/helpers/use-fit-below';
 import { useMediaQuery } from '@/client/helpers/use-media-query';
 import type { DateWords } from '@/shared/calendar';
 import { fillTemplate, initialOf, plural } from '@/shared/helpers';
@@ -19,18 +20,17 @@ import { nearView } from '../weave/virtual';
 import type { View } from '../weave/virtual';
 import { PeriodWords } from '../weaves-v2-period';
 
-import { EventPane, EventTray } from './event-pane';
-import { PaneBar } from './pane-bar';
+import { EventDetail, PHONE_QUERY } from './event-detail';
 import { CANVAS_MIN } from './pane-width';
 import { passagesByEvent } from './passage-counts';
+import { HeaderLink, PeriodHeader, PeriodNav } from './period-parts';
+import type { PeriodLink } from './period-parts';
 import { NARROW_WIDTH, layoutStoryline } from './storyline';
 import type { Point, PeriodBand, Storyline, StorylineColumn, StorylineRow } from './storyline';
 import styles from './storyline-canvas.module.css';
 
 const text = strings.weavesV2.canvas;
 
-/** The same width as the toolbar's View menu: under it the canvas is a phone's. */
-const PHONE_QUERY = '(max-width: 719px)';
 /** More rows than this and only the rows near the view are drawn. */
 export const VIRTUAL_ROWS = 300;
 /** The width the page the server sends is laid out for, until the canvas is measured. */
@@ -56,10 +56,10 @@ interface CanvasLife {
   readonly isOngoing: boolean;
 }
 
-/** A period next to the one in view, and the address of its weave. */
-export interface CanvasPeriodLink {
-  readonly name: string;
+/** Where "Everyone's events (K)" of a header goes (M94), and how many events K counts. */
+export interface CanvasEveryone {
   readonly href: string;
+  readonly count: number;
 }
 
 /**
@@ -72,8 +72,9 @@ export interface CanvasPeriod {
   readonly years: DateWords | null;
   /** The address of the same lives without the period. */
   readonly showAllHref: string;
-  readonly previous: CanvasPeriodLink | null;
-  readonly next: CanvasPeriodLink | null;
+  readonly previous: PeriodLink | null;
+  readonly next: PeriodLink | null;
+  readonly everyone: CanvasEveryone;
 }
 
 /**
@@ -87,6 +88,7 @@ export interface CanvasRange {
   readonly extent: NumrangeBounds;
   /** The address of the same lives without the years. */
   readonly showAllHref: string;
+  readonly everyone: CanvasEveryone;
 }
 
 export interface StorylineCanvasProps {
@@ -284,9 +286,6 @@ export function StorylineCanvas({
   const width = useElementWidth(scroller, SERVER_WIDTH);
   const [view, setView] = useState<View | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
-  // How wide the reader has dragged the pane while the page is open; `null` is its starting width.
-  const [paneWidth, setPaneWidth] = useState<number | null>(null);
-  const pane = useRef<HTMLElement>(null);
 
   const periodId = period?.eventId;
   const rangeExtent = range?.extent;
@@ -311,19 +310,21 @@ export function StorylineCanvas({
   const counts = useMemo(() => passagesByEvent(passages, bands), [passages, bands]);
 
   const { rows, maybe, columns, unit } = storyline;
-  // The header band of a period, or of a range of years: its title, what is under it, and the way back to all.
+  // The header band of a period, or of a range of years: its title, and the links under it.
   const head =
     period !== undefined
       ? {
           title: period.name,
-          when: <PeriodWords period={{ years: period.years, events: rows.length }} />,
+          years: period.years,
           showAllHref: period.showAllHref,
+          everyone: period.everyone,
         }
       : range !== undefined
         ? {
             title: <DateLabel {...range.title} />,
-            when: plural(rows.length, strings.weavesV2.periodEvents),
+            years: null,
             showAllHref: range.showAllHref,
+            everyone: range.everyone,
           }
         : null;
   // The keyboard moves down the woven rows and on into the ones that might fall in the period.
@@ -346,20 +347,7 @@ export function StorylineCanvas({
   }, [targetY]);
 
   // The canvas takes the height the page leaves under the toolbar: the window less what is above it.
-  useLayoutEffect(() => {
-    const fit = () => {
-      const el = scroller.current;
-      el?.style.setProperty(
-        '--above',
-        `${String(el.getBoundingClientRect().top + window.scrollY)}px`,
-      );
-    };
-    fit();
-    window.addEventListener('resize', fit);
-    return () => {
-      window.removeEventListener('resize', fit);
-    };
-  }, []);
+  useFitBelow(scroller);
 
   const virtual = rows.length > VIRTUAL_ROWS;
   const seen = virtual
@@ -520,20 +508,18 @@ export function StorylineCanvas({
           }}
         >
           {head === null || storyline.head === null ? null : (
-            <header className={styles.head}>
-              <div className={styles.headText}>
-                <h2 className={styles.periodName}>{head.title}</h2>
-                <p className={styles.periodWhen}>
-                  {head.when}
-                  {maybe.length === 0
-                    ? null
-                    : ` · ${fillTemplate(text.mightFallHere, { count: maybe.length })}`}
-                </p>
-              </div>
-              <Link href={head.showAllHref} className={styles.showAll}>
-                {text.showAll}
-              </Link>
-            </header>
+            <PeriodHeader
+              title={head.title}
+              years={head.years}
+              events={rows.length}
+              mightFall={maybe.length}
+              className={styles.head}
+            >
+              <HeaderLink href={head.everyone.href}>
+                {fillTemplate(strings.weavesV2.everyone.link, { count: head.everyone.count })}
+              </HeaderLink>
+              <HeaderLink href={head.showAllHref}>{text.showAll}</HeaderLink>
+            </PeriodHeader>
           )}
           {storyline.bands.flatMap((band, at) =>
             near({ y0: band.y0, y1: band.y1 })
@@ -611,29 +597,9 @@ export function StorylineCanvas({
             </ol>
           )}
         </div>
-        {period === undefined || (period.previous === null && period.next === null) ? null : (
-          <nav className={styles.periods} aria-label={text.otherPeriods}>
-            {period.previous === null ? null : (
-              <Link href={period.previous.href} className={styles.previous}>
-                {fillTemplate(text.previousPeriod, { name: period.previous.name })}
-              </Link>
-            )}
-            {period.next === null ? null : (
-              <Link href={period.next.href} className={styles.next}>
-                {fillTemplate(text.nextPeriod, { name: period.next.name })}
-              </Link>
-            )}
-          </nav>
-        )}
+        {period === undefined ? null : <PeriodNav previous={period.previous} next={period.next} />}
       </div>
-      {detail === null ? null : phone ? (
-        <EventTray {...detail} onStep={step} onClose={close} />
-      ) : (
-        <>
-          <PaneBar paneRef={pane} width={paneWidth} onWidth={setPaneWidth} />
-          <EventPane {...detail} onStep={step} onClose={close} paneRef={pane} width={paneWidth} />
-        </>
-      )}
+      <EventDetail detail={detail} phone={phone} onStep={step} onClose={close} />
     </>
   );
 }

@@ -1,0 +1,138 @@
+/*
+ * Weave v2's list of everyone's events in a period or in years (M94): the period's header band,
+ * then one row for each event in time order, the same date column, title and type as the
+ * storyline's rows, with the people of the event under the title. It scrolls in its own box under
+ * the toolbar so the event pane can stand beside it, as the storyline does, and on a phone it is
+ * the full width with the event opening in the tray.
+ */
+
+.scroller {
+  --above: 220px;
+  --when: 150px;
+
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: calc(100dvh - var(--above) - var(--screen-bottom, 0px));
+  min-height: 360px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--ground);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-areas: 'when text';
+  grid-template-columns: var(--when) minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: var(--space-2) var(--space-5);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:focus-visible {
+  outline-offset: -2px;
+}
+
+.row[aria-current='true'] {
+  background: var(--wash-2);
+}
+
+.text {
+  grid-area: text;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.row[aria-current='true'] .title {
+  font-weight: 600;
+}
+
+.people {
+  color: var(--faded-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+
+/* The date, right-aligned in its column. */
+.when {
+  grid-area: when;
+  justify-self: end;
+  color: var(--faded-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The rule above the events that only might fall in the period, with its heading in the title column. */
+.mightFall {
+  box-sizing: border-box;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--rule);
+  color: var(--faded-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-6) var(--space-5);
+  color: var(--faded-ink);
+  font-family: var(--font-serif);
+  font-size: 18px;
+}
+
+/* "Show more" sits in a column that centres it. */
+.more {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4) var(--space-5) var(--space-6);
+}
+
+@media (max-width: 719px) {
+  .row {
+    grid-template-areas:
+      'text'
+      'when';
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: var(--space-4);
+  }
+
+  .title {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
+  .when {
+    justify-self: start;
+    text-align: left;
+  }
+
+  .mightFall {
+    padding-inline: var(--space-4);
+  }
+}

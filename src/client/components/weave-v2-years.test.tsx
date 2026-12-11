@@ -248,6 +248,16 @@ describe('the Years dialog', () => {
     expect(router.push).toHaveBeenCalledWith(`/weaves/v2?entities=${MUHAMMAD}&since=1%20AH`);
   });
 
+  it('keeps everyone’s events when it moves to other years (M94)', () => {
+    mount({ entities: [MUHAMMAD], period: PERIOD, everyone: true });
+    open();
+    type(0, '1 AH');
+    press('Show these years');
+    expect(router.push).toHaveBeenCalledWith(
+      `/weaves/v2?entities=${MUHAMMAD}&since=1%20AH&everyone=1`,
+    );
+  });
+
   it('on the landing, with no lives, opens the years alone in the pinned release', () => {
     mount({}, 3);
     open();

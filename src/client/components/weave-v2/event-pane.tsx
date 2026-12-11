@@ -23,10 +23,13 @@ import type { StorylineRow } from './storyline';
 
 const text = strings.weavesV2.pane;
 
+/** What the pane reads of a row: a row of the storyline, or of the list of everyone's events (no lives of the weave in it). */
+export type OpenRow = Pick<StorylineRow, 'eventId' | 'title' | 'years' | 'period' | 'entityIds'>;
+
 export interface OpenEventProps {
   readonly release: number;
   /** The open row: its title, date, period and the lives of the weave in it show at once. */
-  readonly row: StorylineRow;
+  readonly row: OpenRow;
   /** The life the address says to read as (`as=`), when it takes part in the event. */
   readonly readAs: string | null;
   /** How many passages are tied to the event. */
@@ -119,7 +122,7 @@ function Head({ row, canStep, onStep, onClose }: OpenEventProps) {
 }
 
 /** The people of the event, the lives of the weave first, then the others the event's route listed. */
-function People({ data, row }: { data: EventResponse['participants']; row: StorylineRow }) {
+function People({ data, row }: { data: EventResponse['participants']; row: OpenRow }) {
   const entities = new Map(data.entities.map((entity) => [entity.id, entity]));
   const place = (id: string) => {
     const at = row.entityIds.indexOf(id);
