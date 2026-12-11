@@ -15,10 +15,10 @@
 - **Rows.**
   - One row per drawn event, in time order. Use the order the current list view uses (`list-rows.ts` / `layoutWeave`'s marks), so the two views never disagree. Undated events are left out of the canvas as in v1 (the list still shows them).
   - Row positions: the step between two rows is `1 + 0.3 × min(gapYears, 6)` units, where `gapYears` is the distance between the two events' positions in the order. A unit is 46px on the web and 40px on a phone.
-  - A gap of more than 6 years gets a gap label ("20 years", rounded) halfway between the rows.
+  - A gap of 2 years or more gets a gap label ("20 years", rounded) halfway between the rows (more than 6 years until M90).
   - The layout never turns an order position into a date: dates shown are the event's own `DateWords` (hard rule 5).
 - **Threads.**
-  - One column per drawn life: 36px apart on the web, 20px on a phone.
+  - One column per drawn life: 36px apart on the web; on a phone 28, 20, 12 or 10px by the number of lives (a flat 20px until M90).
   - Each thread runs from its lifespan's start row to its end row. Clamp it to the first and last rows; an end outside the drawn rows frays.
   - Frayed (dashed) ends follow M65's rule. A life with no dated lifespan runs from its first event to its last (`eventsExtent`, `LaneLayout.fromEvents`).
   - Order the columns to keep crossings few: busiest life first, then a simple greedy swap that reduces crossings at knots. Keep it deterministic.
@@ -27,7 +27,7 @@
   - An event shared by two or more drawn lives is a knot: its column is the first of those lives' columns in order.
   - Each sharing thread gets a path that leaves its own column about 13px (11px on a phone) before the knot, meets the knot's column at the row, and returns 13px after. Return the path as points; the canvas draws them as smooth curves.
   - A knot's size never depends on how many lives are in it.
-- **Date column (web).** For each row: the date words to show, and for a date window a range-mark length, `min(56, 5 × windowYears)` px.
+- **Date column (web).** For each row: the date words to show. (A range-mark length for a date window, `min(56, 5 × windowYears)` px, was dropped in M90.)
 - **Period bands.**
   - For each period event in the weave: its first and last row, its name, its years and its event count.
   - Bands are laid out in row space, so a period with no rows has no band.
@@ -43,7 +43,7 @@
 **Out of scope:** drawing, the page, the pane, the address, any change to v1's layout files.
 
 **Unit tests:**
-- Row spacing: a 1-year gap gives one unit plus 0.3, and gaps of 6 and 20 years give the same step; a gap label appears exactly when the gap is over 6 years.
+- Row spacing: a 1-year gap gives one unit plus 0.3, and gaps of 6 and 20 years give the same step; a gap label appears exactly when the gap is 2 years or more (over 6 until M90).
 - The same weave gives the same layout twice (deterministic).
 - Column order puts the busiest life first and reduces crossings on a three-life case with alternating pairs.
 - Every shared event becomes one knot, whose position does not depend on how many lives are in it; each sharing thread passes through it.

@@ -24,17 +24,48 @@ import { orderColumns } from './column-order';
 
 /** What a row is, in pixels, on the web and on a phone. */
 const SIZES = {
-  web: { unit: 46, pitch: 36, lead: 13, top: 40, periodTop: 104, periodHead: 72, ruleGap: 14 },
-  phone: { unit: 40, pitch: 20, lead: 11, top: 40, periodTop: 96, periodHead: 64, ruleGap: 10 },
+  web: { unit: 46, lead: 13, top: 40, periodTop: 104, periodHead: 72, ruleGap: 14 },
+  phone: { unit: 40, lead: 11, top: 40, periodTop: 96, periodHead: 64, ruleGap: 10 },
 };
+
+/** How the columns are drawn: how far apart, how thick the threads, how big a life's own dot. */
+interface Columns {
+  readonly pitch: number;
+  readonly thread: number;
+  readonly dot: number;
+}
+
+/** The web's columns, whatever the number of lives. */
+const WEB_COLUMNS: Columns = { pitch: 36, thread: 3, dot: 4.5 };
+
+/**
+ * A phone's columns by the number of lives drawn (M90): the first tier whose `upTo` is at least
+ * the number, so a few lives are roomy and many still fit in 375px. A tier is chosen once for the
+ * whole weave, so the knots stay one size. The dot shrinks only in the last tier, where two dots
+ * in neighbouring columns (the might-fall rows) would touch at 10px; the knots clear their
+ * neighbours' threads at every pitch here. On a 375px phone the columns and their margins take
+ * 78px for 2 lives, 130px for 5 (as before M90) and 158px for 10, so 10 lives leave the titles
+ * about 28px less than 5 did; 20 lives take 240px.
+ */
+export const PHONE_COLUMNS: readonly (Columns & { readonly upTo: number })[] = [
+  { upTo: 3, pitch: 28, thread: 3, dot: 4.5 },
+  { upTo: 6, pitch: 20, thread: 2.5, dot: 4.5 },
+  { upTo: 10, pitch: 12, thread: 2, dot: 4.5 },
+  { upTo: Infinity, pitch: 10, thread: 1.5, dot: 3.5 },
+];
+
+const columnsFor = (phone: boolean, lives: number): Columns =>
+  phone ? (PHONE_COLUMNS.find((tier) => lives <= tier.upTo) ?? WEB_COLUMNS) : WEB_COLUMNS;
 /** A row's step is a unit plus this much of a unit for each year between the events, up to six. */
 const STEP_PER_YEAR = 0.3;
 const MAX_STEP_YEARS = 6;
-/** A gap of more than this many years is shortened and labelled. */
-const LABELLED_GAP_YEARS = 6;
-/** A window's range mark under its date on the web: 5px a year, at most 56. */
-const RANGE_PX_PER_YEAR = 5;
-const RANGE_MAX_PX = 56;
+/** A gap of this many years or more is labelled "N years" (a shorter one only adds its step). */
+const LABELLED_GAP_YEARS = 2;
+/**
+ * A labelled gap's step is at least this many units, so the label has a line of its own between
+ * a two-line phone title with its date and the next row (it would overlap at 2 years' 1.6 units).
+ */
+const LABELLED_MIN_STEP = 2.2;
 /** Room under the last row, and from the last row to the rule above "might fall in this period". */
 const BOTTOM = 50;
 const MAYBE_HEAD = 40;
@@ -100,14 +131,12 @@ export interface StorylineRow {
   readonly key: boolean;
   /** The date is a window (between, before or after): its dots are dashed. */
   readonly window: boolean;
-  /** The web's range mark under the date, in pixels; `null` for a date that is not a window. */
-  readonly rangeMark: number | null;
   /** One for an event of one life; one for each life of a `maybe` row, which has no knot. */
   readonly dots: readonly StorylineDot[];
   readonly knot: StorylineKnot | null;
 }
 
-/** A shortened stretch of more than six years, labelled "N years" halfway between two rows. */
+/** A stretch of two years or more between rows, labelled "N years" halfway between them. */
 export interface GapLabel {
   /** The row above it. */
   readonly afterRow: number;
@@ -159,6 +188,10 @@ export interface Storyline {
   /** Period mode: where the rule above `maybe` is, or `null` when there are none. */
   readonly maybeRule: number | null;
   readonly gaps: readonly GapLabel[];
+  /** How thick a thread is drawn, in pixels: the phone's thins as more lives are drawn. */
+  readonly threadWidth: number;
+  /** The radius of a life's own dot, in pixels: the phone's shrinks only for the most lives. */
+  readonly dotRadius: number;
   /** The columns in order, one for each drawn life. */
   readonly columns: readonly StorylineColumn[];
   /** The period bands; none inside a period, whose own header says where it is. */
@@ -173,11 +206,6 @@ function yearsBetween(from: string, to: string): number {
   const { num, den } = addRational(parseRational(to), negateRational(parseRational(from)));
   return Number(num) / Number(den) / SECONDS_PER_YEAR;
 }
-
-const sizeOfWindow = (window: NumrangeBounds): number =>
-  window.lower === null || window.upper === null
-    ? Infinity
-    : yearsBetween(window.lower, window.upper);
 
 /**
  * The events of a period, in time order: those whose every possible moment is inside the part of
@@ -206,7 +234,8 @@ const knotX = (mark: PlacedMark, columnOf: ColumnOf) => Math.min(...mark.sharedW
 
 /**
  * The rows' centres: a unit apart, and a little more for the years between the two events (up to
- * six), with a label for a gap that is longer. An open side has no position to measure from, so
+ * six), with a label for a gap of two years or more, which gets at least the room of four years'
+ * step. An open side has no position to measure from, so
  * it adds no years.
  */
 function placeRows(
@@ -227,9 +256,11 @@ function placeRows(
     const from = extents.get(before.eventId)?.lower ?? null;
     const to = extents.get(mark.eventId)?.lower ?? null;
     const years = from === null || to === null ? 0 : Math.max(0, yearsBetween(from, to));
-    const y = previous + unit * (1 + STEP_PER_YEAR * Math.min(years, MAX_STEP_YEARS));
+    const labelled = years >= LABELLED_GAP_YEARS;
+    const step = 1 + STEP_PER_YEAR * Math.min(years, MAX_STEP_YEARS);
+    const y = previous + unit * (labelled ? Math.max(step, LABELLED_MIN_STEP) : step);
     ys.push(y);
-    if (years > LABELLED_GAP_YEARS) {
+    if (labelled) {
       gaps.push({ afterRow: row - 1, y: (previous + y) / 2, years: Math.round(years) });
     }
   });
@@ -371,7 +402,8 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
     drawn.map((lane) => lane.index),
     marks.map((mark) => mark.sharedWith),
   );
-  const columnOf: ColumnOf = (life) => order.indexOf(life) * size.pitch;
+  const { pitch, thread, dot } = columnsFor(options.phone, drawn.length);
+  const columnOf: ColumnOf = (life) => order.indexOf(life) * pitch;
   const entityOf = (life: number) => layout.lanes[life]?.entityId ?? '';
 
   const rowOf = (mark: PlacedMark, y: number, isMaybe: boolean): StorylineRow => {
@@ -390,13 +422,6 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
       entityIds: mark.sharedWith.map(entityOf),
       key: options.keyEventIds?.has(mark.eventId) === true,
       window: isMaybe || isWindow,
-      rangeMark:
-        options.phone || !isWindow
-          ? null
-          : Math.min(
-              RANGE_MAX_PX,
-              RANGE_PX_PER_YEAR * (extent === undefined ? Infinity : sizeOfWindow(extent)),
-            ),
       dots: shared
         ? []
         : mark.sharedWith.map((life) => ({ entityId: entityOf(life), x: columnOf(life) })),
@@ -430,6 +455,8 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
     maybe,
     maybeRule: maybe.length === 0 ? null : rule,
     gaps,
+    threadWidth: thread,
+    dotRadius: dot,
     columns,
     bands:
       options.period === undefined

@@ -173,14 +173,11 @@ describe('the rows of the storyline', () => {
     expect(container.textContent).toContain('3 passages');
   });
 
-  it('gives a window on the web a range mark under its date, and a phone none (its date is a line under the title)', () => {
+  it('draws no line under a date, on the web or on a phone (a window shows as dashed dots instead)', () => {
     const page = draw();
-    const row = layout(world).rows.find((one) => one.eventId === id(102));
-    expect(row?.rangeMark).not.toBeNull();
-    const button = rowButtons(page)[layout(world).rows.findIndex((one) => one.eventId === id(102))];
-    const mark = button?.querySelector<HTMLElement>('.date ~ span[aria-hidden="true"]');
-    expect(mark).not.toBeNull();
-    expect(parseFloat(found(mark).style.width)).toBeCloseTo(row?.rangeMark ?? 0, 3);
+    expect(page.querySelector('.date ~ span')).toBeNull();
+    expect(page.querySelector('[class*="range"]')).toBeNull();
+    expect(page.querySelector('[data-mark="dot"][data-window]')).not.toBeNull();
 
     phone = true;
     canvasWidth = 375;
@@ -189,7 +186,7 @@ describe('the rows of the storyline', () => {
       root = createRoot(container);
     });
     draw();
-    expect(container.querySelector('.date ~ span[aria-hidden="true"]')).toBeNull();
+    expect(container.querySelector('.date ~ span')).toBeNull();
     // The date comes after the title in each row, which the phone's CSS puts on its own line under it.
     const first = rowButtons(container)[0];
     expect(first?.children[0]?.textContent).toBe('Birth of the Prophet');
@@ -318,7 +315,26 @@ describe('the threads, dots and knots of the storyline', () => {
 });
 
 describe('the gaps and the periods of the storyline', () => {
-  it('writes a shortened stretch as "N years" in italics between the rows', () => {
+  it('draws the threads as thick as the layout says', () => {
+    const page = draw();
+    expect(layout(world).threadWidth).toBe(3);
+    expect(found(page.querySelector<SVGElement>('svg')).style.getPropertyValue('--thread')).toBe(
+      '3',
+    );
+    phone = true;
+    canvasWidth = 375;
+    act(() => {
+      root.unmount();
+      root = createRoot(container);
+    });
+    const small = draw();
+    const thread = layout(world, { phone: true, width: 375, sharedOnly: false }).threadWidth;
+    expect(found(small.querySelector<SVGElement>('svg')).style.getPropertyValue('--thread')).toBe(
+      String(thread),
+    );
+  });
+
+  it('writes each gap of two years or more as "N years" between the rows', () => {
     const page = draw();
     const { gaps } = layout(world);
     expect(gaps.length).toBeGreaterThan(0);
