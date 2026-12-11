@@ -1,6 +1,6 @@
 # M92 — Home page: new hero, plainer copy, aligned header and life cards
 
-[← M91](m91-search-sheet-fixed-size.md) · [All milestones](README.md)
+[← M91](m91-search-sheet-fixed-size.md) · [All milestones](README.md) · [M93 →](m93-weave-v2-date-range.md)
 
 | Module | Plan phase | Depends on |
 |---|---|---|

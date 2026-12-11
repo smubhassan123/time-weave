@@ -307,6 +307,15 @@ Feedback on the public home page. One milestone: the copy and the cards share fi
 |---|---|---|---|---|
 | M92 | [Home page: new hero, plainer copy, aligned header and life cards](m92-home-page-refresh.md) | public UI, shared | M34, M61, M62, M76 | Hero "Siyar سِيَر" with its meaning; new intro, "Start reading", "Jump to any moment", footer line; wordmark level with the logo; life cards without the Arabic name line, taller avatar, width fits the name, even rows; no eyebrow. |
 
+### Weave filters by period and years (Mubashir, 2026-12-11)
+
+Weave v2 can show one period (M87) but no range of years and no list of everyone's events. M93 adds a range of years ("events before a date" is a range with only an end year). M94 lists every event of a period or range, whoever took part. Build M94 after M93: it uses M93's header and the shared `busiestIn`. Both are independent of M92. An "Alive then" filter on lives waits until more death dates are filled in: only 48 of 257 people have a dated death today.
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M93 | [Weave v2: see a range of years](m93-weave-v2-date-range.md) | public UI, server, shared | M87, M90, M91 | `?since=` / `?until=` in year words; "Years" dialog in the toolbar and on the landing; certain rows woven, the rest under "Might fall in these years"; busiest people when no lives. |
+| M94 | [Weave v2: everyone's events in a period or range of years](m94-weave-v2-everyones-events.md) | public UI, server | M93 | `?everyone=1` lists every event of the window in time order, from one cached timeline per release; "Everyone's events (K)" on period and range headers. |
+
 ### Testing
 
 | # | Milestone | Module | Depends on | What it does |
