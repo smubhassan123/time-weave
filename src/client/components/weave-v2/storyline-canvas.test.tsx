@@ -70,6 +70,9 @@ const lifeOf = (n: number) => ({
   name: NAMES[n - 1] ?? `Life ${String(n)}`,
   arabic: undefined,
   honorific: undefined,
+  entityType: 'person' as const,
+  honorificKey: null,
+  avatarKey: null,
   isOngoing: false,
 });
 const livesOf = (response: ComparisonResponse) =>

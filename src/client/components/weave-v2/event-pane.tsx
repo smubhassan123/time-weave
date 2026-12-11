@@ -78,19 +78,13 @@ function RoundButton({
   );
 }
 
-/** What is at the top: "Open event", the title with the arrows to the earlier and later event, the date and period. */
+/** What is at the top: "Selected event" with the earlier, later and close buttons on one line, then the title, the date and period. */
 function Head({ row, canStep, onStep, onClose }: OpenEventProps) {
   return (
     <div className={styles.head}>
       <div className={styles.rubricLine}>
         <span className={styles.rubric}>{text.rubric}</span>
-        <RoundButton label={text.close} path="M5 5l10 10M15 5L5 15" onClick={onClose} />
-      </div>
-      <div className={styles.titleLine}>
-        <h2 className={styles.title}>
-          <IsolatedText>{row.title}</IsolatedText>
-        </h2>
-        <div className={styles.arrows}>
+        <div className={styles.buttons}>
           <RoundButton
             label={text.earlier}
             path="M5 12.5l5-5 5 5"
@@ -107,8 +101,12 @@ function Head({ row, canStep, onStep, onClose }: OpenEventProps) {
               onStep(1);
             }}
           />
+          <RoundButton label={text.close} path="M5 5l10 10M15 5L5 15" onClick={onClose} />
         </div>
       </div>
+      <h2 className={styles.title}>
+        <IsolatedText>{row.title}</IsolatedText>
+      </h2>
       {row.years === null && row.period === null ? null : (
         <p className={styles.when}>
           {row.years === null ? null : <DateLabel {...row.years} />}
@@ -216,8 +214,12 @@ function Body(props: OpenEventProps) {
       {props.passages === 0 ? null : (
         <p className={styles.passages}>{plural(props.passages, text.passages)}</p>
       )}
-      <a className={styles.read} href={readHref(props)}>
+      <a className={styles.read} href={readHref(props)} target="_blank" rel="noopener">
         {text.read}
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M8 4H4v12h12v-4M11 4h5v5M16 4l-7 7" />
+        </svg>
+        <span className="visually-hidden"> {text.newTab}</span>
       </a>
     </>
   );
