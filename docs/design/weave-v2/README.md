@@ -52,19 +52,19 @@ The title "Weave lives together" and a one-line intro come first. Under them:
   1. "People or a period": a search box that finds lives and periods.
   2. On the same row, to the right of the search box, the **Show weave** button, labelled with the number picked ("Show weave · 2"). It stays on that row however many lives are picked. It is enabled once at least one person or a period is picked, and opens the canvas for the picks.
   3. "Picked for this weave": one row per pick (avatar, name, remove ×). The list grows downwards.
-- **Side column**
-  1. "A period": the release's periods as small cards in a 2×2 grid (more periods wrap to more rows). Each card shows the name, years and event count, with a thin gilt or rule mark on the left. A card opens the canvas for that period.
-  2. "Suggested weaves": pairs of **people only, never groups** (for example, not the Quraysh or the Anṣār). Each is a two-line row: "A with B", then "N shared events". A row opens the canvas for that pair.
+- **Side column:** one section, "Suggested weaves", a list of two-line rows that each open the canvas (Mubashir, 2026-12-11; this replaces the separate "A period" cards in the pictures):
+  1. The three periods with the most events, in time order: the name, then years and event count, with a thin gilt mark on the left. Every period is also found through the search.
+  2. The top three pairs of **people only, never groups** (for example, not the Quraysh or the Anṣār): "A with B", then "N shared events".
 
-**Phone.** Everything stacks in this order: search box (full width), Picked for this weave, A period (2×2), Suggested weaves. **Show weave** is a full-width button pinned above the tab bar; the page scrolls under it, with a short fade above the button. Spacing is roomy, so the page feels light and is easy to use:
+**Phone.** Everything stacks in this order: search box (full width), Picked for this weave, Suggested weaves. **Show weave** is a full-width button pinned above the tab bar; the page scrolls under it, with a short fade above the button. Spacing is roomy, so the page feels light and is easy to use:
 
 - 32px between sections.
-- 44px search box and pick rows, 56px period cards, a 48px button.
+- 44px search box and pick rows, 56px suggestion rows, a 48px button.
 - 8–10px between rows.
 
 **Gone from the landing:** the "No canvas yet" box and the quick people chips.
 
-**Moving between states.** Picks are written to the address with `replaceState`, as today, so picking does not refetch. The landing's picks use the canvas parameters (`entities=`, and `period=` for a picked period), so reloading the address shows the canvas for those picks. A period always brings its extent into the canvas, whether or not lives are named. Show weave, a period card or a suggestion is a soft navigation to the canvas address on the same page. The header and shell stay, and only the canvas streams in behind the existing spinner.
+**Moving between states.** Picks are written to the address with `replaceState`, as today, so picking does not refetch. The landing's picks use the canvas parameters (`entities=`, and `period=` for a picked period), so reloading the address shows the canvas for those picks. A period always brings its extent into the canvas, whether or not lives are named. Show weave or a suggestion is a soft navigation to the canvas address on the same page. The header and shell stay, and only the canvas streams in behind the existing spinner.
 
 ### The storyline canvas (1b)
 
@@ -155,6 +155,7 @@ Details the mockups do not draw (M88):
   - retire the v1 layout code (brackets, crowd, `groupDense`, label packing, zoom).
 - **Header on every screen** (Mubashir, 2026-12-10): the site bar stays on the weave, too. v1 keeps its M64 behaviour until it is replaced.
 - **Suggested weaves are people only** (Mubashir, 2026-12-10). v2 asks for pairs of people (`entityType` `person`); v1's list is unchanged.
+- **One side column** (Mubashir, 2026-12-11): release 1 has 31 periods, so the landing no longer lists them all as cards. "Suggested weaves" holds the three busiest periods and the top three pairs; the search finds every period and life.
 - **Knots** are a constant-size, opaque gilt dot that threads converge into and diverge out of (Mubashir, 2026-12-10).
 - **Cost** (from the exploration):
   - The landing loads no canvas code, because Next sends a client component's code only when it is rendered.

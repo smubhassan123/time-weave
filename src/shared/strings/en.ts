@@ -2464,7 +2464,6 @@ export const en = {
     show: 'Show weave · {count}',
     pickFirst: 'Show weave',
     pickedHeading: 'Picked for this weave',
-    periodsHeading: 'A period',
     periodEvents: { one: '{count} event', other: '{count} events' },
     suggestedHeading: 'Suggested weaves',
     // Between the two names of a suggested weave: "Muhammad ﷺ with Abū Bakr".
