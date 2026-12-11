@@ -5,7 +5,13 @@ import type { ReactNode } from 'react';
 
 import type { DateWords } from '@/shared/calendar';
 import { WEAVE_BANDS, hrefs, weaveV1Href } from '@/shared/model';
-import type { ComparisonResponse, WeaveBand, WeavePassages, WeavesV2State } from '@/shared/model';
+import type {
+  ComparisonResponse,
+  EntityType,
+  WeaveBand,
+  WeavePassages,
+  WeavesV2State,
+} from '@/shared/model';
 
 import type { LifeListItem } from '../life-list';
 import type { UndatedEvents } from '../weave/list-rows';
@@ -16,8 +22,11 @@ import { WeaveV2Toolbar } from '../weave-v2-toolbar';
 import { StorylineCanvas } from './storyline-canvas';
 import styles from './weave-v2-view.module.css';
 
-/** A life of the weave as the page sends it: its names, and whether its thread ends. */
+/** A life of the weave as the page sends it: its names, what picks its avatar, and whether its thread ends. */
 export type WeaveV2Life = Pick<WeaveLifeView, 'id' | 'name' | 'arabic' | 'honorific'> & {
+  readonly entityType: EntityType;
+  readonly honorificKey: string | null;
+  readonly avatarKey: string | null;
   readonly isOngoing: boolean;
 };
 
@@ -109,8 +118,9 @@ export function WeaveV2View({
   // The links keep the lives that are drawn, however the address named them.
   const withLives: WeavesV2State = { ...now, entities: ids };
   const { view: _view, ...withoutView } = withLives;
-  const toolbarLives = lives.map((life) => ({
+  const toolbarLives = lives.map(({ entityType, honorificKey, avatarKey, ...life }) => ({
     ...life,
+    avatar: { entityType, honorificKey, avatarKey },
     readHref: hrefs.lifeReading(release, life.id),
     removeHref:
       lives.length < 2

@@ -12,16 +12,16 @@
 
 **Scope**
 - **What it shows.** The same content in the pane and in the tray:
-  - "Open event" in rubric.
+  - "Open event" in rubric (M89 changed it to "Selected event").
   - The title.
   - The date in both calendars and its period name.
   - The people in it: `LifeGlyph` avatar, name, part, with the drawn lives first.
   - The opening lines of the event's story.
   - The passage count in gilt.
-  - "Read this event", which opens the reader v2 address at this event (`hrefs.lifeReadingV2`, read as the `as=` life or the first drawn life in it).
+  - "Read this event" (M89: in a new tab, with an external-link icon), which opens the reader v2 address at this event (`hrefs.lifeReadingV2`, read as the `as=` life or the first drawn life in it).
   - Reuse the current weave's pane parts (`weave-pane.tsx`, `use-pane-event.ts`) for the data and the read-as choice, refactoring so v1 and v2 share them; v1's pane keeps its look.
 - **Earlier and later.**
-  - Two small round icon buttons, up and down chevrons, beside the title (`aria-label` "Earlier event" / "Later event"). They step through the canvas's rows in order, including the `maybe` rows inside a period.
+  - Two small round icon buttons, up and down chevrons, beside the title (M89 moved them to the top line, left of the close button) (`aria-label` "Earlier event" / "Later event"). They step through the canvas's rows in order, including the `maybe` rows inside a period.
   - Each is disabled at its end.
   - Stepping scrolls the canvas to the row and keeps it selected.
 - **Web pane.**

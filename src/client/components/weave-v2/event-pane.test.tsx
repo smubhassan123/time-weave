@@ -80,6 +80,9 @@ const lives = world.lanes.map((lane, at) => ({
   name: NAMES[at] ?? '',
   arabic: undefined,
   honorific: undefined,
+  entityType: 'person' as const,
+  honorificKey: null,
+  avatarKey: null,
   isOngoing: false,
 }));
 const PASSAGES = weavePassages({
@@ -172,6 +175,8 @@ const click = async (element: HTMLElement) => {
     await Promise.resolve();
   });
 };
+const readLink = (area: ParentNode) =>
+  found([...area.querySelectorAll('a')].find((a) => a.textContent.startsWith('Read this event')));
 const openRow = (page: ParentNode) => page.querySelector('ol [aria-current="true"]');
 const addressOpen = () => new URLSearchParams(window.location.search).get('open');
 const scrollerOf = (page: ParentNode) =>
@@ -185,7 +190,7 @@ describe('the event pane', () => {
     const open = pane(page);
     const row = found(rows[at(BADR)]);
     expect(open.querySelector('h2')?.textContent).toBe('Battle of Badr');
-    expect(open.textContent).toContain('Open event');
+    expect(open.textContent).toContain('Selected event');
     expect(open.querySelector('.date')?.textContent).toContain(found(row.years).ce);
     expect(open.textContent).toContain('Medinan period');
     expect(open.querySelector('p')?.textContent).toMatch(/Medinan period$/);
@@ -254,11 +259,19 @@ describe('the event pane', () => {
 
   it('reads this event in reader v2 as the first of the weave’s lives in it', async () => {
     const page = await view({ state: { entities: [A, B, C], open: BADR } });
-    const read = found(
-      [...pane(page).querySelectorAll('a')].find((a) => a.textContent === 'Read this event'),
-    );
+    const read = readLink(pane(page));
     expect(read.getAttribute('href')).toBe(hrefs.lifeReadingV2(5, A, BADR));
     expect(read.getAttribute('href')).toBe(`/r/5/v2/lives/${A}/read/${BADR}`);
+  });
+
+  it('opens “Read this event” in a new tab, with an icon, and says so to a screen reader', async () => {
+    const page = await view({ state: { entities: [A, B, C], open: BADR } });
+    const read = readLink(pane(page));
+    expect(read.getAttribute('target')).toBe('_blank');
+    expect(read.getAttribute('rel')).toContain('noopener');
+    expect(read.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(read.textContent).toBe('Read this event (opens in a new tab)');
+    expect(read.querySelector('.visually-hidden')?.textContent).toBe(' (opens in a new tab)');
   });
 
   it('reads it as the life of as= when that life is in the event, else as the first', async () => {
@@ -283,6 +296,25 @@ describe('the event pane', () => {
     expect(window.location.search).toContain(`as=${B}`);
     await click(button(page, 'Close the event'));
     expect(window.location.search).not.toContain('as=');
+  });
+});
+
+describe('the pane’s head', () => {
+  it('has the rubric, then the earlier, later and close buttons in one container, with the title outside it', async () => {
+    const page = await view({ state: { entities: [A, B, C], open: BADR } });
+    const open = pane(page);
+    const rubric = found(
+      [...open.querySelectorAll('span')].find((s) => s.textContent === 'Selected event'),
+    );
+    const buttons = found(rubric.nextElementSibling as HTMLElement | null);
+    expect(rubric.parentElement?.parentElement).toBe(open.querySelector('h2')?.parentElement);
+    expect([...buttons.children].map((child) => child.getAttribute('aria-label'))).toEqual([
+      'Earlier event',
+      'Later event',
+      'Close the event',
+    ]);
+    expect(buttons.contains(found(open.querySelector('h2')))).toBe(false);
+    expect(open.getAttribute('aria-label')).toBe('Selected event');
   });
 });
 
@@ -478,12 +510,21 @@ describe('the tray on a phone', () => {
     expect(open.textContent).toContain('MuhammadCommander · Led the army');
     expect(open.textContent).toContain('The first battle between Mecca and Medina.');
     expect(open.textContent).toContain('2 passages tied to this event');
-    expect(
-      [...open.querySelectorAll('a')]
-        .find((a) => a.textContent === 'Read this event')
-        ?.getAttribute('href'),
-    ).toBe(hrefs.lifeReadingV2(5, A, BADR));
+    expect(readLink(open).getAttribute('href')).toBe(hrefs.lifeReadingV2(5, A, BADR));
+    expect(readLink(open).getAttribute('target')).toBe('_blank');
+    expect(readLink(open).getAttribute('rel')).toContain('noopener');
+    expect(readLink(open).querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     expect(addressOpen()).toBe(BADR);
+  });
+
+  it('has the same head, with the three buttons on one line', async () => {
+    const page = await view({ state: { entities: [A, B, C], open: BADR } });
+    const open = tray(page);
+    const close = button(open, 'Close the event');
+    expect(
+      [...found(close.parentElement).children].map((child) => child.getAttribute('aria-label')),
+    ).toEqual(['Earlier event', 'Later event', 'Close the event']);
+    expect(open.textContent).toContain('Selected event');
   });
 
   it('steps to the earlier and later events, scrolling the canvas to them', async () => {

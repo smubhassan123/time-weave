@@ -24,6 +24,15 @@ describe('the event pane’s styles (M88)', () => {
     expect(pane).toMatch(/\.round::before\s*\{[^}]*position: absolute;/);
   });
 
+  it('keeps the earlier, later and close buttons together on the rubric’s line, and nothing beside the title', () => {
+    expect(pane).toMatch(
+      /\.rubricLine\s*\{[^}]*align-items: center;[^}]*justify-content: space-between;/,
+    );
+    expect(pane).toMatch(/\.buttons\s*\{[^}]*display: flex;[^}]*gap: var\(--space-2\);/);
+    expect(pane).not.toContain('.titleLine');
+    expect(pane).not.toContain('.arrows');
+  });
+
   it('draws the bar 12px wide with a column-resize cursor, and no touch scrolling from it', () => {
     expect(bar).toMatch(
       /\.bar\s*\{[^}]*width: 12px;[^}]*cursor: col-resize;[^}]*touch-action: none;/,

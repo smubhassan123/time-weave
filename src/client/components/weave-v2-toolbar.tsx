@@ -20,7 +20,8 @@ export interface WeaveV2ToolbarProps {
   readonly release: number | null;
   /** The address now: its lives are the weave's, and what "+ Add a life" keeps. */
   readonly state: WeavesV2State;
-  readonly lives: readonly ChipLife[];
+  /** The lives of the weave, each with what picks its avatar. */
+  readonly lives: readonly Required<ChipLife>[];
   /** Every life of the release, for "+ Add a life". */
   readonly allLives: readonly LifeListItem[];
   readonly current: 'weave' | 'list';
@@ -38,9 +39,9 @@ export interface WeaveV2ToolbarProps {
 }
 
 /**
- * Weave v2's toolbar (M85, M86), under the site header: on the web the lives as chips with "+ Add
- * a life" on the left, and on the right "Back to the current weave", Weave | List, Share and the
- * View menu (Shared moments only, the Revelation and Hadith bands, Display settings); on a phone
+ * Weave v2's toolbar (M85, M86), under the site header: on the web the lives as chips, each with
+ * its avatar (M89), and "+ Add a life" on the left, and on the right "Back to the current weave",
+ * Weave | List, Share and the View menu (Shared moments only, the Revelation and Hadith bands, Display settings); on a phone
  * the chips, Share, and a settings button that opens the View menu, which then also holds Weave |
  * List and the way back.
  */

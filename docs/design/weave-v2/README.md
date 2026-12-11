@@ -72,7 +72,7 @@ The canvas is one vertical storyline that scrolls, drawn the same way on the web
 
 **Toolbar** (under the site bar):
 
-- **Web:** a chip per life (pigment dot and name) and "+ Add a life" on the left. Weave / List and Share are on the right. In the Weave / List toggle the two halves are evenly padded.
+- **Web:** a chip per life (the life's avatar, ringed in its thread's pigment, and name; M89 — v1's chips keep the dot) and "+ Add a life" on the left. Weave / List and Share are on the right. In the Weave / List toggle the two halves are evenly padded.
 - **Phone:** the life chips, then a settings button that opens the View menu. The menu holds Weave / List, Shared moments only, the Revelation and Hadith bands, and Display settings.
 
 **Rows.**
@@ -125,12 +125,12 @@ The canvas is one vertical storyline that scrolls, drawn the same way on the web
 **Web: a pane on the right.**
 
 - Clicking a row opens the event there. The pane shows:
-  - "Open event" in rubric.
-  - The title, with two small up and down arrow buttons beside it for the earlier and later event in the canvas's order (`aria-label` "Earlier event" / "Later event"; disabled at the ends).
+  - "Selected event" in rubric, and on the same line at the right the three round buttons (M89): earlier event, later event (up and down arrows, `aria-label` "Earlier event" / "Later event"; disabled at the ends, in the canvas's order) and close.
+  - The title, on its own line under them at the full width of the pane.
   - The date and the period.
   - The people in it, each with avatar, name and part.
   - The opening lines and the passage count.
-  - "Read this event".
+  - "Read this event", which opens reader v2 in a new tab (`target="_blank"`) so the weave stays as it is, with a small external-link icon after the words and "(opens in a new tab)" for screen readers (M89).
 - **Resizing:** the bar between the canvas and the pane can be dragged, or focused and moved with the arrow keys (24px a step). The canvas narrows to 520px and then scrolls sideways; the pane keeps at least 240px and scrolls its own text.
 
 **Phone: the tray slides up.** Tapping a row slides the bottom tray up (the shared `Sheet` from M69) with the same content. The handle or a tap outside it closes the tray.
@@ -140,7 +140,7 @@ The open event is in the address (`open=`, `as=`) in both cases.
 Details the mockups do not draw (M88):
 
 - **People and opening lines** come from the event's own route, as the current weave's pane reads it. The weave's lives are listed first, in lane order, then the others, up to six or all the weave's lives, with "N more in the full story". The opening lines are the event's summary, or else the first five lines of its text, faded out where they stop; the pane never shows the whole story.
-- **Close.** The pane and the tray each have a round close button beside the arrows, as well as the tray's handle, a tap outside it, and Escape (in the pane, Escape while focus is inside it). Closing gives focus back to the row.
+- **Close.** The pane and the tray each have a round close button, to the right of the arrows on the rubric's line, as well as the tray's handle, a tap outside it, and Escape (in the pane, Escape while focus is inside it). Closing gives focus back to the row.
 - **Width.** The pane keeps at least 240px and leaves the canvas at least 200px of its own row, which scrolls sideways under 520px of drawing. A click on a row does not scroll the canvas; the arrows do, to the row they step to.
 - **`as=`** is kept in the address only while an event is open; "Read this event" reads as that life when it is in the event, and else as the first of the weave's lives in it.
 
