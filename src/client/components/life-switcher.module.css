@@ -41,10 +41,13 @@
   font-size: 12px;
 }
 
+/* The sheet has a fixed height (M91), so the search box stays and the rows scroll under it. */
 .body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-3);
+  min-height: 0;
   --glyph-size: 36px;
 }
 
@@ -55,8 +58,13 @@
 }
 
 .rows {
+  flex: 1;
+  min-height: 0;
   margin: 0;
   padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   list-style: none;
 }
 

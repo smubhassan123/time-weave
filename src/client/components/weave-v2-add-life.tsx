@@ -54,7 +54,7 @@ export function WeaveV2AddLife({
       >
         {strings.weave.controls.addLife}
       </button>
-      <Sheet open={open} onClose={close} title={text.addLife}>
+      <Sheet open={open} onClose={close} title={text.addLife} fixedHeight>
         <div className={styles.add}>
           <LifeSearchBox
             wide

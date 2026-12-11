@@ -20,6 +20,12 @@ export interface SheetProps {
   readonly wide?: boolean;
   /** As high as a phone allows however little is in it, so a sheet whose content changes does not jump. */
   readonly tall?: boolean;
+  /**
+   * One height set by the screen, not by the content, for a sheet with a search box over results,
+   * so that typing never makes it jump. Its body no longer scrolls: the content fills it and scrolls
+   * what it needs to, such as the results below the search box.
+   */
+  readonly fixedHeight?: boolean;
   /** In place of the title and its Close and Done buttons: the weave's plate, which has its own close button. */
   readonly header?: ReactNode;
   /** The header is on the paper, so the handle sits above it in its own room rather than lying over a dark plate. */
@@ -35,7 +41,8 @@ export interface SheetProps {
  * The one overlay of the public pages (M69, W12, M14): a modal `<dialog>` that dims the page and
  * stops it scrolling. On a phone it is a bottom sheet that slides up, has a handle, and closes
  * with a swipe down, a tap on the dimmed page, Escape or its Done button; from 720px it is a
- * centred card with Close and Done. Its body scrolls inside it and its footer stays in view.
+ * centred card with Close and Done. Its body scrolls inside it and its footer stays in view; with
+ * `fixedHeight` (M91) it keeps one height whatever is in it, and its content scrolls instead.
  */
 export function Sheet({
   open,
@@ -44,6 +51,7 @@ export function Sheet({
   id,
   wide = false,
   tall = false,
+  fixedHeight = false,
   header,
   headerOnPaper = false,
   footer,
@@ -91,7 +99,12 @@ export function Sheet({
     <dialog
       ref={dialog}
       id={id}
-      className={[styles.sheet, wide ? styles.wide : '', tall ? styles.tall : ''].join(' ')}
+      className={[
+        styles.sheet,
+        wide ? styles.wide : '',
+        tall ? styles.tall : '',
+        fixedHeight ? styles.fixed : '',
+      ].join(' ')}
       aria-labelledby={custom ? undefined : titleId}
       aria-label={custom ? title : undefined}
       onClose={(event) => {

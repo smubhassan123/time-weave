@@ -31,6 +31,18 @@
   background: rgb(42 36 32 / 45%);
 }
 
+/*
+ * One height set by the screen (M91), for a sheet whose content changes as you type. The body no
+ * longer scrolls: what is in it fills it and scrolls its own results, so the search box stays.
+ */
+.fixed {
+  height: min(640px, calc(100dvh - 2 * var(--space-4)));
+}
+
+.fixed .body {
+  overflow-y: hidden;
+}
+
 /* The part a finger pulls the sheet down by. */
 .top {
   position: relative;
@@ -127,7 +139,8 @@
   }
 
   /* As high as a phone allows, so a sheet whose content changes does not jump. */
-  .tall {
+  .tall,
+  .fixed {
     height: calc(100dvh - var(--space-8));
   }
 
