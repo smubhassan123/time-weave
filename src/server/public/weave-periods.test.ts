@@ -6,7 +6,7 @@ import { readYear } from '@/shared/calendar';
 import type { NumrangeBounds } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
-import { PERIOD_PEOPLE, getWeavePeriods } from './weave-periods';
+import { PERIOD_PEOPLE, busiestIn, getWeavePeriods } from './weave-periods';
 
 /** The window a CE year (or years, `from` to `to`) spans, as the release stores one. */
 function years(from: number, to: number = from): NumrangeBounds {
@@ -214,5 +214,95 @@ describe('the periods of a release', () => {
       taking: { e1: ['z', 'u', 'a'] },
     });
     expect(tied.periods[0]?.busiest.map((one) => one.name)).toEqual(['Abū Bakr', 'Zayd', 'ʿUmar']);
+  });
+});
+
+describe('busiestIn, the one count of a period and of years', () => {
+  const periods = { meccan: ['Meccan period', years(610, 622)] } satisfies Record<
+    string,
+    [string, NumrangeBounds]
+  >;
+  const events = {
+    e1: years(611),
+    e2: years(612),
+    e3: years(615, 616),
+    e4: years(700),
+    e5: years(600, 615),
+  };
+  const taking = {
+    e1: ['m', 'a', 'u', 'z', 'q'],
+    e2: ['m', 'a', 'u', 'q'],
+    e3: ['m', 'a', 'q'],
+    e4: ['m', 'x', 'x'],
+    e5: ['z', 'z'],
+  };
+
+  it('counts a window of years the way it counts a period, from what the periods reader holds', async () => {
+    const result = await read({ periods, events, taking });
+    // The period's own numbers are busiestIn of its extent over what was held.
+    expect(busiestIn(periods.meccan[1], result.counted)).toEqual({
+      events: result.periods[0]?.events,
+      busiest: result.periods[0]?.busiest,
+    });
+    // Years of the same window count the same.
+    expect(busiestIn(years(610, 622), result.counted)).toEqual({
+      events: 3,
+      busiest: [
+        { id: 'a', name: 'Abū Bakr', events: 3 },
+        { id: 'm', name: 'Muhammad', events: 3 },
+        { id: 'u', name: 'ʿUmar', events: 2 },
+      ],
+    });
+    // A narrower window holds fewer events: only e1 is inside 611, and its people tie, so the first three by name.
+    expect(busiestIn(years(611), result.counted)).toEqual({
+      events: 1,
+      busiest: [
+        { id: 'a', name: 'Abū Bakr', events: 1 },
+        { id: 'm', name: 'Muhammad', events: 1 },
+        { id: 'z', name: 'Zayd', events: 1 },
+      ],
+    });
+  });
+
+  it('holds everything on an open side, and nothing for a window with no event inside', async () => {
+    const result = await read({ periods, events, taking });
+    const from = { ...years(700), upper: null };
+    expect(busiestIn(from, result.counted)).toEqual({
+      events: 1,
+      busiest: [
+        { id: 'm', name: 'Muhammad', events: 1 },
+        { id: 'x', name: 'Xavier', events: 1 },
+      ],
+    });
+    const upTo = { ...years(611), lower: null, lowerInclusive: false };
+    expect(busiestIn(upTo, result.counted).events).toBe(1);
+    expect(busiestIn(years(400), result.counted)).toEqual({ events: 0, busiest: [] });
+  });
+
+  it('holds only placed events, people and no groups, and gives the periods the same results as before', async () => {
+    const result = await read({
+      periods,
+      events: { ...events, undated: OPEN },
+      taking: { ...taking, undated: ['m', 'm'] },
+    });
+    expect(result.counted.events.map((event) => event.id).sort()).toEqual(
+      ['e1', 'e2', 'e3', 'e4', 'e5'].sort(),
+    );
+    expect(result.counted.events.flatMap((event) => event.people)).not.toContain('q');
+    expect(result.counted.names).toEqual({
+      m: 'Muhammad',
+      a: 'Abū Bakr',
+      u: 'ʿUmar',
+      z: 'Zayd',
+      x: 'Xavier',
+    });
+    expect(result.periods[0]).toMatchObject({
+      events: 3,
+      busiest: [
+        { id: 'a', name: 'Abū Bakr', events: 3 },
+        { id: 'm', name: 'Muhammad', events: 3 },
+        { id: 'u', name: 'ʿUmar', events: 2 },
+      ],
+    });
   });
 });

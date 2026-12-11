@@ -41,8 +41,8 @@ export function weaveV2Href(release: number, from: ComparisonState): string | nu
 }
 
 /**
- * The same weave in the current weave, in `release`. A v2 address with no lives is a period, and
- * the current weave has none, so it opens with the period's busiest people (`busiest`, as
+ * The same weave in the current weave, in `release`. A v2 address with no lives is a period or
+ * years, and the current weave has neither, so it opens with their busiest people (`busiest`, as
  * `getReleaseWeavePeriods` lists them).
  */
 export function weaveV1Href(

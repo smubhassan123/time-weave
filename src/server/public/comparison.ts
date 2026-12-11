@@ -6,14 +6,14 @@ import { AppError } from '@/server/http';
 import type { PublishedRelease } from '@/server/repo/public-release';
 import type { PublicResolvedEvent } from '@/server/repo/public-timing';
 import { defaultDisplayCalendars } from '@/shared/conventions';
-import { decimalStringSchema, entityTypeSchema, idSchema } from '@/shared/model';
+import { decimalStringSchema, entityTypeSchema, extentsOverlap, idSchema } from '@/shared/model';
 import type { ComparisonResponse, OrderAnswer } from '@/shared/model';
 import { pointId } from '@/shared/timing';
 
 import { decodeCursor, encodeCursor } from './cursor';
 import { dateNotesOf } from './date-notes';
 import type { PublicDeps } from './deps';
-import { compareInTime, extentsOverlap, timeKeyOf } from './extent';
+import { compareInTime, timeKeyOf } from './extent';
 import { loadQueries } from './stored-graph';
 import { summariesOf, summariesOfParticipations } from './views';
 

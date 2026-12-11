@@ -5,7 +5,7 @@ import type { PublishedRelease } from '@/server/repo/public-release';
 import type { PublicResolvedEvent } from '@/server/repo/public-timing';
 import { ageYears } from '@/shared/calendar';
 import { assertNever } from '@/shared/helpers';
-import { crossSectionAtText, eventKindSchema } from '@/shared/model';
+import { crossSectionAtText, eventKindSchema, extentsOverlap } from '@/shared/model';
 import type {
   CrossSectionAt,
   CrossSectionKnown,
@@ -19,7 +19,7 @@ import { parseRational, toNumrangeBounds } from '@/shared/timing';
 import type { CrossSectionEntry, Cursor } from '@/shared/timing';
 
 import type { PublicDeps } from './deps';
-import { compareInTime, extentEndsBefore, extentsOverlap, isUnplaced, timeKeyOf } from './extent';
+import { compareInTime, extentEndsBefore, isUnplaced, timeKeyOf } from './extent';
 import { loadQueries } from './stored-graph';
 import { summariesOf, summariesOfParticipations } from './views';
 

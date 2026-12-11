@@ -18,7 +18,10 @@ import type { WeaveV2ViewProps } from './weave-v2-view';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/weaves/v2' }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/weaves/v2',
+  useRouter: () => ({ push: vi.fn() }),
+}));
 const route = vi.hoisted(() => ({ event: vi.fn() }));
 vi.mock('@/client/api/public-api', () => ({ publicApi: route }));
 

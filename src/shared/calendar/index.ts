@@ -16,6 +16,7 @@ export {
   labelDateYears,
   labelDates,
   labelWindow,
+  labelYearEdges,
   labelYears,
 } from './labels';
 export type { DateWords } from './labels';
@@ -25,9 +26,8 @@ export { axisTicks, hijriTicks } from './ticks';
 export type { AxisTick } from './ticks';
 export { CALENDAR_IDS, MAX_YEAR, MIN_YEAR, SECONDS_PER_DAY } from './types';
 export { NORMALIZER_VERSION } from './version';
-export { readYear } from './year-window';
-export type { BareEra } from './year-window';
-export type { NamedYear } from './year-window';
+export { readYear, readYearRange } from './year-window';
+export type { BareEra, NamedYear, YearRangeProblems } from './year-window';
 export type {
   AxisWindow,
   Bucket,

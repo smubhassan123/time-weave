@@ -9,7 +9,7 @@ import { useElementWidth } from '@/client/helpers/use-element-width';
 import { useMediaQuery } from '@/client/helpers/use-media-query';
 import type { DateWords } from '@/shared/calendar';
 import { fillTemplate, initialOf, plural } from '@/shared/helpers';
-import type { ComparisonResponse, WeaveBand, WeavePassages } from '@/shared/model';
+import type { ComparisonResponse, NumrangeBounds, WeaveBand, WeavePassages } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { DateLabel } from '../date-label';
@@ -76,6 +76,19 @@ export interface CanvasPeriod {
   readonly next: CanvasPeriodLink | null;
 }
 
+/**
+ * A range of years the canvas is of (M93): the period's header with the years as its title, and
+ * the rule and "might fall" rows, but no links to other periods and no period bands.
+ */
+export interface CanvasRange {
+  /** "1 AH – 10 AH", "Up to 610 CE" or "From 11 AH", in both calendars. */
+  readonly title: DateWords;
+  /** The window of the years: certain is inside it, `maybe` only overlaps it. A `null` side is open. */
+  readonly extent: NumrangeBounds;
+  /** The address of the same lives without the years. */
+  readonly showAllHref: string;
+}
+
 export interface StorylineCanvasProps {
   /** The release the weave was read in, for the open event's own route and its reading page. */
   readonly release: number;
@@ -100,6 +113,8 @@ export interface StorylineCanvasProps {
   readonly keyEventIds?: ReadonlySet<string>;
   /** The period in view: its header, "Might fall in this period", and the way on. No bands are drawn inside it. */
   readonly period?: CanvasPeriod;
+  /** A range of years in view, in place of a period. */
+  readonly range?: CanvasRange;
   /** The address of a period's own weave, for "See this period". */
   readonly periodHref: (eventId: string) => string;
   /** A row is chosen, or the pane or tray is closed (`null`). */
@@ -260,6 +275,7 @@ export function StorylineCanvas({
   target,
   keyEventIds,
   period,
+  range,
   periodHref,
   onOpen,
 }: StorylineCanvasProps) {
@@ -273,6 +289,7 @@ export function StorylineCanvas({
   const pane = useRef<HTMLElement>(null);
 
   const periodId = period?.eventId;
+  const rangeExtent = range?.extent;
   const storyline: Storyline = useMemo(
     () =>
       layoutStoryline(
@@ -284,15 +301,31 @@ export function StorylineCanvas({
           width: Math.min(width, NARROW_WIDTH),
           sharedOnly,
           ...(periodId === undefined ? {} : { period: periodId }),
+          ...(rangeExtent === undefined ? {} : { range: rangeExtent }),
           ...(open === null ? {} : { openEventId: open }),
           ...(keyEventIds === undefined ? {} : { keyEventIds }),
         },
       ),
-    [comparison, lives, phone, width, sharedOnly, periodId, open, keyEventIds],
+    [comparison, lives, phone, width, sharedOnly, periodId, rangeExtent, open, keyEventIds],
   );
   const counts = useMemo(() => passagesByEvent(passages, bands), [passages, bands]);
 
   const { rows, maybe, columns, unit } = storyline;
+  // The header band of a period, or of a range of years: its title, what is under it, and the way back to all.
+  const head =
+    period !== undefined
+      ? {
+          title: period.name,
+          when: <PeriodWords period={{ years: period.years, events: rows.length }} />,
+          showAllHref: period.showAllHref,
+        }
+      : range !== undefined
+        ? {
+            title: <DateLabel {...range.title} />,
+            when: plural(rows.length, strings.weavesV2.periodEvents),
+            showAllHref: range.showAllHref,
+          }
+        : null;
   // The keyboard moves down the woven rows and on into the ones that might fall in the period.
   const everyRow = useMemo(() => [...rows, ...maybe], [rows, maybe]);
   const knotRadius = phone ? KNOT_RADIUS.phone : KNOT_RADIUS.web;
@@ -486,18 +519,18 @@ export function StorylineCanvas({
             height: storyline.height,
           }}
         >
-          {period === undefined || storyline.head === null ? null : (
+          {head === null || storyline.head === null ? null : (
             <header className={styles.head}>
               <div className={styles.headText}>
-                <h2 className={styles.periodName}>{period.name}</h2>
+                <h2 className={styles.periodName}>{head.title}</h2>
                 <p className={styles.periodWhen}>
-                  <PeriodWords period={{ years: period.years, events: rows.length }} />
+                  {head.when}
                   {maybe.length === 0
                     ? null
                     : ` · ${fillTemplate(text.mightFallHere, { count: maybe.length })}`}
                 </p>
               </div>
-              <Link href={period.showAllHref} className={styles.showAll}>
+              <Link href={head.showAllHref} className={styles.showAll}>
                 {text.showAll}
               </Link>
             </header>
@@ -562,11 +595,18 @@ export function StorylineCanvas({
           </ol>
           {storyline.maybeRule === null ? null : (
             <h3 className={styles.mightFall} style={{ top: storyline.maybeRule }}>
-              <span>{fillTemplate(text.mightFall, { count: maybe.length })}</span>
+              <span>
+                {fillTemplate(range === undefined ? text.mightFall : text.mightFallInYears, {
+                  count: maybe.length,
+                })}
+              </span>
             </h3>
           )}
           {maybe.length === 0 ? null : (
-            <ol className={styles.rows} aria-label={text.mightFallRows}>
+            <ol
+              className={styles.rows}
+              aria-label={range === undefined ? text.mightFallRows : text.mightFallInYearsRows}
+            >
               {maybe.map((row, at) => rowItem(row, rows.length + at, at + 1, maybe.length))}
             </ol>
           )}

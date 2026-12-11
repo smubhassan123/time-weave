@@ -623,13 +623,17 @@ export const weaveQuerySchema = z
 /**
  * The query of weave v2's page (M85), `/weaves/v2`. `entities` are the lives and `period` one
  * period event (the canvas shows whichever is given; with neither, the landing opens), and the
- * rest says where the view is, as on the weave. `release` pins a published release. `zoom`,
- * `mode`, `from` and `to` mean nothing in v2: they are not read, so an address of the current
- * weave opens whatever they hold.
+ * rest says where the view is, as on the weave. `since` and `until` (M93) are a range of years in
+ * words ("1 AH", "622 CE", "44 BCE"), either of them left out: they are read with `readYearRange`,
+ * not here, so words that are not a year are the page's notice and never a query that fails.
+ * `release` pins a published release. `zoom`, `mode`, `from` and `to` mean nothing in v2: they
+ * are not read, so an address of the current weave opens whatever they hold.
  */
 export const weavesV2QuerySchema = z.object({
   entities: entityListSchema.optional(),
   period: idSchema.optional(),
+  since: z.string().optional(),
+  until: z.string().optional(),
   release: publishedReleaseParamSchema.optional(),
   ...weaveViewShape,
 });

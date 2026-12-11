@@ -57,6 +57,24 @@ describe('LinkNotices', () => {
     expect(html).toContain('The period in this link is not in this edition, so it is left out.');
     expect(html).not.toContain('Got it');
   });
+
+  it('says what weave v2 left out of years: beside a period, and not years', () => {
+    const period = renderToStaticMarkup(
+      <LinkNotices notice={{ edition: false, moved: null, periodAndYears: true }} />,
+    );
+    expect(period).toContain('This link names a period and years, so only the period is shown.');
+    const unread = renderToStaticMarkup(
+      <LinkNotices notice={{ edition: false, moved: null, unreadableYears: true }} />,
+    );
+    expect(unread).toContain('The years in this link could not be read, so they are left out.');
+    expect(unread).not.toContain('Got it');
+    const both = renderToStaticMarkup(
+      <LinkNotices
+        notice={{ edition: false, moved: null, unknownPeriod: true, periodAndYears: true }}
+      />,
+    );
+    expect(both.match(/role="status"/g)).toHaveLength(2);
+  });
 });
 
 describe('ArchivedLink', () => {

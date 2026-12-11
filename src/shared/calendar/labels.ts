@@ -284,3 +284,35 @@ export function labelDateYears(window: AxisWindow): DateWords | null {
   const ce = labelYears(window, 'ce');
   return ce === null ? null : { ah: labelYears(window, 'hijri'), ce };
 }
+
+/** The year of an axis day in both calendars, `ah` being `null` for a day before 1 AH. */
+function yearWordsOfDay(day: number): DateWords {
+  try {
+    return { ah: yearOfDay(day, 'hijri'), ce: yearOfDay(day, 'ce') };
+  } catch (error) {
+    if (error instanceof CalendarError) {
+      return { ah: null, ce: yearOfDay(day, 'ce') };
+    }
+    throw error;
+  }
+}
+
+/**
+ * The year a window starts in and the year it ends in, each in both calendars: "622 CE" and
+ * "1 AH" for the first, "632 CE" and "10 AH" for the last, so a range of whole years can be titled
+ * "From 1 AH" or "Up to 632 CE". A side the window leaves open is `null`.
+ */
+export function labelYearEdges(window: AxisWindow): {
+  readonly first: DateWords | null;
+  readonly last: DateWords | null;
+} {
+  const check = validateWindow(window);
+  if (!check.ok) {
+    throw new CalendarError(`Cannot label an invalid window: ${check.reason}`);
+  }
+  const { lower, upper } = window;
+  return {
+    first: lower === null ? null : yearWordsOfDay(floorDay(lower)),
+    last: upper === null ? null : yearWordsOfDay(lastDayOf(window, upper)),
+  };
+}

@@ -40,12 +40,15 @@ export interface ComparisonState extends DisplayOverrides {
 /**
  * What a weave v2 address carries (M85): the lives, the period, and where the view is, with the
  * same names and meanings as the weave's (`view=list`, `shared=1`, `bands=`, `open=`, `as=`,
- * `cursor=event:{id}`). With neither lives nor a period the address opens the landing.
+ * `cursor=event:{id}`). With no lives, period or years the address opens the landing.
  */
 export interface WeavesV2State extends DisplayOverrides {
   readonly entities?: readonly string[];
   /** The period event the canvas is for. */
   readonly period?: string;
+  /** A range of years, in words ("1 AH", "622 CE"), either side left out (M93). It has no period beside it. */
+  readonly since?: string;
+  readonly until?: string;
   readonly eventId?: string;
   readonly sharedOnly?: boolean;
   readonly bands?: readonly WeaveBand[];
@@ -189,6 +192,8 @@ export const hrefs = {
           : state.entities.join(','),
       ],
       ['period', state.period],
+      ['since', state.since === undefined ? undefined : encodeURIComponent(state.since)],
+      ['until', state.until === undefined ? undefined : encodeURIComponent(state.until)],
       ['open', state.open],
       ['as', state.as],
       ['cursor', state.eventId === undefined ? undefined : `event:${state.eventId}`],

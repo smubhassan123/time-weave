@@ -7,6 +7,7 @@ import { strings } from '@/shared/strings';
 
 import type { LifeListItem } from './life-list';
 import { LifeName } from './life-name';
+import { WeaveV2Years } from './weave-v2-years';
 import { PeriodWords } from './weaves-v2-period';
 import type { PeriodOption } from './weaves-v2-period';
 import styles from './weaves-v2-side.module.css';
@@ -64,7 +65,8 @@ function Row({
 
 /**
  * "Suggested weaves", the one section of the landing's side column: a few periods (a thin gilt
- * mark on the left), then pairs of people, each a two-line row that opens the canvas for it.
+ * mark on the left), "Pick years" (M93, which opens the Years dialog), then pairs of people, each
+ * a two-line row that opens the canvas for it.
  */
 export function WeavesV2Suggested({
   release,
@@ -94,6 +96,17 @@ export function WeavesV2Suggested({
             meta={<PeriodWords period={period} />}
           />
         ))}
+        <li>
+          <WeaveV2Years release={release} state={{}} className={styles.suggestion}>
+            <span className={styles.text}>
+              <span className={styles.title}>{text.years.pickRow}</span>
+              <span className={styles.meta}>{text.years.pickRowMeta}</span>
+            </span>
+            <span className={styles.chevron} aria-hidden="true">
+              ›
+            </span>
+          </WeaveV2Years>
+        </li>
         {weaves.map(({ lives: [first, second], shared }) => (
           <Row
             key={`${first.id}-${second.id}`}

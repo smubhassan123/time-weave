@@ -8,6 +8,7 @@ export {
   numrangeSchema,
 } from './bounds';
 export type { BoundKind, EmptyNumrange, Numrange, NumrangeBounds } from './bounds';
+export { compareBounds, extentWithin, extentsOverlap } from './extent';
 
 export {
   assetResponseSchema,

@@ -1,7 +1,8 @@
 import 'server-only';
 
 import type { PublicResolvedEvent } from '@/server/repo/public-timing';
-import { compareDecimal, compareText, parseDecimal } from '@/shared/helpers';
+import { compareText } from '@/shared/helpers';
+import { compareBounds } from '@/shared/model';
 import type { NumrangeBounds } from '@/shared/model';
 
 /**
@@ -9,15 +10,6 @@ import type { NumrangeBounds } from '@/shared/model';
  * response lists. They read bounds only: what the rules entail goes through the engine's
  * queries (`stored-graph.ts`), never through these.
  */
-
-const compareBounds = (a: string, b: string): number =>
-  compareDecimal(parseDecimal(a), parseDecimal(b));
-
-/** A bound that may be unbounded (`null`), compared at the side it is on. */
-const lowerLeq = (a: string | null, b: string | null): boolean =>
-  a === null || (b !== null && compareBounds(a, b) <= 0);
-const upperLeq = (a: string | null, b: string | null): boolean =>
-  b === null || (a !== null && compareBounds(a, b) <= 0);
 
 /** Neither endpoint has a calendar bound: the event is placed only by its order (plan 6.8). */
 export function isUnplaced(event: PublicResolvedEvent): boolean {
@@ -75,18 +67,6 @@ export function compareExtents(
     event.possibleExtent.lower ?? life.lower ?? event.possibleExtent.upper;
   const upper = (event: PublicResolvedEvent) => event.possibleExtent.upper ?? life.upper;
   return compareOptional(lower(a), lower(b), -1) || compareOptional(upper(a), upper(b), 1);
-}
-
-/** Every point of `inner` lies inside `outer`: a necessary condition for entailed containment. */
-export function extentWithin(inner: NumrangeBounds, outer: NumrangeBounds): boolean {
-  return lowerLeq(outer.lower, inner.lower) && upperLeq(inner.upper, outer.upper);
-}
-
-/** The two extents share a point (touching counts, so nothing that may overlap is missed). */
-export function extentsOverlap(a: NumrangeBounds, b: NumrangeBounds): boolean {
-  const reaches = (lower: string | null, upper: string | null): boolean =>
-    lower === null || upper === null || compareBounds(lower, upper) <= 0;
-  return reaches(a.lower, b.upper) && reaches(b.lower, a.upper);
 }
 
 /** Nothing of the extent is at or after `bound`: it has an upper bound, and it is below it. */

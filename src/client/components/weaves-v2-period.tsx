@@ -1,5 +1,5 @@
 import type { DateWords } from '@/shared/calendar';
-import { plural } from '@/shared/helpers';
+import { fillTemplate, plural } from '@/shared/helpers';
 import { strings } from '@/shared/strings';
 
 import { DateLabel } from './date-label';
@@ -28,4 +28,25 @@ export function PeriodWords({
       {plural(period.events, strings.weavesV2.periodEvents)}
     </>
   );
+}
+
+/**
+ * The title of a range of years in both calendars (M93): "1 AH – 10 AH", "Up to 610 CE" or "From
+ * 11 AH", from the year each side is in. A calendar with a missing word on either side (a year
+ * before 1 AH has no Hijri words) has none, so the CE words stand alone and nothing is said twice.
+ */
+export function rangeWords(since: DateWords | null, until: DateWords | null): DateWords {
+  const text = strings.weavesV2.canvas;
+  const words = (calendar: 'ah' | 'ce'): string | null => {
+    const from = since?.[calendar] ?? null;
+    const to = until?.[calendar] ?? null;
+    if (since !== null && until !== null) {
+      return from === null || to === null ? null : fillTemplate(text.rangeBetween, { from, to });
+    }
+    if (since !== null) {
+      return from === null ? null : fillTemplate(text.rangeFrom, { from });
+    }
+    return to === null ? null : fillTemplate(text.rangeUpTo, { to });
+  };
+  return { ah: words('ah'), ce: words('ce') ?? '' };
 }

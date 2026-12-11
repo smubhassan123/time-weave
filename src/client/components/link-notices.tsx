@@ -12,6 +12,13 @@ import styles from './link-notices.module.css';
 
 const text = strings.links;
 
+/** What weave v2 leaves out of an address, and says so: a period, years beside a period, or years that are not years. */
+const weaveV2Notices = [
+  ['unknownPeriod', text.unknownPeriod],
+  ['periodAndYears', text.periodAndYears],
+  ['unreadableYears', text.unreadableYears],
+] as const;
+
 /**
  * What an old link tells the reader it did (W12): it was made for an earlier edition, or the
  * life or event it named was merged into this one. "Got it" puts the notice away and takes it
@@ -59,14 +66,16 @@ export function LinkNotices({ notice }: { notice: LinkNotice | null }) {
           </span>
         </div>
       )}
-      {notice.unknownPeriod === true ? (
-        <div role="status" className={styles.notice}>
-          <span className={styles.mark} aria-hidden="true">
-            i
-          </span>
-          <span className={styles.text}>{text.unknownPeriod}</span>
-        </div>
-      ) : null}
+      {weaveV2Notices.map(([key, words]) =>
+        notice[key] === true ? (
+          <div key={key} role="status" className={styles.notice}>
+            <span className={styles.mark} aria-hidden="true">
+              i
+            </span>
+            <span className={styles.text}>{words}</span>
+          </div>
+        ) : null,
+      )}
     </div>
   );
 }

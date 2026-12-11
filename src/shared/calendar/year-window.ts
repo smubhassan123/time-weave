@@ -1,4 +1,4 @@
-import { dayRangeWindow } from './axis';
+import { compareAxisValues, dayRangeWindow } from './axis';
 import { getCalendar } from './calendars';
 import { ceEndDay, ceStartDay } from './ce-display';
 import { formatBucket } from './format-bucket';
@@ -58,4 +58,57 @@ export function readYear(text: string, bareEra: BareEra): NamedYear | null {
         label: formatBucket(bucket),
       }
     : null;
+}
+
+/** What is wrong with the years a reader typed for a range: a side that is not a year, or the order. */
+export interface YearRangeProblems {
+  readonly since: boolean;
+  readonly until: boolean;
+  /** Both are years, and the first is after the last. */
+  readonly order: boolean;
+}
+
+/**
+ * The years of a range, as `?since=` and `?until=` and the Years dialog write them. Each side
+ * may be left out (`undefined`) and then holds everything on that side. Both years count in full:
+ * the range starts at the first moment of `since` and ends with the last moment of `until`
+ * (`extent`, an exclusive upper bound as every year's span is). A side that does not read as a
+ * year (`readYear`), or a `since` after the `until`, is a problem, and the range is not read.
+ */
+export function readYearRange(
+  since: string | undefined,
+  until: string | undefined,
+  bareEra: BareEra,
+):
+  | {
+      readonly ok: true;
+      readonly since: NamedYear | null;
+      readonly until: NamedYear | null;
+      readonly extent: AxisWindow;
+    }
+  | { readonly ok: false; readonly problems: YearRangeProblems } {
+  const first = since === undefined ? null : readYear(since, bareEra);
+  const last = until === undefined ? null : readYear(until, bareEra);
+  const unreadable = {
+    since: since !== undefined && first === null,
+    until: until !== undefined && last === null,
+  };
+  const start = first?.window.lower;
+  const end = last?.window.lower;
+  const order =
+    typeof start === 'string' && typeof end === 'string' && compareAxisValues(start, end) > 0;
+  if (unreadable.since || unreadable.until || order) {
+    return { ok: false, problems: { ...unreadable, order } };
+  }
+  return {
+    ok: true,
+    since: first,
+    until: last,
+    extent: {
+      lower: first?.window.lower ?? null,
+      lowerInclusive: first !== null,
+      upper: last?.window.upper ?? null,
+      upperInclusive: false,
+    },
+  };
 }

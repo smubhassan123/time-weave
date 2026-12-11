@@ -41,6 +41,10 @@ export interface LinkNotice {
   } | null;
   /** The link named a period (weave v2) that the edition does not have, so it is left out. */
   readonly unknownPeriod?: true;
+  /** The link named a period and years (weave v2), so only the period is shown. */
+  readonly periodAndYears?: true;
+  /** The years of the link (weave v2) are not years, or the first is after the last, so they are left out. */
+  readonly unreadableYears?: true;
 }
 
 /** The kinds of item that can be merged into another, which a notice then names (a passage cannot). */
