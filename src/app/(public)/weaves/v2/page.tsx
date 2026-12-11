@@ -9,7 +9,11 @@ import { titled } from '@/client/components/page-title';
 import { WeaveV2View } from '@/client/components/weave-v2/weave-v2-view';
 import { WeaveV2Share } from '@/client/components/weave-v2-share';
 import { WeavesV2Picker } from '@/client/components/weaves-v2-picker';
-import { WeavesV2Periods, WeavesV2Suggested } from '@/client/components/weaves-v2-side';
+import {
+  SUGGESTED_PAIRS,
+  WeavesV2Suggested,
+  suggestedPeriods,
+} from '@/client/components/weaves-v2-side';
 import { toAppError } from '@/server/http';
 import { getReleaseLives } from '@/server/public/current-lives';
 import { getReleaseSuggestedPeopleWeaves } from '@/server/public/current-suggested-weaves';
@@ -85,22 +89,22 @@ async function landing(release: number, pinned: number | null) {
     years,
     events,
   }));
-  const suggestions = suggested.weaves.flatMap(({ lives: [first, second], shared }) => {
-    const [a, b] = [first, second].map((one) => listed.find((life) => life.id === one.id));
-    return a === undefined || b === undefined ? [] : [{ lives: [a, b] as const, shared }];
-  });
+  const pairs = suggested.weaves
+    .flatMap(({ lives: [first, second], shared }) => {
+      const [a, b] = [first, second].map((one) => listed.find((life) => life.id === one.id));
+      return a === undefined || b === undefined ? [] : [{ lives: [a, b] as const, shared }];
+    })
+    .slice(0, SUGGESTED_PAIRS);
+  const quickPeriods = suggestedPeriods(options);
   return (
     <div className={styles.landing}>
       <PageColumns
         head={head}
         main={<WeavesV2Picker release={pinned} lives={listed} periods={options} />}
         side={
-          <>
-            {options.length === 0 ? null : <WeavesV2Periods release={pinned} periods={options} />}
-            {suggestions.length === 0 ? null : (
-              <WeavesV2Suggested release={pinned} weaves={suggestions} />
-            )}
-          </>
+          quickPeriods.length + pairs.length === 0 ? null : (
+            <WeavesV2Suggested release={pinned} periods={quickPeriods} weaves={pairs} />
+          )
         }
       />
     </div>

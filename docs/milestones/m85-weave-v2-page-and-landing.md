@@ -48,6 +48,8 @@
 - **Code loading.** The landing renders no weave client component, so no canvas code is sent. Check this in the build output's page chunk list and note it in the PR.
 - Strings for every new label in `src/shared/strings` (`strings.weavesV2`).
 
+**Changed after the build** (Mubashir, 2026-12-11): the side column is one "Suggested weaves" list, the three periods with the most events (rows with a gilt mark) then the top three pairs of people. The "A period" cards are gone, because release 1 has 31 periods and the search already finds them all.
+
 **Decisions made in the build**
 - **Picks and the address.** Picks are written with `replaceState` as `?entities=` and `?period=` (`hrefs.weavesV2`), so a reload shows the canvas state for those picks, as the design README's Address section says. Show weave is a link to the same address.
 - **Period window.** Whenever `period` is set, the weave reads the period's extent (`from`/`to`), with the named lives, or the period's busiest people when none are named. Period ids only; there is no period slug.

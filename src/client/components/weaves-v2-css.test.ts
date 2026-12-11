@@ -58,11 +58,10 @@ describe('weave v2’s landing on the web and on a phone', () => {
 describe('the side column of weave v2’s landing', () => {
   const side = css('./weaves-v2-side.module.css');
 
-  it('lays the periods out two to a row, 56px high, with a mark on the left that alternates', () => {
-    expect(side).toMatch(/\.cards\s*\{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
-    expect(side).toMatch(/\.card,\s*\.suggestion\s*\{[^}]*min-height: 56px;/);
-    expect(side).toMatch(/\.card::before\s*\{[^}]*background: var\(--gilt\);/);
-    expect(side).toMatch(/nth-child\(even\) \.card::before\s*\{[^}]*background: var\(--rule\);/);
+  it('is one list of 56px rows, a period’s row with a gilt mark on the left', () => {
+    expect(side).not.toMatch(/\.cards?\b/);
+    expect(side).toMatch(/\.suggestion\s*\{[^}]*min-height: 56px;/);
+    expect(side).toMatch(/\.period::before\s*\{[^}]*background: var\(--gilt\);/);
   });
 });
 

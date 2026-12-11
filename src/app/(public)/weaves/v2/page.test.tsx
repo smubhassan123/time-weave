@@ -217,15 +217,17 @@ describe('weave v2’s landing', () => {
     expect(text).toContain(
       'Pick a period or two or more people, and their events are woven on one timeline.',
     );
-    for (const label of ['People or a period', 'A period', 'Suggested weaves']) {
+    for (const label of ['People or a period', 'Suggested weaves']) {
       expect([...root.querySelectorAll('h2')].map((h2) => h2.textContent)).toContain(label);
     }
+    // The side column is one section: no "A period" of its own (Mubashir, 2026-12-11).
+    expect(text).not.toContain('A period');
     // Nothing is picked yet, so there is no list of picks, no "No canvas yet" and no quick chips.
     expect(text).not.toContain('Picked for this weave');
     expect(text).not.toContain('No canvas yet');
   });
 
-  it('has the search box and a disabled Show weave in one row, before the periods and suggestions', async () => {
+  it('has the search box and a disabled Show weave in one row, before the suggestions', async () => {
     const root = await open();
     const search = root.querySelector('input[type="search"]');
     expect(search?.getAttribute('placeholder')).toBe('Search 3 lives or a period');
@@ -235,19 +237,43 @@ describe('weave v2’s landing', () => {
     expect(show?.hasAttribute('disabled')).toBe(true);
     expect(row?.querySelector('a')).toBeNull();
     const html = root.innerHTML;
-    expect(html.indexOf('type="search"')).toBeLessThan(html.indexOf('>A period</h2>'));
-    expect(html.indexOf('>A period</h2>')).toBeLessThan(html.indexOf('>Suggested weaves</h2>'));
+    expect(html.indexOf('type="search"')).toBeLessThan(html.indexOf('>Suggested weaves</h2>'));
   });
 
-  it('links each period card to ?period= with its years and its events', async () => {
+  it('suggests periods first, each linking to ?period= with its years and its events', async () => {
     const root = await open();
-    const card = [...root.querySelectorAll('a')].find((link) =>
-      link.textContent.includes('Meccan period'),
+    const rows = [...root.querySelectorAll('ul a')].filter((link) =>
+      link.getAttribute('href')?.startsWith('/weaves/v2?'),
     );
-    expect(card?.getAttribute('href')).toBe(`/weaves/v2?period=${MECCAN}`);
-    expect(card?.textContent).toBe('Meccan period570–610 CE · 7 events');
-    expect(hrefsOf(root)).toContain(`/weaves/v2?period=${MEDINAN}`);
-    expect(root.textContent).toContain('3 events');
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual([
+      `/weaves/v2?period=${MECCAN}`,
+      `/weaves/v2?period=${MEDINAN}`,
+      `/weaves/v2?entities=${MUHAMMAD},${ABU_BAKR}`,
+    ]);
+    expect(rows[0]?.textContent).toBe('Meccan period570–610 CE · 7 events›');
+    expect(rows[1]?.textContent).toContain('3 events');
+  });
+
+  it('suggests at most three periods, those with the most events, and three pairs', async () => {
+    mocks.periods.mockResolvedValue({
+      release: 5,
+      periods: [1, 9, 4, 6, 2].map((events, n) =>
+        period(id(50 + n), `Period ${String(n)}`, events, []),
+      ),
+    });
+    mocks.suggestedPeople.mockResolvedValue({
+      release: 5,
+      weaves: Array.from({ length: 6 }, (_, n) => ({ ...suggested.weaves[0], shared: 20 - n })),
+    });
+    const root = await open();
+    const text = root.textContent;
+    // The three busiest, in the order the release gives them; the others are found through the search.
+    expect(text.indexOf('Period 1')).toBeLessThan(text.indexOf('Period 2'));
+    expect(text.indexOf('Period 2')).toBeLessThan(text.indexOf('Period 3'));
+    for (const n of [0, 4]) {
+      expect(hrefsOf(root)).not.toContain(`/weaves/v2?period=${id(50 + n)}`);
+    }
+    expect(text.match(/shared events/g)).toHaveLength(3);
   });
 
   it('links each suggestion to ?entities= with the two names and the shared events', async () => {
@@ -275,7 +301,6 @@ describe('weave v2’s landing', () => {
     const root = await open();
     expect(root.textContent).not.toContain('Gone');
     expect(root.textContent).not.toContain('Suggested weaves');
-    expect(root.textContent).not.toContain('A period');
     expect(root.querySelector('input[type="search"]')).not.toBeNull();
   });
 
