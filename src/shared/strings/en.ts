@@ -66,11 +66,28 @@ export const en = {
   home: {
     title: 'Siyar',
     titleArabic: 'سِيَر',
-    /** The meaning line, in two parts: the Arabic word (`arabic`) sits between them, through `ArabicText`. */
-    meaning: {
-      before: 'The plural of sīra (',
-      arabic: 'سِيرَة',
-      after: '): biographies, lives, journeys.',
+    /**
+     * The hero, set as a dictionary entry: the headword split into syllables (`headword`; screen
+     * readers hear `title`), how it is said, what part of speech it is, its numbered senses and
+     * where it comes from. Each Arabic word goes through `ArabicText`.
+     */
+    entry: {
+      headword: 'si·yar',
+      pronunciation: '/ˈsɪ.jar/',
+      partOfSpeech: 'n. pl.',
+      /** The singular in brackets: `open`, the italic label, the word and its Arabic, then `close`. */
+      singularOpen: '(',
+      singularLabel: 'sing.',
+      singularClose: ')',
+      singular: 'sīra',
+      singularArabic: 'سِيرَة',
+      senses: [
+        'Biographies; written accounts of a life.',
+        'Lives, and the way they were lived.',
+        'Journeys; paths travelled.',
+      ],
+      /** The etymology in brackets, in two parts: the root (`root`, in italics) sits between them. */
+      origin: { before: '[Arabic, from ', root: 'sāra', after: ', to go, to travel.]' },
     },
     intro: 'Read the early history of Islam, curated from authentic sources.',
     continueReading: {

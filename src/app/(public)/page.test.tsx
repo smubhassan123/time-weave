@@ -77,13 +77,20 @@ describe('the home page', () => {
     expect(html).not.toContain('Tribes');
   });
 
-  it('opens with Siyar and what it means, the new intro and the three steps, in the new words', async () => {
+  it('opens with Siyar as a dictionary entry, the new intro and the three steps, in the new words', async () => {
     current.home.mockResolvedValue(home);
     const html = await render();
     expect(isolated(html)).toContain('سِيَر');
-    expect(html).toMatch(/<h1[^>]*>Siyar <bdi[^>]*>سِيَر<\/bdi><\/h1>/);
-    expect(words(html)).toContain('The plural of sīra (سِيرَة): biographies, lives, journeys.');
+    expect(html).toMatch(
+      /<h1[^>]*><span aria-hidden="true">si·yar<\/span><span class="visually-hidden">Siyar<\/span> <bdi[^>]*>سِيَر<\/bdi><\/h1>/,
+    );
+    expect(words(html)).toContain('/ˈsɪ.jar/ n. pl. (sing. sīra سِيرَة)');
     expect(isolated(html)).toContain('سِيرَة');
+    expect(html).toMatch(/<ol[^>]*>.*Biographies; written accounts of a life\..*<\/ol>/s);
+    expect(html).toContain('Lives, and the way they were lived.');
+    expect(html).toContain('Journeys; paths travelled.');
+    expect(words(html)).toContain('[Arabic, from sāra, to go, to travel.]');
+    expect(html).not.toContain('The plural of sīra');
     expect(html).toContain('Read the early history of Islam, curated from authentic sources.');
     expect(html).toContain('Jump to any moment');
     expect(html).toContain(
