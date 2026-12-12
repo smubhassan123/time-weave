@@ -1,32 +1,55 @@
-/* The storyline piece beside the home hero: thread and knot as the weave v2 canvas draws them. */
+/* The storyline piece beside the home hero: thread, dot and knot as the weave v2 canvas draws them. */
 .weave {
   display: block;
   width: 100%;
   height: auto;
-  /* The lanes run on past both edges, so they fade in and out instead of stopping short. */
-  mask-image: linear-gradient(to right, transparent, black 10%, black 92%, transparent);
+  /* The lanes run on past the left edge, so they fade in instead of starting short. */
+  mask-image: linear-gradient(to right, transparent, black 6%);
 }
 
 .thread {
   fill: none;
+  stroke: var(--pigment);
   stroke-width: 3;
   stroke-linecap: round;
 }
 
 .p1 {
-  stroke: var(--thread-1);
+  --pigment: var(--thread-1);
 }
 
 .p2 {
-  stroke: var(--thread-2);
+  --pigment: var(--thread-2);
 }
 
 .p3 {
-  stroke: var(--thread-3);
+  --pigment: var(--thread-3);
+}
+
+.dot {
+  fill: var(--pigment);
+  stroke: var(--ground);
+  stroke-width: 2;
 }
 
 .knot {
   fill: var(--gilt);
   stroke: var(--ground);
   stroke-width: 2.5;
+}
+
+/* Where one period ends and the next begins, dotted like the canvas's period rules. */
+.boundary {
+  stroke: var(--rule);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+}
+
+.period {
+  fill: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
