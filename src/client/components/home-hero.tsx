@@ -3,18 +3,38 @@ import { strings } from '@/shared/strings';
 import { ArabicText } from './arabic-text';
 import styles from './home-hero.module.css';
 
-/** The headline of the home page: the same for every reader, so its loading state shows it too. */
+/**
+ * The headline of the home page, set as a dictionary entry: the same for every reader, so its
+ * loading state shows it too.
+ */
 export function HomeHero() {
   const { home: text } = strings;
+  const { entry } = text;
   return (
     <section className={styles.hero}>
       <h1 className={styles.heading}>
-        {text.title} <ArabicText>{text.titleArabic}</ArabicText>
+        <span aria-hidden="true">{entry.headword}</span>
+        <span className="visually-hidden">{text.title}</span>{' '}
+        <ArabicText>{text.titleArabic}</ArabicText>
       </h1>
-      <p className={styles.meaning}>
-        {text.meaning.before}
-        <ArabicText>{text.meaning.arabic}</ArabicText>
-        {text.meaning.after}
+      <p className={styles.grammar}>
+        <span className={styles.pronunciation}>{entry.pronunciation}</span>{' '}
+        <i className={styles.label}>{entry.partOfSpeech}</i> (
+        <i className={styles.label}>{entry.singularLabel}</i> {entry.singular}{' '}
+        <ArabicText>{entry.singularArabic}</ArabicText>)
+      </p>
+      <ol className={styles.senses}>
+        {entry.senses.map((sense, index) => (
+          <li key={sense} className={styles.sense}>
+            <span className={styles.number}>{index + 1}</span>
+            <span>{sense}</span>
+          </li>
+        ))}
+      </ol>
+      <p className={styles.origin}>
+        {entry.origin.before}
+        <i>{entry.origin.root}</i>
+        {entry.origin.after}
       </p>
       <p className={styles.intro}>{text.intro}</p>
     </section>

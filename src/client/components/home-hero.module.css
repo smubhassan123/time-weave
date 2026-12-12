@@ -1,46 +1,106 @@
+/* The home hero as a dictionary entry: headword, grammar line, numbered senses, etymology. */
 .hero {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   max-width: 760px;
 }
 
 .heading {
   margin: 0;
   font-size: clamp(40px, 5vw, 60px);
-  line-height: 1.04;
+  line-height: 1.25;
   letter-spacing: -0.015em;
 }
 
-.meaning {
+.grammar {
   margin: 0;
   color: var(--faded-ink);
   font-family: var(--font-serif);
   font-size: 18px;
-  line-height: 1.4;
+  line-height: 1.8;
+}
+
+.pronunciation {
+  color: var(--muted);
+}
+
+/* Part-of-speech labels in rubric italics, as a dictionary prints them. */
+.label {
+  color: var(--rubric);
+}
+
+.senses {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.6;
+}
+
+.sense {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.number {
+  min-width: var(--space-3);
+  padding-top: var(--space-1);
+  color: var(--rubric);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.origin {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.6;
 }
 
 .intro {
-  margin: 0;
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule);
   color: var(--faded-ink);
   font-family: var(--font-serif);
   font-size: 20px;
   line-height: 1.5;
 }
 
-/* Narrow screens (M1): the headline and what it means, without the introduction. */
+/* Narrow screens (M1): the whole entry, without the introduction. */
 @media (max-width: 719px) {
   .hero {
-    gap: var(--space-1);
+    gap: var(--space-2);
   }
 
   .heading {
     font-size: 31px;
-    line-height: 1.1;
+    line-height: 1.35;
   }
 
-  .meaning {
-    font-size: 16px;
+  .grammar {
+    font-size: 15px;
+  }
+
+  .senses {
+    font-size: 17px;
+  }
+
+  .number {
+    padding-top: 2px;
+    font-size: 13px;
+  }
+
+  .origin {
+    font-size: 14px;
   }
 
   .intro {
