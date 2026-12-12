@@ -15,11 +15,11 @@
 
 /* The storyline piece (HeroWeave): beside the entry where there is room for both, else left out. */
 .art {
-  flex: 0 1 500px;
+  flex: 0 1 440px;
   min-width: 0;
 }
 
-@media (max-width: 1099px) {
+@media (max-width: 1199px) {
   .art {
     display: none;
   }
