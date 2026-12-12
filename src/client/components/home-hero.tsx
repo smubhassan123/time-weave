@@ -19,14 +19,17 @@ export function HomeHero() {
       </h1>
       <p className={styles.grammar}>
         <span className={styles.pronunciation}>{entry.pronunciation}</span>{' '}
-        <i className={styles.label}>{entry.partOfSpeech}</i> (
+        <i className={styles.label}>{entry.partOfSpeech}</i> {entry.singularOpen}
         <i className={styles.label}>{entry.singularLabel}</i> {entry.singular}{' '}
-        <ArabicText>{entry.singularArabic}</ArabicText>)
+        <ArabicText>{entry.singularArabic}</ArabicText>
+        {entry.singularClose}
       </p>
       <ol className={styles.senses}>
         {entry.senses.map((sense, index) => (
           <li key={sense} className={styles.sense}>
-            <span className={styles.number}>{index + 1}</span>
+            <span className={styles.number} aria-hidden="true">
+              {index + 1}
+            </span>
             <span>{sense}</span>
           </li>
         ))}

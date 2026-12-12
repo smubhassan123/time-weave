@@ -44,12 +44,12 @@
 
 .sense {
   display: flex;
+  align-items: baseline;
   gap: var(--space-3);
 }
 
 .number {
   min-width: var(--space-3);
-  padding-top: var(--space-1);
   color: var(--rubric);
   font-family: var(--font-sans);
   font-size: 15px;
@@ -66,7 +66,7 @@
 }
 
 .intro {
-  margin: var(--space-4) 0 0;
+  margin: 0;
   padding-top: var(--space-4);
   border-top: 1px solid var(--rule);
   color: var(--faded-ink);
@@ -95,7 +95,6 @@
   }
 
   .number {
-    padding-top: 2px;
     font-size: 13px;
   }
 

@@ -75,7 +75,10 @@ export const en = {
       headword: 'si·yar',
       pronunciation: '/ˈsɪ.jar/',
       partOfSpeech: 'n. pl.',
+      /** The singular in brackets: `open`, the italic label, the word and its Arabic, then `close`. */
+      singularOpen: '(',
       singularLabel: 'sing.',
+      singularClose: ')',
       singular: 'sīra',
       singularArabic: 'سِيرَة',
       senses: [
