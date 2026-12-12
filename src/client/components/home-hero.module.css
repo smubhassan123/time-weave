@@ -1,9 +1,28 @@
 /* The home hero as a dictionary entry: headword, grammar line, numbered senses, etymology. */
 .hero {
   display: flex;
+  align-items: center;
+  gap: var(--space-7);
+}
+
+.entry {
+  display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-3);
   max-width: 760px;
+}
+
+/* The storyline piece (HeroWeave): beside the entry where there is room for both, else left out. */
+.art {
+  flex: 0 1 440px;
+  min-width: 0;
+}
+
+@media (max-width: 1199px) {
+  .art {
+    display: none;
+  }
 }
 
 .heading {
@@ -77,7 +96,7 @@
 
 /* Narrow screens (M1): the whole entry, without the introduction. */
 @media (max-width: 719px) {
-  .hero {
+  .entry {
     gap: var(--space-2);
   }
 
