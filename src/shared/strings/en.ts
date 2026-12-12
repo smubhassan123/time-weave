@@ -89,6 +89,8 @@ export const en = {
       /** The etymology in brackets, in two parts: the root (`root`, in italics) sits between them. */
       origin: { before: '[Arabic, from ', root: 'sāra', after: ', to go, to travel.]' },
     },
+    /** The periods named over the storyline piece beside the hero, left to right. */
+    weavePeriods: ['Meccan', 'Medinan', 'Caliphate'],
     intro: 'Read the early history of Islam, curated from authentic sources.',
     continueReading: {
       label: 'Continue reading',
