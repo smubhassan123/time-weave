@@ -10,7 +10,7 @@ import { HomeHero } from './home-hero';
 describe('HeroWeave', () => {
   const html = renderToStaticMarkup(<HeroWeave />);
 
-  it('draws three lanes, nine gilt knots and nine dots of their own, hidden from readers', () => {
+  it('draws three lanes, nine gilt knots and nine own-event dots, hidden from readers', () => {
     expect(html).toMatch(/^<svg[^>]*aria-hidden="true"/);
     expect(html.match(/<path /g)).toHaveLength(3);
     expect(html.match(new RegExp(`<circle[^>]*class="${String(styles.knot)}"`, 'g'))).toHaveLength(
@@ -29,6 +29,9 @@ describe('HeroWeave', () => {
   });
 
   it('sits beside the dictionary entry in the home hero', () => {
-    expect(renderToStaticMarkup(<HomeHero />)).toContain(html);
+    // The mask's id differs from one render to the next, so both are compared without it.
+    const withoutIds = (markup: string) =>
+      markup.replace(/id="[^"]*"/g, 'id').replace(/url\(#[^)]*\)/g, 'url');
+    expect(withoutIds(renderToStaticMarkup(<HomeHero />))).toContain(withoutIds(html));
   });
 });

@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 import { strings } from '@/shared/strings';
 
 import styles from './hero-weave.module.css';
@@ -59,6 +61,7 @@ const BOUNDARIES = [136.9, 315.7];
 const LABEL_X = [14, 144.9, 323.7];
 
 export function HeroWeave() {
+  const fade = useId();
   return (
     <svg
       viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}
@@ -73,15 +76,33 @@ export function HeroWeave() {
           {name}
         </text>
       ))}
-      {THREADS.map(({ className, d }) => (
-        <path key={d} d={d} className={[styles.thread, className].join(' ')} />
-      ))}
-      {DOTS.map(({ className, x, y }) => (
-        <circle key={x} cx={x} cy={y} r="4.5" className={[styles.dot, className].join(' ')} />
-      ))}
-      {KNOTS.map(([x, y]) => (
-        <circle key={x} cx={x} cy={y} r="6.5" className={styles.knot} />
-      ))}
+      <defs>
+        {/* The lanes run on past the left edge, so they fade in there instead of starting short. */}
+        <linearGradient id={`${fade}-ramp`} x2={WIDTH} gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="black" />
+          <stop offset="0.06" stopColor="white" />
+        </linearGradient>
+        <mask id={fade}>
+          <rect width={WIDTH} height={HEIGHT} fill={`url(#${fade}-ramp)`} />
+        </mask>
+      </defs>
+      <g mask={`url(#${fade})`}>
+        {THREADS.map(({ className, d }) => (
+          <path key={d} d={d} className={[styles.thread, className].join(' ')} />
+        ))}
+        {DOTS.map(({ className, x, y }) => (
+          <circle
+            key={`${String(x)},${String(y)}`}
+            cx={x}
+            cy={y}
+            r="4.5"
+            className={[styles.dot, className].join(' ')}
+          />
+        ))}
+        {KNOTS.map(([x, y]) => (
+          <circle key={`${String(x)},${String(y)}`} cx={x} cy={y} r="6.5" className={styles.knot} />
+        ))}
+      </g>
     </svg>
   );
 }
