@@ -7,7 +7,14 @@ import type { NumrangeBounds } from '@/shared/model';
 
 import type { PublicDeps } from './deps';
 import { readReleaseTimeline } from './release-timeline';
-import { PERIOD_PEOPLE, busiestIn, getWeavePeriods } from './weave-periods';
+import {
+  PERIOD_PEOPLE,
+  busiestIn,
+  getWeavePeriods,
+  parentsOf,
+  periodNeighbours,
+} from './weave-periods';
+import type { WeavePeriod } from './weave-periods';
 
 /** The window a CE year (or years, `from` to `to`) spans, as the release stores one. */
 function years(from: number, to: number = from): NumrangeBounds {
@@ -310,5 +317,101 @@ describe('busiestIn, the one count of a period and of years', () => {
         { id: 'u', name: 'ʿUmar', events: 2 },
       ],
     });
+  });
+});
+
+describe('the parent of a period', () => {
+  const since = (from: number): NumrangeBounds => ({
+    lower: years(from).lower,
+    lowerInclusive: true,
+    upper: null,
+    upperInclusive: false,
+  });
+  const parents = (extents: Record<string, NumrangeBounds>) =>
+    parentsOf(Object.entries(extents).map(([id, extent]) => ({ id, extent })));
+
+  it('is the period it lies inside, and none for a top-level period', () => {
+    expect(
+      parents({ before: years(570, 609), meccan: years(610, 622), grief: years(619) }),
+    ).toEqual([null, null, 'meccan']);
+  });
+
+  it('is the innermost of the periods it lies inside', () => {
+    expect(parents({ all: years(570, 632), meccan: years(610, 622), grief: years(619) })).toEqual([
+      null,
+      'all',
+      'meccan',
+    ]);
+  });
+
+  it('puts the earlier of two periods with the same extent above the later, never both ways', () => {
+    expect(parents({ first: years(610, 622), second: years(610, 622), grief: years(619) })).toEqual(
+      [null, 'first', 'second'],
+    );
+  });
+
+  it('is never a period open on a side, which nests nothing, and a period open on a side has none', () => {
+    expect(parents({ meccan: years(610, 622), caliphate: since(632), late: years(700) })).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    expect(parents({ caliphate: since(632), umar: years(634, 644) })).toEqual([null, null]);
+  });
+
+  it('is set on each period of a release', async () => {
+    const result = await read({
+      periods: {
+        meccan: ['Meccan period', years(610, 622)],
+        grief: ['Year of grief', years(619)],
+      },
+      events: {},
+      taking: {},
+    });
+    expect(result.periods.map((period) => period.parent)).toEqual([null, 'meccan']);
+  });
+});
+
+describe('the periods either side of a period', () => {
+  const at = (id: string, parent: string | null = null): WeavePeriod => ({
+    id,
+    name: id,
+    extent: years(600),
+    years: null,
+    parent,
+    events: 0,
+    busiest: [],
+  });
+  // Time order: before, meccan, (grief inside meccan, then hijra inside meccan), medinan, caliphate.
+  const list = [
+    at('before'),
+    at('meccan'),
+    at('grief', 'meccan'),
+    at('hijra', 'meccan'),
+    at('medinan'),
+    at('caliphate'),
+  ];
+  const beside = (id: string) => {
+    const period = list.find((one) => one.id === id);
+    if (period === undefined) {
+      throw new Error(`no period ${id}`);
+    }
+    const { previous, next } = periodNeighbours(period, list);
+    return [previous?.id ?? null, next?.id ?? null];
+  };
+
+  it("skips a nested period for its parent's neighbours", () => {
+    expect(beside('meccan')).toEqual(['before', 'medinan']);
+    expect(beside('medinan')).toEqual(['meccan', 'caliphate']);
+  });
+
+  it("takes a nested period's siblings, and none beyond the parent", () => {
+    expect(beside('grief')).toEqual([null, 'hijra']);
+    expect(beside('hijra')).toEqual(['grief', null]);
+  });
+
+  it('has no neighbour at the ends of the top-level periods', () => {
+    expect(beside('before')).toEqual([null, 'meccan']);
+    expect(beside('caliphate')).toEqual(['medinan', null]);
   });
 });

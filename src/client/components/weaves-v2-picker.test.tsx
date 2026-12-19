@@ -34,12 +34,14 @@ const MECCAN: PeriodOption = {
   id: id(20),
   name: 'Meccan period',
   years: { ce: '610–622 CE', ah: null },
+  parent: null,
   events: 7,
 };
 const MEDINAN: PeriodOption = {
   id: id(21),
   name: 'Medinan period',
   years: { ce: '622–632 CE', ah: null },
+  parent: null,
   events: 5,
 };
 const periods = [MECCAN, MEDINAN];

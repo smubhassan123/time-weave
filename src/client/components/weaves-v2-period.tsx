@@ -9,6 +9,8 @@ export interface PeriodOption {
   readonly id: string;
   readonly name: string;
   readonly years: DateWords | null;
+  /** The id of the period it lies inside, or `null` for a top-level period (M97). */
+  readonly parent: string | null;
   readonly events: number;
 }
 
