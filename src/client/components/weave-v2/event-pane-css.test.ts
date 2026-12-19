@@ -33,6 +33,13 @@ describe('the event pane’s styles (M88)', () => {
     expect(pane).not.toContain('.arrows');
   });
 
+  it('stacks the tray’s earlier and later buttons at the bottom right, and keeps them there while it scrolls', () => {
+    expect(pane).toMatch(
+      /\.steps\s*\{[^}]*position: sticky;[^}]*bottom: 0;[^}]*flex-direction: column;[^}]*align-self: flex-end;/,
+    );
+    expect(pane).toMatch(/\.steps \.round\s*\{[^}]*width: 40px;[^}]*height: 40px;/);
+  });
+
   it('draws the bar 12px wide with a column-resize cursor, and no touch scrolling from it', () => {
     expect(bar).toMatch(
       /\.bar\s*\{[^}]*width: 12px;[^}]*cursor: col-resize;[^}]*touch-action: none;/,
