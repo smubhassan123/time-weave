@@ -1,6 +1,6 @@
 # M94 — Weave v2: everyone's events in a period or range of years
 
-[← M93](m93-weave-v2-date-range.md) · [All milestones](README.md)
+[← M93](m93-weave-v2-date-range.md) · [All milestones](README.md) · [M95 →](m95-tidy-periods.md)
 
 | Module | Plan phase | Depends on |
 |---|---|---|
