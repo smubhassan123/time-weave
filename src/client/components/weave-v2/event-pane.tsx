@@ -227,7 +227,7 @@ function Loaded(props: OpenEventProps) {
   }
 }
 
-/** The people, the opening lines, the passage count and "Read this event". */
+/** The people, the opening lines and the passage count. */
 function Body(props: OpenEventProps) {
   return (
     <>
@@ -235,14 +235,20 @@ function Body(props: OpenEventProps) {
       {props.passages === 0 ? null : (
         <p className={styles.passages}>{plural(props.passages, text.passages)}</p>
       )}
-      <a className={styles.read} href={readHref(props)} target="_blank" rel="noopener">
-        {text.read}
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M8 4H4v12h12v-4M11 4h5v5M16 4l-7 7" />
-        </svg>
-        <span className="visually-hidden"> {text.newTab}</span>
-      </a>
     </>
+  );
+}
+
+/** "Read this event", in a new tab. */
+function ReadLink(props: OpenEventProps) {
+  return (
+    <a className={styles.read} href={readHref(props)} target="_blank" rel="noopener">
+      {text.read}
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M8 4H4v12h12v-4M11 4h5v5M16 4l-7 7" />
+      </svg>
+      <span className="visually-hidden"> {text.newTab}</span>
+    </a>
   );
 }
 
@@ -280,15 +286,16 @@ export function EventPane({
     >
       <Head {...props} stepsInHead />
       <Body {...props} />
+      <ReadLink {...props} />
     </aside>
   );
 }
 
 /**
  * The open event on a phone (M88): the shared `Sheet` as a bottom tray with the same content. Its
- * handle, a tap outside it and Escape close it, as for every sheet. Only Close is at the top: the
- * earlier and later buttons are stacked at the bottom right, within reach of a thumb, and stay
- * there while the tray scrolls.
+ * handle, a tap outside it and Escape close it, as for every sheet. Only Close is at the top. At the
+ * bottom, "Read this event" is on the left and the earlier and later buttons are stacked on the
+ * right, within reach of a thumb; they stay at the bottom of the tray while it scrolls.
  */
 export function EventTray(props: OpenEventProps): ReactNode {
   return (
@@ -300,8 +307,11 @@ export function EventTray(props: OpenEventProps): ReactNode {
       headerOnPaper
     >
       <Body {...props} />
-      <div className={styles.steps}>
-        <StepButtons canStep={props.canStep} onStep={props.onStep} />
+      <div className={styles.foot}>
+        <ReadLink {...props} />
+        <div className={styles.steps}>
+          <StepButtons canStep={props.canStep} onStep={props.onStep} />
+        </div>
       </div>
     </Sheet>
   );
