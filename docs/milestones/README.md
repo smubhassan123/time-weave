@@ -316,6 +316,16 @@ Weave v2 can show one period (M87) but no range of years and no list of everyone
 | M93 | [Weave v2: see a range of years](m93-weave-v2-date-range.md) | public UI, server, shared | M87, M90, M91 | `?since=` / `?until=` in year words; "Years" dialog in the toolbar and on the landing; certain rows woven, the rest under "Might fall in these years"; busiest people when no lives. |
 | M94 | [Weave v2: everyone's events in a period or range of years](m94-weave-v2-everyones-events.md) | public UI, server | M93 | `?everyone=1` lists every event of the window in time order, from one cached timeline per release; "Everyone's events (K)" on period and range headers. |
 
+### Periods of history across lives (Mubashir, 2026-12-19)
+
+Periods such as Before prophethood, Meccan and Medinan should hold every person's events, not only the Prophet's ﷺ. The model already has this kind of event (`period`: "a period across all threads"), but the data doesn't use it that way. The book import made 30 stories into periods, and Meccan/Medinan are one-life phases. The person picked "periods of history" (option A) over adding everyone as a participant. They also asked for a separate clean-up milestone. Readers see two words: *period* for history and *chapter* for one life, with one level of headings. Build M95 first. Its import file gives M96 and M97 real data. Then M96 and M97 can run in parallel.
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M95 | [Periods of history: tidy the period events and their conventions](m95-tidy-periods.md) | author UI, server, data | M25, M30 | Import defaults durations to `event`; "Show it as" says period = history, phase = one life's chapter; "Inside a period" offers periods; an import file that keeps only Before prophethood, Meccan and Medinan as periods and dates the Hijra. |
+| M96 | [Reading page: every life read through the periods of history](m96-reading-page-periods.md) | public UI, server, shared | M59, M66, M77, M78, M95 | Contents API gives each event its period; lives with no chapters are grouped by period; chapters say which period they are in; "Where this sits" names the period. |
+| M97 | [Weave v2: suggest and step through the periods of history](m97-weave-v2-history-periods.md) | public UI, server | M85, M87, M95 | Suggested periods are the top-level bounded periods in time order; previous/next skip nested periods (closes FU-245). |
+
 ### Testing
 
 | # | Milestone | Module | Depends on | What it does |
