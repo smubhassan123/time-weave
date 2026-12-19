@@ -521,14 +521,20 @@ describe('the tray on a phone', () => {
     expect(addressOpen()).toBe(BADR);
   });
 
-  it('has the same head, with the three buttons on one line', async () => {
+  it('has only Close at the top, and the earlier and later buttons stacked after the read link', async () => {
     const page = await view({ state: { entities: [A, B, C], open: BADR } });
     const open = tray(page);
     const close = button(open, 'Close the event');
     expect(
       [...found(close.parentElement).children].map((child) => child.getAttribute('aria-label')),
-    ).toEqual(['Earlier event', 'Later event', 'Close the event']);
+    ).toEqual(['Close the event']);
     expect(open.textContent).toContain('Selected event');
+    const steps = found(button(open, 'Earlier event').parentElement);
+    expect([...steps.children].map((child) => child.getAttribute('aria-label'))).toEqual([
+      'Earlier event',
+      'Later event',
+    ]);
+    expect(steps.previousElementSibling).toBe(readLink(open));
   });
 
   it('steps to the earlier and later events, scrolling the canvas to them', async () => {

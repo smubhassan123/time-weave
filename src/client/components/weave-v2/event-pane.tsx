@@ -81,29 +81,47 @@ function RoundButton({
   );
 }
 
-/** What is at the top: "Selected event" with the earlier, later and close buttons on one line, then the title, the date and period. */
-function Head({ row, canStep, onStep, onClose }: OpenEventProps) {
+/** The earlier and later buttons. */
+function StepButtons({ canStep, onStep }: Pick<OpenEventProps, 'canStep' | 'onStep'>) {
+  return (
+    <>
+      <RoundButton
+        label={text.earlier}
+        path="M5 12.5l5-5 5 5"
+        disabled={!canStep.earlier}
+        onClick={() => {
+          onStep(-1);
+        }}
+      />
+      <RoundButton
+        label={text.later}
+        path="M5 7.5l5 5 5-5"
+        disabled={!canStep.later}
+        onClick={() => {
+          onStep(1);
+        }}
+      />
+    </>
+  );
+}
+
+/**
+ * What is at the top: "Selected event" with the close button on its line (and, in the web pane, the
+ * earlier and later buttons before it), then the title, the date and period.
+ */
+function Head({
+  row,
+  canStep,
+  onStep,
+  onClose,
+  stepsInHead,
+}: OpenEventProps & { readonly stepsInHead: boolean }) {
   return (
     <div className={styles.head}>
       <div className={styles.rubricLine}>
         <span className={styles.rubric}>{text.rubric}</span>
         <div className={styles.buttons}>
-          <RoundButton
-            label={text.earlier}
-            path="M5 12.5l5-5 5 5"
-            disabled={!canStep.earlier}
-            onClick={() => {
-              onStep(-1);
-            }}
-          />
-          <RoundButton
-            label={text.later}
-            path="M5 7.5l5 5 5-5"
-            disabled={!canStep.later}
-            onClick={() => {
-              onStep(1);
-            }}
-          />
+          {stepsInHead ? <StepButtons canStep={canStep} onStep={onStep} /> : null}
           <RoundButton label={text.close} path="M5 5l10 10M15 5L5 15" onClick={onClose} />
         </div>
       </div>
@@ -260,7 +278,7 @@ export function EventPane({
       style={width === null ? undefined : { width }}
       onKeyDown={closeOnEscape}
     >
-      <Head {...props} />
+      <Head {...props} stepsInHead />
       <Body {...props} />
     </aside>
   );
@@ -268,7 +286,9 @@ export function EventPane({
 
 /**
  * The open event on a phone (M88): the shared `Sheet` as a bottom tray with the same content. Its
- * handle, a tap outside it and Escape close it, as for every sheet.
+ * handle, a tap outside it and Escape close it, as for every sheet. Only Close is at the top: the
+ * earlier and later buttons are stacked at the bottom right, within reach of a thumb, and stay
+ * there while the tray scrolls.
  */
 export function EventTray(props: OpenEventProps): ReactNode {
   return (
@@ -276,10 +296,13 @@ export function EventTray(props: OpenEventProps): ReactNode {
       open
       onClose={props.onClose}
       title={props.row.title}
-      header={<Head {...props} />}
+      header={<Head {...props} stepsInHead={false} />}
       headerOnPaper
     >
       <Body {...props} />
+      <div className={styles.steps}>
+        <StepButtons canStep={props.canStep} onStep={props.onStep} />
+      </div>
     </Sheet>
   );
 }
