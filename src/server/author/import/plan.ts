@@ -827,10 +827,7 @@ function planEvents(state: State, rows: ImportRecords['events'], nameLookup: Nam
       continue;
     }
     const kind = given(record.kind, current?.kind ?? 'momentary');
-    const displayClass = given(
-      record.displayClass,
-      current?.displayClass ?? (kind === 'duration' ? 'period' : 'event'),
-    );
+    const displayClass = given(record.displayClass, current?.displayClass ?? 'event');
     if (displayClass === 'lifespan') {
       fail(state, 'events', row, 'displayClass', text.lifespanDisplay);
       continue;

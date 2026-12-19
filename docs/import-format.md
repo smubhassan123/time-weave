@@ -120,7 +120,7 @@ A new entity is created with its **lifespan event**, whose slug is the entity's 
 | `titleAr`, `summary` | Text. |
 | `body` | Markdown. |
 | `kind` | `momentary` (the default) or `duration`. |
-| `displayClass` | `event`, `period`, `phase`, `tenure`, or `residence`. Defaults to `event` for a momentary event and `period` for a duration. An entity's own lifespan event cannot be imported here. |
+| `displayClass` | `event`, `period`, `phase`, `tenure`, or `residence`. Defaults to `event`, for a duration as well as a moment; a period (`period`) or a chapter of one life (`phase`) is only what the file says. An event already in the workspace keeps its class when the file leaves it out. An entity's own lifespan event cannot be imported here. |
 | `look` | A page look key; `default` if left out. |
 | `place` | A place of the workspace, by its name (exact; accents and case do not matter) or its id. More than one place with the name, or none, is an error: **an import never makes a place**. `null` clears it; left out, an event keeps its place. |
 | `sourceIds` | Sources the event cites. |

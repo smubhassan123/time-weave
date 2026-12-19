@@ -15,11 +15,15 @@ import type {
   ElapsedDefinition,
   Endpoint,
   EventKind,
+  EventListItem,
   ProductRule,
   SourceCalendar,
   TimingRule,
 } from '@/shared/model';
 import { strings } from '@/shared/strings';
+
+import { inTimelineOrder } from './path-timing';
+import type { TimingOfEvents } from './path-timing';
 
 const text = strings.author.event.rules;
 
@@ -210,6 +214,41 @@ export function newEventRuleDraft(kind: NewEventRuleKind, id: string): EventRule
 /** "Inside a period": this event happened inside `otherId` (a phase, a period). */
 export function insideRuleDraft(id: string, otherId: string): EventRuleDraft {
   return { ...order('inside', otherId), id, citations: [] };
+}
+
+/**
+ * The periods and phases "Inside a period" offers for this event: not the event itself and not one
+ * it is inside already. Periods come first, then phases, each group in time order (by the earliest
+ * the rules let it begin). One with no earliest start follows the dated ones, in the order it came,
+ * never in a guessed place.
+ */
+export function insidePeriodChoices(
+  events: readonly EventListItem[],
+  eventId: string,
+  rules: readonly EventRuleDraft[],
+  timing: TimingOfEvents,
+): EventListItem[] {
+  const insideIds = new Set(
+    rules.flatMap((rule) =>
+      rule.kind === 'order' && rule.relation === 'inside' ? [rule.otherId] : [],
+    ),
+  );
+  const open = events.filter((event) => event.id !== eventId && !insideIds.has(event.id));
+  return (['period', 'phase'] as const).flatMap((displayClass) => {
+    const group = open.filter((event) => event.displayClass === displayClass);
+    const byId = new Map(group.map((event) => [event.id, event]));
+    const dated = inTimelineOrder(
+      group
+        .filter((event) => (timing.get(event.id)?.start.lower ?? null) !== null)
+        .map((e) => e.id),
+      timing,
+    );
+    const datedIds = new Set(dated);
+    return [
+      ...dated.flatMap((id) => byId.get(id) ?? []),
+      ...group.filter((event) => !datedIds.has(event.id)),
+    ];
+  });
 }
 
 export type RuleResult =

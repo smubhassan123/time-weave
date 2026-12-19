@@ -60,6 +60,7 @@ import { SimilarEventsCard } from './similar-events-card';
 import { SourceCitations } from './source-citations-field';
 import { StorySection } from './story-section';
 import { planSubEvent, withKeptAccount } from './sub-event';
+import { usePathTiming } from './use-path-timing';
 import { useReleasePin } from './use-release-pin';
 import { useSaveOnLeave } from './use-save-on-leave';
 import { useSourceCatalog } from './use-source-catalog';
@@ -100,6 +101,7 @@ export function EventEditor({
 }) {
   const router = useRouter();
   const { check, report } = useAuthorCheck();
+  const { timing } = usePathTiming(check);
   const [saveState, save] = useApiAction(authorApi.saveEdit);
   const [subEventState, saveSubEvent] = useApiAction(authorApi.saveEdit);
   const [eventId, setEventId] = useState(() => data?.id ?? crypto.randomUUID());
@@ -427,7 +429,7 @@ export function EventEditor({
               value={form.kind === 'momentary' ? 'event' : form.displayClass}
               options={optionsOf(SHOWN_AS, text.what.displayClasses)}
               disabled={form.kind === 'momentary'}
-              note={form.kind === 'momentary' ? text.what.showAsMoment : undefined}
+              note={form.kind === 'momentary' ? text.what.showAsMoment : text.what.showAsHelp}
               onChange={(raw) => {
                 update({ displayClass: choose(SHOWN_AS, raw) ?? form.displayClass });
               }}
@@ -453,6 +455,7 @@ export function EventEditor({
           rules={form.rules}
           events={options.events}
           catalog={catalog}
+          timing={timing}
           ruleErrors={errors?.rules ?? {}}
           newRuleId={() => crypto.randomUUID()}
           onRulesChange={(rules) => {

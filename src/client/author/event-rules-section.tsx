@@ -8,17 +8,23 @@ import { strings } from '@/shared/strings';
 
 import { eventLabels } from './event-labels';
 import { EventRuleCard } from './event-rule-card';
-import { NEW_RULE_KINDS, insideRuleDraft, newEventRuleDraft } from './event-rules';
+import {
+  NEW_RULE_KINDS,
+  insidePeriodChoices,
+  insideRuleDraft,
+  newEventRuleDraft,
+} from './event-rules';
 import type { EventRuleDraft, NewEventRuleKind } from './event-rules';
 import styles from './form-controls.module.css';
+import type { TimingOfEvents } from './path-timing';
 import type { SourceCatalog } from './source-citations';
 
 const text = strings.author.event.editor;
 
 /**
  * "2 · When" (W6t section 2): every timing rule of the event as a card, and "+ Add a timing rule"
- * for a date, an order, a gap, a duration, or an age. Under it, one click for each phase puts the
- * event inside it, which is how reading chapters collect events. A missing date stays missing:
+ * for a date, an order, a gap, a duration, or an age. Under it, one click for each period or phase
+ * puts the event inside it, which is how periods and reading chapters collect events. A missing date stays missing:
  * with no rules the event has no dates.
  */
 export function EventRulesSection({
@@ -27,6 +33,7 @@ export function EventRulesSection({
   rules,
   events,
   catalog,
+  timing,
   ruleErrors,
   newRuleId,
   onRulesChange,
@@ -38,6 +45,8 @@ export function EventRulesSection({
   readonly events: readonly EventListItem[];
   /** The sources a rule can cite. */
   readonly catalog: SourceCatalog;
+  /** When the rules let each event begin, to offer the periods in time order. */
+  readonly timing: TimingOfEvents;
   readonly ruleErrors: Readonly<Record<string, string>>;
   /** A fresh id for a rule the author adds. */
   readonly newRuleId: () => string;
@@ -48,15 +57,7 @@ export function EventRulesSection({
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
   const labels = eventLabels(events, eventId);
   const ctx = { eventId, kind };
-  // The phases this event is not inside yet (a phase is never offered for itself).
-  const insideIds = new Set(
-    rules.flatMap((rule) =>
-      rule.kind === 'order' && rule.relation === 'inside' ? [rule.otherId] : [],
-    ),
-  );
-  const phases = events.filter(
-    (event) => event.displayClass === 'phase' && event.id !== eventId && !insideIds.has(event.id),
-  );
+  const periods = insidePeriodChoices(events, eventId, rules, timing);
   // A moment has no length to give.
   const offered = NEW_RULE_KINDS.filter((rule) => kind === 'duration' || rule !== 'duration');
 
@@ -67,8 +68,8 @@ export function EventRulesSection({
     setMenuOpen(false);
   }
 
-  function addInside(phaseId: string) {
-    onRulesChange([...rules, insideRuleDraft(newRuleId(), phaseId)]);
+  function addInside(periodId: string) {
+    onRulesChange([...rules, insideRuleDraft(newRuleId(), periodId)]);
   }
 
   return (
@@ -113,20 +114,20 @@ export function EventRulesSection({
         </button>
         <span className={styles.note}>{text.when.addNote}</span>
       </div>
-      {phases.length > 0 && (
+      {periods.length > 0 && (
         <div className={styles.actions}>
           <span className={styles.note}>{text.when.inside}</span>
-          {phases.map((phase) => (
+          {periods.map((period) => (
             <button
-              key={phase.id}
+              key={period.id}
               type="button"
               className={styles.pillButton}
-              aria-label={fillTemplate(text.when.insideButton, { title: phase.title })}
+              aria-label={fillTemplate(text.when.insideButton, { title: period.title })}
               onClick={() => {
-                addInside(phase.id);
+                addInside(period.id);
               }}
             >
-              {phase.title}
+              {period.title}
             </button>
           ))}
         </div>

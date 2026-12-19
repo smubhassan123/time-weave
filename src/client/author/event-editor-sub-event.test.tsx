@@ -47,6 +47,9 @@ vi.mock('@/client/api/author-api', () => ({
     saveEdit,
     check: vi.fn(() => Promise.resolve({ ok: true, data: consistent })),
     eventOrder,
+    pathTiming: vi.fn(() =>
+      Promise.resolve({ ok: true, data: { status: 'unavailable', reason: 'validation' } }),
+    ),
     saveWorkingCopy: vi.fn(() => Promise.resolve({ ok: true, data: { updatedAt: 'now' } })),
   },
 }));

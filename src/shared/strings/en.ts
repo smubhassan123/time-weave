@@ -1861,12 +1861,14 @@ export const en = {
           showAs: 'Show it as',
           displayClasses: {
             event: 'An event on each thread',
-            period: 'A period across all threads',
-            phase: 'A phase of one thread',
+            period: 'A period of history, across all lives',
+            phase: 'A chapter of one life',
             tenure: 'A tenure (an office held)',
             residence: 'A residence',
           },
           showAsMoment: 'A moment is always shown as an event.',
+          showAsHelp:
+            'A period holds every event dated inside it, whoever took part. It needs no people.',
           place: 'Place',
           placeNone: 'No place',
           placeNote: 'Chosen from the places already in the workspace.',
