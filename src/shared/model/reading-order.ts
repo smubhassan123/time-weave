@@ -7,11 +7,25 @@ import { readMarkOf } from './reader-cookie';
  * so the server page and the browser work out the same answers.
  */
 
-/** One event of a life's reading order, with the chapter the engine entails it lies in, if any. */
+/**
+ * One event of a life's reading order, with the chapter the engine entails it lies in, if any,
+ * and the period of history it is in (entailed, or its whole window lies inside), if any.
+ */
 export interface ReadingStep {
   readonly id: string;
   readonly chapterId: string | null;
+  readonly periodId: string | null;
 }
+
+/**
+ * What a life's events are grouped under, one level only: a life with chapters of its own reads
+ * as those (`chapter`), any other as the periods of history (`period`).
+ */
+export type HeadingKind = 'chapter' | 'period';
+
+/** The heading of a kind that an event is under, or `null` when it is under none. */
+export const headingOf = (step: ReadingStep, kind: HeadingKind): string | null =>
+  kind === 'period' ? step.periodId : step.chapterId;
 
 /**
  * The events in the order they are read: those the order places, then the undated ones, which
@@ -64,41 +78,53 @@ export function openingPlace<T extends { readonly id: string }>(
   return wanted ?? (first === undefined ? null : readingPlace(steps, first.id));
 }
 
-/** Events under one chapter (`null`: none the engine entails). */
-export interface ChapterRun<T> {
-  readonly chapterId: string | null;
+/** Events under one heading of `HeadingKind` (`null`: none the engine entails, or the release gives). */
+export interface HeadingRun<T> {
+  readonly headingId: string | null;
   readonly steps: readonly T[];
 }
 
 /**
  * The events of a life in time order grouped as the contents shows them: one group for each
- * chapter, with its events in reading order, and one group for the events no chapter is entailed
- * to hold. A group stands where its first event is read, so the contents start where reading
- * does. A chapter heading never covers an event the engine does not entail is inside it.
+ * heading, with its events in reading order, and one group for the events no heading holds. The
+ * groups of chapters stand where their first event is read, so the contents start where reading
+ * does; the groups of periods stand in the periods' own time order, with the events in none
+ * last. A heading never covers an event the engine does not entail is inside it, or the release
+ * does not give.
  */
 export function groupByChapter<T extends ReadingStep>(
   steps: readonly T[],
-  chapterIds: readonly string[],
-): ChapterRun<T>[] {
-  const known = new Set(chapterIds);
+  headingIds: readonly string[],
+  kind: HeadingKind,
+): HeadingRun<T>[] {
+  const known = new Set(headingIds);
   const groups = new Map<string | null, T[]>();
   for (const step of steps) {
-    const chapterId = step.chapterId !== null && known.has(step.chapterId) ? step.chapterId : null;
-    groups.set(chapterId, [...(groups.get(chapterId) ?? []), step]);
+    const found = headingOf(step, kind);
+    const headingId = found !== null && known.has(found) ? found : null;
+    groups.set(headingId, [...(groups.get(headingId) ?? []), step]);
   }
-  return [...groups].map(([chapterId, grouped]) => ({ chapterId, steps: grouped }));
+  const order = kind === 'period' ? [...headingIds, null] : [...groups.keys()];
+  return order.flatMap((headingId) => {
+    const grouped = groups.get(headingId);
+    return grouped === undefined ? [] : [{ headingId, steps: grouped }];
+  });
 }
 
 /**
  * The events of the author's telling grouped as it is read: a new group starts whenever the
- * chapter changes, so the sequence the author chose is kept and a chapter can come back.
+ * heading changes, so the sequence the author chose is kept and a heading can come back.
  */
-export function runsByChapter<T extends ReadingStep>(steps: readonly T[]): ChapterRun<T>[] {
-  const runs: { chapterId: string | null; steps: T[] }[] = [];
+export function runsByChapter<T extends ReadingStep>(
+  steps: readonly T[],
+  kind: HeadingKind,
+): HeadingRun<T>[] {
+  const runs: { headingId: string | null; steps: T[] }[] = [];
   for (const step of steps) {
     const last = runs[runs.length - 1];
-    if (last?.chapterId !== step.chapterId) {
-      runs.push({ chapterId: step.chapterId, steps: [step] });
+    const headingId = headingOf(step, kind);
+    if (last?.headingId !== headingId) {
+      runs.push({ headingId, steps: [step] });
     } else {
       last.steps.push(step);
     }
@@ -108,15 +134,16 @@ export function runsByChapter<T extends ReadingStep>(steps: readonly T[]): Chapt
 
 /**
  * The events of a life as the contents groups them: the author's telling keeps its own sequence
- * (`runsByChapter`), time order reads as chapters (`groupByChapter`). `order` is `undefined` for
+ * (`runsByChapter`), time order reads as headings (`groupByChapter`). `order` is `undefined` for
  * a list that has no telling, such as a reading path's steps.
  */
 export function chapterGroups<T extends ReadingStep>(
   order: ContentsOrder | undefined,
   steps: readonly T[],
-  chapterIds: readonly string[],
-): ChapterRun<T>[] {
-  return order === 'telling' ? runsByChapter(steps) : groupByChapter(steps, chapterIds);
+  headingIds: readonly string[],
+  kind: HeadingKind,
+): HeadingRun<T>[] {
+  return order === 'telling' ? runsByChapter(steps, kind) : groupByChapter(steps, headingIds, kind);
 }
 
 /** What the contents shows beside an event: the one being read, one read before, or not yet. */
@@ -215,10 +242,10 @@ export function firstEvents<T extends { readonly id: string }>(
   return { shown: steps.slice(0, count), more: steps.slice(count) };
 }
 
-/** One chapter's stretch of the life's timeline: how many events it holds, and whether the reader is in it. */
+/** One heading's stretch of the life's timeline: how many events it holds, and whether the reader is in it. */
 export interface TimelineSegment {
-  /** `null`: the events no chapter is entailed to hold, and the undated ones. */
-  readonly chapterId: string | null;
+  /** `null`: the events no heading is entailed to hold, and the undated ones. */
+  readonly headingId: string | null;
   readonly events: number;
   readonly current: boolean;
   /** Where the event being read stands among this chapter's events, 0 to 1; `null` in the others. */
@@ -227,27 +254,28 @@ export interface TimelineSegment {
 
 /**
  * Where an event sits in its life (W2's "Where this sits in the life", M2's progress): one
- * segment for each chapter that holds events, in the chapters' time order, then one for the
- * events no chapter holds. A segment is as long as the events it holds, so the timeline shows
- * which chapter the event is in and how far through it, and never a date the release does not
+ * segment for each heading that holds events, in the headings' time order, then one for the
+ * events no heading holds. A segment is as long as the events it holds, so the timeline shows
+ * which heading the event is in and how far through it, and never a date the release does not
  * have. `steps` is the life's events in any one order; `[]` when the event is not among them.
  */
 export function lifeTimeline(
   steps: readonly ReadingStep[],
-  chapterIds: readonly string[],
+  headingIds: readonly string[],
   currentId: string,
+  kind: HeadingKind,
 ): TimelineSegment[] {
   if (!steps.some((step) => step.id === currentId)) {
     return [];
   }
-  const groups = groupByChapter(steps, chapterIds);
-  const inOrder = [...chapterIds, null].flatMap(
-    (id) => groups.find((g) => g.chapterId === id) ?? [],
+  const groups = groupByChapter(steps, headingIds, kind);
+  const inOrder = [...headingIds, null].flatMap(
+    (id) => groups.find((g) => g.headingId === id) ?? [],
   );
   return inOrder.map((group) => {
     const index = group.steps.findIndex((step) => step.id === currentId);
     return {
-      chapterId: group.chapterId,
+      headingId: group.headingId,
       events: group.steps.length,
       current: index !== -1,
       here: index === -1 ? null : (index + 0.5) / group.steps.length,

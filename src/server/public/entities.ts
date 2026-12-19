@@ -4,7 +4,7 @@ import { AppError } from '@/server/http';
 import type { EntityRecord } from '@/server/repo/public-content';
 import type { PublishedRelease } from '@/server/repo/public-release';
 import type { PublicResolvedEvent } from '@/server/repo/public-timing';
-import { entityNamesSchema, entityTypeSchema, extentWithin } from '@/shared/model';
+import { entityNamesSchema, entityTypeSchema, extentWithin, extentsOverlap } from '@/shared/model';
 import type { ContentsOrder, ContentsResponse, EntityResponse, EventSummary } from '@/shared/model';
 import { pointId } from '@/shared/timing';
 
@@ -125,15 +125,47 @@ export async function getEntity(
 }
 
 /** Whether `outer` is entailed to contain `inner`: `outer.start <= inner.start` and `inner.end <= outer.end`. */
-function contains(stored: StoredQueries, outer: string, inner: string): boolean {
+function contains(stored: StoredQueries | undefined, outer: string, inner: string): boolean {
   const [start, end] = [pointId(outer, 'start'), pointId(outer, 'end')];
   const [innerStart, innerEnd] = [pointId(inner, 'start'), pointId(inner, 'end')];
   return (
+    stored !== undefined &&
     [start, end, innerStart, innerEnd].every(stored.hasPoint) &&
     stored.queries.entails(start, innerStart, false) &&
     stored.queries.entails(innerEnd, end, false)
   );
 }
+
+/** Whether `a` is entailed to share a stretch of time with `b`: each starts strictly before the other ends. */
+function overlaps(stored: StoredQueries | undefined, a: string, b: string): boolean {
+  const [start, end] = [pointId(a, 'start'), pointId(a, 'end')];
+  const [otherStart, otherEnd] = [pointId(b, 'start'), pointId(b, 'end')];
+  return (
+    stored !== undefined &&
+    [start, end, otherStart, otherEnd].every(stored.hasPoint) &&
+    stored.queries.entails(start, otherEnd, true) &&
+    stored.queries.entails(otherStart, end, true)
+  );
+}
+
+/** Whether `outer` certainly holds `inner`, as a chapter or a period says it. */
+type Holds = (outer: PublicResolvedEvent, inner: PublicResolvedEvent) => boolean;
+
+/** A chapter holds an event only when the engine entails it. */
+const chapterHolds =
+  (stored: StoredQueries | undefined): Holds =>
+  (outer, inner) =>
+    contains(stored, outer.eventId, inner.eventId);
+
+/**
+ * A period holds an event when the engine entails it, or when the whole window the event may
+ * fall in lies inside the period's: a period is a stretch of the calendar, whoever took part.
+ */
+const periodHolds =
+  (stored: StoredQueries | undefined): Holds =>
+  (outer, inner) =>
+    extentWithin(inner.possibleExtent, outer.possibleExtent) ||
+    contains(stored, outer.eventId, inner.eventId);
 
 /**
  * The chapters that may contain each event: those with a window that allows it, and (for an
@@ -171,28 +203,20 @@ function chapterComponents(
 }
 
 /**
- * The chapter each event lies in: the innermost chapter the engine ENTAILS it is inside (plan
- * 9.4). A chapter that may contain the event but is not entailed to is not a chapter of it: the
- * answer is `null`, never a guess (invariant 11).
+ * The chapter (or period) each event lies in: the innermost one the engine ENTAILS it is inside
+ * (plan 9.4), or that `holds` says so for sure. One that may contain the event but is not known
+ * to is not a chapter of it: the answer is `null`, never a guess (invariant 11).
  */
 function chaptersOf(
-  stored: StoredQueries | undefined,
   events: readonly PublicResolvedEvent[],
   possible: ReadonlyMap<string, readonly PublicResolvedEvent[]>,
+  holds: Holds,
 ): Map<string, string> {
   const found = new Map<string, string>();
-  if (stored === undefined) {
-    return found;
-  }
   for (const event of events) {
-    const inside = (possible.get(event.eventId) ?? []).filter((chapter) =>
-      contains(stored, chapter.eventId, event.eventId),
-    );
+    const inside = (possible.get(event.eventId) ?? []).filter((chapter) => holds(chapter, event));
     const innermost = inside.find((chapter) =>
-      inside.every(
-        (other) =>
-          other.eventId === chapter.eventId || !contains(stored, chapter.eventId, other.eventId),
-      ),
+      inside.every((other) => other.eventId === chapter.eventId || !holds(chapter, other)),
     );
     if (innermost !== undefined) {
       found.set(event.eventId, innermost.eventId);
@@ -203,7 +227,7 @@ function chaptersOf(
 
 /**
  * `GET /r/{release}/entities/{id}/contents?order=time|telling&path=` (plan 2.7): the chapters
- * of a life and its events.
+ * of a life, the periods of history, and the life's events.
  *
  * - `time`: events by earliest bound, then latest bound, then the order the engine entails
  *   among events whose bounds tie, then the order they were created, and the id only between
@@ -212,8 +236,11 @@ function chaptersOf(
  * - `telling`: the steps of the reading path whose perspective is this entity, in the path's
  *   order (`path` picks one when there are several, else the first by id).
  *
- * The chapters are always in time order. One read of the stored graphs serves both the order
- * of tied events and the chapters each event is entailed to lie in.
+ * The chapters and the periods are always in time order, and a period is not one of the events
+ * listed (it is a heading, as a chapter is). Periods are a second set of candidates for the
+ * same search as chapters (`possibleChapters`, `chaptersOf`), with a wider test of what they
+ * certainly hold (`periodHolds`). One read of the stored graphs serves the order of tied events
+ * and the chapters and periods each event lies in.
  */
 export async function getContents(
   deps: PublicDeps,
@@ -222,13 +249,17 @@ export async function getContents(
   options: { order: ContentsOrder; path: string | undefined },
 ): Promise<ContentsResponse> {
   const entity = await findEntity(deps, release, id);
-  const participations = await deps.repos.content.participations(release, [id]);
+  const [participations, periodIdList] = await Promise.all([
+    deps.repos.content.participations(release, [id]),
+    deps.repos.content.eventIdsOfClass(release, 'period'),
+  ]);
   const path =
     options.order === 'telling' ? await tellingPath(deps, release, id, options.path) : undefined;
   const eventIds = [
     ...new Set([
       ...participations.map((row) => row.event_id),
       ...(path?.items.map((item) => item.event_id) ?? []),
+      ...periodIdList,
     ]),
   ];
   const [{ rows, resolved }, createdAt] = await Promise.all([
@@ -239,15 +270,22 @@ export async function getContents(
     rows.some((row) => row.event_id === event.eventId && chapterClasses.has(row.display_class)),
   );
   const chapterIds = new Set(chapterRows.map((chapter) => chapter.eventId));
+  // A period with no calendar bound holds nothing, so it is not one of the response's periods.
+  const periodIds = new Set(periodIdList);
+  const periodRows = resolved.filter((event) => periodIds.has(event.eventId) && !isUnplaced(event));
   // An event's open side is read as the life's: it is read within the life.
   const life = resolved.find((event) => event.eventId === entity.lifespan_event_id)
     ?.possibleExtent ?? { lower: null, upper: null };
   const chapterRuns = boundRuns(chapterRows, createdAt, life);
+  const periodRuns = boundRuns(periodRows, createdAt, life);
   const listedRuns =
     path === undefined
       ? boundRuns(
           resolved.filter(
-            (event) => !chapterIds.has(event.eventId) && event.eventId !== entity.lifespan_event_id,
+            (event) =>
+              !chapterIds.has(event.eventId) &&
+              !periodIds.has(event.eventId) &&
+              event.eventId !== entity.lifespan_event_id,
           ),
           createdAt,
           life,
@@ -261,19 +299,41 @@ export async function getContents(
           return event === undefined ? [] : [event];
         });
   const possible = possibleChapters(listedInput, chapterRows);
+  const possiblePeriods = possibleChapters(listedInput, periodRows);
+  // A chapter may share a stretch of time with the periods whose windows meet its own.
+  const nearPeriods = new Map(
+    chapterRows.map((chapter) => [
+      chapter.eventId,
+      periodRows.filter((period) => extentsOverlap(chapter.possibleExtent, period.possibleExtent)),
+    ]),
+  );
   const components = new Set([
     ...tiedComponents(chapterRuns),
+    ...tiedComponents(periodRuns),
     ...tiedComponents(listedRuns),
     ...chapterComponents(listedInput, possible),
+    ...chapterComponents(listedInput, possiblePeriods),
+    ...chapterComponents(chapterRows, nearPeriods),
   ]);
   const [stored, timings, marks] = await Promise.all([
     components.size === 0 ? undefined : loadQueries(deps, release, [...components]),
-    loadTimings(deps, release, [...chapterRows, ...listedInput]),
+    loadTimings(deps, release, [...chapterRows, ...periodRows, ...listedInput]),
     summariesOfParticipations(deps, participations),
   ]);
   const chapters = inLifeOrder(chapterRuns, stored);
+  const periods = inLifeOrder(periodRuns, stored);
   const listed = path === undefined ? inLifeOrder(listedRuns, stored) : listedInput;
-  const chapterOf = chaptersOf(stored, listed, possible);
+  const chapterOf = chaptersOf(listed, possible, chapterHolds(stored));
+  const periodOf = chaptersOf(listed, possiblePeriods, periodHolds(stored));
+  const periodsOfChapter = (chapter: PublicResolvedEvent): string[] =>
+    periods
+      .filter(
+        (period) =>
+          nearPeriods.get(chapter.eventId)?.includes(period) === true &&
+          (periodHolds(stored)(period, chapter) ||
+            overlaps(stored, period.eventId, chapter.eventId)),
+      )
+      .map((period) => period.eventId);
   const summarize = (event: PublicResolvedEvent): EventSummary[] => {
     const row = rows.find((candidate) => candidate.event_id === event.eventId);
     const timing = timings.get(event.eventId);
@@ -283,6 +343,7 @@ export async function getContents(
     summarize(event).map((summary) => ({
       ...summary,
       chapterId: chapterOf.get(event.eventId) ?? null,
+      periodId: periodOf.get(event.eventId) ?? null,
       participations: marks.filter((mark) => mark.eventId === event.eventId),
     }));
 
@@ -291,7 +352,10 @@ export async function getContents(
     entityId: id,
     order: options.order,
     pathId: path?.path_id ?? null,
-    chapters: chapters.flatMap(summarize),
+    chapters: chapters.flatMap((chapter) =>
+      summarize(chapter).map((summary) => ({ ...summary, periodIds: periodsOfChapter(chapter) })),
+    ),
+    periods: periods.flatMap(summarize),
     items: listed.filter((event) => path !== undefined || !isUnplaced(event)).flatMap(itemOf),
     unplaced: path === undefined ? listed.filter(isUnplaced).flatMap(itemOf) : [],
   };

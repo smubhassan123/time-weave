@@ -118,7 +118,8 @@ export default async function ReadLifeV2Page({
                 eventId: current.id,
               })}
               order={contents.order}
-              chapters={contents.chapters}
+              kind={contents.kind}
+              headings={contents.headings}
               items={contents.items.map(rowOf)}
               unplaced={contents.unplaced.map(rowOf)}
               currentId={current.id}

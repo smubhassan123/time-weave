@@ -361,13 +361,15 @@ describe('reader v2’s "In this life" card', () => {
     const props = card?.props as unknown as {
       items: { id: string; chapterId: string | null; href: string }[];
       unplaced: { id: string }[];
-      chapters: { id: string }[];
+      kind: string;
+      headings: { id: string }[];
     };
     expect(props.items.map((item) => item.id)).toEqual([HIJRA, BADR, UHUD]);
+    expect(props.kind).toBe('chapter');
     expect(props.items.map((item) => item.chapterId)).toEqual([null, PHASE, PHASE]);
     expect(props.items[1]?.href).toBe(`/r/4/v2/lives/${LIFE}/read/${BADR}?order=time`);
     expect(props.unplaced.map((item) => item.id)).toEqual([UNDATED]);
-    expect(props.chapters.map((chapter) => chapter.id)).toEqual([PHASE]);
+    expect(props.headings.map((heading) => heading.id)).toEqual([PHASE]);
   });
 
   it('opens the period of the event read and lists the events in no chapter apart', async () => {

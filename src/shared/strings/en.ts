@@ -2267,6 +2267,10 @@ export const en = {
       progress: '{read} of {total} read · progress kept on this device',
       undated: 'Undated · order only',
       otherEvents: 'Not placed in a chapter',
+      // The events of a life with no chapters that no period of history holds.
+      notInPeriod: 'Not placed in a period',
+      // A chapter that runs across two periods: "The Meccan period → The Medinan period".
+      periodsJoin: '{from} → {to}',
       // What stands for the events a chapter's list folds away (W2).
       moreRead: '+ {count} more read',
       more: '+ {count} more',
@@ -2308,6 +2312,9 @@ export const en = {
       here: 'You are here',
       // The chapters are in order and as long as their events, not as long as their years.
       note: 'Chapters in order, each as long as the events in it.',
+      notePeriods: 'Periods in order, each as long as the events in it.',
+      // The event's own segment: its period, and the chapter it is in, "The Medinan period › Ali in Medina".
+      placeInChapter: '{period} › {chapter}',
     },
     alsoAlive: {
       heading: 'Also alive then',

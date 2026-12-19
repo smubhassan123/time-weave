@@ -9,7 +9,7 @@ import { readMarks } from '@/client/reader/reader-cookie';
 import type { DateWords } from '@/shared/calendar';
 import { fillTemplate } from '@/shared/helpers';
 import { chapterGroups, foldRun, readCount, readStateOf } from '@/shared/model';
-import type { ContentsOrder, ReadingStep } from '@/shared/model';
+import type { ContentsOrder, HeadingKind, ReadingStep } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { DateLabel } from './date-label';
@@ -33,11 +33,14 @@ export interface ChromeRow extends ReadingStep {
   readonly href: string;
 }
 
-export interface ChromeChapter {
+/** A heading of the contents: a chapter of the life, or a period of history. */
+export interface ChromeHeading {
   readonly id: string;
   readonly title: string;
   readonly years: DateWords | null;
-  /** The chapter's own event page; a heading with none stays plain text. */
+  /** The period or periods a chapter is in, in small text under its title; `null` for none. */
+  readonly caption: string | null;
+  /** The heading's own event page; a heading with none stays plain text. */
   readonly href?: string;
 }
 
@@ -69,7 +72,9 @@ export interface ReadingChromeProps {
     readonly current: ContentsOrder;
     readonly hrefs: Readonly<Record<ContentsOrder, string>>;
   };
-  readonly chapters: readonly ChromeChapter[];
+  /** What the events are grouped under: chapters, or periods of history for a life with none. */
+  readonly kind: HeadingKind;
+  readonly headings: readonly ChromeHeading[];
   readonly items: readonly ChromeRow[];
   readonly unplaced: readonly ChromeRow[];
   readonly currentId: string;
@@ -126,10 +131,12 @@ export function ReadingChrome(props: ReadingChromeProps) {
 
   const steps = [...props.items, ...props.unplaced];
   const total = steps.length;
-  const chapters = new Map(props.chapters.map((chapter) => [chapter.id, chapter]));
-  // The author's telling keeps its own sequence; time order reads as chapters.
-  const groups = chapterGroups(order?.current, props.items, [...chapters.keys()]);
+  const headings = new Map(props.headings.map((heading) => [heading.id, heading]));
+  // The author's telling keeps its own sequence; time order reads as headings.
+  const groups = chapterGroups(order?.current, props.items, [...headings.keys()], props.kind);
   const text = strings.reading;
+  const otherEvents =
+    props.kind === 'period' ? text.contents.notInPeriod : text.contents.otherEvents;
 
   const row = (step: ChromeRow) => {
     const state = readStateOf(step.id, currentId, marks);
@@ -256,20 +263,20 @@ export function ReadingChrome(props: ReadingChromeProps) {
       )}
       <div className={styles.list}>
         {groups.map((run, index) => {
-          const chapter = run.chapterId === null ? undefined : chapters.get(run.chapterId);
-          const years = chapter?.years ?? null;
-          // Events outside every chapter only need a label when the life has chapters.
-          const heading =
-            chapter?.title ?? (props.chapters.length > 0 ? text.contents.otherEvents : null);
+          const found = run.headingId === null ? undefined : headings.get(run.headingId);
+          const years = found?.years ?? null;
+          const caption = found?.caption ?? null;
+          // Events outside every heading only need a label when the life has headings.
+          const title = found?.title ?? (props.headings.length > 0 ? otherEvents : null);
           return (
-            <section key={`${run.chapterId ?? 'none'}-${String(index)}`}>
-              {heading === null ? null : (
+            <section key={`${run.headingId ?? 'none'}-${String(index)}`}>
+              {title === null ? null : (
                 <h3 className={styles.chapter}>
-                  {chapter?.href === undefined ? (
-                    heading
+                  {found?.href === undefined ? (
+                    title
                   ) : (
-                    <Link href={chapter.href} prefetch={false} className={styles.chapterLink}>
-                      {heading}
+                    <Link href={found.href} prefetch={false} className={styles.chapterLink}>
+                      {title}
                     </Link>
                   )}
                   {years === null ? null : (
@@ -280,6 +287,7 @@ export function ReadingChrome(props: ReadingChromeProps) {
                   )}
                 </h3>
               )}
+              {caption === null ? null : <p className={styles.caption}>{caption}</p>}
               <ul className={styles.rows}>{rows(run.steps)}</ul>
             </section>
           );

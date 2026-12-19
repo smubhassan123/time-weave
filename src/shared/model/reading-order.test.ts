@@ -6,6 +6,7 @@ import {
   firstEvents,
   foldRun,
   groupByChapter,
+  headingOf,
   lifeTimeline,
   openingPlace,
   readCount,
@@ -16,7 +17,11 @@ import {
 } from './reading-order';
 
 const eventId = (n: number) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
-const step = (n: number, chapterId: string | null = null) => ({ id: eventId(n), chapterId });
+const step = (n: number, chapterId: string | null = null, periodId: string | null = null) => ({
+  id: eventId(n),
+  chapterId,
+  periodId,
+});
 const ids = (steps: readonly { id: string }[]) => steps.map((s) => s.id);
 
 /** The same four events in time order and in the author's telling, which goes against time. */
@@ -88,8 +93,9 @@ describe('the chapters of the contents', () => {
     const groups = groupByChapter(
       [step(1, null), step(2, a), step(3, null), step(4, b), step(5, a), step(6, null)],
       [a, b],
+      'chapter',
     );
-    expect(groups.map((group) => [group.chapterId, ids(group.steps)])).toEqual([
+    expect(groups.map((group) => [group.headingId, ids(group.steps)])).toEqual([
       [null, [eventId(1), eventId(3), eventId(6)]],
       ['a', [eventId(2), eventId(5)]],
       ['b', [eventId(4)]],
@@ -97,26 +103,33 @@ describe('the chapters of the contents', () => {
   });
 
   it('leave out a chapter with no events, and the group of the rest when there are none', () => {
-    expect(groupByChapter([step(1, b)], [a, b]).map((group) => group.chapterId)).toEqual(['b']);
-    expect(groupByChapter([step(1), step(2)], [a])).toEqual([
-      { chapterId: null, steps: [step(1), step(2)] },
+    expect(groupByChapter([step(1, b)], [a, b], 'chapter').map((group) => group.headingId)).toEqual(
+      ['b'],
+    );
+    expect(groupByChapter([step(1), step(2)], [a], 'chapter')).toEqual([
+      { headingId: null, steps: [step(1), step(2)] },
     ]);
-    expect(groupByChapter([], [a])).toEqual([]);
+    expect(groupByChapter([], [a], 'chapter')).toEqual([]);
   });
 
   it('put an event of a chapter the life does not list with the rest', () => {
-    expect(groupByChapter([step(1, 'gone')], [a]).map((group) => group.chapterId)).toEqual([null]);
+    expect(
+      groupByChapter([step(1, 'gone')], [a], 'chapter').map((group) => group.headingId),
+    ).toEqual([null]);
   });
 
   it('keep the author’s sequence in a telling, starting a new group when the chapter changes', () => {
-    const runs = runsByChapter([step(1, a), step(2, a), step(3, null), step(4, b), step(5, a)]);
-    expect(runs.map((run) => [run.chapterId, ids(run.steps)])).toEqual([
+    const runs = runsByChapter(
+      [step(1, a), step(2, a), step(3, null), step(4, b), step(5, a)],
+      'chapter',
+    );
+    expect(runs.map((run) => [run.headingId, ids(run.steps)])).toEqual([
       ['a', [eventId(1), eventId(2)]],
       [null, [eventId(3)]],
       ['b', [eventId(4)]],
       ['a', [eventId(5)]],
     ]);
-    expect(runsByChapter([])).toEqual([]);
+    expect(runsByChapter([], 'chapter')).toEqual([]);
   });
 });
 
@@ -239,18 +252,62 @@ describe('the periods of a life', () => {
   const steps = [step(1, 'a'), step(2, null), step(3, 'b'), step(4, 'a'), step(5, 'zz')];
 
   it('group time order by chapter, with the events in no chapter as a group of their own', () => {
-    const groups = chapterGroups('time', steps, ['a', 'b']);
-    expect(groups.map((g) => [g.chapterId, ids(g.steps)])).toEqual([
+    const groups = chapterGroups('time', steps, ['a', 'b'], 'chapter');
+    expect(groups.map((g) => [g.headingId, ids(g.steps)])).toEqual([
       ['a', [eventId(1), eventId(4)]],
       [null, [eventId(2), eventId(5)]],
       ['b', [eventId(3)]],
     ]);
-    expect(chapterGroups(undefined, steps, ['a', 'b'])).toEqual(groups);
+    expect(chapterGroups(undefined, steps, ['a', 'b'], 'chapter')).toEqual(groups);
   });
 
   it('keep the telling in runs, so a chapter can come back', () => {
-    const groups = chapterGroups('telling', steps, ['a', 'b']);
-    expect(groups.map((g) => g.chapterId)).toEqual(['a', null, 'b', 'a', 'zz']);
+    const groups = chapterGroups('telling', steps, ['a', 'b'], 'chapter');
+    expect(groups.map((g) => g.headingId)).toEqual(['a', null, 'b', 'a', 'zz']);
+  });
+});
+
+describe('the periods of history on a life with no chapters', () => {
+  // Telling order: the first event is in no period, then the Meccan, the Medinan, and the Meccan again.
+  const steps = [
+    step(1, null, null),
+    step(2, null, 'meccan'),
+    step(3, null, 'medinan'),
+    step(4, null, 'meccan'),
+    step(5, 'ignored', 'gone'),
+  ];
+
+  it('groups time order by period in the periods’ own order, with the events in none last', () => {
+    const groups = chapterGroups('time', steps, ['before', 'meccan', 'medinan'], 'period');
+    expect(groups.map((group) => [group.headingId, ids(group.steps)])).toEqual([
+      ['meccan', [eventId(2), eventId(4)]],
+      ['medinan', [eventId(3)]],
+      [null, [eventId(1), eventId(5)]],
+    ]);
+  });
+
+  it('keeps the author’s runs in a telling, so a period can come back', () => {
+    const groups = chapterGroups('telling', steps, ['before', 'meccan', 'medinan'], 'period');
+    expect(groups.map((group) => group.headingId)).toEqual([
+      null,
+      'meccan',
+      'medinan',
+      'meccan',
+      'gone',
+    ]);
+  });
+
+  it('reads the chapter of an event when the life has chapters, and leaves its period as a caption', () => {
+    const first = step(1, 'a', 'meccan');
+    const chaptered = [first, step(2, 'a', 'medinan'), step(3, null, 'meccan')];
+    expect(
+      chapterGroups('time', chaptered, ['a'], 'chapter').map((g) => [g.headingId, ids(g.steps)]),
+    ).toEqual([
+      ['a', [eventId(1), eventId(2)]],
+      [null, [eventId(3)]],
+    ]);
+    expect(headingOf(first, 'chapter')).toBe('a');
+    expect(headingOf(first, 'period')).toBe('meccan');
   });
 });
 
@@ -266,8 +323,8 @@ describe('the life timeline', () => {
   ];
 
   it('marks the chapter of the event being read, and where in it the event stands', () => {
-    const timeline = lifeTimeline(steps, ['a', 'b', 'c'], eventId(4));
-    expect(timeline.map((segment) => [segment.chapterId, segment.events, segment.current])).toEqual(
+    const timeline = lifeTimeline(steps, ['a', 'b', 'c'], eventId(4), 'chapter');
+    expect(timeline.map((segment) => [segment.headingId, segment.events, segment.current])).toEqual(
       [
         ['a', 2, false],
         ['b', 3, true],
@@ -275,19 +332,41 @@ describe('the life timeline', () => {
       ],
     );
     expect(timeline.map((segment) => segment.here)).toEqual([null, 0.5, null]);
-    expect(lifeTimeline(steps, ['a', 'b'], eventId(3)).find((s) => s.current)?.here).toBeCloseTo(
-      1 / 6,
-    );
+    expect(
+      lifeTimeline(steps, ['a', 'b'], eventId(3), 'chapter').find((s) => s.current)?.here,
+    ).toBeCloseTo(1 / 6);
   });
 
   it('leaves out a chapter with no events, and puts the unplaced events last', () => {
-    const timeline = lifeTimeline(steps, ['c', 'b', 'a'], eventId(6));
-    expect(timeline.map((segment) => segment.chapterId)).toEqual(['b', 'a', null]);
-    expect(timeline.find((segment) => segment.current)?.chapterId).toBeNull();
+    const timeline = lifeTimeline(steps, ['c', 'b', 'a'], eventId(6), 'chapter');
+    expect(timeline.map((segment) => segment.headingId)).toEqual(['b', 'a', null]);
+    expect(timeline.find((segment) => segment.current)?.headingId).toBeNull();
   });
 
   it('has nothing for an event the life does not have', () => {
-    expect(lifeTimeline(steps, ['a'], eventId(99))).toEqual([]);
-    expect(lifeTimeline([], ['a'], eventId(1))).toEqual([]);
+    expect(lifeTimeline(steps, ['a'], eventId(99), 'chapter')).toEqual([]);
+    expect(lifeTimeline([], ['a'], eventId(1), 'chapter')).toEqual([]);
+  });
+
+  it('is made of the periods for a life with no chapters, the events in no period last', () => {
+    const periodSteps = [
+      step(1, null, 'meccan'),
+      step(2, null, null),
+      step(3, null, 'medinan'),
+      step(4, null, 'meccan'),
+    ];
+    const timeline = lifeTimeline(
+      periodSteps,
+      ['before', 'meccan', 'medinan'],
+      eventId(3),
+      'period',
+    );
+    expect(timeline.map((segment) => [segment.headingId, segment.events, segment.current])).toEqual(
+      [
+        ['meccan', 2, false],
+        ['medinan', 1, true],
+        [null, 1, false],
+      ],
+    );
   });
 });

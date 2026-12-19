@@ -65,6 +65,7 @@ describe('RichText', () => {
 const row = (id: string, title: string) => ({
   id,
   chapterId: null,
+  periodId: null,
   title,
   years: null,
   href: `/r/2/lives/${LIFE}/read/${id}`,
@@ -82,7 +83,8 @@ const props: ReadingChromeProps = {
       telling: `/r/2/lives/${LIFE}/read/${A}?order=telling`,
     },
   },
-  chapters: [],
+  kind: 'chapter',
+  headings: [],
   items: [row(A, 'First'), row(B, 'Second')],
   unplaced: [],
   currentId: A,
@@ -141,11 +143,12 @@ describe('ReadingChrome', () => {
     const html = renderToStaticMarkup(
       <ReadingChrome
         {...props}
-        chapters={[
+        headings={[
           {
             id: A,
             title: 'The Medinan years',
             years: null,
+            caption: null,
             href: `/r/2/events/${A}?as=${LIFE}`,
           },
         ]}
@@ -163,7 +166,7 @@ describe('ReadingChrome', () => {
     const html = renderToStaticMarkup(
       <ReadingChrome
         {...props}
-        chapters={[{ id: A, title: 'The Medinan years', years: null }]}
+        headings={[{ id: A, title: 'The Medinan years', years: null, caption: null }]}
         items={[{ ...row(B, 'Second'), chapterId: A }]}
       />,
     );

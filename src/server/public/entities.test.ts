@@ -20,6 +20,7 @@ import {
   UNKNOWN_B,
   UNKNOWN_C,
   UNKNOWN_D,
+  containmentRule,
   createScenario,
   createScenarioFrom,
 } from './testing/memory-public';
@@ -241,5 +242,120 @@ describe('the order of a life’s events in time', () => {
       await getContents(instantly, world.release, EVE, { order: 'time', path: undefined })
     ).items.map((item) => item.id);
     expect(order).toEqual([D, C, B, A, L2, L1]);
+  });
+});
+
+describe('the periods of history in the contents of a life', () => {
+  const [EVE, EVE_LIFE, MECCAN, EARLY, MEDINAN, ENTAILED, BY_DATE, NESTED, OVERLAPS, UNDATED] = [
+    8201, 8202, 8210, 8211, 8212, 8220, 8221, 8222, 8223, 8224,
+  ].map(id) as [string, string, string, string, string, string, string, string, string, string];
+  const [INSIDE_ONE, ACROSS_TWO, IN_NONE] = [8230, 8231, 8232].map(id) as [string, string, string];
+  const takesPart = (eventId: string): ParticipationVersion => ({
+    entityId: EVE,
+    eventId,
+    roleKey: 'participant',
+    roleLabel: null,
+    headline: null,
+    narrative: null,
+    editorialOrder: 0,
+    impliedRulesEnabled: true,
+  });
+  const titled = (eventId: string, title: string, displayClass?: 'period' | 'phase') => ({
+    id: eventId,
+    version: eventVersion(eventId, title, displayClass),
+  });
+  const between = (eventId: string, from: string, to: string) => [
+    endpointDateAt({ eventId, endpoint: 'start' }, instant(from)),
+    endpointDateAt({ eventId, endpoint: 'end' }, instant(to)),
+  ];
+  let world: Scenario;
+  beforeAll(async () => {
+    world = await createScenarioFrom({
+      entities: [{ id: EVE, lifespanEventId: EVE_LIFE, version: entityVersion(EVE, 'Eve') }],
+      events: [
+        { id: EVE_LIFE, version: eventVersion(EVE_LIFE, 'Life of Eve', 'lifespan') },
+        titled(MECCAN, 'The Meccan period', 'period'),
+        titled(EARLY, 'The early Meccan years', 'period'),
+        titled(MEDINAN, 'The Medinan period', 'period'),
+        titled(ENTAILED, 'Entailed inside'),
+        titled(BY_DATE, 'Dated inside'),
+        titled(NESTED, 'Inside the nested period'),
+        titled(OVERLAPS, 'Overlaps two periods'),
+        titled(UNDATED, 'No date'),
+        titled(INSIDE_ONE, 'Eve in Mecca', 'phase'),
+        titled(ACROSS_TWO, 'Eve on the road', 'phase'),
+        titled(IN_NONE, 'Eve at home', 'phase'),
+      ],
+      // Eve takes part in a period too: it is a heading, not one of her events.
+      participations: [
+        MEDINAN,
+        ENTAILED,
+        BY_DATE,
+        NESTED,
+        OVERLAPS,
+        UNDATED,
+        INSIDE_ONE,
+        ACROSS_TWO,
+        IN_NONE,
+      ].map(takesPart),
+      rules: [
+        ...between(MECCAN, '500', '600'),
+        ...between(EARLY, '520', '560'),
+        ...between(MEDINAN, '600', '700'),
+        // Nothing dates it but the rule that puts it inside the Meccan period.
+        containmentRule(ENTAILED, MECCAN),
+        occurrenceDateAt(BY_DATE, span('570', '580')),
+        occurrenceDateAt(NESTED, span('530', '540')),
+        // It may fall in either period, so in neither for sure.
+        occurrenceDateAt(OVERLAPS, span('590', '610')),
+        ...between(INSIDE_ONE, '570', '590'),
+        ...between(ACROSS_TWO, '580', '620'),
+        ...between(IN_NONE, '800', '900'),
+      ].map((rule, index) => ({ id: id(8240 + index), rule })),
+    });
+  });
+  const read = async (order: 'time' | 'telling' = 'time') =>
+    contentsResponseSchema.parse(
+      await getContents(world.deps, world.release, EVE, { order, path: undefined }),
+    );
+
+  it('lists the placed periods in time order, innermost or not', async () => {
+    expect((await read()).periods.map((period) => period.id)).toEqual([MECCAN, EARLY, MEDINAN]);
+  });
+
+  it('names the period an event is entailed to be inside', async () => {
+    const { items } = await read();
+    expect(items.find((item) => item.id === ENTAILED)?.periodId).toBe(MECCAN);
+  });
+
+  it('names the period whose window holds the whole window of an event', async () => {
+    const { items } = await read();
+    expect(items.find((item) => item.id === BY_DATE)?.periodId).toBe(MECCAN);
+  });
+
+  it('names the innermost of the periods that hold an event', async () => {
+    const { items } = await read();
+    expect(items.find((item) => item.id === NESTED)?.periodId).toBe(EARLY);
+  });
+
+  it('names no period for an event that only overlaps one, or has no date', async () => {
+    const { items, unplaced } = await read();
+    expect(items.find((item) => item.id === OVERLAPS)?.periodId).toBeNull();
+    expect(unplaced.map((item) => [item.id, item.periodId])).toEqual([[UNDATED, null]]);
+  });
+
+  it('keeps a period out of the events it lists, as a chapter is', async () => {
+    const { items, unplaced } = await read();
+    expect([...items, ...unplaced].map((item) => item.id)).not.toEqual(
+      expect.arrayContaining([MEDINAN]),
+    );
+  });
+
+  it('gives a chapter the periods it is inside, or certainly shares time with, in time order', async () => {
+    const { chapters } = await read();
+    const periodsOf = new Map(chapters.map((chapter) => [chapter.id, chapter.periodIds]));
+    expect(periodsOf.get(INSIDE_ONE)).toEqual([MECCAN]);
+    expect(periodsOf.get(ACROSS_TWO)).toEqual([MECCAN, MEDINAN]);
+    expect(periodsOf.get(IN_NONE)).toEqual([]);
   });
 });

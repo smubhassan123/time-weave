@@ -25,6 +25,7 @@ const MEDINA = 'c2';
 const row = (n: number, chapterId: string | null): ChromeRow => ({
   id: eventId(n),
   chapterId,
+  periodId: null,
   title: `Event ${String(n)}`,
   years: null,
   href: `/r/2/lives/${LIFE}/read/${eventId(n)}`,
@@ -35,9 +36,10 @@ const props: ReadingChromeProps = {
   arabic: undefined,
   honorific: undefined,
   contentsLabel: 'Contents of this life',
-  chapters: [
-    { id: MECCA, title: 'The Meccan period', years: null },
-    { id: MEDINA, title: 'The Medinan period', years: null },
+  kind: 'chapter',
+  headings: [
+    { id: MECCA, title: 'The Meccan period', years: null, caption: null },
+    { id: MEDINA, title: 'The Medinan period', years: null, caption: null },
   ],
   // Chapters alternate with events that are in none, as time order lists them.
   items: [row(1, null), row(2, MECCA), row(3, null), row(4, MEDINA), row(5, MECCA)],
@@ -104,6 +106,42 @@ describe('the contents of a life read in time order', () => {
     const [other, meccan] = [...page.querySelectorAll('h3')];
     expect(titlesUnder(meccan)).toEqual(['Event 2', 'Event 5']);
     expect(titlesUnder(other)).toEqual(['Event 1', 'Event 3']);
+  });
+
+  it('groups a life with no chapters by period, with "Not placed in a period" after them', () => {
+    const inPeriod = (n: number, periodId: string | null): ChromeRow => ({
+      ...row(n, null),
+      periodId,
+    });
+    const page = render({
+      ...props,
+      kind: 'period',
+      items: [inPeriod(1, null), inPeriod(2, MECCA), inPeriod(3, MEDINA), inPeriod(4, MECCA)],
+      unplaced: [],
+    });
+    expect(headings(page)).toEqual([
+      'The Meccan period',
+      'The Medinan period',
+      'Not placed in a period',
+    ]);
+  });
+
+  it('writes the periods of a chapter under its title, and nothing for a chapter with none', () => {
+    const page = render({
+      ...props,
+      headings: [
+        {
+          id: MECCA,
+          title: 'The road',
+          years: null,
+          caption: 'The Meccan period → The Medinan period',
+        },
+        { id: MEDINA, title: 'At home', years: null, caption: null },
+      ],
+    });
+    expect([...page.querySelectorAll('h3 + p')].map((caption) => caption.textContent)).toEqual([
+      'The Meccan period → The Medinan period',
+    ]);
   });
 
   it('keeps the author’s sequence in a telling, a heading wherever the chapter changes', () => {
@@ -194,7 +232,7 @@ describe('the ⋯ menu of the phone’s bar', () => {
 describe('the contents of a long chapter', () => {
   const long: ReadingChromeProps = {
     ...props,
-    chapters: [{ id: MECCA, title: 'The Meccan period', years: null }],
+    headings: [{ id: MECCA, title: 'The Meccan period', years: null, caption: null }],
     items: Array.from({ length: 14 }, (_, n) => row(n + 1, MECCA)),
     unplaced: [],
     currentId: eventId(14),

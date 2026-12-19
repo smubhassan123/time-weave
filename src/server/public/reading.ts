@@ -11,6 +11,7 @@ import type {
   ContentsResponse,
   Endpoint,
   EventResponse,
+  HeadingKind,
   NumrangeBounds,
   ParticipantEntity,
   ReadingEvent,
@@ -44,28 +45,47 @@ export interface ReadingRow extends ReadingStep {
   readonly years: DateWords | null;
 }
 
-export interface ReadingChapter {
+/** What events are grouped under: a chapter of the life, or a period of history. */
+export interface ReadingHeading {
   readonly id: string;
   readonly title: string;
   readonly years: DateWords | null;
+  /** The period or periods a chapter is in, for the small text under its title; `null` for none, and for a period. */
+  readonly caption: string | null;
 }
 
-/** A life's contents: its chapters and events in the chosen order (W2 rail, M3). */
+/** A life's contents: its headings and events in the chosen order (W2 rail, M3). */
 export interface ReadingContents {
   readonly release: number;
   readonly life: Names & { readonly id: string };
   /** The order the rows are in: the author's telling only when the life has one. */
   readonly order: ContentsOrder;
   readonly hasTelling: boolean;
-  readonly chapters: readonly ReadingChapter[];
+  /** One level of headings: the life's chapters, or the periods of history when it has no chapters. */
+  readonly kind: HeadingKind;
+  readonly headings: readonly ReadingHeading[];
+  /** Every placed period, to name where an event is whatever the headings are. */
+  readonly periods: readonly ReadingHeading[];
   readonly items: readonly ReadingRow[];
   /** Events with no calendar bound at all, listed after the others in time order. */
   readonly unplaced: readonly ReadingRow[];
 }
 
+/** The periods of a chapter in small text: "The Meccan period → The Medinan period", or `null` for none. */
+function periodsCaption(
+  periods: ContentsResponse['periods'],
+  periodIds: readonly string[],
+): string | null {
+  const titles = periodIds.flatMap((id) => periods.find((period) => period.id === id)?.title ?? []);
+  return titles.length === 0
+    ? null
+    : titles.reduce((from, to) => fillTemplate(strings.reading.contents.periodsJoin, { from, to }));
+}
+
 const rowOf = (item: ContentsResponse['items'][number]): ReadingRow => ({
   id: item.id,
   chapterId: item.chapterId,
+  periodId: item.periodId,
   title: item.title,
   years: labelDateYears(extentOfTiming(item.timing)),
 });
@@ -88,16 +108,27 @@ export async function getReadingContents(
   const hasTelling = (await content.pathsOfPerspective(release, lifeId)).length > 0;
   const order = hasTelling ? requested : 'time';
   const contents = await getContents(deps, release, lifeId, { order, path: undefined });
+  const headingFrom = (summary: ContentsResponse['periods'][number], caption: string | null) => ({
+    id: summary.id,
+    title: summary.title,
+    years: labelDateYears(extentOfTiming(summary.timing)),
+    caption,
+  });
+  const periods = contents.periods.map((period) => headingFrom(period, null));
+  const kind = contents.chapters.length === 0 ? 'period' : 'chapter';
   return {
     release: release.number,
     life: { id: lifeId, ...namesOf(entity) },
     order,
     hasTelling,
-    chapters: contents.chapters.map((chapter) => ({
-      id: chapter.id,
-      title: chapter.title,
-      years: labelDateYears(extentOfTiming(chapter.timing)),
-    })),
+    kind,
+    headings:
+      kind === 'period'
+        ? periods
+        : contents.chapters.map((chapter) =>
+            headingFrom(chapter, periodsCaption(contents.periods, chapter.periodIds)),
+          ),
+    periods,
     items: contents.items.map(rowOf),
     unplaced: contents.unplaced.map(rowOf),
   };

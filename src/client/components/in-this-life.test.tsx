@@ -22,21 +22,26 @@ const MEDINA = 'c2';
 const row = (n: number, chapterId: string | null, years = n > 20 ? null : `${String(n)} CE`) => ({
   id: eventId(n),
   chapterId,
+  periodId: null,
   title: `Event ${String(n)}`,
   years: years === null ? null : { ah: null, ce: years },
   href: `/v2/read/${eventId(n)}`,
 });
 const run = (from: number, count: number, chapterId: string | null): ChromeRow[] =>
   Array.from({ length: count }, (_, n) => row(from + n, chapterId));
+/** The same events, grouped by the period of history each is in: the chapter slot is empty. */
+const inPeriod = (rows: ChromeRow[], periodId: string | null): ChromeRow[] =>
+  rows.map((each) => ({ ...each, chapterId: null, periodId }));
 
 /** Three events in no chapter, eight in the Meccan period, twelve in the Medinan, and one undated. */
 const props: InThisLifeProps = {
   lifeName: 'The Prophet',
   weaveHref: '/r/1/weave?entities=life&mode=lanes&cursor=event:x',
   order: 'time',
-  chapters: [
-    { id: MECCA, title: 'The Meccan period', years: { ah: null, ce: '570–622 CE' } },
-    { id: MEDINA, title: 'The Medinan period', years: null },
+  kind: 'chapter',
+  headings: [
+    { id: MECCA, title: 'The Meccan period', years: { ah: null, ce: '570–622 CE' }, caption: null },
+    { id: MEDINA, title: 'The Medinan period', years: null, caption: null },
   ],
   items: [...run(1, 3, null), ...run(4, 8, MECCA), ...run(12, 9, MEDINA)],
   unplaced: [row(30, null)],
@@ -224,8 +229,45 @@ describe('the "In this life" card', () => {
     expect(card.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
   });
 
+  it('groups a life with no chapters by period, the events in none last under "Not placed in a period"', () => {
+    const card = render({
+      ...props,
+      kind: 'period',
+      items: [
+        ...inPeriod(run(1, 2, null), null),
+        ...inPeriod(run(4, 3, null), MECCA),
+        ...inPeriod(run(8, 2, null), MEDINA),
+      ],
+      unplaced: [],
+      currentId: eventId(9),
+      position: 9,
+    });
+    expect(headers(card).map((button) => button.textContent.split(' · ')[0])).toEqual([
+      '▸The Meccan period',
+      '▾The Medinan period',
+      '▸Not placed in a period',
+    ]);
+  });
+
+  it('writes the period or periods of a chapter in small text under its title, and nothing for none', () => {
+    const card = render({
+      ...props,
+      headings: [
+        {
+          id: MECCA,
+          title: 'The road',
+          years: null,
+          caption: 'The Meccan period → The Medinan period',
+        },
+        { id: MEDINA, title: 'At home', years: null, caption: null },
+      ],
+    });
+    const captions = [...card.querySelectorAll('p')].map((caption) => caption.textContent);
+    expect(captions).toEqual(['The Meccan period → The Medinan period']);
+  });
+
   it('lists a life with no chapters with no header to open', () => {
-    const card = render({ ...props, chapters: [], items: run(1, 3, null), unplaced: [] });
+    const card = render({ ...props, headings: [], items: run(1, 3, null), unplaced: [] });
     expect(headers(card)).toHaveLength(0);
     expect(titlesOf(card)).toEqual(['Event 1', 'Event 2', 'Event 3']);
   });
