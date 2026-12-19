@@ -33,10 +33,11 @@ describe('the event pane’s styles (M88)', () => {
     expect(pane).not.toContain('.arrows');
   });
 
-  it('stacks the tray’s earlier and later buttons at the bottom right, and keeps them there while it scrolls', () => {
+  it('keeps the tray’s read link at the bottom left and the stacked arrows at the bottom right while it scrolls', () => {
     expect(pane).toMatch(
-      /\.steps\s*\{[^}]*position: sticky;[^}]*bottom: 0;[^}]*flex-direction: column;[^}]*align-self: flex-end;/,
+      /\.foot\s*\{[^}]*position: sticky;[^}]*bottom: 0;[^}]*align-items: flex-end;[^}]*justify-content: space-between;/,
     );
+    expect(pane).toMatch(/\.steps\s*\{[^}]*flex-direction: column;/);
     expect(pane).toMatch(/\.steps \.round\s*\{[^}]*width: 40px;[^}]*height: 40px;/);
   });
 

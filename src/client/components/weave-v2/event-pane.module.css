@@ -118,20 +118,35 @@
 }
 
 /*
- * On a phone the earlier and later buttons are stacked at the bottom right of the tray, 40px for a
- * thumb. They start beside "Read this event" (pulled up by its height and the body's gap) and stay
- * at the bottom of the tray while its text scrolls under them.
+ * The bottom of the phone tray: "Read this event" on the left, level with the lower of the earlier
+ * and later buttons, which are stacked on the right (40px, for a thumb). The row stays at the
+ * bottom of the tray while its text scrolls under it; only its buttons take taps.
  */
-.steps {
+.foot {
   position: sticky;
   bottom: 0;
   display: flex;
   flex: none;
-  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  pointer-events: none;
+}
+
+.foot > * {
+  pointer-events: auto;
+}
+
+.foot .read {
   align-self: flex-end;
+  box-shadow: 0 1px 4px rgb(42 36 32 / 12%);
+}
+
+.steps {
+  display: flex;
+  flex: none;
+  flex-direction: column;
   gap: var(--space-2);
-  /* 44px (the read link: 32 + 12) and the body’s gap. */
-  margin-top: calc(-1 * (var(--space-6) + var(--space-3) + var(--space-4)));
 }
 
 .steps .round {

@@ -521,7 +521,7 @@ describe('the tray on a phone', () => {
     expect(addressOpen()).toBe(BADR);
   });
 
-  it('has only Close at the top, and the earlier and later buttons stacked after the read link', async () => {
+  it('has only Close at the top, and at the bottom the read link then the stacked earlier and later buttons', async () => {
     const page = await view({ state: { entities: [A, B, C], open: BADR } });
     const open = tray(page);
     const close = button(open, 'Close the event');
@@ -535,6 +535,7 @@ describe('the tray on a phone', () => {
       'Later event',
     ]);
     expect(steps.previousElementSibling).toBe(readLink(open));
+    expect(steps.parentElement?.lastElementChild).toBe(steps);
   });
 
   it('steps to the earlier and later events, scrolling the canvas to them', async () => {
