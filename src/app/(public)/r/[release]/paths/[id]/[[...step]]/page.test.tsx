@@ -40,6 +40,7 @@ const [FIRST, SECOND, THIRD, AGAIN] = [uuid(61), uuid(62), uuid(63), uuid(64)] a
 const step = (id: string, title: string, extra: Partial<PathStepRow>): PathStepRow => ({
   id,
   chapterId: null,
+  periodId: null,
   title,
   years: { ah: '1 AH', ce: '622 CE' },
   eventId: HIJRA,

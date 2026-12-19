@@ -133,7 +133,7 @@ const endpointRule = (
 });
 
 /** `inner` lies inside `outer`: the author's "contained in" rule. */
-const containmentRule = (inner: string, outer: string): TimingRule => ({
+export const containmentRule = (inner: string, outer: string): TimingRule => ({
   kind: 'containment',
   eventA: { eventId: inner },
   eventB: { eventId: outer },

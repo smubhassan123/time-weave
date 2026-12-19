@@ -73,6 +73,7 @@ export async function getReadingPath(
     steps: path.items.map((item) => ({
       id: item.itemId,
       chapterId: null,
+      periodId: null,
       title: titleOf(item),
       years: labelDateYears(extentOfTiming(timingAtEnd(item.event.timing, item.endpoint))),
       eventId: item.eventId,

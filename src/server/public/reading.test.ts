@@ -1,8 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { endpointDateAt, instant, occurrenceDateAt, span } from '@/server/release/testing/rules';
+import { entityVersion, eventVersion, id } from '@/server/workspace/testing/builders';
 import { yearCountEnvelope } from '@/shared/calendar';
 import { fixtures } from '@/shared/fixtures';
 import { PARTICIPANT_PAGE_SIZE } from '@/shared/model';
+import type { ParticipationVersion } from '@/shared/model';
 
 import { ageWordsOf, getReadingContents, getReadingEvent } from './reading';
 import {
@@ -42,7 +45,7 @@ describe('the contents of a life being read', () => {
     expect(reading.order).toBe('time');
     expect(reading.hasTelling).toBe(true);
     expect(reading.life).toMatchObject({ id: ALI, name: 'Ali' });
-    expect(reading.chapters.map((chapter) => chapter.id)).toEqual([PHASE]);
+    expect(reading.headings.map((heading) => heading.id)).toEqual([PHASE]);
     expect(reading.items.map((row) => row.id)).toEqual([HIJRA, BADR, BIG]);
     expect(reading.items.find((row) => row.id === HIJRA)).toMatchObject({
       title: 'The Hijra',
@@ -309,5 +312,112 @@ describe('an age at an event', () => {
     const unknown = { lower: null, lowerInclusive: false, upper: null, upperInclusive: false };
     expect(ageWordsOf(unknown)).toBeNull();
     expect(ageWordsOf(null)).toBeNull();
+  });
+});
+
+describe('the contents of a life being read, through the periods of history', () => {
+  const [
+    EVE,
+    EVE_LIFE,
+    ADAM,
+    ADAM_LIFE,
+    MECCAN,
+    MEDINAN,
+    CHAPTER,
+    IN_MECCA,
+    IN_MEDINA,
+    UNDATED_DAY,
+  ] = [9301, 9302, 9303, 9304, 9310, 9311, 9312, 9313, 9314, 9315].map(id) as [
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+  ];
+  const takesPart = (entityId: string, eventId: string): ParticipationVersion => ({
+    entityId,
+    eventId,
+    roleKey: 'participant',
+    roleLabel: null,
+    headline: null,
+    narrative: null,
+    editorialOrder: 0,
+    impliedRulesEnabled: true,
+  });
+  const titled = (eventId: string, title: string, displayClass?: 'period' | 'phase') => ({
+    id: eventId,
+    version: eventVersion(eventId, title, displayClass),
+  });
+  const between = (eventId: string, from: string, to: string) => [
+    endpointDateAt({ eventId, endpoint: 'start' }, instant(from)),
+    endpointDateAt({ eventId, endpoint: 'end' }, instant(to)),
+  ];
+  let world: Scenario;
+  beforeAll(async () => {
+    world = await createScenarioFrom({
+      entities: [
+        { id: EVE, lifespanEventId: EVE_LIFE, version: entityVersion(EVE, 'Eve') },
+        { id: ADAM, lifespanEventId: ADAM_LIFE, version: entityVersion(ADAM, 'Adam') },
+      ],
+      events: [
+        { id: EVE_LIFE, version: eventVersion(EVE_LIFE, 'Life of Eve', 'lifespan') },
+        { id: ADAM_LIFE, version: eventVersion(ADAM_LIFE, 'Life of Adam', 'lifespan') },
+        titled(MECCAN, 'The Meccan period', 'period'),
+        titled(MEDINAN, 'The Medinan period', 'period'),
+        titled(CHAPTER, 'Eve on the road', 'phase'),
+        titled(IN_MECCA, 'In Mecca'),
+        titled(IN_MEDINA, 'In Medina'),
+        titled(UNDATED_DAY, 'Some day'),
+      ],
+      participations: [
+        takesPart(EVE, CHAPTER),
+        takesPart(EVE, IN_MECCA),
+        takesPart(ADAM, IN_MEDINA),
+        takesPart(ADAM, IN_MECCA),
+        takesPart(ADAM, UNDATED_DAY),
+      ],
+      rules: [
+        ...between(MECCAN, '500', '600'),
+        ...between(MEDINAN, '600', '700'),
+        ...between(CHAPTER, '580', '620'),
+        occurrenceDateAt(IN_MECCA, span('510', '520')),
+        occurrenceDateAt(IN_MEDINA, span('650', '660')),
+      ].map((rule, index) => ({ id: id(9320 + index), rule })),
+    });
+  });
+  const read = (life: string) => getReadingContents(world.deps, world.release, life, 'time');
+
+  it('groups a life with no chapters under the periods, each event under the one it is in', async () => {
+    const reading = await read(ADAM);
+    expect(reading.kind).toBe('period');
+    expect(reading.headings.map((heading) => [heading.id, heading.caption])).toEqual([
+      [MECCAN, null],
+      [MEDINAN, null],
+    ]);
+    expect(reading.items.map((row) => [row.id, row.chapterId, row.periodId])).toEqual([
+      [IN_MECCA, null, MECCAN],
+      [IN_MEDINA, null, MEDINAN],
+    ]);
+    // An event with no date is in no period, and is listed apart.
+    expect(reading.unplaced.map((row) => [row.id, row.periodId])).toEqual([[UNDATED_DAY, null]]);
+  });
+
+  it('keeps the chapters of a life that has them, with the periods each is in as a caption', async () => {
+    const reading = await read(EVE);
+    expect(reading.kind).toBe('chapter');
+    expect(reading.headings.map((heading) => [heading.id, heading.caption])).toEqual([
+      [CHAPTER, 'The Meccan period → The Medinan period'],
+    ]);
+    // Her event still says which period it is in, for "Where this sits in the life".
+    expect(reading.items.map((row) => [row.id, row.periodId])).toEqual([[IN_MECCA, MECCAN]]);
+    expect(reading.periods.map((period) => period.title)).toEqual([
+      'The Meccan period',
+      'The Medinan period',
+    ]);
   });
 });

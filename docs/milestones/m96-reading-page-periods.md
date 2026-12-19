@@ -24,7 +24,8 @@
 3. **"Where this sits in the life"** (`life-timeline.tsx`): segments are the headings of point 2 (periods or chapters). The line above the event's own segment names its place: "The Medinan period" or "The Medinan period › <chapter>".
 4. **"In this life" card** (v2, M78) and the contents sheet use the same groups, with the same captions. No new component. Pass the heading kind through.
 5. **Strings** in `strings.reading`: "Not placed in a period", and the arrow joiner for a chapter's two periods. The word for readers is **period** (the weave already says "Might fall in this period" and "?period="). Readers see two words: *period* for history and *chapter* for a life.
-6. v1 reading pages use the same contents API and so get the grouping too. Check that they don't break. They don't need polish.
+6. **Periods are headings, not events.** A `period` event is not listed among a life's events (as a chapter is not), so a life that takes part in "The Meccan period" does not read it as a row inside its own group. The home page's count of a life's events leaves them out too (`eventCountsOf`), so it still matches the contents. An event in no period is under "Not placed in a period" last, wherever its first event is read (chapters still stand where their first event is read).
+7. v1 reading pages use the same contents API and so get the grouping too. Check that they don't break. They don't need polish.
 
 **Out of scope:** the weave (M97). Nested periods. Showing "might fall in" periods on the reading page. Periods on the person page (`person.ts`).
 

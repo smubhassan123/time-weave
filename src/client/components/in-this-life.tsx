@@ -5,12 +5,12 @@ import { useEffect, useRef, useState } from 'react';
 
 import { fillTemplate, plural } from '@/shared/helpers';
 import { chapterGroups, firstEvents } from '@/shared/model';
-import type { ContentsOrder } from '@/shared/model';
+import type { ContentsOrder, HeadingKind } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { DateLabel } from './date-label';
 import styles from './in-this-life.module.css';
-import type { ChromeChapter, ChromeRow } from './reading-chrome';
+import type { ChromeHeading, ChromeRow } from './reading-chrome';
 import { TurnArrow } from './turn-arrow';
 import { WeaveIcon } from './weave-icon';
 
@@ -19,9 +19,11 @@ export interface InThisLifeProps {
   readonly lifeName: string;
   /** The weave of this life with the event in view. */
   readonly weaveHref: string;
-  /** The order the life is read in, which decides how its events group into periods. */
+  /** The order the life is read in, which decides how its events group into sections. */
   readonly order: ContentsOrder;
-  readonly chapters: readonly ChromeChapter[];
+  /** What the sections are: chapters of the life, or periods of history for a life with none. */
+  readonly kind: HeadingKind;
+  readonly headings: readonly ChromeHeading[];
   readonly items: readonly ChromeRow[];
   readonly unplaced: readonly ChromeRow[];
   readonly currentId: string;
@@ -32,12 +34,14 @@ export interface InThisLifeProps {
   readonly nextHref: string | null;
 }
 
-/** One section of the list: a chapter's events (or a run of them in the telling), or the ones no chapter holds. */
-interface Period {
+/** One section of the list: a heading's events (or a run of them in the telling), or the ones no heading holds. */
+interface Section {
   readonly key: string;
-  /** `null` for a life with no chapters: its events are listed with no header to open or close. */
+  /** `null` for a life with no headings: its events are listed with no header to open or close. */
   readonly name: string | null;
-  readonly years: ChromeChapter['years'];
+  readonly years: ChromeHeading['years'];
+  /** The period or periods a chapter is in. */
+  readonly caption: string | null;
   readonly steps: readonly ChromeRow[];
 }
 
@@ -53,14 +57,15 @@ function scrollToCurrent(list: HTMLElement) {
 
 /**
  * The "In this life" card at the top of reader v2's side column (M78): the weave button, ‹ N of M ›,
- * and the life's periods. Only the period holding the event being read starts open; each opens and
- * closes in place, and an open one lists its first events and "+ N more". The page gives the card
- * a `key` of the event, so a page turn starts it again with the new event's period open.
+ * and the life's sections: its chapters, or the periods of history when it has none. Only the
+ * section holding the event being read starts open; each opens and closes in place, and an open
+ * one lists its first events and "+ N more". The page gives the card a `key` of the event, so a
+ * page turn starts it again with the new event's section open.
  */
 export function InThisLife(props: InThisLifeProps) {
-  const { currentId, order } = props;
+  const { currentId, order, kind } = props;
   const text = strings.reading;
-  // What the reader opened or closed, and the periods whose "+ N more" they pressed, by key.
+  // What the reader opened or closed, and the sections whose "+ N more" they pressed, by key.
   const [toggled, setToggled] = useState<Readonly<Record<string, boolean>>>({});
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const list = useRef<HTMLDivElement>(null);
@@ -71,28 +76,38 @@ export function InThisLife(props: InThisLifeProps) {
     }
   }, []);
 
-  const chapters = new Map(props.chapters.map((chapter) => [chapter.id, chapter]));
-  const periods: Period[] = [
-    ...chapterGroups(order, props.items, [...chapters.keys()]).map((group, index) => {
-      const chapter = group.chapterId === null ? undefined : chapters.get(group.chapterId);
+  const headings = new Map(props.headings.map((heading) => [heading.id, heading]));
+  const otherEvents = kind === 'period' ? text.contents.notInPeriod : text.contents.otherEvents;
+  const sections: Section[] = [
+    ...chapterGroups(order, props.items, [...headings.keys()], kind).map((group, index) => {
+      const heading = group.headingId === null ? undefined : headings.get(group.headingId);
       return {
-        key: `${group.chapterId ?? 'none'}-${String(index)}`,
-        name: chapter?.title ?? (props.chapters.length > 0 ? text.contents.otherEvents : null),
-        years: chapter?.years ?? null,
+        key: `${group.headingId ?? 'none'}-${String(index)}`,
+        name: heading?.title ?? (props.headings.length > 0 ? otherEvents : null),
+        years: heading?.years ?? null,
+        caption: heading?.caption ?? null,
         steps: group.steps,
       };
     }),
     ...(props.unplaced.length === 0
       ? []
-      : [{ key: 'undated', name: text.contents.undated, years: null, steps: props.unplaced }]),
+      : [
+          {
+            key: 'undated',
+            name: text.contents.undated,
+            years: null,
+            caption: null,
+            steps: props.unplaced,
+          },
+        ]),
   ];
 
-  const rows = (period: Period) => {
-    const { shown, more } = firstEvents(period.steps, currentId);
-    const open = expanded.has(period.key);
+  const rows = (section: Section) => {
+    const { shown, more } = firstEvents(section.steps, currentId);
+    const open = expanded.has(section.key);
     return (
       <ul className={styles.rows}>
-        {(open ? period.steps : shown).map((step) => (
+        {(open ? section.steps : shown).map((step) => (
           <li key={step.id} className={styles.row}>
             <span className={styles.year}>
               {step.years === null ? null : <DateLabel {...step.years} />}
@@ -114,7 +129,7 @@ export function InThisLife(props: InThisLifeProps) {
               type="button"
               className={styles.more}
               onClick={() => {
-                setExpanded(new Set([...expanded, period.key]));
+                setExpanded(new Set([...expanded, section.key]));
               }}
             >
               {fillTemplate(text.contents.more, { count: more.length })}
@@ -125,7 +140,7 @@ export function InThisLife(props: InThisLifeProps) {
     );
   };
 
-  const period = (section: Period) => {
+  const sectionOf = (section: Section) => {
     const holdsCurrent = section.steps.some((step) => step.id === currentId);
     if (section.name === null) {
       return <section key={section.key}>{rows(section)}</section>;
@@ -156,6 +171,7 @@ export function InThisLife(props: InThisLifeProps) {
             {plural(section.steps.length, text.v2.life.events)}
           </span>
         </button>
+        {section.caption === null ? null : <p className={styles.caption}>{section.caption}</p>}
         {open ? rows(section) : null}
       </section>
     );
@@ -188,7 +204,7 @@ export function InThisLife(props: InThisLifeProps) {
         </div>
       </div>
       <div ref={list} className={styles.list}>
-        {periods.map(period)}
+        {sections.map(sectionOf)}
       </div>
     </section>
   );

@@ -14,6 +14,7 @@ export const FATIMAH = '00000000-0000-4000-8000-0000000000b2';
 export const row = (id: string, title: string, chapterId: string | null = null) => ({
   id,
   chapterId,
+  periodId: null,
   title,
   years: { ah: '2 AH', ce: '624 CE' },
 });
@@ -32,13 +33,22 @@ export const contents: ReadingContents = {
   },
   order: 'time',
   hasTelling: true,
-  chapters: [{ id: PHASE, title: 'The Medinan years', years: { ah: '1–11 AH', ce: '622–632 CE' } }],
+  kind: 'chapter',
+  headings: [
+    {
+      id: PHASE,
+      title: 'The Medinan years',
+      years: { ah: '1–11 AH', ce: '622–632 CE' },
+      caption: null,
+    },
+  ],
+  periods: [],
   items: [
     row(HIJRA, 'The Hijra'),
     row(BADR, 'Battle of Badr', PHASE),
     row(UHUD, 'Battle of Uḥud', PHASE),
   ],
-  unplaced: [{ id: UNDATED, chapterId: null, title: 'A saying', years: null }],
+  unplaced: [{ id: UNDATED, chapterId: null, periodId: null, title: 'A saying', years: null }],
 };
 
 export const entity = (id: string, name: string, arabic: string | null) => ({
