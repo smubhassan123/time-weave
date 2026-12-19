@@ -37,12 +37,16 @@ beforeAll(async () => {
 
 /**
  * What differs by construction: the release's number, where its pages are (`/r/1` and
- * `/author/preview`), and the ids a stored explanation was given.
+ * `/author/preview`), the ids a stored explanation was given, and a link to a weave: weave v2 is
+ * the default, and the preview, which v2 cannot read, links the older weave instead.
  */
 function normalized(value: unknown): unknown {
   const walk = (member: unknown): unknown => {
     if (Array.isArray(member)) {
       return member.map(walk);
+    }
+    if (typeof member === 'string' && /^(?:\/weaves\/v2\?|[^?]*\/weave\?)/.test(member)) {
+      return 'a weave';
     }
     if (typeof member !== 'object' || member === null) {
       return member;

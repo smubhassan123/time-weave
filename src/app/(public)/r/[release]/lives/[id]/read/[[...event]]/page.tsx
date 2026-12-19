@@ -38,7 +38,7 @@ export default async function ReadLifePage({
   params: Promise<{ release: string; id: string; event?: string[] }>;
   searchParams: Promise<Query>;
 }) {
-  const opened = await openReading({ params, searchParams, href: hrefs.lifeReading });
+  const opened = await openReading({ params, searchParams, href: hrefs.lifeReadingV1 });
   if (opened.kind === 'archived') {
     return <ArchivedLink title={opened.title} />;
   }
@@ -58,7 +58,7 @@ export default async function ReadLifePage({
     notFound();
   }
   const hrefOf = (eventId: string, chosen = contents.order) =>
-    hrefs.lifeReading(release, id, eventId, chosen);
+    hrefs.lifeReadingV1(release, id, eventId, chosen);
   const rowOf = (row: (typeof steps)[number]) => ({ ...row, href: hrefOf(row.id) });
   const neighbour = (step: (typeof steps)[number] | null) =>
     step === null ? null : { title: step.title, href: hrefOf(step.id) };
@@ -129,7 +129,7 @@ export default async function ReadLifePage({
           asideLead={
             <>
               <ReaderSwitchLink
-                href={hrefs.lifeReadingV2(release, id, current.id, order, as)}
+                href={hrefs.lifeReading(release, id, current.id, order, as)}
                 label={strings.reading.v2.try}
               />
               <WhereItSits {...timeline} />

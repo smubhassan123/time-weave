@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { PREVIEW_RELEASE } from './preview';
 import { weaveQuerySchema, weavesV2QuerySchema } from './public-api';
-import { weaveV1Href, weaveV2Href } from './weave-links';
+import { weaveHref, weaveV1Href, weaveV2Href } from './weave-links';
 
 const [A, B, EVENT, OPEN] = ['a', 'b', 'c', 'd'].map(
   (letter) => `00000000-0000-4000-8000-00000000000${letter}`,
@@ -49,6 +49,20 @@ describe('the link from the current weave to weave v2', () => {
 
   it('has no link from the author’s preview, which weave v2 cannot read', () => {
     expect(weaveV2Href(PREVIEW_RELEASE, { entities: [A], mode: 'lanes' })).toBeNull();
+  });
+});
+
+describe('a link to a weave from any other page', () => {
+  it('opens weave v2, the default, with the lives and the event in view', () => {
+    expect(weaveHref(4, { entities: [A, B], mode: 'lanes', eventId: EVENT })).toBe(
+      `/weaves/v2?entities=${A},${B}&cursor=event:${EVENT}`,
+    );
+  });
+
+  it('opens the older weave in the author’s preview, which weave v2 cannot read', () => {
+    expect(weaveHref(PREVIEW_RELEASE, { entities: [A], mode: 'lanes', open: OPEN })).toBe(
+      `/author/preview/weave?entities=${A}&mode=lanes&open=${OPEN}`,
+    );
   });
 });
 

@@ -158,7 +158,7 @@ describe('the preview link of the entity editor', () => {
   it('opens the life’s reading page in the preview tab, once the person is saved', () => {
     const data = savedPerson();
     const html = render({ entityType: 'person', data, others: [] });
-    expect(html).toContain(`href="/author/preview/lives/${data.id}/read"`);
+    expect(html).toContain(`href="/author/preview/v2/lives/${data.id}/read"`);
     expect(html).toMatch(/target="tw-preview"[^>]*>Preview<\/a>/);
   });
 

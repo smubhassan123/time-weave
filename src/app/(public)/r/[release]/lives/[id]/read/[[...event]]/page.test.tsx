@@ -146,18 +146,16 @@ describe('the reading page', () => {
     expect(html).toContain('1 of 4 read · progress kept on this device');
   });
 
-  it('weaves another life in through the weave link of the release', async () => {
+  it('weaves another life in through weave v2', async () => {
     const html = await render({ event: [BADR] });
-    expect(html).toContain(
-      `href="/r/4/weave?entities=${LIFE},${OTHER}&amp;mode=lanes&amp;cursor=event:${BADR}"`,
-    );
+    expect(html).toContain(`href="/weaves/v2?entities=${LIFE},${OTHER}&amp;cursor=event:${BADR}"`);
     expect(html).toContain('Show 8 more');
     expect(html).toContain('Showing 1 of 9');
   });
 
   it('offers "Compare with…" for the life, from the event being read', async () => {
     const html = await render({ event: [BADR] });
-    expect(html).toContain(`href="/r/4/compare?entities=${LIFE}&amp;event=${BADR}"`);
+    expect(html).toContain(`href="/weaves/v2?entities=${LIFE}&amp;cursor=event:${BADR}"`);
     expect(html).toContain('Compare with…');
   });
 
@@ -271,7 +269,9 @@ describe('the reading page', () => {
 
   it('offers "Compare with…" for the life, from the event being read', async () => {
     const html = await render({ event: [BADR] });
-    expect(html).toContain(`href="/r/4/compare?entities=${LIFE}&amp;event=${BADR}">Compare with…`);
+    expect(html).toContain(
+      `href="/weaves/v2?entities=${LIFE}&amp;cursor=event:${BADR}">Compare with…`,
+    );
   });
 
   it('links to the same event in reader v2, keeping the order and who it is read as', async () => {
@@ -282,10 +282,10 @@ describe('the reading page', () => {
     expect(html).toContain(
       `href="/r/4/v2/lives/${LIFE}/read/${BADR}?order=telling&amp;as=everyone"`,
     );
-    expect(html).toContain('>Try the new reader</a>');
+    expect(html).toContain('>Open the new reader</a>');
     // With no order in the address, v2 opens in the same default.
     expect(await render({ event: [BADR] })).toContain(
-      `href="/r/4/v2/lives/${LIFE}/read/${BADR}">Try the new reader`,
+      `href="/r/4/v2/lives/${LIFE}/read/${BADR}">Open the new reader`,
     );
   });
 
@@ -452,7 +452,7 @@ describe('the reading page', () => {
     expect(mocks.alive).toHaveBeenCalledWith(4, BADR, LIFE);
     expect(html).toContain('Fāṭimah');
     expect(html).toContain(
-      `href="/r/4/weave?entities=${LIFE},${FATIMAH}&amp;mode=lanes&amp;cursor=event:${BADR}"`,
+      `href="/weaves/v2?entities=${LIFE},${FATIMAH}&amp;cursor=event:${BADR}"`,
     );
     expect(html).toContain('+ Weave');
   });

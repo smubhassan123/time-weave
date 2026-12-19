@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { containsArabicScript } from '@/shared/conventions';
 import type { PersonNamePart } from '@/shared/conventions';
 import { plural } from '@/shared/helpers';
-import { hrefs } from '@/shared/model';
+import { hrefs, weaveHref } from '@/shared/model';
 import type { EntityType } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -101,10 +101,7 @@ export function PersonHero({
             {plural(events, text.read)}
           </Link>
         )}
-        <Link
-          href={hrefs.comparison(release, { entities: [id], mode: 'lanes' })}
-          className={styles.weave}
-        >
+        <Link href={weaveHref(release, { entities: [id], mode: 'lanes' })} className={styles.weave}>
           <span className={styles.weaveLong}>{text.weave.beside}</span>
           <span className={styles.weaveShort}>{text.weave.short}</span>
         </Link>

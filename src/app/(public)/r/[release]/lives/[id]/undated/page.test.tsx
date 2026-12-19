@@ -76,7 +76,7 @@ describe('the page of undated events', () => {
   it('draws the branches and the event tied to nothing, each linked to its place in the life', async () => {
     const html = await render();
     for (const event of [ACCEPTS, BILAL, AMIR]) {
-      expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${event}"`);
+      expect(html).toContain(`href="/r/4/v2/lives/${LIFE}/read/${event}"`);
     }
     // The event tied to nothing is a phase here: counted, shown, but not an event to read.
     expect(html).toContain('Builds a place of prayer');

@@ -67,7 +67,7 @@ describe('the home page', () => {
     expect(html).toContain('Start reading');
     expect(html).toContain('People');
     expect(html).toContain('Empires');
-    expect(html).toContain(`href="/r/5/lives/${ALI}/read"`);
+    expect(html).toContain(`href="/r/5/v2/lives/${ALI}/read"`);
     expect(html).toContain('How Siyar works');
     expect(html).toContain('Or open a weave');
     expect(html).toContain('4 lives ›');

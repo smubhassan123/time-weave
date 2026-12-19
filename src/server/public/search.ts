@@ -26,7 +26,7 @@ import {
 } from '@/shared/editor';
 import type { MatchLevel, SearchGroup } from '@/shared/editor';
 import { normalizeSearchText, startsWord } from '@/shared/helpers';
-import { hrefs, surahOf } from '@/shared/model';
+import { hrefs, surahOf, weaveHref } from '@/shared/model';
 import type { SearchGroupKey, SearchResponse, SearchResult } from '@/shared/model';
 import type { Json } from '@/shared/types';
 
@@ -228,7 +228,7 @@ export async function getSearch(
         ...textMatch(storyOfEntity(entity), mentioned, text, level),
         steps: [
           { kind: 'read', href: open(hrefs.entity(number, entity.id)) },
-          { kind: 'weave-in', href: hrefs.compare(number, { entities: [entity.id] }) },
+          { kind: 'weave-in', href: weaveHref(number, { entities: [entity.id], mode: 'lanes' }) },
         ],
       },
     ];
@@ -265,7 +265,7 @@ export async function getSearch(
               : [
                   {
                     kind: 'show-in-weave' as const,
-                    href: hrefs.comparison(number, {
+                    href: weaveHref(number, {
                       entities: lifeIds,
                       mode: 'lanes',
                       eventId: event.event_id,

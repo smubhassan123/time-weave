@@ -6,7 +6,7 @@ import { previewOfEvent, previewOfLife } from './preview-href';
 
 describe('where the preview opens', () => {
   it('reads a life on its reading page, in the preview', () => {
-    expect(previewOfLife('abc')).toBe('/author/preview/lives/abc/read');
+    expect(previewOfLife('abc')).toBe('/author/preview/v2/lives/abc/read');
   });
 
   it('weaves the lives of an event, each once, with the event open', () => {

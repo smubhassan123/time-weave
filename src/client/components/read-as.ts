@@ -28,7 +28,7 @@ export function readAsHref(place: EventPlace, eventId: string, as: string): stri
     const bare = as === EVERYONE && (place.defaultAs ?? null) === null;
     return hrefs.event(place.release, eventId, bare ? undefined : as);
   }
-  return (place.v2 === true ? hrefs.lifeReadingV2 : hrefs.lifeReading)(
+  return (place.v2 === true ? hrefs.lifeReading : hrefs.lifeReadingV1)(
     place.release,
     place.lifeId,
     eventId,

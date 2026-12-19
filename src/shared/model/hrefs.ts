@@ -112,6 +112,8 @@ export const hrefs = {
    * A life read event by event, opening at `eventId` when given, and read as the entity `as`
    * when given (an id, or `everyone`; the default is the life itself). Without `order` the page
    * opens in the author's telling when the life has one, else in time order; `order` names one.
+   * This is reader v2 (M77), the default reader; `lifeReadingV1` is the older one, kept to fall
+   * back on from v2's own link.
    */
   lifeReading: (
     release: number,
@@ -119,15 +121,15 @@ export const hrefs = {
     eventId?: string,
     order?: ContentsOrder,
     as?: string,
-  ) => lifeReadingAt(`${root(release)}/lives/${lifeId}/read`, eventId, order, as),
-  /** The same reading in reader v2 (M77): the same arguments, at its own address beside the current reader's. */
-  lifeReadingV2: (
+  ) => lifeReadingAt(`${root(release)}/v2/lives/${lifeId}/read`, eventId, order, as),
+  /** The same reading in the older reader: the same arguments, at its own address. */
+  lifeReadingV1: (
     release: number,
     lifeId: string,
     eventId?: string,
     order?: ContentsOrder,
     as?: string,
-  ) => lifeReadingAt(`${root(release)}/v2/lives/${lifeId}/read`, eventId, order, as),
+  ) => lifeReadingAt(`${root(release)}/lives/${lifeId}/read`, eventId, order, as),
   /** The Quran: every surah, with how many of its verses are tied to events. */
   quran: (release: number) => `${root(release)}/quran`,
   /** One surah's passages in ayah order. */

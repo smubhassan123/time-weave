@@ -186,7 +186,7 @@ describe('the cast under an article', () => {
     expect(html).toContain(`href="/r/5/lives/${LIFE}/read/${EVENT}?as=${person(1)}"`);
     expect(html).toContain('aria-label="Read as The Prophet"');
     expect(html).toContain(
-      `href="/r/5/weave?entities=${LIFE},${person(1)}&amp;mode=lanes&amp;cursor=event:${EVENT}"`,
+      `href="/weaves/v2?entities=${LIFE},${person(1)}&amp;cursor=event:${EVENT}"`,
     );
     expect(html).toContain('aria-label="Weave in The Prophet"');
   });
@@ -205,7 +205,7 @@ describe('the cast under an article', () => {
   });
 
   it('offers "Compare with…" for the life in view, from this event, and not without a life', () => {
-    expect(cast()).toContain(`href="/r/5/compare?entities=${LIFE}&amp;event=${EVENT}"`);
+    expect(cast()).toContain(`href="/weaves/v2?entities=${LIFE}&amp;cursor=event:${EVENT}"`);
     expect(cast()).toContain('Compare with…');
     expect(cast({ weaveWith: null })).not.toContain('Compare with…');
   });

@@ -89,8 +89,8 @@ describe('the weaves page', () => {
   it('links to the new weave, which opens on its own landing', async () => {
     const html = await render();
     expect(html).toContain('<a class="');
-    expect(html).toMatch(/<a [^>]*href="\/weaves\/v2"[^>]*>Try the new weave<\/a>/);
-    expect(html.match(/Try the new weave/g)).toHaveLength(1);
+    expect(html).toMatch(/<a [^>]*href="\/weaves\/v2"[^>]*>Open the new weave<\/a>/);
+    expect(html.match(/Open the new weave/g)).toHaveLength(1);
   });
 
   it('lists the featured weaves of the live release after the suggestions, none left out', async () => {

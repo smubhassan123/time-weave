@@ -27,7 +27,7 @@ import { openLink } from './open-link';
  * What the two readers of a life, the current one and reader v2 (M77), do the same way before
  * they draw anything: open the link, choose the contents' order, find the event the page opens
  * at, and send an address that names none the life has to the event it opens at. Each page gives
- * its own address (`hrefs.lifeReading` or `hrefs.lifeReadingV2`), so every redirect and every
+ * its own address (`hrefs.lifeReading` or `hrefs.lifeReadingV1`), so every redirect and every
  * link stays in the reader it came from.
  */
 

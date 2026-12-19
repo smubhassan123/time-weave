@@ -15,7 +15,7 @@ import { StatusPage } from '@/client/components/status-page';
 import { getReleaseLives } from '@/server/public/current-lives';
 import { listedLives } from '@/server/public/lives';
 import { getEventReading } from '@/server/public/read-life';
-import { hrefs } from '@/shared/model';
+import { hrefs, weaveHref } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import type { Query } from '../../../../../link-address';
@@ -52,7 +52,7 @@ export default async function ReadLifeV2Page({
   const opened = await openReading({
     params,
     searchParams,
-    href: hrefs.lifeReadingV2,
+    href: hrefs.lifeReading,
     everyoneIsLife: true,
   });
   if (opened.kind === 'archived') {
@@ -73,7 +73,7 @@ export default async function ReadLifeV2Page({
   // Read once; the article and the sources both wait for it.
   const reading = getEventReading(release, current.id, perspective, lifeId);
 
-  const hrefOf = (eventId: string) => hrefs.lifeReadingV2(release, lifeId, eventId, contents.order);
+  const hrefOf = (eventId: string) => hrefs.lifeReading(release, lifeId, eventId, contents.order);
   const neighbour = (step: (typeof place)['current'] | null) =>
     step === null ? null : { title: step.title, href: hrefOf(step.id) };
   const rowOf = (row: (typeof contents.items)[number]) => ({ ...row, href: hrefOf(row.id) });
@@ -98,7 +98,7 @@ export default async function ReadLifeV2Page({
             lives={lives}
             eventTitle={current.title}
             readAs={readAs}
-            currentReaderHref={hrefs.lifeReading(release, lifeId, current.id, order, as)}
+            currentReaderHref={hrefs.lifeReadingV1(release, lifeId, current.id, order, as)}
           />
         }
         main={
@@ -112,7 +112,7 @@ export default async function ReadLifeV2Page({
             <InThisLife
               key={current.id}
               lifeName={contents.life.name}
-              weaveHref={hrefs.comparison(release, {
+              weaveHref={weaveHref(release, {
                 entities: [lifeId],
                 mode: 'lanes',
                 eventId: current.id,

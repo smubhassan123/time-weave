@@ -185,7 +185,12 @@ function ReadAs({ reading, place }: { reading: ReadingEvent; place: EventPlace }
 function subEventHref(place: EventPlace, perspective: ParticipantEntity | null, sub: SubEvent) {
   const as = sub.takenPartIn && perspective !== null ? perspective.id : undefined;
   return place.lifeId !== null && as === place.lifeId
-    ? hrefs.lifeReading(place.release, place.lifeId, sub.id, place.order)
+    ? (place.v2 === true ? hrefs.lifeReading : hrefs.lifeReadingV1)(
+        place.release,
+        place.lifeId,
+        sub.id,
+        place.order,
+      )
     : hrefs.event(place.release, sub.id, as);
 }
 
