@@ -5,6 +5,7 @@ import { importResponseSchema } from '@/shared/model';
 import type { ImportResponse } from '@/shared/model';
 
 import { createImportWorld, importRequest, sequentialIds } from './testing/import-world';
+import tidyPeriods from './testing/tidy-periods.json';
 
 import { importFrom } from './index';
 
@@ -588,6 +589,42 @@ describe('importing an updated file', () => {
   });
 });
 
+describe('the class a duration event is shown as', () => {
+  const classOf = (workspace: ReturnType<typeof setup>['workspace'], title: string) =>
+    workspace.rows('event_versions').find((row) => row.title === title)?.display_class;
+
+  it('is an event when the file gives no class', async () => {
+    const { workspace, run } = setup();
+    await run(json({ events: [{ slug: 'badr', title: 'Badr', kind: 'duration' }] }));
+    expect(classOf(workspace, 'Badr')).toBe('event');
+  });
+
+  it('is what the file says when it names a class', async () => {
+    const { workspace, run } = setup();
+    await run(
+      json({
+        events: [
+          { slug: 'meccan', title: 'The Meccan period', kind: 'duration', displayClass: 'period' },
+          { slug: 'khadija', title: 'Khadija’s years', kind: 'duration', displayClass: 'phase' },
+        ],
+      }),
+    );
+    expect(classOf(workspace, 'The Meccan period')).toBe('period');
+    expect(classOf(workspace, 'Khadija’s years')).toBe('phase');
+  });
+
+  it('stays what the workspace has when a later file leaves the class out', async () => {
+    const { workspace, run } = setup();
+    await run(
+      json({
+        events: [{ slug: 'meccan', title: 'Meccan', kind: 'duration', displayClass: 'period' }],
+      }),
+    );
+    await run(json({ events: [{ slug: 'meccan', title: 'The Meccan period' }] }));
+    expect(classOf(workspace, 'The Meccan period')).toBe('period');
+  });
+});
+
 describe('importing into a workspace that has records', () => {
   it('points a participation at an entity and an event of the workspace', async () => {
     const { workspace, run } = setup();
@@ -848,5 +885,48 @@ describe('importing reading paths and featured comparisons', () => {
     const csv = await run(importRequest('paths.csv', 'csv', 'pathId,title\nx,y'));
     expect(csv.errors).toEqual([expect.objectContaining({ section: null })]);
     expect(csv.errors[0]?.message).toContain('JSON');
+  });
+});
+
+describe('the M95 tidy-periods file', () => {
+  /** The events the file names, as the workspace had them on 2026-12-19. */
+  function seed() {
+    const events = tidyPeriods.events
+      .filter((event) => event.slug !== 'before-prophethood')
+      .map((event) => ({
+        slug: event.slug,
+        title: event.slug,
+        kind: 'duration',
+        displayClass:
+          event.slug.endsWith('-period') || event.slug === 'arabia-before-islam'
+            ? 'phase'
+            : 'period',
+      }));
+    return {
+      events: [
+        ...events,
+        { slug: 'hijra', title: 'The Hijra' },
+        { slug: 'birth-of-the-prophet', title: 'The birth of the Prophet' },
+      ],
+    };
+  }
+
+  it('imports with no errors and leaves exactly three periods', async () => {
+    const { workspace, run } = setup();
+    await run(json(seed()));
+    const response = await run(json(tidyPeriods));
+    expect(response).toMatchObject({
+      status: 'imported',
+      added: { event: 1, rule: 3 },
+      updated: { event: 33 },
+    });
+    // The newest version of each event is the one the workspace shows.
+    const current = new Map(workspace.rows('event_versions').map((row) => [row.event_id, row]));
+    const periods = [...current.values()]
+      .filter((row) => row.display_class === 'period')
+      .map((row) => row.title);
+    expect(new Set(periods)).toEqual(
+      new Set(['Before prophethood', 'meccan-period', 'medinan-period']),
+    );
   });
 });

@@ -18,6 +18,7 @@ import { LIFESPAN_ID } from './testing/builders';
 import {
   BADR_ID,
   EVENT_ID,
+  MECCAN_ID,
   MEDINAN_ID,
   SOURCE_ID,
   UHUD_ID,
@@ -25,6 +26,7 @@ import {
   otherEvents,
   periodEvents,
 } from './testing/events';
+import { timingOf } from './testing/paths';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -98,6 +100,9 @@ let nextId = 0;
 const newRuleId = () => `00000000-0000-4000-8000-00000000${String(++nextId).padStart(4, '0')}`;
 
 describe('"Inside a period" on the rules of an event', () => {
+  // The Meccan period began before the Medinan one; the Quraysh years have no dates.
+  const timing = timingOf({ [MECCAN_ID]: ['610', '622'], [MEDINAN_ID]: ['622', '632'] });
+
   function EventSection({ initial = [] }: { initial?: readonly EventRuleDraft[] }) {
     const [drafts, setDrafts] = useState<readonly EventRuleDraft[]>(initial);
     return (
@@ -107,6 +112,7 @@ describe('"Inside a period" on the rules of an event', () => {
         rules={drafts}
         events={[...otherEvents, ...periodEvents]}
         catalog={sources}
+        timing={timing}
         ruleErrors={{}}
         newRuleId={newRuleId}
         onRulesChange={setDrafts}
@@ -114,16 +120,22 @@ describe('"Inside a period" on the rules of an event', () => {
     );
   }
 
-  it('offers one button for each phase, and none for an event that is not one', () => {
+  it('offers one button for each period and phase, periods first, and none for an event', () => {
     const page = mount(<EventSection />);
     expect(page.textContent).toContain(when.inside);
-    button(page, 'Put it inside The Meccan period');
-    button(page, 'Put it inside The Medinan period');
-    expect(page.textContent).not.toContain('Put it inside The Quraysh years');
+    expect(
+      [...page.querySelectorAll('[aria-label^="Put it inside"]')].map((pill) =>
+        pill.getAttribute('aria-label'),
+      ),
+    ).toEqual([
+      'Put it inside The Quraysh years',
+      'Put it inside The Meccan period',
+      'Put it inside The Medinan period',
+    ]);
     expect(page.querySelector('[aria-label="Put it inside Battle of Uḥud"]')).toBeNull();
   });
 
-  it('puts the event inside the phase with one click, and then offers the other phases', () => {
+  it('puts the event inside a period or phase with one click, and then offers the others', () => {
     const page = mount(<EventSection />);
     click(button(page, 'Put it inside The Meccan period'));
     expect(sentences(page)).toEqual(['It happened inside The Meccan period']);
@@ -131,9 +143,11 @@ describe('"Inside a period" on the rules of an event', () => {
       'Means: it began no earlier than The Meccan period began, and ended no later than The Meccan period ended.',
     );
     expect(page.querySelector('[aria-label="Put it inside The Meccan period"]')).toBeNull();
+    click(button(page, 'Put it inside The Quraysh years'));
     click(button(page, 'Put it inside The Medinan period'));
     expect(sentences(page)).toEqual([
       'It happened inside The Meccan period',
+      'It happened inside The Quraysh years',
       'It happened inside The Medinan period',
     ]);
     expect(page.querySelector('[aria-label^="Put it inside"]')).toBeNull();

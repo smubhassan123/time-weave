@@ -1,0 +1,188 @@
+{
+  "events": [
+    {
+      "slug": "abu-basirs-camp",
+      "displayClass": "event"
+    },
+    {
+      "slug": "arrival-in-medina",
+      "displayClass": "event"
+    },
+    {
+      "slug": "attacks-on-the-prophet",
+      "displayClass": "event"
+    },
+    {
+      "slug": "converts-after-the-conquest",
+      "displayClass": "event"
+    },
+    {
+      "slug": "codifying-acts-of-worship",
+      "displayClass": "event"
+    },
+    {
+      "slug": "childhood-of-the-prophet",
+      "displayClass": "event"
+    },
+    {
+      "slug": "quraysh-oppose-the-quran",
+      "displayClass": "event"
+    },
+    {
+      "slug": "torture-of-khabbab-and-the-family-of-yasir",
+      "displayClass": "event"
+    },
+    {
+      "slug": "marriages-to-hafsah-and-zaynab",
+      "displayClass": "event"
+    },
+    {
+      "slug": "marriages-to-safiyyah-and-umm-habibah",
+      "displayClass": "event"
+    },
+    {
+      "slug": "rebuilding-of-the-kabah",
+      "displayClass": "event"
+    },
+    {
+      "slug": "shepherd-and-fijar-wars",
+      "displayClass": "event"
+    },
+    {
+      "slug": "boycott-of-banu-hashim",
+      "displayClass": "event"
+    },
+    {
+      "slug": "commandment-of-hijrah",
+      "displayClass": "event"
+    },
+    {
+      "slug": "companions-emigrate-to-yathrib",
+      "displayClass": "event"
+    },
+    {
+      "slug": "digging-the-trench",
+      "displayClass": "event"
+    },
+    {
+      "slug": "khaybar",
+      "displayClass": "event"
+    },
+    {
+      "slug": "first-converts",
+      "displayClass": "event"
+    },
+    {
+      "slug": "first-delegations",
+      "displayClass": "event"
+    },
+    {
+      "slug": "first-expeditions",
+      "displayClass": "event"
+    },
+    {
+      "slug": "ahl-al-suffah",
+      "displayClass": "event"
+    },
+    {
+      "slug": "torture-of-bilal",
+      "displayClass": "event"
+    },
+    {
+      "slug": "seeking-support-of-the-tribes",
+      "displayClass": "event"
+    },
+    {
+      "slug": "siege-of-taif",
+      "displayClass": "event"
+    },
+    {
+      "slug": "siege-of-banu-qurayzah",
+      "displayClass": "event"
+    },
+    {
+      "slug": "slander-against-aishah",
+      "displayClass": "event"
+    },
+    {
+      "slug": "the-three-are-forgiven",
+      "displayClass": "event"
+    },
+    {
+      "slug": "year-of-sorrow",
+      "displayClass": "event"
+    },
+    {
+      "slug": "at-tabuk",
+      "displayClass": "event"
+    },
+    {
+      "slug": "usamahs-army-and-the-prophets-illness",
+      "displayClass": "event"
+    },
+    {
+      "slug": "arabia-before-islam",
+      "displayClass": "event"
+    },
+    {
+      "slug": "meccan-period",
+      "displayClass": "period"
+    },
+    {
+      "slug": "medinan-period",
+      "displayClass": "period"
+    },
+    {
+      "eventId": "5b1e2c1a-95a0-4c55-9a51-0f6b6f0d9500",
+      "slug": "before-prophethood",
+      "title": "Before prophethood",
+      "kind": "duration",
+      "displayClass": "period",
+      "summary": "The years from the Prophet's birth to the first revelation."
+    }
+  ],
+  "rules": [
+    {
+      "ruleId": "5b1e2c1a-95a0-4c55-9a51-0f6b6f0d9501",
+      "rule": {
+        "kind": "same_instant",
+        "x": {
+          "eventId": "before-prophethood",
+          "endpoint": "start"
+        },
+        "y": {
+          "eventId": "birth-of-the-prophet",
+          "endpoint": "start"
+        }
+      }
+    },
+    {
+      "ruleId": "5b1e2c1a-95a0-4c55-9a51-0f6b6f0d9502",
+      "rule": {
+        "kind": "same_instant",
+        "x": {
+          "eventId": "before-prophethood",
+          "endpoint": "end"
+        },
+        "y": {
+          "eventId": "meccan-period",
+          "endpoint": "start"
+        }
+      }
+    },
+    {
+      "ruleId": "5b1e2c1a-95a0-4c55-9a51-0f6b6f0d9503",
+      "rule": {
+        "kind": "endpoint_date",
+        "x": {
+          "eventId": "hijra"
+        },
+        "date": {
+          "calendar": "julian",
+          "year": 622,
+          "note": "1 AH"
+        }
+      }
+    }
+  ]
+}

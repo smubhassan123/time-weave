@@ -112,6 +112,12 @@ describe('the event editor for a new event', () => {
 describe('the event editor for a saved event', () => {
   const html = render({ data: savedEvent(), options: eventOptions() });
 
+  it('words the classes as periods of history and chapters of one life, with a line of help', () => {
+    expect(html).toContain('A period of history, across all lives');
+    expect(html).toContain('A chapter of one life');
+    expect(html).toContain(text.editor.what.showAsHelp);
+  });
+
   it('shows the title, both languages, its state, and that it is saved', () => {
     expect(html).toContain('>The Battle of the Trench</h1>');
     expect(html).toMatch(/<bdi lang="ar"|value="غزوة الخندق"/);

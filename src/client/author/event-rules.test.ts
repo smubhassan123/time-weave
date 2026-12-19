@@ -2,12 +2,19 @@ import { describe, expect, it } from 'vitest';
 
 import { dateRuleFields, emptyDateForm, emptyDateParts } from '@/shared/authoring';
 import { normalizeProductRule, productRuleSchema, timingRuleSchema } from '@/shared/model';
-import type { AuthoredRule, ProductRule } from '@/shared/model';
+import type { AuthoredRule, EventListItem, ProductRule } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
-import { draftOfRule, insideRuleDraft, newEventRuleDraft, ruleOfDraft } from './event-rules';
+import {
+  draftOfRule,
+  insidePeriodChoices,
+  insideRuleDraft,
+  newEventRuleDraft,
+  ruleOfDraft,
+} from './event-rules';
 import type { EventRuleBody, EventRuleContext, EventRuleDraft } from './event-rules';
 import { ALI_LIFE_ID, BADR_ID, EVENT_ID, EVENT_RULE_ID, HIJRA_ID, UHUD_ID } from './testing/events';
+import { timingOf } from './testing/paths';
 
 const text = strings.author.event.rules.errors;
 
@@ -662,5 +669,73 @@ describe('newEventRuleDraft', () => {
       ok: true,
       rule: normalizeProductRule({ kind: 'contained_in', x: EVENT_ID, y: UHUD_ID }),
     });
+  });
+});
+
+describe('insidePeriodChoices: what "Inside a period" offers', () => {
+  const listed = (id: string, displayClass: EventListItem['displayClass']): EventListItem => ({
+    id,
+    title: id,
+    titleAr: null,
+    kind: 'duration',
+    displayClass,
+    readiness: 'ready',
+    lifespanOf: null,
+    participantIds: [],
+  });
+  const events = [
+    listed('badr', 'event'),
+    listed('a-chapter', 'phase'),
+    listed('medinan', 'period'),
+    listed('early-chapter', 'phase'),
+    listed('meccan', 'period'),
+    listed('undated', 'period'),
+    listed('before', 'period'),
+    listed(EVENT_ID, 'period'),
+  ];
+  // Before, Meccan and Medinan follow one another; the chapters are dated the other way round.
+  const timing = timingOf({
+    before: ['570', '610'],
+    meccan: ['610', '622'],
+    medinan: ['622', '632'],
+    'early-chapter': ['600', '610'],
+    'a-chapter': ['700', '710'],
+  });
+  const ids = (list: readonly EventListItem[]) => list.map((event) => event.id);
+
+  it('lists periods and then phases, each in time order, and no other event', () => {
+    expect(ids(insidePeriodChoices(events, EVENT_ID, [], timing))).toEqual([
+      'before',
+      'meccan',
+      'medinan',
+      'undated',
+      'early-chapter',
+      'a-chapter',
+    ]);
+  });
+
+  it('leaves an event with no earliest start after the dated ones, as it came', () => {
+    expect(ids(insidePeriodChoices(events, EVENT_ID, [], new Map()))).toEqual([
+      'medinan',
+      'meccan',
+      'undated',
+      'before',
+      'a-chapter',
+      'early-chapter',
+    ]);
+  });
+
+  it('leaves out the event itself and the periods it is inside already', () => {
+    const inside = [
+      insideRuleDraft(EVENT_RULE_ID, 'meccan'),
+      draftOf(order('before', { otherId: 'before' })),
+    ];
+    expect(ids(insidePeriodChoices(events, EVENT_ID, inside, timing))).toEqual([
+      'before',
+      'medinan',
+      'undated',
+      'early-chapter',
+      'a-chapter',
+    ]);
   });
 });
