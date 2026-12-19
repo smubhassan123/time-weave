@@ -173,17 +173,17 @@ describe('the person page', () => {
     const html = await render();
     for (const href of [
       '/lives',
-      `/r/4/lives/${LIFE}/read`,
-      `/r/4/lives/${LIFE}/read/${FIRST}`,
-      `/r/4/weave?entities=${LIFE},${OTHER}&amp;mode=lanes`,
-      `/r/4/weave?entities=${LIFE}&amp;mode=lanes`,
+      `/r/4/v2/lives/${LIFE}/read`,
+      `/r/4/v2/lives/${LIFE}/read/${FIRST}`,
+      `/weaves/v2?entities=${LIFE},${OTHER}`,
+      `/weaves/v2?entities=${LIFE}`,
       `/r/4/lives/${LIFE}/undated`,
       `/r/4/paths/${PATH}`,
     ]) {
       expect(html).toContain(`href="${href}"`);
     }
     // The reading bar on a phone and the buttons on the web are the same two links.
-    expect(html.match(new RegExp(`href="/r/4/lives/${LIFE}/read"`, 'g'))).toHaveLength(1);
+    expect(html.match(new RegExp(`href="/r/4/v2/lives/${LIFE}/read"`, 'g'))).toHaveLength(1);
   });
 
   it('has an About under the summary only when the author wrote one', async () => {

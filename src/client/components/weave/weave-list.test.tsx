@@ -278,7 +278,7 @@ describe('the list view', () => {
     const entities = lives.map((life) => life.id).join(',');
     const links = (root: HTMLElement) =>
       [...root.querySelectorAll('a')]
-        .filter((link) => link.textContent === 'Try the new weave')
+        .filter((link) => link.textContent === 'Open the new weave')
         .map((link) => link.getAttribute('href'));
     expect(links(render({ sharedOnly: true }))).toEqual(
       Array(2).fill(`/weaves/v2?entities=${entities}&cursor=event:${id(BADR)}&view=list&shared=1`),

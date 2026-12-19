@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import { fillTemplate } from '@/shared/helpers';
-import { hrefs } from '@/shared/model';
+import { weaveHref } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import styles from './also-alive-section.module.css';
@@ -42,7 +42,7 @@ export function AlsoAliveSection({ release, life, eventId, lives }: AlsoAliveSec
         {lives.map((other) => (
           <li key={other.id}>
             <Link
-              href={hrefs.comparison(release, {
+              href={weaveHref(release, {
                 entities: [life.id, other.id],
                 mode: 'lanes',
                 eventId,

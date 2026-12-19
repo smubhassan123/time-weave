@@ -239,6 +239,10 @@ describe('weave v2’s landing', () => {
     expect(text).not.toContain('No canvas yet');
   });
 
+  it('links the older Weaves page, which stays reachable now that v2 is the default', async () => {
+    expect(hrefOfLink(await open(), 'Open the older weave')).toBe('/weaves');
+  });
+
   it('has the search box and a disabled Show weave in one row, before the suggestions', async () => {
     const root = await open();
     const search = root.querySelector('input[type="search"]');
@@ -471,7 +475,7 @@ describe('weave v2’s canvas state, for lives', () => {
   it('has the way back to the current weave in the bar and in the View menu, to the same lives and event, in the release it read', async () => {
     const root = await open({ entities, open: HIJRA, as: MUHAMMAD, cursor: `event:${HIJRA}` });
     const back = [...root.querySelectorAll('a')].filter(
-      (link) => link.textContent === 'Back to the current weave',
+      (link) => link.textContent === 'Open the older weave',
     );
     expect(back).toHaveLength(2);
     for (const link of back) {
@@ -483,7 +487,7 @@ describe('weave v2’s canvas state, for lives', () => {
     const period = await open({ period: MECCAN });
     expect(
       [...period.querySelectorAll('a')]
-        .find((link) => link.textContent === 'Back to the current weave')
+        .find((link) => link.textContent === 'Open the older weave')
         ?.getAttribute('href'),
     ).toBe(`/r/5/weave?entities=${MUHAMMAD},${ABU_BAKR}&mode=lanes`);
   });
@@ -885,7 +889,7 @@ describe('weave v2’s canvas state, for a range of years', () => {
       expect(hrefOfLink(root, 'Show all')).toBe(
         `/weaves/v2?entities=${MUHAMMAD},${ABU_BAKR},${UMAR}`,
       );
-      expect(hrefOfLink(root, 'Back to the current weave')).toBe(
+      expect(hrefOfLink(root, 'Open the older weave')).toBe(
         `/r/5/weave?entities=${MUHAMMAD},${ABU_BAKR},${UMAR}&mode=lanes`,
       );
     });

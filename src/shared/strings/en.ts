@@ -2423,8 +2423,8 @@ export const en = {
     },
     // Reader v2 (M77): the same event read in a second reader beside the current one, each linking to the other.
     v2: {
-      try: 'Try the new reader',
-      back: 'Back to the current reader',
+      try: 'Open the new reader',
+      back: 'Open the older reader',
       // The "In this life" card (M78): the life's periods and events, with a way into the weave.
       life: {
         heading: 'In this life',
@@ -2493,8 +2493,8 @@ export const en = {
     suggestedWith: 'with',
     include: 'Pick {name}',
     // The links between the current weave and weave v2 (M86), in each one's toolbar.
-    try: 'Try the new weave',
-    back: 'Back to the current weave',
+    try: 'Open the new weave',
+    back: 'Open the older weave',
     // The page of the canvas states: the toolbar and the storyline (M86).
     canvas: {
       title: { one: '{count} life', other: '{count} lives' },

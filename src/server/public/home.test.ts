@@ -207,14 +207,14 @@ describe('the home page data', () => {
       {
         id: FEATURED,
         title: 'The first two caliphs',
-        href: `/r/1/weave?entities=${ABU_BAKR},${ALI}&mode=lanes`,
+        href: `/weaves/v2?entities=${ABU_BAKR},${ALI}`,
         count: 2,
         kind: 'lives',
       },
     ]);
   });
 
-  it('calls a weave of polities by that word, and keeps the lane order and the mode', async () => {
+  it('calls a weave of polities by that word, and keeps the lane order', async () => {
     const deps = withRepos({
       releasedEntities: people(() => ({ entity_type: 'polity' })),
       featuredComparisons: () =>
@@ -230,13 +230,13 @@ describe('the home page data', () => {
         ]),
     });
     expect((await home(deps)).weaves[0]).toMatchObject({
-      href: `/r/1/weave?entities=${CAROL},${ALI},${DAVE}&mode=merged`,
+      href: `/weaves/v2?entities=${CAROL},${ALI},${DAVE}`,
       count: 3,
       kind: 'polities',
     });
   });
 
-  it('opens a featured weave at the window the author stored', async () => {
+  it('opens a featured weave in weave v2, which has no stored window to open at', async () => {
     const deps = withRepos({
       featuredComparisons: () =>
         Promise.resolve([
@@ -255,9 +255,7 @@ describe('the home page data', () => {
           },
         ]),
     });
-    expect((await home(deps)).weaves[0]?.href).toBe(
-      `/r/1/weave?entities=${ABU_BAKR},${ALI}&mode=lanes&from=-1000&to=2000`,
-    );
+    expect((await home(deps)).weaves[0]?.href).toBe(`/weaves/v2?entities=${ABU_BAKR},${ALI}`);
   });
 
   it.each([
@@ -281,7 +279,7 @@ describe('the home page data', () => {
           ]),
       });
       expect((await home(deps)).weaves[0]?.href).toBe(
-        `/r/1/weave?entities=${ABU_BAKR},${ALI}&mode=lanes&dates=${dates}`,
+        `/weaves/v2?entities=${ABU_BAKR},${ALI}&dates=${dates}`,
       );
     },
   );

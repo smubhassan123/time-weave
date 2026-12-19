@@ -263,7 +263,7 @@ describe('the event pane', () => {
   it('reads this event in reader v2 as the first of the weave’s lives in it', async () => {
     const page = await view({ state: { entities: [A, B, C], open: BADR } });
     const read = readLink(pane(page));
-    expect(read.getAttribute('href')).toBe(hrefs.lifeReadingV2(5, A, BADR));
+    expect(read.getAttribute('href')).toBe(hrefs.lifeReading(5, A, BADR));
     expect(read.getAttribute('href')).toBe(`/r/5/v2/lives/${A}/read/${BADR}`);
   });
 
@@ -279,17 +279,15 @@ describe('the event pane', () => {
 
   it('reads it as the life of as= when that life is in the event, else as the first', async () => {
     const asB = await view({ state: { entities: [A, B, C], open: BADR, as: B } });
-    expect(pane(asB).querySelector('a')?.getAttribute('href')).toBe(
-      hrefs.lifeReadingV2(5, B, BADR),
-    );
+    expect(pane(asB).querySelector('a')?.getAttribute('href')).toBe(hrefs.lifeReading(5, B, BADR));
     // Abū Bakr is not in the Birth of the Prophet, so it is read as the one who is.
     const outside = await view({ state: { entities: [A, B, C], open: BIRTH, as: B } });
     expect(pane(outside).querySelector('a')?.getAttribute('href')).toBe(
-      hrefs.lifeReadingV2(5, A, BIRTH),
+      hrefs.lifeReading(5, A, BIRTH),
     );
     const everyone = await view({ state: { entities: [A, B, C], open: BADR, as: 'everyone' } });
     expect(pane(everyone).querySelector('a')?.getAttribute('href')).toBe(
-      hrefs.lifeReadingV2(5, A, BADR),
+      hrefs.lifeReading(5, A, BADR),
     );
   });
 
@@ -514,7 +512,7 @@ describe('the tray on a phone', () => {
     expect(open.textContent).toContain('MuhammadCommander · Led the army');
     expect(open.textContent).toContain('The first battle between Mecca and Medina.');
     expect(open.textContent).toContain('2 passages tied to this event');
-    expect(readLink(open).getAttribute('href')).toBe(hrefs.lifeReadingV2(5, A, BADR));
+    expect(readLink(open).getAttribute('href')).toBe(hrefs.lifeReading(5, A, BADR));
     expect(readLink(open).getAttribute('target')).toBe('_blank');
     expect(readLink(open).getAttribute('rel')).toContain('noopener');
     expect(readLink(open).querySelector('svg[aria-hidden="true"]')).not.toBeNull();

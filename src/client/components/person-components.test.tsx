@@ -86,9 +86,9 @@ describe('the head of a person page', () => {
   });
 
   it('has two visible links: read the life, and weave it beside someone', () => {
-    expect(hero).toContain(`href="/r/4/lives/${LIFE}/read"`);
+    expect(hero).toContain(`href="/r/4/v2/lives/${LIFE}/read"`);
     expect(hero).toContain('Read this life · 31 events');
-    expect(hero).toContain(`href="/r/4/weave?entities=${LIFE}&amp;mode=lanes"`);
+    expect(hero).toContain(`href="/weaves/v2?entities=${LIFE}"`);
     expect(hero).toContain(strings.person.weave.beside);
     expect(hero).toContain(strings.person.weave.short);
   });
@@ -381,7 +381,7 @@ describe('the sections of a person page', () => {
         ]}
       />,
     );
-    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${B}"`);
+    expect(html).toContain(`href="/r/4/v2/lives/${LIFE}/read/${B}"`);
     expect(html).toContain('9 events');
     expect(strings.person.chapters.noEvents).toBe('No events placed in it');
     expect(html).toContain(strings.person.chapters.noEvents);
@@ -422,7 +422,7 @@ describe('the sections of a person page', () => {
         ]}
       />,
     );
-    expect(html).toContain(`href="/r/4/weave?entities=${LIFE},${OTHER}&amp;mode=lanes"`);
+    expect(html).toContain(`href="/weaves/v2?entities=${LIFE},${OTHER}"`);
     expect(html).toContain('1 shared event');
     expect(html).toContain('aria-label="Weave ʿUmar beside this life"');
     expect(html).toContain('<bdi lang="ar" dir="rtl"');
@@ -483,8 +483,8 @@ describe('undated events as a branching order', () => {
     expect(count(html, 'rank')).toBe(2);
     expect(count(html, 'node')).toBe(3);
     expect(html.match(/After Accepts Islam/g)).toHaveLength(2);
-    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${B}"`);
-    expect(html).toContain(`href="/r/4/lives/${LIFE}/read/${C}"`);
+    expect(html).toContain(`href="/r/4/v2/lives/${LIFE}/read/${B}"`);
+    expect(html).toContain(`href="/r/4/v2/lives/${LIFE}/read/${C}"`);
   });
 
   it('never reads equal rank as simultaneous: it says the order is not known', () => {

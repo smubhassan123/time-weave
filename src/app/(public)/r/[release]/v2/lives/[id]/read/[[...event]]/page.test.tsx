@@ -207,7 +207,7 @@ describe('reader v2’s page', () => {
     // Choosing a life in the list opens it in v2.
     expect(html).toContain(`href="/r/4/v2/lives/${OTHER}/read"`);
     expect(html).toContain(
-      `href="/r/4/lives/${LIFE}/read/${BADR}?order=time&amp;as=${OTHER}">Back to the current reader`,
+      `href="/r/4/lives/${LIFE}/read/${BADR}?order=time&amp;as=${OTHER}">Open the older reader`,
     );
     // The site header, the phone tab bar and the reading bar are not this page's.
     expect(html).not.toContain('Compare with someone');
@@ -327,9 +327,7 @@ describe('reader v2’s "In this life" card', () => {
 
   it('links the weave of this life with this event in view', async () => {
     const card = await cardOf({ event: [BADR] });
-    expect(card?.props.weaveHref).toBe(
-      `/r/4/weave?entities=${LIFE}&mode=lanes&cursor=event:${BADR}`,
-    );
+    expect(card?.props.weaveHref).toBe(`/weaves/v2?entities=${LIFE}&cursor=event:${BADR}`);
     expect(card?.props.lifeName).toBe('ʿAlī');
   });
 
@@ -507,8 +505,8 @@ describe('reader v2’s main column', () => {
     ].map((text) => article.indexOf(text));
     expect(order.every((at) => at > -1)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    // A sub-event opens in the life's own reading, as in v1.
-    expect(article).toContain(`href="/r/4/lives/${LIFE}/read/${DUELS}`);
+    // A sub-event opens in the life's own reading, in v2 too.
+    expect(article).toContain(`href="/r/4/v2/lives/${LIFE}/read/${DUELS}`);
     expect(article).toContain(`href="/r/4/assets/${pdf.assetId}"`);
   });
 

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { DateWords } from '@/shared/calendar';
 import { containsArabicScript } from '@/shared/conventions';
 import { fillTemplate, plural } from '@/shared/helpers';
-import { hrefs } from '@/shared/model';
+import { hrefs, weaveHref } from '@/shared/model';
 import type { EntityType } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -124,7 +124,7 @@ export function PersonSharedMost({
         {others.map((other) => (
           <li key={other.id}>
             <Link
-              href={hrefs.comparison(release, { entities: [lifeId, other.id], mode: 'lanes' })}
+              href={weaveHref(release, { entities: [lifeId, other.id], mode: 'lanes' })}
               className={styles.sharedCard}
               aria-label={fillTemplate(text.shared.weaveLabel, { name: other.name })}
             >

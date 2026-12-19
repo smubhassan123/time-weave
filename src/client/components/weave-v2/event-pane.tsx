@@ -44,7 +44,7 @@ function readHref({ release, row, readAs }: Pick<OpenEventProps, 'release' | 'ro
   const life = readAsId(readAs, row.entityIds) ?? row.entityIds[0];
   return life === undefined
     ? hrefs.event(release, row.eventId)
-    : hrefs.lifeReadingV2(release, life, row.eventId);
+    : hrefs.lifeReading(release, life, row.eventId);
 }
 
 function Icon({ path }: { path: string }) {

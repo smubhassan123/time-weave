@@ -419,14 +419,14 @@ describe('searching a release', () => {
     const found = await search('siddiq');
     expect(found.lives[0]?.steps).toEqual([
       { kind: 'read', href: `/r/1/lives/${ABU_BAKR}?hl=siddiq` },
-      { kind: 'weave-in', href: `/r/1/compare?entities=${ABU_BAKR}` },
+      { kind: 'weave-in', href: `/weaves/v2?entities=${ABU_BAKR}` },
     ]);
     const hijra = found.events.find((result) => result.label === 'The Hijra');
     expect(hijra?.steps).toEqual([
       { kind: 'open', href: `/r/1/events/${HIJRA}?hl=siddiq` },
       {
         kind: 'show-in-weave',
-        href: `/r/1/weave?entities=${ABU_BAKR}&mode=lanes&cursor=event:${HIJRA}`,
+        href: `/weaves/v2?entities=${ABU_BAKR}&cursor=event:${HIJRA}`,
       },
     ]);
     // An event with nobody in it has nothing to weave.

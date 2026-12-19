@@ -18,8 +18,8 @@ describe('hrefs for the preview', () => {
   it('opens the author’s preview where a release would be, for every page', () => {
     expect(hrefs.entity(PREVIEW_RELEASE, A)).toBe(`/author/preview/lives/${A}`);
     expect(hrefs.event(PREVIEW_RELEASE, A)).toBe(`/author/preview/events/${A}`);
-    expect(hrefs.lifeReading(PREVIEW_RELEASE, A, B)).toBe(`/author/preview/lives/${A}/read/${B}`);
-    expect(hrefs.lifeReadingV2(PREVIEW_RELEASE, A, B)).toBe(
+    expect(hrefs.lifeReadingV1(PREVIEW_RELEASE, A, B)).toBe(`/author/preview/lives/${A}/read/${B}`);
+    expect(hrefs.lifeReading(PREVIEW_RELEASE, A, B)).toBe(
       `/author/preview/v2/lives/${A}/read/${B}`,
     );
     expect(hrefs.passage(PREVIEW_RELEASE, A)).toBe(`/author/preview/passages/${A}`);
@@ -51,28 +51,28 @@ describe('hrefs', () => {
     expect(hrefs.undated(3, A)).toBe(`${hrefs.entity(3, A)}/undated`);
   });
 
-  it('opens a life at its start, or at an event', () => {
-    expect(hrefs.lifeReading(7, A)).toBe(`/r/7/lives/${A}/read`);
-    expect(hrefs.lifeReading(7, A, B)).toBe(`/r/7/lives/${A}/read/${B}`);
+  it('opens a life at its start, or at an event, in the older reader', () => {
+    expect(hrefs.lifeReadingV1(7, A)).toBe(`/r/7/lives/${A}/read`);
+    expect(hrefs.lifeReadingV1(7, A, B)).toBe(`/r/7/lives/${A}/read/${B}`);
   });
 
-  it('opens the same reading in reader v2, at its own address, with the same arguments', () => {
-    expect(hrefs.lifeReadingV2(7, A)).toBe(`/r/7/v2/lives/${A}/read`);
-    expect(hrefs.lifeReadingV2(7, A, B)).toBe(`/r/7/v2/lives/${A}/read/${B}`);
-    expect(hrefs.lifeReadingV2(7, A, B, 'time')).toBe(`/r/7/v2/lives/${A}/read/${B}?order=time`);
-    expect(hrefs.lifeReadingV2(7, A, undefined, 'telling')).toBe(
+  it('opens a reading in reader v2 by default, with the same arguments as the older reader', () => {
+    expect(hrefs.lifeReading(7, A)).toBe(`/r/7/v2/lives/${A}/read`);
+    expect(hrefs.lifeReading(7, A, B)).toBe(`/r/7/v2/lives/${A}/read/${B}`);
+    expect(hrefs.lifeReading(7, A, B, 'time')).toBe(`/r/7/v2/lives/${A}/read/${B}?order=time`);
+    expect(hrefs.lifeReading(7, A, undefined, 'telling')).toBe(
       `/r/7/v2/lives/${A}/read?order=telling`,
     );
-    expect(hrefs.lifeReadingV2(7, A, B, undefined, B)).toBe(`/r/7/v2/lives/${A}/read/${B}?as=${B}`);
-    expect(hrefs.lifeReadingV2(7, A, B, 'telling', 'everyone')).toBe(
+    expect(hrefs.lifeReading(7, A, B, undefined, B)).toBe(`/r/7/v2/lives/${A}/read/${B}?as=${B}`);
+    expect(hrefs.lifeReading(7, A, B, 'telling', 'everyone')).toBe(
       `/r/7/v2/lives/${A}/read/${B}?order=telling&as=everyone`,
     );
   });
 
   it('names the order only when asked: the telling if the life has one is the default, so time is spelled out', () => {
-    expect(hrefs.lifeReading(7, A, B, 'time')).toBe(`/r/7/lives/${A}/read/${B}?order=time`);
-    expect(hrefs.lifeReading(7, A, B, 'telling')).toBe(`/r/7/lives/${A}/read/${B}?order=telling`);
-    expect(hrefs.lifeReading(7, A, undefined, 'telling')).toBe(
+    expect(hrefs.lifeReadingV1(7, A, B, 'time')).toBe(`/r/7/lives/${A}/read/${B}?order=time`);
+    expect(hrefs.lifeReadingV1(7, A, B, 'telling')).toBe(`/r/7/lives/${A}/read/${B}?order=telling`);
+    expect(hrefs.lifeReadingV1(7, A, undefined, 'telling')).toBe(
       `/r/7/lives/${A}/read?order=telling`,
     );
   });
@@ -80,8 +80,8 @@ describe('hrefs', () => {
   it('opens an event read as someone, on the life’s page or on its own', () => {
     expect(hrefs.event(7, A, B)).toBe(`/r/7/events/${A}?as=${B}`);
     expect(hrefs.event(7, A, 'everyone')).toBe(`/r/7/events/${A}?as=everyone`);
-    expect(hrefs.lifeReading(7, A, B, undefined, B)).toBe(`/r/7/lives/${A}/read/${B}?as=${B}`);
-    expect(hrefs.lifeReading(7, A, B, 'telling', 'everyone')).toBe(
+    expect(hrefs.lifeReadingV1(7, A, B, undefined, B)).toBe(`/r/7/lives/${A}/read/${B}?as=${B}`);
+    expect(hrefs.lifeReadingV1(7, A, B, 'telling', 'everyone')).toBe(
       `/r/7/lives/${A}/read/${B}?order=telling&as=everyone`,
     );
   });

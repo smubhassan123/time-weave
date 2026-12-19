@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { hrefs } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import { publicRoutes } from '../public-routes';
@@ -61,7 +62,7 @@ export function WeaveToolbar({
       <Link href={publicRoutes.home} className={styles.mark} aria-label={strings.appName}>
         <SiyarMark />
       </Link>
-      <Link href={publicRoutes.weaves} className={styles.back} aria-label={text.toolbar.back}>
+      <Link href={hrefs.weaves([])} className={styles.back} aria-label={text.toolbar.back}>
         <span aria-hidden="true">‹</span>
       </Link>
       <h1 className={styles.title}>{title}</h1>

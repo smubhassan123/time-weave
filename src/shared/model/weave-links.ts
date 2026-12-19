@@ -41,6 +41,15 @@ export function weaveV2Href(release: number, from: ComparisonState): string | nu
 }
 
 /**
+ * Where a link to the weave of these lives goes from any other page: weave v2, the default, or
+ * the older weave in the author's preview, which v2 cannot read. The older weave stays reachable
+ * from v2's own "Open the older weave" link, and its own links stay within it.
+ */
+export function weaveHref(release: number, state: ComparisonState): string {
+  return weaveV2Href(release, state) ?? hrefs.comparison(release, state);
+}
+
+/**
  * The same weave in the current weave, in `release`. A v2 address with no lives is a period or
  * years, and the current weave has neither, so it opens with their busiest people (`busiest`, as
  * `getReleaseWeavePeriods` lists them).

@@ -51,7 +51,7 @@ describe('resolveContinue', () => {
       title: 'The Battle of Badr',
       position: 3,
       total: 38,
-      href: `/r/4/lives/${ALI}/read/${BADR}`,
+      href: `/r/4/v2/lives/${ALI}/read/${BADR}`,
     });
   });
 
@@ -71,11 +71,11 @@ describe('resolveContinue', () => {
       ...index,
       lives: { [ALI]: { name: 'Alī ibn Abī Ṭālib', total: 40 } },
     };
-    expect(resolveContinue([saved], index, 1)?.href).toBe(`/r/1/lives/${ALI}/read/${BADR}`);
+    expect(resolveContinue([saved], index, 1)?.href).toBe(`/r/1/v2/lives/${ALI}/read/${BADR}`);
     expect(resolveContinue([saved], renamed, 2)).toMatchObject({
       name: 'Alī ibn Abī Ṭālib',
       total: 40,
-      href: `/r/2/lives/${ALI}/read/${BADR}`,
+      href: `/r/2/v2/lives/${ALI}/read/${BADR}`,
     });
   });
 

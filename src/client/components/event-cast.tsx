@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { publicApi } from '@/client/api/public-api';
 import { useApiAction } from '@/client/api/use-api-action';
 import { fillTemplate } from '@/shared/helpers';
-import { MAX_SELECTED_ENTITIES, PARTICIPANT_PAGE_SIZE, hrefs } from '@/shared/model';
+import { MAX_SELECTED_ENTITIES, PARTICIPANT_PAGE_SIZE, hrefs, weaveHref } from '@/shared/model';
 import type { Composition, ParticipantEntity, ParticipantsPage } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
@@ -170,7 +170,7 @@ export function EventCast(props: EventCastProps) {
         </Link>
         {mode === 'reading' ? (
           <Link
-            href={hrefs.comparison(place.release, {
+            href={weaveHref(place.release, {
               entities: [...(props.weaveWith === null ? [] : [props.weaveWith]), entity.id],
               mode: 'lanes',
               eventId: event.id,
@@ -292,8 +292,9 @@ export function EventCast(props: EventCastProps) {
             </span>
             {props.weaveWith === null ? null : (
               <Link
-                href={hrefs.compare(place.release, {
+                href={weaveHref(place.release, {
                   entities: [props.weaveWith],
+                  mode: 'lanes',
                   eventId: event.id,
                 })}
                 className={styles.compare}
@@ -410,7 +411,7 @@ export function EventCast(props: EventCastProps) {
             ) : (
               <Link
                 className={styles.weaveGo}
-                href={hrefs.comparison(place.release, {
+                href={weaveHref(place.release, {
                   entities: selectedLives,
                   mode: 'lanes',
                   eventId: event.id,

@@ -856,7 +856,7 @@ describe('weave v2’s view of the storyline', () => {
       pinned: 3,
       state: { entities: [A, B, C], open: BADR, as: B, eventId: id(113) },
     });
-    expect(hrefOf(page, 'Back to the current weave')).toBe(
+    expect(hrefOf(page, 'Open the older weave')).toBe(
       `/r/5/weave?entities=${A},${B},${C}&mode=lanes&cursor=event:${id(113)}&open=${BADR}&as=${B}`,
     );
     // The row that is clicked is in it at once.
@@ -864,14 +864,12 @@ describe('weave v2’s view of the storyline', () => {
     act(() => {
       found(rowButtons(page)[at]).click();
     });
-    expect(hrefOf(page, 'Back to the current weave')).toContain(`open=${id(101)}`);
+    expect(hrefOf(page, 'Open the older weave')).toContain(`open=${id(101)}`);
   });
 
   it('opens the current weave with the period’s busiest people when a period was opened with no lives', () => {
     const page = view({ state: { period: id(201) }, busiest: [B, A] });
-    expect(hrefOf(page, 'Back to the current weave')).toBe(
-      `/r/5/weave?entities=${B},${A}&mode=lanes`,
-    );
+    expect(hrefOf(page, 'Open the older weave')).toBe(`/r/5/weave?entities=${B},${A}&mode=lanes`);
   });
 
   it('turns Shared moments only on in the View menu, and the storyline shows knots only', () => {

@@ -38,7 +38,7 @@ export function LifeSwitcher({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const readingHref = v2 ? hrefs.lifeReadingV2 : hrefs.lifeReading;
+  const readingHref = v2 ? hrefs.lifeReading : hrefs.lifeReadingV1;
   const { shown } = visibleLives(
     lives.filter((life) => life.id !== current.id),
     query,

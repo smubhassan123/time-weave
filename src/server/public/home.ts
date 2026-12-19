@@ -10,6 +10,7 @@ import {
   datesSettingOf,
   displayCalendarSchema,
   hrefs,
+  weaveHref,
 } from '@/shared/model';
 import type { ContinueIndex, EntityType, NumrangeBounds } from '@/shared/model';
 
@@ -187,7 +188,7 @@ export async function getHome(deps: PublicDeps, release: PublishedRelease): Prom
     return {
       id: comparison.featured_comparison_id,
       title: comparison.title,
-      href: hrefs.comparison(release.number, {
+      href: weaveHref(release.number, {
         entities: linked,
         mode,
         ...windowOf(comparison.view_window),

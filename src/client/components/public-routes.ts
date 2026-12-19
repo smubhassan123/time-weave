@@ -1,4 +1,4 @@
-import { LATEST_PATH, PREVIEW_PATH } from '@/shared/model';
+import { LATEST_PATH, PREVIEW_PATH, hrefs } from '@/shared/model';
 
 /** What a release's pages begin with: `/r/{n}`, or the author's preview (M70), which the browser shows under `/author`. */
 const RELEASE = String.raw`(?:/r/[^/?#]+|${PREVIEW_PATH})`;
@@ -7,7 +7,8 @@ const RELEASE = String.raw`(?:/r/[^/?#]+|${PREVIEW_PATH})`;
 export const publicRoutes = {
   home: '/',
   lives: '/lives',
-  weaves: '/weaves',
+  /** Weave v2 (M85), the default; the older Weaves page is `hrefs.weaves`. */
+  weaves: hrefs.weavesV2Path,
   howDatesWork: '/how-dates-work',
   search: '/search',
   /** The Qur’an of the release that is live now (`/latest/…` redirects to it). */

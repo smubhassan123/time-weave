@@ -6,6 +6,7 @@ import { LinkNotices } from '@/client/components/link-notices';
 import { PageColumns } from '@/client/components/page-columns';
 import { PageHead } from '@/client/components/page-head';
 import { titled } from '@/client/components/page-title';
+import { ReaderSwitchLink } from '@/client/components/reader-switch-link';
 import { firstEra } from '@/client/components/weave/reading-words';
 import { EveryoneView } from '@/client/components/weave-v2/everyone-view';
 import type { WeaveV2Period, WeaveV2Range } from '@/client/components/weave-v2/weave-v2-view';
@@ -132,7 +133,13 @@ async function landing(release: number, pinned: number | null) {
   ]);
   const listed = listedLives(lives);
   const text = strings.weavesV2;
-  const head = <PageHead title={text.heading} intro={text.intro} />;
+  // The older Weaves page stays reachable from here, as v2 is from it.
+  const head = (
+    <>
+      <PageHead title={text.heading} intro={text.intro} />
+      <ReaderSwitchLink href={hrefs.weaves([])} label={text.back} />
+    </>
+  );
   if (listed.length === 0) {
     return (
       <div className={styles.landing}>
