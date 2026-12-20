@@ -25,9 +25,16 @@ import { orderColumns } from './column-order';
 
 /** What a row is, in pixels, on the web and on a phone. */
 const SIZES = {
-  web: { unit: 46, lead: 13, top: 40, periodTop: 104, periodHead: 72, ruleGap: 14 },
-  phone: { unit: 40, lead: 11, top: 40, periodTop: 96, periodHead: 64, ruleGap: 10 },
+  web: { unit: 46, lead: 13, top: 40, periodTop: 104, periodHead: 72, ruleGap: 14, assumed: 21 },
+  phone: { unit: 40, lead: 11, top: 40, periodTop: 96, periodHead: 64, ruleGap: 10, assumed: 53 },
 };
+
+/**
+ * A row's height (its title's lines and its date) before the page has measured it (M100): a phone
+ * assumes two lines of title under the date (2 × 14px × 1.25, and 12px × 1.5), so a first layout
+ * never overlaps, and the web one line (16px × 1.3), which fits a unit anyway.
+ */
+export const ASSUMED_ROW_HEIGHT = { web: SIZES.web.assumed, phone: SIZES.phone.assumed };
 
 /** How the columns are drawn: how far apart, how thick the threads, how big a life's own dot. */
 interface Columns {
@@ -67,6 +74,10 @@ const LABELLED_GAP_YEARS = 2;
  * a two-line phone title with its date and the next row (it would overlap at 2 years' 1.6 units).
  */
 const LABELLED_MIN_STEP = 2.2;
+/** The least space between two rows' text (M100), and round a gap's label. */
+const ROW_GAP = 8;
+/** A gap's label is one line of 12px type (12px × 1.5). */
+const LABEL_HEIGHT = 18;
 /** Room under the last row, and from the last row to the rule above "might fall in this period". */
 const BOTTOM = 50;
 const MAYBE_HEAD = 40;
@@ -98,6 +109,12 @@ export interface StorylineOptions {
    */
   readonly range?: NumrangeBounds;
   readonly openEventId?: string;
+  /**
+   * How tall each row's text is in pixels (M100), by event id: the layout steps by at least the two
+   * rows' half-heights and a gap, so a title of any number of lines has its room. With none, rows
+   * are a fixed unit apart; with some, a row that is not in it is as tall as `ASSUMED_ROW_HEIGHT`.
+   */
+  readonly rowHeights?: ReadonlyMap<string, number>;
   /** The key events (bold titles, filled dots). The release does not mark them, so the page says. */
   readonly keyEventIds?: ReadonlySet<string>;
 }
@@ -124,6 +141,8 @@ export interface StorylineRow {
   readonly title: string;
   /** The row's centre, pixels from the top of the canvas. */
   readonly y: number;
+  /** The room the row takes, centred on `y`: a unit, or its text's height when that is more. */
+  readonly height: number;
   /**
    * The years the event can fall in, in both calendars ("624", "589–591"); an open window reads
    * "After …" or "Before …", and an event with no date at all has none.
@@ -262,14 +281,16 @@ const knotX = (mark: PlacedMark, columnOf: ColumnOf) => Math.min(...mark.sharedW
 /**
  * The rows' centres: a unit apart, and a little more for the years between the two events (up to
  * six), with a label for a gap of two years or more, which gets at least the room of four years'
- * step. An open side has no position to measure from, so
- * it adds no years.
+ * step. An open side has no position to measure from, so it adds no years. Rows are also far
+ * enough apart for their heights (M100) and a gap, and a labelled gap for its label between them
+ * too; its label is halfway between the edges of the two rows. No heights, no such rule.
  */
 function placeRows(
   marks: readonly PlacedMark[],
   extents: ReadonlyMap<string, NumrangeBounds>,
   top: number,
   unit: number,
+  heights: readonly number[],
 ): { ys: number[]; gaps: GapLabel[] } {
   const ys: number[] = [];
   const gaps: GapLabel[] = [];
@@ -285,10 +306,18 @@ function placeRows(
     const years = from === null || to === null ? 0 : Math.max(0, yearsBetween(from, to));
     const labelled = years >= LABELLED_GAP_YEARS;
     const step = 1 + STEP_PER_YEAR * Math.min(years, MAX_STEP_YEARS);
-    const y = previous + unit * (labelled ? Math.max(step, LABELLED_MIN_STEP) : step);
+    const above = heights[row - 1] ?? 0;
+    const below = heights[row] ?? 0;
+    const room = (above + below) / 2 + ROW_GAP + (labelled ? LABEL_HEIGHT + ROW_GAP : 0);
+    const y =
+      previous + Math.max(unit * (labelled ? Math.max(step, LABELLED_MIN_STEP) : step), room);
     ys.push(y);
     if (labelled) {
-      gaps.push({ afterRow: row - 1, y: (previous + y) / 2, years: Math.round(years) });
+      gaps.push({
+        afterRow: row - 1,
+        y: (previous + above / 2 + y - below / 2) / 2,
+        years: Math.round(years),
+      });
     }
   });
   return { ys, gaps };
@@ -352,21 +381,22 @@ function threadOf(
 
 /**
  * The periods that hold rows, each from halfway to the row before its first to halfway to the row
- * after its last, so the bands meet and no row is in two. A period holds the events dated for
- * certain inside it (the list's sections); one with no rows has no band.
+ * after its last (the edge of the row, for the first and the last), so the bands meet and no row
+ * is in two. A period holds the events dated for certain inside it (the list's sections); one
+ * with no rows has no band.
  */
 function bandsOf(
   marks: readonly PlacedMark[],
   ys: readonly number[],
   washes: readonly Wash[],
-  unit: number,
+  heights: readonly number[],
   narrow: boolean,
 ): PeriodBand[] {
   const holder = marks.map((mark) => periodOf(mark, washes));
   const edge = (row: number, side: 1 | -1) => {
     const own = ys[row] ?? 0;
     const next = ys[row + side];
-    return next === undefined ? own + (side * unit) / 2 : (own + next) / 2;
+    return next === undefined ? own + (side * (heights[row] ?? 0)) / 2 : (own + next) / 2;
   };
   return washes
     .flatMap((wash): PeriodBand[] => {
@@ -416,11 +446,27 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
             layout.washes.find((wash) => wash.eventId === options.period),
           );
 
+  // What each row's text takes (none when the page gives none), and what each row takes of the canvas.
+  const textHeights = (list: readonly PlacedMark[]) =>
+    list.map((mark) =>
+      options.rowHeights === undefined ? 0 : (options.rowHeights.get(mark.eventId) ?? size.assumed),
+    );
+  const heights = textHeights(marks);
+  const roomOf = (height: number) => Math.max(size.unit, height);
+
   const top = windowed ? size.periodTop : size.top;
-  const { ys, gaps } = placeRows(marks, extents, top, size.unit);
+  const { ys, gaps } = placeRows(marks, extents, top, size.unit, heights);
   const lastY = ys.at(-1) ?? top;
-  const rule = lastY + BOTTOM + size.ruleGap;
-  const mayYs = mayMarks.map((_, at) => rule + MAYBE_HEAD + size.unit * (at + 0.5));
+  const bottom = (height: number) => Math.max(BOTTOM, height / 2 + ROW_GAP);
+  const rule = lastY + bottom(heights.at(-1) ?? 0) + size.ruleGap;
+  // The might-fall rows are stacked: each takes its height and a gap, and at least a unit.
+  let stacked = rule + MAYBE_HEAD;
+  const mayHeights = textHeights(mayMarks);
+  const mayYs = mayHeights.map((height) => {
+    const room = Math.max(size.unit, height + ROW_GAP);
+    stacked += room;
+    return stacked - room / 2;
+  });
 
   // One column for each life with a thread or an event here, in the order with fewest crossings.
   const drawn = layout.lanes.filter(
@@ -436,7 +482,7 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
   const columnOf: ColumnOf = (life) => order.indexOf(life) * pitch;
   const entityOf = (life: number) => layout.lanes[life]?.entityId ?? '';
 
-  const rowOf = (mark: PlacedMark, y: number, isMaybe: boolean): StorylineRow => {
+  const rowOf = (mark: PlacedMark, y: number, height: number, isMaybe: boolean): StorylineRow => {
     const isWindow = WINDOW_SHAPES.includes(mark.mark.shape);
     const extent = extents.get(mark.eventId);
     const shared = !isMaybe && mark.sharedWith.length > 1;
@@ -445,6 +491,7 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
       eventId: mark.eventId,
       title: mark.title,
       y,
+      height: roomOf(height),
       years,
       // Only a window of the event's own, and only when its years are more than one ("589–591").
       between: mark.mark.shape === 'between' && years?.ce.includes('–') === true,
@@ -458,8 +505,10 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
       knot: shared ? { x: knotX(mark, columnOf), entityIds: mark.sharedWith.map(entityOf) } : null,
     };
   };
-  const rows = marks.map((mark, at) => rowOf(mark, ys[at] ?? top, false));
-  const maybe = mayMarks.map((mark, at) => rowOf(mark, mayYs[at] ?? rule, true));
+  const rows = marks.map((mark, at) => rowOf(mark, ys[at] ?? top, heights[at] ?? 0, false));
+  const maybe = mayMarks.map((mark, at) =>
+    rowOf(mark, mayYs[at] ?? rule, mayHeights[at] ?? 0, true),
+  );
 
   const columns = order.flatMap((index): StorylineColumn[] => {
     const lane = layout.lanes[index];
@@ -490,11 +539,17 @@ export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions
     columns,
     bands: windowed
       ? []
-      : bandsOf(marks, ys, layout.washes, size.unit, options.phone || options.width < NARROW_WIDTH),
+      : bandsOf(
+          marks,
+          ys,
+          layout.washes,
+          rows.map((row) => row.height),
+          options.phone || options.width < NARROW_WIDTH,
+        ),
     selected:
       selectedRow === undefined
         ? null
         : { index: openAt >= 0 ? openAt : openMaybe, y: selectedRow.y, maybe: openAt < 0 },
-    height: (mayYs.at(-1) ?? lastY) + BOTTOM,
+    height: (mayYs.at(-1) ?? lastY) + bottom(mayHeights.at(-1) ?? heights.at(-1) ?? 0),
   };
 }
