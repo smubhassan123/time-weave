@@ -607,7 +607,10 @@ export function StorylineCanvas({
                       data-tone={at % 2}
                       style={{ top: band.y0, height: band.y1 - band.y0 }}
                     >
-                      {band.name} · <DateLabel {...band.years} />
+                      <span className={styles.stripLabel}>
+                        <span>{band.name} ·</span>
+                        <DateLabel {...band.years} />
+                      </span>
                     </Link>
                   ) : (
                     <div

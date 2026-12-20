@@ -686,6 +686,22 @@ describe('period bands', () => {
     expect(bands[0]?.y0).toBeLessThan(rows[0]?.y ?? 0);
   });
 
+  it('reaches down to the next band over rows that no period holds for certain', () => {
+    const between = comparison({
+      lives: [{ n: 1, born: years(-10), died: years(500) }],
+      events: [3, 6, 15, 30, 50].map((at, index) => event({ n: 100 + index, start: years(at) })),
+      parts: [100, 101, 102, 103, 104].map((n) => [1, n] as const),
+      periods,
+    });
+    const { bands, rows } = layout(between);
+    expect(bands.map((band) => [band.name, band.firstRow, band.lastRow, band.eventCount])).toEqual([
+      ['Early', 0, 1, 2],
+      ['Late', 3, 4, 2],
+    ]);
+    expect(bands[0]?.y1).toBe(bands[1]?.y0);
+    expect(bands[0]?.y1).toBeGreaterThan(rows[2]?.y ?? Infinity);
+  });
+
   it('has no band for a period with no rows', () => {
     expect(layout(response).bands.map((band) => band.name)).not.toContain('Empty');
   });

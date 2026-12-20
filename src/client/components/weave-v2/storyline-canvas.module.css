@@ -107,6 +107,10 @@
  * Under 760px a period is a 14px strip at the left edge, its name and years written down it; the
  * strip is the link, above the rows that run under it. The text runs down the strip, so its
  * padding is along the inline axis (padding-inline), not the block axis.
+ *
+ * The strip clips only along its length: the type may be wider than 14px (Inter's line box, an
+ * Android font), so across it the text overflows instead of being cut. Its label is sticky, so the
+ * period's name stays in view while its rows scroll, until the strip itself has scrolled away.
  */
 .strip {
   position: absolute;
@@ -114,8 +118,8 @@
   left: 0;
   box-sizing: border-box;
   width: 14px;
-  padding-inline: var(--space-2);
-  overflow: hidden;
+  overflow-x: visible;
+  overflow-y: clip;
   color: var(--faded-ink);
   font-family: var(--font-sans);
   font-size: 12px;
@@ -125,10 +129,18 @@
   writing-mode: vertical-rl;
 }
 
-.strip::after {
+/* The name, the years and the arrow, each centred across the strip (the years are inline-flex). */
+.stripLabel {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+}
+
+.stripLabel::after {
   content: '›';
-  display: inline-block;
-  margin-block-start: var(--space-1);
 }
 
 /*
