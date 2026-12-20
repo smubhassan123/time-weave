@@ -33,9 +33,10 @@
 /*
  * Room for the pinned Show weave button, so the last row scrolls clear of it (M85). The button's
  * dock is 84px high (24px fade, 48px button, 12px gap) and sits above the tab bar, which the
- * shell already leaves room for. Under the landing there are 64px here and 48px of the page's
- * own bottom padding before the footer, so the last row ends 112px (and a footer) above the end
- * of the page, 28px clear of the dock.
+ * shell already leaves room for. The dock is there only once a life or a period is picked
+ * (M106, `data-picked` on it), so the room is too. Under the landing there are 64px here and
+ * 48px of the page's own bottom padding before the footer, so the last row ends 112px (and a
+ * footer) above the end of the page, 28px clear of the dock.
  */
 @media (max-width: 719px) {
   /*
@@ -46,7 +47,7 @@
     margin-top: calc(-1 * var(--space-block));
   }
 
-  .landing {
+  .landing:has([data-picked='true']) {
     padding-bottom: var(--space-8);
   }
 }

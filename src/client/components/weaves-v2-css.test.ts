@@ -19,6 +19,8 @@ describe('weave v2’s landing on the web and on a phone', () => {
     expect(picker.phone).toMatch(
       /\.dock\s*\{[^}]*position: fixed;[^}]*bottom: var\(--screen-bottom/,
     );
+    // Until something is picked there is no bar to float over the suggestions (M106).
+    expect(picker.phone).toMatch(/\.dock\[data-picked='false'\]\s*\{[^}]*display: none;/);
     // A short fade above the button, which lets clicks through to the page under it.
     expect(picker.phone).toMatch(/linear-gradient\(to bottom, transparent, var\(--ground\)/);
     expect(picker.phone).toMatch(/\.dock\s*\{[^}]*pointer-events: none;/);
@@ -32,14 +34,16 @@ describe('weave v2’s landing on the web and on a phone', () => {
     expect(css('./life-search-box.module.css')).toMatch(/\.input\s*\{[^}]*height: 44px;/);
   });
 
-  it('leaves room under the last row of the page for the pinned button', () => {
+  it('leaves room under the last row of the page for the pinned button, once it is shown', () => {
     const page = phoneSplit(
       readFileSync(
         new URL('../../app/(public)/weaves/v2/page.module.css', import.meta.url),
         'utf8',
       ),
     );
-    expect(page.phone).toMatch(/\.landing\s*\{[^}]*padding-bottom: var\(--space-8\);/);
+    expect(page.phone).toMatch(
+      /\.landing:has\(\[data-picked='true'\]\)\s*\{[^}]*padding-bottom: var\(--space-8\);/,
+    );
   });
 
   it('keeps the dock inside the page’s side padding, and the canvas state as wide as the window', () => {

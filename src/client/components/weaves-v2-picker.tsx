@@ -204,7 +204,7 @@ export function WeavesV2Picker({
             value={query}
             onChange={setQuery}
           />
-          <div className={styles.dock}>
+          <div className={styles.dock} data-picked={count > 0}>
             {count > 0 ? (
               <Link
                 href={addressOf(
