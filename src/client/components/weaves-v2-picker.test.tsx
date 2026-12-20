@@ -98,6 +98,15 @@ const picked = () =>
 /** What a row of Abū Bakr says: his name, then the Arabic one. */
 const ABU_BAKR_ROW = 'Abū Bakr al-Ṣiddīqأبو بكر الصديق';
 
+describe('the heading of weave v2’s landing picker', () => {
+  it('reads "Add people or a period"', () => {
+    mount();
+    expect(container.querySelector('#weaves-v2-people')?.textContent).toBe(
+      'Add people or a period',
+    );
+  });
+});
+
 describe('the search box and Show weave of weave v2’s landing', () => {
   it('has them in one row, and Show weave waits until a life or a period is picked', () => {
     mount();
@@ -108,6 +117,20 @@ describe('the search box and Show weave of weave v2’s landing', () => {
     expect(button?.hasAttribute('disabled')).toBe(true);
     expect(row?.querySelector('a')).toBeNull();
     expect(container.querySelector('#weaves-v2-picked')).toBeNull();
+  });
+
+  it('marks the Show weave dock as picked only once a life or a period is, which is when a phone pins it', () => {
+    mount();
+    const dock = () => container.querySelector('[data-picked]');
+    expect(dock()?.getAttribute('data-picked')).toBe('false');
+    type('muhammad');
+    click(toggle('Muhammad'));
+    expect(dock()?.getAttribute('data-picked')).toBe('true');
+    click(remove('Muhammad'));
+    expect(dock()?.getAttribute('data-picked')).toBe('false');
+    type('meccan');
+    click(toggle('Meccan period'));
+    expect(dock()?.getAttribute('data-picked')).toBe('true');
   });
 
   it('says how many lives it searches, and lists nothing until the reader types', () => {
