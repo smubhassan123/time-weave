@@ -340,6 +340,11 @@
 
 /* A phone: the date is a line under the title, and the type is a little smaller. */
 @media (max-width: 719px) {
+  /* The header is 54px and the two-row toolbar 97px, with nothing between them (M101). */
+  .scroller {
+    --above: 151px;
+  }
+
   .mightFall {
     grid-template-columns: minmax(0, 1fr);
     padding-inline-end: var(--space-3);

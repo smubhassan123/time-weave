@@ -78,7 +78,7 @@ export function WeaveToolbar({
       {jump === null ? null : <div className={styles.jump}>{jump}</div>}
       {tryNew === null ? null : <div className={styles.tryOnWeb}>{tryNew}</div>}
       <ViewSwitch current={current} weaveHref={weaveHref} listHref={listHref} />
-      <ToolbarShare>{share}</ToolbarShare>
+      <ToolbarShare className={undefined}>{share}</ToolbarShare>
       <ViewMenu>
         {viewOptions}
         {tryNew === null ? null : <div className={styles.tryOnPhone}>{tryNew}</div>}

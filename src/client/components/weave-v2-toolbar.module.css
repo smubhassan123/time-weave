@@ -1,8 +1,9 @@
 /*
  * Weave v2's toolbar (M85, M86), one row under the site header: the lives on the left, taking the
  * room and scrolling sideways when there are more than fit; the way back to the current weave,
- * Weave | List, Share and the View menu on the right. On a phone Weave | List and the way back
- * move into the View menu, whose settings button follows Share.
+ * Weave | List, Share and the View menu on the right. On a phone (M101) there are two rows: the
+ * lives alone, scrolling sideways, then Years and, on the right, Share and View as round icon
+ * buttons. Weave | List and the way back move into the View menu.
  */
 
 .toolbar {
@@ -64,11 +65,21 @@
 
 @media (max-width: 719px) {
   .toolbar {
-    gap: var(--space-1);
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-1) 0;
   }
 
+  /* Row one: the lives (or "Everyone") on a line of their own, so nothing covers a chip. */
+  .lives,
+  .everyone {
+    flex: 0 0 100%;
+  }
+
+  /* Row two: Years, then Share and View at the right end. */
   .years {
-    min-height: 32px;
+    min-height: 36px;
+    margin-inline-end: auto;
     padding: 0 var(--space-3);
     font-size: 12.5px;
   }
@@ -80,5 +91,22 @@
 
   .onPhone {
     display: block;
+  }
+
+  /* Share and View: round 44px outline buttons, quiet like the other buttons, not the dark pill. */
+  .toolbar .share > button,
+  .toolbar .menu > div > button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--ink);
   }
 }
