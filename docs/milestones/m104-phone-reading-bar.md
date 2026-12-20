@@ -10,7 +10,7 @@
 
 **Scope**
 - **Today.** Reader v2 (`/r/{n}/v2/lives/{id}/read/…`; `reader-v2-layout.tsx`, `reader-v2-article.tsx` with "‹ Previous / Next ›" at the end, `in-this-life.tsx` with its own ‹ 1 of 94 › arrows). On phones M80 kept the site header and the bottom tab bar. Reader v1 had a phone reading chrome (`reading-chrome.tsx`), which can be reused for its scroll-hide logic.
-- **Placement: decided by Mubashir (see the PR).** The decision card asked: replace the tab bar while reading (recommended), or sit above it. Build what was chosen; if the answer is not in the PR, build "replace".
+- **Placement (Mubashir, 2026-12-20): the reading bar replaces the tab bar on reading pages.** The tab bar is hidden there on phones; readers leave through the logo, the breadcrumb or Back (as in most reading apps, and as reader v1's phone chrome did). This reverses M80's choice to keep the tab bar on v2 phones.
 - **The bar (under 720px):** fixed at the bottom with safe-area padding, about 56px: round ‹ button (44px, name "Earlier: {title}"), a centre button "In this life · 12 of 94" that opens the In this life card as a `Sheet` (the same component as the page's card), and a round › button ("Later: {title}"). Disabled ends are dimmed, not hidden.
 - **Scroll behaviour:** the bar slides away while scrolling down through the story and comes back on any scroll up, at the end of the event, and when the page is short. No animation under reduced motion.
 - The end-of-article Previous/Next links stay (they carry the titles). Aa and Share stay at the top.

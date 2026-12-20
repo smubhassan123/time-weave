@@ -1,6 +1,6 @@
 # M106 — Weaves landing: "Add people or a period", lives before periods
 
-[← M105](m105-in-this-life-phone.md) · [All milestones](README.md)
+[← M105](m105-in-this-life-phone.md) · [All milestones](README.md) · [M107 →](m107-weave-v2-tray-speed.md)
 
 | Module | Plan phase | Depends on |
 |---|---|---|
@@ -13,7 +13,7 @@
 - **Order:** `app/(public)/weaves/v2/page.tsx` builds `quickPeriods` and `pairs` and `WeavesV2Suggested` renders periods first. Render the suggested pairs of lives first, then the periods. Same on web and phone.
 - **"Show weave" on phones:** today `weaves-v2-picker.module.css` fixes the button to the bottom (`position: fixed`, `bottom: var(--screen-bottom)`) even when nothing is picked, disabled, over the suggested cards. Show the fixed bar only once at least one life or a period is picked; before that, nothing floats. When shown, the page gets bottom padding so the last card is never under it.
 
-**Out of scope:** which periods are suggested (M97 picks top-level periods; today's suggestions show chapters because the person's period tidy-up import is not done yet: data, not code).
+**Out of scope:** which periods are suggested (M97 picks top-level periods; Mubashir published the period tidy-up on 2026-12-20, so the suggestions are now Before prophethood, the Meccan and Medinan periods and the caliphate of Abū Bakr).
 
 **Unit tests**
 - The landing renders the pairs before the periods.

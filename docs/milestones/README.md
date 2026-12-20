@@ -337,7 +337,7 @@ Mubashir asked for analytics to see daily and monthly visitors, the most read pa
 
 ### Mobile web polish before the app (Mubashir, 2026-12-20)
 
-From a phone walk-through of every reader flow on production (375px, findings and pictures in `/mnt/project-files/mobile-web-review/`), before a React Native / Expo app that reuses `src/shared` and the public API. Item numbers are the review's. Item 6 (event tray latency) waits on Mubashir; item 7 ("Read this event" opens a new tab) stays as it is on the web and becomes a pushed screen in the app. Scrolling measured smooth, so no performance milestone. Build order: M100, M101, M102, M103 and M106 can run in parallel (separate files; M100 and M101 both sit in `weave-v2` but touch different files); M104 after M103 (both change the phone's bottom bar); M105 after M104 (the card goes into M104's sheet).
+From a phone walk-through of every reader flow on production (375px, findings and pictures in `/mnt/project-files/mobile-web-review/`), before a React Native / Expo app that reuses `src/shared` and the public API. Item numbers are the review's. Item 6 (event tray latency) is M107; item 7 ("Read this event" opens a new tab) stays as it is on the web and becomes a pushed screen in the app. Scrolling measured smooth, so no performance milestone. Item 5's reading bar replaces the tab bar on reading pages (Mubashir's pick). Build order: M100, M101, M102, M103, M106 and M107 can run in parallel (separate files; M100 and M101 both sit in `weave-v2` but touch different files); M104 after M103 (both change the phone's bottom bar); M105 after M104 (the card goes into M104's sheet).
 
 | # | Milestone | Module | Depends on | What it does |
 |---|---|---|---|---|
@@ -348,6 +348,7 @@ From a phone walk-through of every reader flow on production (375px, findings an
 | M104 | [Reader v2 on phones: a reading bar for next and previous](m104-phone-reading-bar.md) | public UI | M66, M77, M78, M80, M103 | Phone reading bar: ‹ previous, In this life (sheet), next ›, hides on scroll down. |
 | M105 | [Reader v2 on phones: a tidy In this life card](m105-in-this-life-phone.md) | public UI | M78, M96, M104 | In this life on phones: stacked period headings, unbroken dates, no inner scroll, short folded preview. |
 | M106 | [Weaves landing: "Add people or a period", lives before periods](m106-weaves-landing-order.md) | public UI, strings | M85, M97 | "Add people or a period"; suggested pairs before periods; no floating Show weave until a pick. |
+| M107 | [Weave v2: the event tray opens at once](m107-weave-v2-tray-speed.md) | public UI, server | M41, M88, M89, M48 | Tray shows title, dates and people from the weave at once; neighbours preloaded; every event warmed at publish. |
 
 ### Testing
 
