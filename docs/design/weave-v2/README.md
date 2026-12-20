@@ -50,14 +50,14 @@ The Siyar site bar (logo, Lives, Weaves, Qur'an, How dates work, search) stays t
 The title "Weave lives together" and a one-line intro come first. Under them:
 
 - **Main column**
-  1. "People or a period": a search box that finds lives and periods.
+  1. "Add people or a period" (M106): a search box that finds lives and periods.
   2. On the same row, to the right of the search box, the **Show weave** button, labelled with the number picked ("Show weave · 2"). It stays on that row however many lives are picked. It is enabled once at least one person or a period is picked, and opens the canvas for the picks.
   3. "Picked for this weave": one row per pick (avatar, name, remove ×). The list grows downwards.
 - **Side column:** one section, "Suggested weaves", a list of two-line rows that each open the canvas (Mubashir, 2026-12-11; this replaces the separate "A period" cards in the pictures):
-  1. The three periods with the most events, in time order: the name, then years and event count, with a thin gilt mark on the left. Every period is also found through the search.
-  2. The top three pairs of **people only, never groups** (for example, not the Quraysh or the Anṣār): "A with B", then "N shared events".
+  1. The top three pairs of **people only, never groups** (for example, not the Quraysh or the Anṣār): "A with B", then "N shared events". Pairs come first (M106).
+  2. Then the periods (M97: the top-level ones, in time order): the name, then years and event count, with a thin gilt mark on the left. Every period is also found through the search. "Pick years" comes last, with the periods.
 
-**Phone.** Everything stacks in this order: search box (full width), Picked for this weave, Suggested weaves. **Show weave** is a full-width button pinned above the tab bar; the page scrolls under it, with a short fade above the button. Spacing is roomy, so the page feels light and is easy to use:
+**Phone.** Everything stacks in this order: search box (full width), Picked for this weave, Suggested weaves. **Show weave** is a full-width button pinned above the tab bar once a life or a period is picked (M106; before that nothing floats over the suggestions, and the page has no room reserved for it); the page scrolls under it, with a short fade above the button. Spacing is roomy, so the page feels light and is easy to use:
 
 - 32px between sections.
 - 44px search box and pick rows, 56px suggestion rows, a 48px button.
@@ -156,7 +156,7 @@ Details the mockups do not draw (M88):
   - retire the v1 layout code (brackets, crowd, `groupDense`, label packing, zoom).
 - **Header on every screen** (Mubashir, 2026-12-10): the site bar stays on the weave, too. v1 keeps its M64 behaviour until it is replaced.
 - **Suggested weaves are people only** (Mubashir, 2026-12-10). v2 asks for pairs of people (`entityType` `person`); v1's list is unchanged.
-- **One side column** (Mubashir, 2026-12-11): release 1 has 31 periods, so the landing no longer lists them all as cards. "Suggested weaves" holds the three busiest periods and the top three pairs; the search finds every period and life.
+- **One side column** (Mubashir, 2026-12-11): release 1 has 31 periods, so the landing no longer lists them all as cards. "Suggested weaves" holds the top three pairs and then the periods (M106: pairs first); the search finds every period and life.
 - **Knots** are a constant-size, opaque gilt dot that threads converge into and diverge out of (Mubashir, 2026-12-10).
 - **Cost** (from the exploration):
   - The landing loads no canvas code, because Next sends a client component's code only when it is rendered.

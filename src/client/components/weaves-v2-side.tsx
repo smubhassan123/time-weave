@@ -64,9 +64,9 @@ function Row({
 }
 
 /**
- * "Suggested weaves", the one section of the landing's side column: a few periods (a thin gilt
- * mark on the left), "Pick years" (M93, which opens the Years dialog), then pairs of people, each
- * a two-line row that opens the canvas for it.
+ * "Suggested weaves", the one section of the landing's side column: pairs of people first (M106),
+ * then a few periods (a thin gilt mark on the left) and "Pick years" (M93, which opens the Years
+ * dialog), each a two-line row that opens the canvas for it.
  */
 export function WeavesV2Suggested({
   release,
@@ -87,6 +87,20 @@ export function WeavesV2Suggested({
         {text.suggestedHeading}
       </h2>
       <ul className={styles.suggested}>
+        {weaves.map(({ lives: [first, second], shared }) => (
+          <Row
+            key={`${first.id}-${second.id}`}
+            href={hrefs.weavesV2(release, { entities: [first.id, second.id] })}
+            title={
+              <>
+                <LifeName name={first.name} arabic={first.arabic} honorific={first.honorific} />{' '}
+                {text.suggestedWith}{' '}
+                <LifeName name={second.name} arabic={second.arabic} honorific={second.honorific} />
+              </>
+            }
+            meta={plural(shared, strings.compare.sharedCount)}
+          />
+        ))}
         {periods.map((period) => (
           <Row
             key={period.id}
@@ -107,20 +121,6 @@ export function WeavesV2Suggested({
             </span>
           </WeaveV2Years>
         </li>
-        {weaves.map(({ lives: [first, second], shared }) => (
-          <Row
-            key={`${first.id}-${second.id}`}
-            href={hrefs.weavesV2(release, { entities: [first.id, second.id] })}
-            title={
-              <>
-                <LifeName name={first.name} arabic={first.arabic} honorific={first.honorific} />{' '}
-                {text.suggestedWith}{' '}
-                <LifeName name={second.name} arabic={second.arabic} honorific={second.honorific} />
-              </>
-            }
-            meta={plural(shared, strings.compare.sharedCount)}
-          />
-        ))}
       </ul>
     </section>
   );

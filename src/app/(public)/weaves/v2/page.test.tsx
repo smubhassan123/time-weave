@@ -230,7 +230,7 @@ describe('weave v2’s landing', () => {
     expect(text).toContain(
       'Pick a period or two or more people, and their events are woven on one timeline.',
     );
-    for (const label of ['People or a period', 'Suggested weaves']) {
+    for (const label of ['Add people or a period', 'Suggested weaves']) {
       expect([...root.querySelectorAll('h2')].map((h2) => h2.textContent)).toContain(label);
     }
     // The side column is one section: no "A period" of its own (Mubashir, 2026-12-11).
@@ -257,18 +257,18 @@ describe('weave v2’s landing', () => {
     expect(html.indexOf('type="search"')).toBeLessThan(html.indexOf('>Suggested weaves</h2>'));
   });
 
-  it('suggests periods first, each linking to ?period= with its years and its events', async () => {
+  it('suggests the pairs of lives first, then the periods, each with its years and its events', async () => {
     const root = await open();
     const rows = [...root.querySelectorAll('ul a')].filter((link) =>
       link.getAttribute('href')?.startsWith('/weaves/v2?'),
     );
     expect(rows.map((row) => row.getAttribute('href'))).toEqual([
+      `/weaves/v2?entities=${MUHAMMAD},${ABU_BAKR}`,
       `/weaves/v2?period=${MECCAN}`,
       `/weaves/v2?period=${MEDINAN}`,
-      `/weaves/v2?entities=${MUHAMMAD},${ABU_BAKR}`,
     ]);
-    expect(rows[0]?.textContent).toBe('Meccan period570–610 CE · 7 events›');
-    expect(rows[1]?.textContent).toContain('3 events');
+    expect(rows[1]?.textContent).toBe('Meccan period570–610 CE · 7 events›');
+    expect(rows[2]?.textContent).toContain('3 events');
   });
 
   it('suggests at most four top-level periods in time order, and three pairs', async () => {
@@ -1026,7 +1026,7 @@ describe('weave v2’s canvas state, for a range of years', () => {
   });
 
   describe('on the landing', () => {
-    it('has a Pick years row under the periods, that is a button and not a link', async () => {
+    it('has a Pick years row under the pairs and the periods, that is a button and not a link', async () => {
       const root = await open();
       const row = found(
         [...root.querySelectorAll('ul button')].find((button) =>
@@ -1035,10 +1035,10 @@ describe('weave v2’s canvas state, for a range of years', () => {
       );
       const list = found(row.closest('ul'));
       const order = [...list.children].map((item) => item.textContent);
-      expect(order[0]).toContain('Meccan period');
-      expect(order[1]).toContain('Medinan period');
-      expect(order[2]).toContain('Pick years');
-      expect(order[3]).toContain('Muhammad with Abū Bakr');
+      expect(order[0]).toContain('Muhammad with Abū Bakr');
+      expect(order[1]).toContain('Meccan period');
+      expect(order[2]).toContain('Medinan period');
+      expect(order[3]).toContain('Pick years');
       expect(hrefsOf(root)).not.toContain(null);
     });
   });
