@@ -178,9 +178,9 @@
           "eventId": "hijra"
         },
         "date": {
-          "calendar": "julian",
-          "year": 622,
-          "note": "1 AH"
+          "calendar": "hijri",
+          "year": 1,
+          "note": "The year of the Hijrah"
         }
       }
     }
