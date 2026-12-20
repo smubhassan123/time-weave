@@ -171,15 +171,17 @@ export async function getEvent(
   perspectiveId: string | undefined,
 ): Promise<EventResponse> {
   const { content, timing } = deps.repos;
-  const detail = await content.eventDetail(release, eventId);
+  // The three reads wait on nothing but the ids, so they go out together.
+  const [detail, resolved, own] = await Promise.all([
+    content.eventDetail(release, eventId),
+    resolvedOf(deps, release, eventId),
+    perspectiveId === undefined
+      ? Promise.resolve([])
+      : content.participations(release, [perspectiveId], eventId),
+  ]);
   if (detail === null) {
     throw new AppError('not_found', 'That event is not in this release.');
   }
-  const resolved = await resolvedOf(deps, release, eventId);
-  const own =
-    perspectiveId === undefined
-      ? []
-      : await content.participations(release, [perspectiveId], eventId);
   const exclude = own.length === 0 ? undefined : perspectiveId;
 
   const [explanations, narratives, place, sources, participants, composition, attached, passages] =

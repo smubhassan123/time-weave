@@ -38,6 +38,12 @@ describe('apiFetch', () => {
     });
   });
 
+  it('asks for a low priority only when told to', async () => {
+    const fetch = stubFetch(answer({ name: 'a' }));
+    await apiFetch('/x', { method: 'GET', schema, priority: 'low' });
+    expect(fetch).toHaveBeenCalledWith('/x', { method: 'GET', cache: 'no-store', priority: 'low' });
+  });
+
   it('sends a GET with no body, and a POST with its body as JSON', async () => {
     const fetch = stubFetch(answer({ name: 'a' }));
     await apiFetch('/x', { method: 'GET', schema });

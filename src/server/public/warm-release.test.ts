@@ -11,8 +11,10 @@ const mocks = vi.hoisted(() => ({
   timeline: vi.fn(),
   person: vi.fn(),
   opening: vi.fn(),
+  event: vi.fn(),
 }));
 
+vi.mock('./current-event', () => ({ getReleaseEvent: mocks.event }));
 vi.mock('./current-home', () => ({ getReleaseHome: mocks.home }));
 vi.mock('./current-lives', () => ({ getReleaseLives: mocks.lives }));
 vi.mock('./current-suggested-weaves', () => ({
@@ -40,6 +42,14 @@ const lives = {
   ],
 };
 
+/** The events of the release's timeline: `e1`..`e30`. */
+const timeline = {
+  release: 3,
+  events: Array.from({ length: 30 }, (_, index) => ({ id: `e${String(index + 1)}` })),
+  names: {},
+  honorifics: {},
+};
+
 let metric: Record<string, unknown> | undefined;
 let warned: string[];
 
@@ -49,6 +59,7 @@ beforeEach(() => {
     mock.mockResolvedValue(undefined);
   }
   mocks.lives.mockResolvedValue(lives);
+  mocks.timeline.mockResolvedValue(timeline);
   metric = undefined;
   warned = [];
   vi.spyOn(process.stdout, 'write').mockImplementation((line) => {
@@ -81,10 +92,13 @@ describe('warming a release', () => {
     );
     expect(mocks.opening.mock.calls.map(([, id]) => id as string)).toEqual(warmed);
     expect(mocks.opening).toHaveBeenCalledWith(3, 'p1');
+    // Every event of the timeline, once, through the reader the event route uses.
+    expect(mocks.event.mock.calls).toEqual(timeline.events.map((event) => [3, event.id]));
     expect(metric).toMatchObject({
       metric: 'release_warm',
       release: 3,
-      done: 6 + 2 * WARM_LIVES,
+      done: 6 + 2 * WARM_LIVES + timeline.events.length,
+      events: timeline.events.length,
       failed: 0,
       skipped: 0,
     });
@@ -130,9 +144,14 @@ describe('warming a release', () => {
     expect(mocks.person.mock.calls.length).toBeLessThan(WARM_LIVES);
     expect(mocks.person.mock.calls.length).toBeGreaterThan(0);
     expect(metric).toMatchObject({ failed: 0 });
+    // The events, which come after, are all left too.
     expect(Number(metric?.skipped)).toBe(
-      2 * WARM_LIVES - mocks.person.mock.calls.length - mocks.opening.mock.calls.length,
+      2 * WARM_LIVES -
+        mocks.person.mock.calls.length -
+        mocks.opening.mock.calls.length +
+        timeline.events.length,
     );
+    expect(mocks.event).not.toHaveBeenCalled();
   });
 
   it('reads nothing past the budget when the home page and the lives already used it', async () => {
@@ -157,7 +176,7 @@ describe('warming a release', () => {
       'Warming release 3 failed: timeout',
     ]);
     expect(mocks.opening).toHaveBeenCalledTimes(WARM_LIVES);
-    expect(metric).toMatchObject({ failed: 2, done: 2 * WARM_LIVES + 4 });
+    expect(metric).toMatchObject({ failed: 2, done: 2 * WARM_LIVES + 4 + timeline.events.length });
   });
 
   it('warms no life when the lives cannot be read, and does not throw', async () => {
@@ -165,5 +184,65 @@ describe('warming a release', () => {
     await expect(warmRelease(3)).resolves.toBeUndefined();
     expect(mocks.person).not.toHaveBeenCalled();
     expect(warned).toEqual(['Warming release 3 failed: gone']);
+  });
+
+  it('warms the events after the pages and the lives', async () => {
+    const order: string[] = [];
+    mocks.person.mockImplementation(() => {
+      order.push('person');
+      return Promise.resolve();
+    });
+    mocks.event.mockImplementation(() => {
+      order.push('event');
+      return Promise.resolve();
+    });
+    await warmRelease(3);
+    expect(order.indexOf('event')).toBeGreaterThan(order.lastIndexOf('person'));
+  });
+
+  it('stops starting event reads once the time budget is spent, and says how many were left', async () => {
+    let time = 0;
+    mocks.event.mockImplementation(() => {
+      time += WARM_BUDGET_MS / 8;
+      return Promise.resolve();
+    });
+    await warmRelease(3, () => time);
+    // Each read costs an eighth of the budget, so only the first few start.
+    const warmed = mocks.event.mock.calls.length;
+    expect(warmed).toBeGreaterThan(0);
+    expect(warmed).toBeLessThan(timeline.events.length);
+    expect(metric).toMatchObject({ failed: 0, events: warmed });
+    expect(metric?.skipped).toBe(timeline.events.length - warmed);
+  });
+
+  it('never has more than a few event reads running at once', async () => {
+    let running = 0;
+    let most = 0;
+    mocks.event.mockImplementation(async () => {
+      running += 1;
+      most = Math.max(most, running);
+      await Promise.resolve();
+      await Promise.resolve();
+      running -= 1;
+    });
+    await warmRelease(3);
+    expect(most).toBe(WARM_PARALLEL);
+  });
+
+  it('logs an event that cannot be read, skips it, and warms the rest', async () => {
+    mocks.event.mockImplementation((_release: number, id: string) =>
+      id === 'e2' ? Promise.reject(new Error('event gone')) : Promise.resolve(),
+    );
+    await expect(warmRelease(3)).resolves.toBeUndefined();
+    expect(warned).toEqual(['Warming release 3 failed: event gone']);
+    expect(mocks.event).toHaveBeenCalledTimes(timeline.events.length);
+    expect(metric).toMatchObject({ failed: 1, events: timeline.events.length - 1 });
+  });
+
+  it('warms no event when the timeline cannot be read, and does not throw', async () => {
+    mocks.timeline.mockRejectedValue(new Error('no timeline'));
+    await expect(warmRelease(3)).resolves.toBeUndefined();
+    expect(mocks.event).not.toHaveBeenCalled();
+    expect(warned).toEqual(['Warming release 3 failed: no timeline']);
   });
 });
