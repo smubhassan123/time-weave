@@ -96,6 +96,12 @@ describe('the "In this life" card', () => {
     expect(weave?.querySelector('svg path')).not.toBeNull();
   });
 
+  it('leaves out its heading, and keeps the weave button, when something else names it', () => {
+    const card = render({ ...props, hideHeading: true });
+    expect(card.querySelector('h2')).toBeNull();
+    expect(card.querySelector('a[title="Open in the weave"]')).not.toBeNull();
+  });
+
   it('shows ‹ N of M › with links to the neighbouring events', () => {
     const card = render(props);
     expect(card.textContent).toContain('15 of 21');

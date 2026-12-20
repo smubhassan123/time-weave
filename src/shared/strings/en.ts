@@ -2273,6 +2273,8 @@ export const en = {
       notInPeriod: 'Not placed in a period',
       // A chapter that runs across two periods: "The Meccan period → The Medinan period".
       periodsJoin: '{from} → {to}',
+      // Past the first three: "The Meccan period → The Medinan period → The Abyssinian period and 2 more".
+      periodsMore: '{names} and {count} more',
       // What stands for the events a chapter's list folds away (W2).
       moreRead: '+ {count} more read',
       more: '+ {count} more',

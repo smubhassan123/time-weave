@@ -2,7 +2,7 @@
 
 .card {
   /* The row's columns: the year, then the dot; the line runs through the dots' centres. */
-  --year-width: 48px;
+  --year-width: 76px;
   --dot-size: 7px;
 
   display: flex;
@@ -67,7 +67,7 @@
   text-align: center;
 }
 
-/* The periods scroll inside the card; each header sticks to the top while its events pass under it. */
+/* The periods scroll inside the card; each header sticks to the top while its events pass under it. On a phone the card grows with the page instead (below). */
 .list {
   display: flex;
   flex-direction: column;
@@ -157,6 +157,8 @@
   font-size: 12px;
   line-height: 19px;
   text-align: end;
+  /* A range such as "570–630 CE" stays on one line; the column is wide enough for the longest. */
+  white-space: nowrap;
 }
 
 /* The column is one year wide: when both calendars are shown, the aside one is left out. */
@@ -204,4 +206,40 @@
   font-size: 12.5px;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* On a phone: the chevron to the left, the name on its own line, the years and count under it. */
+@media (max-width: 719px) {
+  .list {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .header {
+    position: static;
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--space-2);
+    min-height: 44px;
+    padding: var(--space-2) 0;
+  }
+
+  .chevron {
+    grid-row: 1 / span 2;
+    line-height: 16px;
+  }
+
+  .name {
+    line-height: 16px;
+  }
+
+  .meta {
+    grid-column: 2;
+    line-height: 16px;
+  }
+
+  .metaLead {
+    display: none;
+  }
 }
