@@ -335,6 +335,20 @@ Mubashir asked for analytics to see daily and monthly visitors, the most read pa
 | M98 | [Analytics: cookieless PostHog page views from Siyar's own address](m98-analytics-foundation.md) | client, public UI, config, docs | M34, M48, ADR 0007 | `posthog-js` on public pages only, `/_sy` rewrites, proxy and robots skip `/_sy`, env key + region, `/privacy` rewritten, operations notes. |
 | M99 | [Analytics: named reading events and the starter dashboard](m99-reading-insights.md) | shared, client, public UI, docs | M98 | Typed event catalogue, `<Track>`, events for reading, weaves, search, paths, sharing, settings; `docs/analytics.md` with the dashboard recipe. |
 
+### Mobile web polish before the app (Mubashir, 2026-12-20)
+
+From a phone walk-through of every reader flow on production (375px, findings and pictures in `/mnt/project-files/mobile-web-review/`), before a React Native / Expo app that reuses `src/shared` and the public API. Item numbers are the review's. Item 6 (event tray latency) waits on Mubashir; item 7 ("Read this event" opens a new tab) stays as it is on the web and becomes a pushed screen in the app. Scrolling measured smooth, so no performance milestone. Build order: M100, M101, M102, M103 and M106 can run in parallel (separate files; M100 and M101 both sit in `weave-v2` but touch different files); M104 after M103 (both change the phone's bottom bar); M105 after M104 (the card goes into M104's sheet).
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M100 | [Weave v2 on phones: rows make room for their titles](m100-weave-v2-phone-rows.md) | client (pure layout), public UI | M84, M86, M90 | Row steps grow to fit each row's measured title and date, so nothing overlaps on phones. |
+| M101 | [Weave v2 on phones: a toolbar that fits](m101-weave-v2-phone-toolbar.md) | public UI | M85, M86, M89, M93 | Phone toolbar in two rows: chips alone, then Years, Share and View as icons; no gap under the header. |
+| M102 | [Display settings on phones: options that fit their buttons](m102-display-settings-phone.md) | public UI | M34, M69 | Display settings options grow to fit their words; long groups stack as a list on phones. |
+| M103 | [Phones: a More tab for the Qur’an, hadith and the rest](m103-phone-more-tab.md) | public UI | M34, M55, M68, M69 | Fifth tab "More": Qur'an, Hadith, How dates work, Sources, Privacy, Display settings. |
+| M104 | [Reader v2 on phones: a reading bar for next and previous](m104-phone-reading-bar.md) | public UI | M66, M77, M78, M80, M103 | Phone reading bar: ‹ previous, In this life (sheet), next ›, hides on scroll down. |
+| M105 | [Reader v2 on phones: a tidy In this life card](m105-in-this-life-phone.md) | public UI | M78, M96, M104 | In this life on phones: stacked period headings, unbroken dates, no inner scroll, short folded preview. |
+| M106 | [Weaves landing: "Add people or a period", lives before periods](m106-weaves-landing-order.md) | public UI, strings | M85, M97 | "Add people or a period"; suggested pairs before periods; no floating Show weave until a pick. |
+
 ### Testing
 
 | # | Milestone | Module | Depends on | What it does |
