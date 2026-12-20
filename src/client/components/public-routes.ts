@@ -40,6 +40,18 @@ export function isReadingRoute(pathname: string | null): boolean {
 }
 
 /**
+ * The pages of a life being read in reader v2 (`/r/{n}/v2/lives/{id}/read`, M77), in a release
+ * and in the author's preview. Unlike {@link isReadingRoute} they keep the site header, but on a
+ * phone the reading bar (M104) takes the place of the tab bar, which the shell leaves out there.
+ */
+export function isReaderV2Route(pathname: string | null): boolean {
+  return (
+    pathname !== null &&
+    new RegExp(`^${RELEASE}/v2/lives/[^/?#]+/read(?:/[^/?#]+)?/?(?:[?#].*)?$`).test(pathname)
+  );
+}
+
+/**
  * The pages of a reading path being read (`/r/{n}/paths/{id}/read/{step}`, W2 and M3). On a phone
  * they have the same bar as a life (M69), so the shell leaves out the site header and the tab bar
  * there; on a wider screen the path's bar has no way home of its own, so the header stays.

@@ -23,6 +23,13 @@
   }
 }
 
+/* Reader v2 (M104): the reading bar takes the tab bar's place, so the room below the page is its height. */
+@media (max-width: 719px) {
+  .readerV2 {
+    --screen-bottom: calc(var(--reading-bar) + env(safe-area-inset-bottom));
+  }
+}
+
 /* The author's preview (M70): its bar is this tall, and the weave takes the room off its height. */
 .preview {
   --screen-top: 44px;
