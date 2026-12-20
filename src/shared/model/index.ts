@@ -652,6 +652,9 @@ export type {
   ReaderProgress,
 } from './reader-cookie';
 
+export { joinNames } from './join-names';
+export type { NameListWords } from './join-names';
+
 export {
   CHAPTER_SHOWN,
   READ_SHOWN,

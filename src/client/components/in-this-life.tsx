@@ -32,6 +32,8 @@ export interface InThisLifeProps {
   readonly total: number;
   readonly previousHref: string | null;
   readonly nextHref: string | null;
+  /** Set where something else already names the card, as the sheet of the phone's reading bar does with its title. */
+  readonly hideHeading?: boolean;
 }
 
 /** One section of the list: a heading's events (or a run of them in the telling), or the ones no heading holds. */
@@ -45,7 +47,10 @@ interface Section {
   readonly steps: readonly ChromeRow[];
 }
 
-/** The list scrolls to put the event being read in the middle of its view. */
+/**
+ * The list scrolls to put the event being read in the middle of its view. On a phone the list
+ * does not scroll (the page or the sheet does), and setting `scrollTop` then does nothing.
+ */
 function scrollToCurrent(list: HTMLElement) {
   const row = list.querySelector('[aria-current="step"]');
   if (row === null) {
@@ -159,15 +164,16 @@ export function InThisLife(props: InThisLifeProps) {
           <span className={styles.chevron} aria-hidden="true">
             {open ? '▾' : '▸'}
           </span>
-          {section.name}
+          <span className={styles.name}>{section.name}</span>
           <span className={styles.meta}>
+            {/* On a phone the meta is its own line, so it has nothing to follow. */}
+            <span className={styles.metaLead}>{' · '}</span>
             {section.years === null ? null : (
               <>
-                {' · '}
                 <DateLabel {...section.years} />
+                {' · '}
               </>
             )}
-            {' · '}
             {plural(section.steps.length, text.v2.life.events)}
           </span>
         </button>
@@ -181,7 +187,9 @@ export function InThisLife(props: InThisLifeProps) {
     <section className={styles.card}>
       <div className={styles.top}>
         <div className={styles.lead}>
-          <h2 className={styles.heading}>{text.v2.life.heading}</h2>
+          {props.hideHeading === true ? null : (
+            <h2 className={styles.heading}>{text.v2.life.heading}</h2>
+          )}
           <Link
             href={props.weaveHref}
             className={styles.weave}

@@ -113,7 +113,8 @@ describe('the reading bar', () => {
     });
     expect(sheet?.hasAttribute('open')).toBe(true);
     expect(place(page)?.getAttribute('aria-expanded')).toBe('true');
-    expect(sheet?.querySelectorAll('h2')[1]?.textContent).toBe('In this life');
+    // The sheet's title names the card, so the card has no heading of its own.
+    expect(sheet?.querySelectorAll('h2')).toHaveLength(1);
     expect(sheet?.querySelector('[aria-current="step"]')?.textContent).toBe('Event 2');
     expect(sheet?.textContent).toContain('2 of 3');
     expect(scrolled).toHaveLength(1);

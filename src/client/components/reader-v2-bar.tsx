@@ -95,7 +95,7 @@ export function ReaderV2Bar({
         }}
         title={text.heading}
       >
-        {open ? <InThisLife {...life} /> : null}
+        {open ? <InThisLife {...life} hideHeading /> : null}
       </Sheet>
     </>
   );

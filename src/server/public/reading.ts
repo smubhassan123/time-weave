@@ -5,6 +5,7 @@ import type { PublishedRelease } from '@/server/repo/public-release';
 import { ageYears, labelDateYears, labelDates } from '@/shared/calendar';
 import type { DateWords } from '@/shared/calendar';
 import { fillTemplate } from '@/shared/helpers';
+import { joinNames } from '@/shared/model';
 import type {
   AgeWords,
   ContentsOrder,
@@ -71,15 +72,17 @@ export interface ReadingContents {
   readonly unplaced: readonly ReadingRow[];
 }
 
+/** How many periods a chapter's caption names before it counts the rest. */
+const CAPTION_PERIODS = 3;
+
 /** The periods of a chapter in small text: "The Meccan period → The Medinan period", or `null` for none. */
 function periodsCaption(
   periods: ContentsResponse['periods'],
   periodIds: readonly string[],
 ): string | null {
   const titles = periodIds.flatMap((id) => periods.find((period) => period.id === id)?.title ?? []);
-  return titles.length === 0
-    ? null
-    : titles.reduce((from, to) => fillTemplate(strings.reading.contents.periodsJoin, { from, to }));
+  const { periodsJoin, periodsMore } = strings.reading.contents;
+  return joinNames(titles, CAPTION_PERIODS, { join: periodsJoin, more: periodsMore });
 }
 
 const rowOf = (item: ContentsResponse['items'][number]): ReadingRow => ({
