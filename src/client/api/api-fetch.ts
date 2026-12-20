@@ -28,6 +28,8 @@ export interface ApiRequest<S extends z.ZodType> {
   readonly schema: S;
   /** Let the request finish after the page is closed or left (a save on the way out). */
   readonly keepalive?: boolean;
+  /** Ask the browser to send it after the requests the reader is waiting for (a read made ahead of need). */
+  readonly priority?: 'low';
 }
 
 const clientError = (code: (typeof CLIENT_ERROR_CODES)[number]): ApiResult<never> => ({
@@ -61,6 +63,7 @@ export async function apiFetch<S extends z.ZodType>(
       method: request.method,
       cache: 'no-store',
       ...(request.keepalive === true ? { keepalive: true } : {}),
+      ...(request.priority === undefined ? {} : { priority: request.priority }),
       ...(request.body === undefined
         ? {}
         : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request.body) }),

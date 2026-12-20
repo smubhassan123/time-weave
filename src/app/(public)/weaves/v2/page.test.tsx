@@ -846,11 +846,11 @@ describe('weave v2’s canvas state, for a range of years', () => {
     ).toBe(`/weaves/v2?entities=${MUHAMMAD}&until=610%20CE&release=5`);
   });
 
-  it('has a Years button after the lives, and the way back to the current weave with the busiest people', async () => {
+  it('has a Years button, saying the years it is of, after the lives, and the way back to the current weave with the busiest people', async () => {
     const root = await open({ entities, since: '1 AH' });
     const toolbar = found(root.querySelector('[role="group"]'));
     const years = [...toolbar.querySelectorAll(':scope > button')].find(
-      (button) => button.textContent === 'Years',
+      (button) => button.textContent === 'From 1 AH',
     );
     expect(years).toBeDefined();
     expect(

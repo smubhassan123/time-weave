@@ -12,7 +12,7 @@ import { strings } from '@/shared/strings';
 import { DateLabel } from '../date-label';
 import { IsolatedText } from '../isolated-text';
 import { LifeGlyph } from '../life-glyph';
-import { LoadingArea } from '../loading';
+import { Spinner } from '../loading';
 import { PersonName } from '../person-name';
 import { RichText } from '../rich-text';
 import { Sheet } from '../sheet';
@@ -32,6 +32,10 @@ export interface OpenEventProps {
   readonly row: OpenRow;
   /** The life the address says to read as (`as=`), when it takes part in the event. */
   readonly readAs: string | null;
+  /** The people of the event the weave already knows (M107): shown at once, until the event's own route answers. */
+  readonly known: EventResponse['participants'];
+  /** The events the earlier and later buttons go to, which are read ahead once this one has loaded. */
+  readonly neighbours: readonly string[];
   /** How many passages are tied to the event. */
   readonly passages: number;
   readonly canStep: { readonly earlier: boolean; readonly later: boolean };
@@ -202,20 +206,34 @@ function Opening({ data, read }: { data: EventResponse['event']; read: string })
   );
 }
 
-/** The people and the opening lines, which come from the event's own route; the rest of the pane does not wait for it. */
+/**
+ * The people and the opening lines. The people the weave knows show at once and the event's own
+ * route adds to them, so the head and the first rows stay where they are; the opening lines wait
+ * for it, with a small spinner in their place.
+ */
 function Loaded(props: OpenEventProps) {
-  const loaded = usePaneEvent(props.release, props.row.eventId, null);
+  const loaded = usePaneEvent(props.release, props.row.eventId, null, props.neighbours);
   switch (loaded.status) {
     case 'loading':
-      return <LoadingArea label={text.loading} />;
+      return (
+        <>
+          <People data={props.known} row={props.row} />
+          <p className={styles.quiet}>
+            <Spinner label={text.loading} />
+          </p>
+        </>
+      );
     case 'failed':
       return (
-        <p className={styles.quiet} role="alert">
-          {text.failed}{' '}
-          <button type="button" className={styles.retry} onClick={loaded.retry}>
-            {text.retry}
-          </button>
-        </p>
+        <>
+          <People data={props.known} row={props.row} />
+          <p className={styles.quiet} role="alert">
+            {text.failed}{' '}
+            <button type="button" className={styles.retry} onClick={loaded.retry}>
+              {text.retry}
+            </button>
+          </p>
+        </>
       );
     case 'ready':
       return (

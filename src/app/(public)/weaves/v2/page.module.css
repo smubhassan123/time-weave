@@ -39,6 +39,14 @@
  * footer) above the end of the page, 28px clear of the dock.
  */
 @media (max-width: 719px) {
+  /*
+   * The canvas state's toolbar sits right under the header (M101): the shell's top padding
+   * (--space-block) is the gap a page of text wants, and here it only leaves a band above the toolbar.
+   */
+  .canvas {
+    margin-top: calc(-1 * var(--space-block));
+  }
+
   .landing:has([data-picked='true']) {
     padding-bottom: var(--space-8);
   }

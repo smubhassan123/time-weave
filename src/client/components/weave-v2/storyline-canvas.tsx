@@ -21,6 +21,8 @@ import type { View } from '../weave/virtual';
 import { PeriodWords } from '../weaves-v2-period';
 
 import { EventDetail, PHONE_QUERY } from './event-detail';
+import { knownPeopleOf } from './known-people';
+import type { KnownLife } from './known-people';
 import { CANVAS_MIN } from './pane-width';
 import { passagesByEvent } from './passage-counts';
 import { HeaderLink, PeriodHeader, PeriodNav } from './period-parts';
@@ -50,9 +52,7 @@ const GUTTER_AFTER = 24;
 /** The room a period's label takes at the right of the rows on the web. */
 const LABEL_WIDTH = 260;
 
-interface CanvasLife {
-  readonly id: string;
-  readonly name: string;
+interface CanvasLife extends KnownLife {
   readonly isOngoing: boolean;
 }
 
@@ -467,12 +467,23 @@ export function StorylineCanvas({
     scroller.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
     onOpen(null);
   };
+  const known = useMemo(
+    () =>
+      openRow === undefined
+        ? null
+        : knownPeopleOf(openRow.entityIds, openRow.eventId, lives, comparison),
+    [openRow, lives, comparison],
+  );
   const detail =
-    openRow === undefined
+    openRow === undefined || known === null
       ? null
       : {
           release,
           row: openRow,
+          known,
+          neighbours: [everyRow[openAt - 1], everyRow[openAt + 1]].flatMap((next) =>
+            next === undefined ? [] : [next.eventId],
+          ),
           readAs,
           passages: counts.get(openRow.eventId)?.count ?? 0,
           canStep: { earlier: openAt > 0, later: openAt < everyRow.length - 1 },
