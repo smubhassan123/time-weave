@@ -1,6 +1,6 @@
 # M99 — Analytics: named reading events and the starter dashboard
 
-[← M98](m98-analytics-foundation.md) · [All milestones](README.md)
+[← M98](m98-analytics-foundation.md) · [All milestones](README.md) · [M100 →](m100-weave-v2-phone-rows.md)
 
 | Module | Plan phase | Depends on |
 |---|---|---|
