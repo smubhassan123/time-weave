@@ -106,6 +106,19 @@ describe('DisplaySettingsButton', () => {
     }
   });
 
+  it('lays out the honorific group as a list on phones, and the other groups as rows (M102)', () => {
+    const layouts = [...html.matchAll(/aria-label="([^"]+)"[^>]*data-layout="(\w+)"/g)].map(
+      ([, label = '', layout = '']) => `${label}: ${layout}`,
+    );
+    expect(layouts).toEqual([
+      'Dates: row',
+      'Ages: row',
+      'After the Prophet’s name: list',
+      'Names: row',
+      'Appearance: row',
+    ]);
+  });
+
   it('lets only the chosen option into the tab order', () => {
     expect(html.match(/tabindex="0"/g)).toHaveLength(5);
     expect(html.match(/aria-checked="true"/g)).toHaveLength(5);
