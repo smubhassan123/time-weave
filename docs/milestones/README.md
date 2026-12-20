@@ -326,6 +326,15 @@ Periods such as Before prophethood, Meccan and Medinan should hold every person'
 | M96 | [Reading page: every life read through the periods of history](m96-reading-page-periods.md) | public UI, server, shared | M59, M66, M77, M78, M95 | Contents API gives each event its period; lives with no chapters are grouped by period; chapters say which period they are in; "Where this sits" names the period. |
 | M97 | [Weave v2: suggest and step through the periods of history](m97-weave-v2-history-periods.md) | public UI, server | M85, M87, M95 | Suggested periods are the top-level bounded periods in time order; previous/next skip nested periods (closes FU-245). |
 
+### Reader analytics (Mubashir, 2026-12-20)
+
+Mubashir asked for analytics to see daily and monthly visitors, the most read pages and popular weaves, and to improve reading flows. Agreed: PostHog Cloud (region picked by the owner), cookieless with no consent banner and **no session replay** (replay needs browser storage; owner chose "No banner, no replays"), served through Siyar's own address, never on `/author`, free plan with a $0 billing limit ([ADR 0007](../adr/0007-reader-analytics.md)). Both milestones merge safely before the owner has a PostHog key: with no key set, nothing loads. Build M98, then M99.
+
+| # | Milestone | Module | Depends on | What it does |
+|---|---|---|---|---|
+| M98 | [Analytics: cookieless PostHog page views from Siyar's own address](m98-analytics-foundation.md) | client, public UI, config, docs | M34, M48, ADR 0007 | `posthog-js` on public pages only, `/_sy` rewrites, proxy and robots skip `/_sy`, env key + region, `/privacy` rewritten, operations notes. |
+| M99 | [Analytics: named reading events and the starter dashboard](m99-reading-insights.md) | shared, client, public UI, docs | M98 | Typed event catalogue, `<Track>`, events for reading, weaves, search, paths, sharing, settings; `docs/analytics.md` with the dashboard recipe. |
+
 ### Testing
 
 | # | Milestone | Module | Depends on | What it does |
