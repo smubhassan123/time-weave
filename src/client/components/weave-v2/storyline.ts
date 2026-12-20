@@ -382,7 +382,7 @@ function threadOf(
 /**
  * The periods that hold rows, each from halfway to the row before its first to halfway to the row
  * after its last (the edge of the row, for the first and the last), so the bands meet and no row
- * is in two. A period holds the events dated for certain inside it (the list's sections); one
+ * is in two. A band then reaches on to the next band's top, over rows no period holds for certain. A period holds the events dated for certain inside it (the list's sections); one
  * with no rows has no band.
  */
 function bandsOf(
@@ -419,7 +419,13 @@ function bandsOf(
             },
           ];
     })
-    .sort((a, b) => a.firstRow - b.firstRow);
+    .sort((a, b) => a.firstRow - b.firstRow)
+    .map((band, at, all) => {
+      // A band reaches down to the next one, so the rows between them (dated too loosely to be
+      // certain in either) read under the earlier period, and its sticky name stays up over them.
+      const next = all[at + 1];
+      return next === undefined || next.y0 <= band.y1 ? band : { ...band, y1: next.y0 };
+    });
 }
 
 export function layoutStoryline(weave: StorylineWeave, options: StorylineOptions): Storyline {
