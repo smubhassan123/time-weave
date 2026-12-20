@@ -71,25 +71,29 @@ export interface DisplaySettingsButtonProps {
   readonly pinnable?: boolean;
 }
 
-/**
- * A button that opens the display settings dialog (W12 on the web, M14 on narrow screens), and
- * beside it a Share button that opens its own dialog. Choosing an option saves it to the reader cookie and
- * applies it to the page at once. A page opened from a link that carries `dates` or `ages` shows
- * those for this view only: the dialog shows them as chosen, and they are not saved unless the
- * reader chooses them.
- */
-export function DisplaySettingsButton({
-  children,
-  summary,
-  shareable = true,
-  pinnable = true,
-}: DisplaySettingsButtonProps) {
-  const [opened, setOpened] = useState(false);
-  const [settings, setSettings] = useState<DisplaySettings>(defaultDisplaySettings);
+export interface DisplaySettingsSheetProps {
+  readonly open: boolean;
+  readonly onClose: () => void;
+}
 
-  function open() {
-    setSettings(currentSettings());
-    setOpened(true);
+/**
+ * The display settings dialog (W12 on the web, M14 on narrow screens). Choosing an option saves it
+ * to the reader cookie and applies it to the page at once. A page opened from a link that carries
+ * `dates` or `ages` shows those for this view only: the dialog shows them as chosen, and they are
+ * not saved unless the reader chooses them.
+ */
+export function DisplaySettingsSheet({ open, onClose }: DisplaySettingsSheetProps) {
+  const [settings, setSettings] = useState<DisplaySettings>(() =>
+    open ? currentSettings() : defaultDisplaySettings,
+  );
+
+  // Each time it opens, it shows what the page has now (a link's `dates` or `ages` included).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setSettings(currentSettings());
+    }
   }
 
   function choose(key: DisplaySettingKey, value: string) {
@@ -132,57 +136,77 @@ export function DisplaySettingsButton({
   }
 
   return (
+    <Sheet open={open} onClose={onClose} title={strings.settings.title}>
+      {GROUPS.map((group) => (
+        <div key={group.key} className={styles.group}>
+          <span className={styles.groupLabel}>{group.label}</span>
+          <div
+            role="radiogroup"
+            aria-label={group.label}
+            className={styles.options}
+            data-layout={group.list ? 'list' : 'row'}
+          >
+            {group.options.map((option, index) => {
+              const checked = settings[group.key] === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={checked}
+                  tabIndex={checked ? 0 : -1}
+                  className={styles.option}
+                  onClick={() => {
+                    choose(group.key, option.value);
+                  }}
+                  onKeyDown={(event) => {
+                    onKeyDown(
+                      event,
+                      group.key,
+                      index,
+                      group.options.map((item) => item.value),
+                    );
+                  }}
+                >
+                  <OptionLabel label={option.label} />
+                </button>
+              );
+            })}
+          </div>
+          <span className={styles.note}>{group.note}</span>
+        </div>
+      ))}
+    </Sheet>
+  );
+}
+
+/**
+ * A button that opens the display settings dialog, and beside it a Share button that opens its
+ * own dialog.
+ */
+export function DisplaySettingsButton({
+  children,
+  summary,
+  shareable = true,
+  pinnable = true,
+}: DisplaySettingsButtonProps) {
+  const [opened, setOpened] = useState(false);
+  return (
     <>
-      <button type="button" onClick={open}>
+      <button
+        type="button"
+        onClick={() => {
+          setOpened(true);
+        }}
+      >
         {children}
       </button>
-      <Sheet
+      <DisplaySettingsSheet
         open={opened}
         onClose={() => {
           setOpened(false);
         }}
-        title={strings.settings.title}
-      >
-        {GROUPS.map((group) => (
-          <div key={group.key} className={styles.group}>
-            <span className={styles.groupLabel}>{group.label}</span>
-            <div
-              role="radiogroup"
-              aria-label={group.label}
-              className={styles.options}
-              data-layout={group.list ? 'list' : 'row'}
-            >
-              {group.options.map((option, index) => {
-                const checked = settings[group.key] === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={checked}
-                    tabIndex={checked ? 0 : -1}
-                    className={styles.option}
-                    onClick={() => {
-                      choose(group.key, option.value);
-                    }}
-                    onKeyDown={(event) => {
-                      onKeyDown(
-                        event,
-                        group.key,
-                        index,
-                        group.options.map((item) => item.value),
-                      );
-                    }}
-                  >
-                    <OptionLabel label={option.label} />
-                  </button>
-                );
-              })}
-            </div>
-            <span className={styles.note}>{group.note}</span>
-          </div>
-        ))}
-      </Sheet>
+      />
       {shareable ? <ShareButton summary={summary} pinnable={pinnable} /> : null}
     </>
   );

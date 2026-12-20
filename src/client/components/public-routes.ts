@@ -13,6 +13,8 @@ export const publicRoutes = {
   search: '/search',
   /** The Qur’an of the release that is live now (`/latest/…` redirects to it). */
   quran: `${LATEST_PATH}/quran`,
+  /** The hadith collections of the release that is live now. */
+  hadith: `${LATEST_PATH}/hadith`,
   sourcesAndMethod: '/sources-and-method',
   privacy: '/privacy',
 } as const;
@@ -52,4 +54,19 @@ export function isReadingPathRoute(pathname: string | null): boolean {
 /** The author's preview (M70): `/author/preview` and every page below it, as the browser shows them. */
 export function isPreviewRoute(pathname: string | null): boolean {
   return pathname !== null && new RegExp(`^${PREVIEW_PATH}(?:[/?#]|$)`).test(pathname);
+}
+
+/**
+ * The pages the bottom bar's More tab lists (M103), which make it the current tab: the Qur'an and
+ * the hadith of any release (or `/latest`), How dates work, Sources and method, and Privacy.
+ */
+export function isMoreRoute(pathname: string | null): boolean {
+  if (pathname === null) {
+    return false;
+  }
+  const own = [publicRoutes.howDatesWork, publicRoutes.sourcesAndMethod, publicRoutes.privacy];
+  return (
+    own.some((route) => pathname === route || pathname.startsWith(`${route}/`)) ||
+    new RegExp(`^(?:${RELEASE}|${LATEST_PATH})/(?:quran|hadith)(?:/|$)`).test(pathname)
+  );
 }

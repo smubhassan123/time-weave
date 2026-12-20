@@ -25,6 +25,8 @@ export const en = {
     search: 'Search',
     searchPlaceholder: 'Search any name',
     quran: 'Qur’an',
+    hadith: 'Hadith collections',
+    more: 'More',
   },
   // The pages for a link that leads nowhere and for something that broke (M61): the site's own
   // words and the way on, in place of the framework's.
