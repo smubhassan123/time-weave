@@ -114,6 +114,11 @@
 }
 
 @media (max-width: 719px) {
+  /* The header is 54px and the two-row toolbar 97px, with nothing between them (M101). */
+  .scroller {
+    --above: 151px;
+  }
+
   .row {
     grid-template-areas:
       'text'

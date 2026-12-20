@@ -1,0 +1,27 @@
+/*
+ * Weave v2's Share button (M101): the web's is the word; a phone's is an icon, and the word stays
+ * as its name for a screen reader (as the View button's does).
+ */
+
+.icon {
+  display: none;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+@media (max-width: 719px) {
+  .icon {
+    display: block;
+  }
+
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

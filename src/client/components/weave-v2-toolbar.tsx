@@ -14,6 +14,7 @@ import { ViewSwitch } from './weave/view-switch';
 import { WeaveV2AddLife } from './weave-v2-add-life';
 import styles from './weave-v2-toolbar.module.css';
 import { WeaveV2Years } from './weave-v2-years';
+import { rangeText } from './weaves-v2-period';
 
 export interface WeaveV2ToolbarProps {
   /** "4 lives": the page's heading, kept for the outline and screen readers. */
@@ -39,12 +40,17 @@ export interface WeaveV2ToolbarProps {
   readonly backHref: string;
 }
 
+/** What the Years button says: the range the address shows ("570 CE – 610 CE"), else "Years". */
+const yearsLabel = (state: WeavesV2State) =>
+  rangeText(state.since ?? null, state.until ?? null) ?? strings.weavesV2.years.button;
+
 /**
- * Weave v2's toolbar (M85, M86), under the site header: on the web the lives as chips, each with
- * its avatar (M89), and "+ Add a life" on the left, then Years (M93), and on the right "Back to the current weave",
- * Weave | List, Share and the View menu (Shared moments only, the Revelation and Hadith bands, Display settings); on a phone
- * the chips, Share, and a settings button that opens the View menu, which then also holds Weave |
- * List and the way back.
+ * Weave v2's toolbar (M85, M86), under the site header: on the web one row, the lives as chips,
+ * each with its avatar (M89), and "+ Add a life" on the left, then Years (M93), and on the right
+ * "Back to the current weave", Weave | List, Share and the View menu (Shared moments only, the
+ * Revelation and Hadith bands, Display settings). On a phone (M101) two rows: the chips alone
+ * (M85), then Years and, as round icon buttons, Share and View, which opens a menu that also holds
+ * Weave | List and the way back.
  */
 export function WeaveV2Toolbar({
   title,
@@ -73,11 +79,11 @@ export function WeaveV2Toolbar({
         add={<WeaveV2AddLife release={release} state={state} lives={allLives} />}
       />
       <WeaveV2Years release={release} state={state} className={styles.years}>
-        {strings.weavesV2.years.button}
+        {yearsLabel(state)}
       </WeaveV2Years>
       <div className={styles.back}>{back}</div>
       <div className={styles.switch}>{switcher}</div>
-      <ToolbarShare>{share}</ToolbarShare>
+      <ToolbarShare className={styles.share}>{share}</ToolbarShare>
       <div className={styles.menu}>
         <ViewMenu>
           <div className={styles.onPhone}>{switcher}</div>
@@ -96,7 +102,8 @@ export function WeaveV2Toolbar({
 /**
  * The toolbar over the list of everyone's events (M94): "Everyone" in place of the lives, Years
  * (which keeps `everyone=1` in the address it opens), "Back to the weave" of the same window and
- * lives (in the View menu too, on a phone), Share and the settings. There are no lives to add
+ * lives (in the View menu too, on a phone, where Years, Share and View are the second row as on
+ * the weave), Share and the settings. There are no lives to add
  * and no Weave | List switch, as the list is all there is.
  */
 export function WeaveV2EveryoneToolbar({
@@ -119,10 +126,10 @@ export function WeaveV2EveryoneToolbar({
       <h1 className="visually-hidden">{text.title}</h1>
       <p className={styles.everyone}>{text.label}</p>
       <WeaveV2Years release={release} state={state} className={styles.years}>
-        {strings.weavesV2.years.button}
+        {yearsLabel(state)}
       </WeaveV2Years>
       <div className={styles.back}>{back}</div>
-      <ToolbarShare>{share}</ToolbarShare>
+      <ToolbarShare className={styles.share}>{share}</ToolbarShare>
       <div className={styles.menu}>
         <ViewMenu>
           <div className={styles.onPhone}>{back}</div>

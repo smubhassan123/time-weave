@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { rangeWords } from './weaves-v2-period';
+import { rangeText, rangeWords } from './weaves-v2-period';
 
 describe('rangeWords', () => {
   const first = { ah: '1 AH', ce: '622 CE' };
@@ -27,5 +27,14 @@ describe('rangeWords', () => {
       ah: null,
       ce: '622 CE – 700 CE',
     });
+  });
+});
+
+describe('rangeText', () => {
+  it('words a range from the words of each side, and says nothing when both are open', () => {
+    expect(rangeText('570 CE', '610 CE')).toBe('570 CE – 610 CE');
+    expect(rangeText(null, '610 CE')).toBe('Up to 610 CE');
+    expect(rangeText('1 AH', null)).toBe('From 1 AH');
+    expect(rangeText(null, null)).toBeNull();
   });
 });
