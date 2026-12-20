@@ -56,9 +56,18 @@ describe('the storyline canvas’s styles (M86)', () => {
 
   it('keeps the strip’s text readable: 12px, padded along the text (not across the 14px), above the rows', () => {
     expect(web).toMatch(/\.strip\s*\{[^}]*z-index: 1;/);
-    expect(web).toMatch(/\.strip\s*\{[^}]*padding-inline: var\(--space-2\);/);
+    expect(web).toMatch(/\.stripLabel\s*\{[^}]*padding-inline: var\(--space-2\);/);
     expect(web).toMatch(/\.strip\s*\{[^}]*font-size: 12px;/);
     expect(web).not.toMatch(/\.strip\s*\{[^}]*padding-block/);
+  });
+
+  it('never cuts the strip’s text across its 14px, only along its length', () => {
+    expect(web).toMatch(/\.strip\s*\{[^}]*overflow-x: visible;[^}]*overflow-y: clip;/);
+    expect(web).not.toMatch(/\.strip\s*\{[^}]*overflow: hidden;/);
+  });
+
+  it('keeps the period’s name in view while its rows scroll (a sticky label in the strip)', () => {
+    expect(web).toMatch(/\.stripLabel\s*\{[^}]*position: sticky;[^}]*top: 0;/);
   });
 
   it('keeps a period’s label above the selected row’s wash, and its years on a line of their own', () => {
