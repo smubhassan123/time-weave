@@ -2,9 +2,11 @@ import { Suspense } from 'react';
 
 import { ArchivedLink } from '@/client/components/archived-link';
 import { InThisLife } from '@/client/components/in-this-life';
+import type { InThisLifeProps } from '@/client/components/in-this-life';
 import { LinkNotices } from '@/client/components/link-notices';
 import { LoadingArea } from '@/client/components/loading';
 import { PageKeys } from '@/client/components/page-keys';
+import { ReaderV2Bar } from '@/client/components/reader-v2-bar';
 import {
   ReaderV2Crumbs,
   ReaderV2DatesLink,
@@ -81,6 +83,21 @@ export default async function ReadLifeV2Page({
   // A fresh boundary for each event (and whose part leads), so a turn shows the spinner again.
   const eventPlace = { release, lifeId, order: contents.order, v2: true };
   const turn = `${current.id}-${perspective ?? 'everyone'}`;
+  // The card of the side column, and of the phone reading bar's sheet.
+  const inThisLife: InThisLifeProps = {
+    lifeName: contents.life.name,
+    weaveHref: weaveHref(release, { entities: [lifeId], mode: 'lanes', eventId: current.id }),
+    order: contents.order,
+    kind: contents.kind,
+    headings: contents.headings,
+    items: contents.items.map(rowOf),
+    unplaced: contents.unplaced.map(rowOf),
+    currentId: current.id,
+    position: progress,
+    total: place.total,
+    previousHref: turns.previous?.href ?? null,
+    nextHref: turns.next?.href ?? null,
+  };
 
   return (
     <>
@@ -109,25 +126,7 @@ export default async function ReadLifeV2Page({
         side={
           <>
             {/* From the contents alone, so it stays while the event loads; a new key opens the new event's period. */}
-            <InThisLife
-              key={current.id}
-              lifeName={contents.life.name}
-              weaveHref={weaveHref(release, {
-                entities: [lifeId],
-                mode: 'lanes',
-                eventId: current.id,
-              })}
-              order={contents.order}
-              kind={contents.kind}
-              headings={contents.headings}
-              items={contents.items.map(rowOf)}
-              unplaced={contents.unplaced.map(rowOf)}
-              currentId={current.id}
-              position={progress}
-              total={place.total}
-              previousHref={turns.previous?.href ?? null}
-              nextHref={turns.next?.href ?? null}
-            />
+            <InThisLife key={current.id} {...inThisLife} />
             <Suspense key={turn} fallback={null}>
               <EventPeople reading={reading} place={eventPlace} />
               <EventSources reading={reading} />
@@ -144,6 +143,7 @@ export default async function ReadLifeV2Page({
         position={progress}
         title={current.title}
       />
+      <ReaderV2Bar life={inThisLife} turns={turns} />
       <PageKeys previousHref={turns.previous?.href ?? null} nextHref={turns.next?.href ?? null} />
     </>
   );

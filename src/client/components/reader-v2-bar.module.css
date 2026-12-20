@@ -1,0 +1,71 @@
+/*
+ * Reader v2's reading bar (M104): on a phone it is fixed to the foot of the screen in place of the
+ * tab bar, and its height (`--reading-bar`, globals.css) is the room the shell leaves below the
+ * page. From 720px it is not shown.
+ */
+
+.bar {
+  display: none;
+}
+
+@media (max-width: 719px) {
+  .bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    height: calc(var(--reading-bar) + env(safe-area-inset-bottom));
+    padding: 0 var(--space-3) env(safe-area-inset-bottom);
+    border-top: 1px solid var(--border);
+    background: var(--paper);
+  }
+
+  /* Out of sight while the story is scrolled down, but never while the keyboard is on it. */
+  .bar[data-hidden='true']:not(:focus-within) {
+    transform: translateY(100%);
+  }
+
+  .arrow {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--rule);
+    border-radius: 22px;
+    color: var(--ink);
+    font-size: 20px;
+    text-decoration: none;
+  }
+
+  .arrow[aria-disabled='true'] {
+    opacity: 0.4;
+  }
+
+  .place {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    border: none;
+    border-radius: 22px;
+    background: var(--chip);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+}
+
+@media (max-width: 719px) and (prefers-reduced-motion: no-preference) {
+  .bar {
+    transition: transform 200ms ease-out;
+  }
+}

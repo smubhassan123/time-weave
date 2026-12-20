@@ -58,6 +58,9 @@
   --space-section: var(--space-7);
   --space-footer: var(--space-8);
 
+  /* The phone's reading bar in reader v2 (M104), without the safe area; the shell leaves this room below the page. */
+  --reading-bar: 56px;
+
   --font-serif: var(--font-newsreader), Georgia, serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-arabic: var(--font-amiri), 'Geeza Pro', 'Noto Naskh Arabic', serif;

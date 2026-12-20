@@ -12,7 +12,7 @@
 
 **Scope**
 - **Under 900px** one column: breadcrumb, main column, then the side column's sections in order (In this life, People, Sources, How dates work). The In this life card keeps its 440px scroll limit. The Read as pill wraps under the chips when there is no room. "All N people" opens the bottom tray (the shared `Sheet` already does this under 720px).
-- v2 shows the site header's phone form and the tab bar like other pages; it does not use v1's phone reading chrome (compact top bar, progress slider, ‹ Contents › bottom bar). Page turns are the card's ‹ › and Previous / Next.
+- v2 shows the site header's phone form and, at first, the tab bar like other pages; it does not use v1's phone reading chrome (compact top bar, progress slider, ‹ Contents › bottom bar). Page turns are the card's ‹ › and Previous / Next. (M104 later replaced the tab bar on v2's reading pages with a reading bar of ‹ place ›.)
 - On a 375×812 phone the event's title plate is visible without scrolling.
 - Text size (Aa): v2 offers the reader's display settings from the breadcrumb row (reuse `DisplaySettingsButton`), on web and phone.
 - **Share (functionality change, v2 only):** v2's share (from the breadcrumb row, reusing `ShareSection` in the `Sheet`) has no "Keep this exact edition" checkbox and no note under it: the link always follows the latest release (`pinned` false). v1's share is unchanged until v2 replaces it.

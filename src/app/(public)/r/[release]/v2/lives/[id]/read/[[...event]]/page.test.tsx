@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { InThisLife } from '@/client/components/in-this-life';
 import { titled } from '@/client/components/page-title';
+import { ReaderV2Bar } from '@/client/components/reader-v2-bar';
 import { ReaderV2Crumbs } from '@/client/components/reader-v2-layout';
 import type { ReadingEvent } from '@/shared/model';
 
@@ -318,6 +319,20 @@ describe('reader v2’s "In this life" card', () => {
       elementsOf(boundary, InThisLife),
     );
     expect(inside).toHaveLength(0);
+  });
+
+  it('gives the phone’s reading bar the same card and the events either side', async () => {
+    const page = await ReadLifeV2Page({
+      params: params({ event: [BADR] }),
+      searchParams: Promise.resolve({}),
+    });
+    const [bar] = elementsOf(page, ReaderV2Bar);
+    const card = await cardOf({ event: [BADR] });
+    expect(bar?.props.life).toEqual(card?.props);
+    expect(bar?.props.turns).toEqual({
+      previous: expect.objectContaining({ href: card?.props.previousHref }) as unknown,
+      next: expect.objectContaining({ href: card?.props.nextHref }) as unknown,
+    });
   });
 
   it('starts again for each event, so the new event’s period is the open one', async () => {

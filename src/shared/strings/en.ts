@@ -2439,6 +2439,8 @@ export const en = {
       // The "In this life" card (M78): the life's periods and events, with a way into the weave.
       life: {
         heading: 'In this life',
+        // The phone's reading bar (M104): its centre button, which opens the card as a sheet.
+        open: 'In this life · {position} of {total}',
         weave: 'Weave {life}, with this event in view',
         weaveTitle: 'Open in the weave',
         events: { one: '{count} event', other: '{count} events' },

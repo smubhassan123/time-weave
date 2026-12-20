@@ -4,6 +4,7 @@ import {
   isFullScreenRoute,
   isMoreRoute,
   isPreviewRoute,
+  isReaderV2Route,
   isReadingPathRoute,
   isReadingRoute,
 } from './public-routes';
@@ -68,7 +69,7 @@ describe('isReadingRoute', () => {
 });
 
 describe('isReadingRoute for reader v2', () => {
-  it('is false for a v2 reading page, so it keeps the site header and the phone tab bar, in a release and in the preview', () => {
+  it('is false for a v2 reading page, so it keeps the site header, in a release and in the preview', () => {
     for (const pathname of [
       '/r/7/v2/lives/abc/read',
       '/r/7/v2/lives/abc/read/def',
@@ -80,6 +81,39 @@ describe('isReadingRoute for reader v2', () => {
       expect(isFullScreenRoute(pathname)).toBe(false);
     }
     expect(isPreviewRoute('/author/preview/v2/lives/abc/read/def')).toBe(true);
+  });
+});
+
+describe('isReaderV2Route', () => {
+  it('is true for a life being read in reader v2, in a release and in the author’s preview', () => {
+    for (const pathname of [
+      '/r/7/v2/lives/abc/read',
+      '/r/7/v2/lives/abc/read/',
+      '/r/7/v2/lives/abc/read/def',
+      '/r/7/v2/lives/abc/read/def?order=time&as=everyone',
+      '/author/preview/v2/lives/abc/read',
+      '/author/preview/v2/lives/abc/read/def',
+    ]) {
+      expect(isReaderV2Route(pathname)).toBe(true);
+    }
+  });
+
+  it('is false for every other page, including the current reader and the life’s own page', () => {
+    for (const pathname of [
+      '/',
+      '/r/7/lives/abc/read/def',
+      '/r/7/lives/abc',
+      '/r/7/v2/lives/abc',
+      '/r/7/v2/lives/abc/read/def/more',
+      '/r/7/v2/paths/abc/read/1',
+      '/r/7/weave',
+      '/v2/lives/abc/read',
+      '/author/v2/lives/abc/read',
+      '/author/preview/lives/abc/read/def',
+    ]) {
+      expect(isReaderV2Route(pathname)).toBe(false);
+    }
+    expect(isReaderV2Route(null)).toBe(false);
   });
 });
 
