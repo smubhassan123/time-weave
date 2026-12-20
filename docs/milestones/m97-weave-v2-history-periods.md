@@ -1,6 +1,6 @@
 # M97 — Weave v2: suggest and step through the periods of history
 
-[← M96](m96-reading-page-periods.md) · [All milestones](README.md)
+[← M96](m96-reading-page-periods.md) · [All milestones](README.md) · [M98 →](m98-analytics-foundation.md)
 
 | Module | Plan phase | Depends on |
 |---|---|---|

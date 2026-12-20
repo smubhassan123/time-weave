@@ -10,6 +10,7 @@ Decisions that every later milestone depends on. When an ADR disagrees with a mi
 | [0004](0004-access-model.md) | Anonymous access is denied in the database; how the server reads released data; how the author is identified. |
 | [0005](0005-testing.md) | Unit tests only, what is checked by hand, and what CI runs. |
 | [0006](0006-password-only-authoring.md) | A password session is enough to edit (amends the `aal2` rule in 0004), granting author rights by email, and how the database dependency starts with the app. |
+| [0007](0007-reader-analytics.md) | Cookieless reader analytics with PostHog, served through Siyar's own address; never on the author's pages (supersedes ADR 0001's analytics row for readers). |
 
 ## Format
 
