@@ -33,15 +33,26 @@ const optionLabels: { [K in DisplaySettingKey]: Record<DisplaySettings[K], strin
   theme: strings.settings.theme.options,
 };
 
-const GROUPS = displaySettingKeys.map((key) => ({
-  key,
-  label: strings.settings[key].label,
-  note: strings.settings[key].note,
-  options: displaySettingValues[key].map((value) => ({
+/**
+ * A group whose longest option is longer than this many characters is a list of full-width rows
+ * on phones, not a segmented row (M102): "peace and blessings be upon him" does not fit a third
+ * of a 320px screen in two lines. Decided by the words, not by measuring the page.
+ */
+const LIST_AFTER_CHARACTERS = 20;
+
+const GROUPS = displaySettingKeys.map((key) => {
+  const options = displaySettingValues[key].map((value) => ({
     value,
     label: (optionLabels[key] as Record<string, string>)[value] ?? value,
-  })),
-}));
+  }));
+  return {
+    key,
+    label: strings.settings[key].label,
+    note: strings.settings[key].note,
+    list: options.some((option) => option.label.length > LIST_AFTER_CHARACTERS),
+    options,
+  };
+});
 
 function OptionLabel({ label }: { label: string }) {
   return containsArabicScript(label) ? <ArabicText>{label}</ArabicText> : label;
@@ -129,7 +140,12 @@ export function DisplaySettingsSheet({ open, onClose }: DisplaySettingsSheetProp
       {GROUPS.map((group) => (
         <div key={group.key} className={styles.group}>
           <span className={styles.groupLabel}>{group.label}</span>
-          <div role="radiogroup" aria-label={group.label} className={styles.options}>
+          <div
+            role="radiogroup"
+            aria-label={group.label}
+            className={styles.options}
+            data-layout={group.list ? 'list' : 'row'}
+          >
             {group.options.map((option, index) => {
               const checked = settings[group.key] === option.value;
               return (

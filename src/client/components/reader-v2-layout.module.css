@@ -18,7 +18,11 @@
   color: var(--ink);
 }
 
-/* Aa and Share, small pills at the right end of the row; the way back follows them. */
+/*
+ * Aa and Share, small pills at the right end of the row; the way back follows them. Only the two
+ * buttons themselves: their dialogs open inside this element, and their buttons keep their own
+ * look (M102).
+ */
 .tools {
   display: flex;
   align-items: center;
@@ -26,7 +30,7 @@
   margin-inline-start: auto;
 }
 
-.tools button {
+.tools > button {
   height: 28px;
   padding: 0 var(--space-3);
   border: 1px solid var(--border);
