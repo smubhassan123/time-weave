@@ -21,11 +21,20 @@ function queryOf(params: Readonly<Record<string, string | undefined>>): string {
  * response schema stated once, as `authorApi` does for the author's. Components use these.
  */
 export const publicApi = {
-  /** An event, read as the entity `perspective` when given (the neutral view when it is not in it). */
-  event: (release: number, eventId: string, perspective?: string) =>
+  /**
+   * An event, read as the entity `perspective` when given (the neutral view when it is not in it).
+   * `options.priority` is `low` for an event read ahead of need.
+   */
+  event: (
+    release: number,
+    eventId: string,
+    perspective?: string,
+    options?: { readonly priority: 'low' },
+  ) =>
     apiFetch(`${releaseApiRoot(release)}/events/${eventId}${queryOf({ perspective })}`, {
       method: 'GET',
       schema: eventResponseSchema,
+      ...options,
     }),
   /**
    * A page of the participants of an event: the first page of the list `role`, `q` and

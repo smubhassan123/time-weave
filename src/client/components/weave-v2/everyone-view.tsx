@@ -102,6 +102,11 @@ export function EveryoneView({
             period: null,
             entityIds: [],
           },
+          // The list holds no lives of a weave, so the pane has no people to show before the answer.
+          known: { items: [], entities: [], total: 0, nextCursor: null },
+          neighbours: [everyRow[openAt - 1], everyRow[openAt + 1]].flatMap((next) =>
+            next === undefined ? [] : [next.id],
+          ),
           readAs: null,
           passages: 0,
           canStep: { earlier: openAt > 0, later: openAt < everyRow.length - 1 },

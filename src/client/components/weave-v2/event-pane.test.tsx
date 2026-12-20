@@ -300,6 +300,107 @@ describe('the event pane', () => {
   });
 });
 
+describe('the pane before the event’s own route answers (M107)', () => {
+  beforeEach(() => {
+    route.event.mockReturnValue(new Promise(() => undefined));
+  });
+
+  it('shows the title, the dates, the people of the weave and the passage count at once, and no full-pane spinner', async () => {
+    const page = await view({ state: { entities: [A, B, C], open: BADR } });
+    const open = pane(page);
+    const row = found(rows[at(BADR)]);
+    expect(open.querySelector('h2')?.textContent).toBe('Battle of Badr');
+    expect(open.textContent).toContain('Selected event');
+    expect(open.querySelector('.date')?.textContent).toContain(found(row.years).ce);
+    expect(open.textContent).toContain('Medinan period');
+    // The lives of the weave in the event, in lane order, each with an avatar and the role the weave holds.
+    const people = [...open.querySelectorAll('ul[aria-label="People in this event"] li')];
+    expect(people.map((person) => person.textContent)).toEqual([
+      'MuhammadParticipant',
+      'Abū BakrParticipant',
+      'ʿUmarParticipant',
+    ]);
+    expect(people[0]?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(open.textContent).toContain('2 passages tied to this event');
+    // Only the story waits, with the small spinner on a line of its own.
+    expect(open.querySelector('[class*="area"]')).toBeNull();
+    expect(open.querySelector('[role="status"]')?.parentElement?.tagName).toBe('P');
+  });
+
+  it('keeps the head and the first rows where they are when the answer comes', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    route.event.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const page = await view({ state: { entities: [A, B, C], open: BADR } });
+    const head = pane(page).querySelector('h2')?.parentElement;
+    const before = [...pane(page).querySelectorAll('ul[aria-label] li')].map(
+      (li) => li.textContent,
+    );
+    await act(async () => {
+      answer({ ok: true, data: RESPONSES.get(BADR) });
+      await Promise.resolve();
+    });
+    expect(pane(page).querySelector('h2')?.parentElement).toBe(head);
+    const after = [...pane(page).querySelectorAll('ul[aria-label] li')].map((li) => li.textContent);
+    // The same lives are first, in the same order, now with the parts the route lists.
+    expect(after.slice(0, before.length)).toEqual([
+      'MuhammadCommander · Led the army',
+      'Abū BakrAt his side',
+      'ʿUmarFought',
+    ]);
+    expect(pane(page).querySelector('[role="status"]')).toBeNull();
+  });
+});
+
+describe('reading the neighbours ahead (M107)', () => {
+  const setSaveData = (value: boolean | undefined) => {
+    Object.defineProperty(navigator, 'connection', {
+      configurable: true,
+      value: value === undefined ? undefined : { saveData: value },
+    });
+  };
+  afterEach(() => {
+    setSaveData(undefined);
+  });
+  const asked = () => route.event.mock.calls.map(([, eventId]) => eventId as string);
+
+  it('asks for the earlier and the later event, once each and at low priority, after this one has loaded', async () => {
+    await view({ state: { entities: [A, B, C], open: BADR } });
+    const around = [rows[at(BADR) - 1], rows[at(BADR) + 1]].map((row) => found(row).eventId);
+    expect(asked()).toEqual([BADR, ...around]);
+    expect(route.event).toHaveBeenNthCalledWith(1, 5, BADR, undefined);
+    expect(route.event).toHaveBeenNthCalledWith(2, 5, around[0], undefined, { priority: 'low' });
+    expect(route.event).toHaveBeenNthCalledWith(3, 5, around[1], undefined, { priority: 'low' });
+  });
+
+  it('asks for none while this event is still loading', async () => {
+    route.event.mockReturnValue(new Promise(() => undefined));
+    await view({ state: { entities: [A, B, C], open: BADR } });
+    expect(asked()).toEqual([BADR]);
+  });
+
+  it('asks for none when the browser says the reader is saving data', async () => {
+    setSaveData(true);
+    await view({ state: { entities: [A, B, C], open: BADR } });
+    expect(asked()).toEqual([BADR]);
+  });
+
+  it('shows a neighbour that was read ahead without asking for it again, and reads ahead only the new neighbour', async () => {
+    const page = await view({ state: { entities: [A, B, C], open: BADR } });
+    const next = found(rows[at(BADR) + 1]);
+    route.event.mockReturnValue(new Promise(() => undefined));
+    await click(button(page, 'Later event'));
+    expect(pane(page).querySelector('h2')?.textContent).toBe(next.title);
+    expect(pane(page).querySelector('[role="status"]')).toBeNull();
+    expect(asked().filter((eventId) => eventId === next.eventId)).toHaveLength(1);
+    expect(new Set(asked()).size).toBe(asked().length);
+    expect(asked()).toHaveLength(4);
+  });
+});
+
 describe('the pane’s head', () => {
   it('has the rubric, then the earlier, later and close buttons in one container, with the title outside it', async () => {
     const page = await view({ state: { entities: [A, B, C], open: BADR } });

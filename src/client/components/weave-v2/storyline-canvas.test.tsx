@@ -314,9 +314,11 @@ describe('the threads, dots and knots of the storyline', () => {
   });
 
   it('rings the selected row’s knot in rubric', () => {
+    // The pane beside the canvas has avatars of its own, which are circles too.
+    const ring = 'svg:not(aside svg) circle:not([data-mark])';
     const page = draw({ open: BADR });
-    expect(page.querySelectorAll('svg circle:not([data-mark])')).toHaveLength(1);
-    expect(draw({ open: id(101) }).querySelectorAll('svg circle:not([data-mark])')).toHaveLength(1);
+    expect(page.querySelectorAll(ring)).toHaveLength(1);
+    expect(draw({ open: id(101) }).querySelectorAll(ring)).toHaveLength(1);
   });
 });
 
