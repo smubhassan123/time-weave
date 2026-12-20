@@ -23,6 +23,11 @@
 - Keep the list of More items in one place (a constant beside `TABS`) so the app can mirror it.
 - Web unchanged (header links stay).
 
+**Decisions (M103 build)**
+- `publicRoutes.hadith` is `/latest/hadith`; `isMoreRoute` (in `public-routes.ts`) decides when More is current. It matches the Qur'an and hadith of any release or `/latest`, the preview included, plus How dates work, Sources and method and Privacy.
+- `MORE_ITEMS` (exported from `bottom-tabs.tsx`) is the list; the row without an `href` is Display settings. The settings sheet is now `DisplaySettingsSheet` in `display-settings-button.tsx`, which the footer's button and the More row both use. Following a link or choosing Display settings closes the More sheet.
+- At 320px the tab labels drop from 11px to 10px under 360px wide; the grid is five columns.
+
 **Out of scope:** the reading bar (M104); moving Search or other tabs.
 
 **Unit tests**
