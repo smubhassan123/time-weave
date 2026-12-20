@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   isFullScreenRoute,
+  isMoreRoute,
   isPreviewRoute,
   isReadingPathRoute,
   isReadingRoute,
@@ -131,6 +132,41 @@ describe('the author’s preview', () => {
       null,
     ]) {
       expect(isPreviewRoute(pathname)).toBe(false);
+    }
+  });
+});
+
+describe('isMoreRoute', () => {
+  it('is true for the Qur’an and hadith of any release, and the pages the More sheet lists', () => {
+    for (const pathname of [
+      '/latest/quran',
+      '/latest/hadith',
+      '/r/1/quran',
+      '/r/1/quran/8',
+      '/r/12/hadith',
+      '/r/1/hadith/abu-dawud',
+      '/author/preview/quran/2',
+      '/how-dates-work',
+      '/sources-and-method',
+      '/privacy',
+    ]) {
+      expect(isMoreRoute(pathname)).toBe(true);
+    }
+  });
+
+  it('is false for the other tabs and for pages that only look alike', () => {
+    for (const pathname of [
+      '/',
+      '/lives',
+      '/search',
+      '/weaves/v2',
+      '/r/1/lives/x',
+      '/r/1/quranic',
+      '/r/1/lives/x/quran',
+      '/privacy-policy',
+      null,
+    ]) {
+      expect(isMoreRoute(pathname)).toBe(false);
     }
   });
 });
