@@ -15,7 +15,7 @@ import { getReleaseLives } from '@/server/public/current-lives';
 import { listedLives } from '@/server/public/lives';
 import { getEventAlsoAlive, getEventReading } from '@/server/public/read-life';
 import { fillTemplate } from '@/shared/helpers';
-import { hrefs, lifeTimeline, readingOrder } from '@/shared/model';
+import { headingOf, hrefs, lifeTimeline, readingOrder } from '@/shared/model';
 import { strings } from '@/shared/strings';
 
 import type { Query } from '../../../../link-address';
@@ -65,21 +65,29 @@ export default async function ReadLifePage({
   const previous = neighbour(place.previous);
   const next = neighbour(place.next);
 
-  const chapterTitle = contents.chapters.find((chapter) => chapter.id === current.chapterId)?.title;
+  const headingId = headingOf(current, contents.kind);
+  const headingTitle = contents.headings.find((heading) => heading.id === headingId)?.title;
   const eyebrow = fillTemplate(
-    chapterTitle === undefined ? strings.reading.eyebrowNoChapter : strings.reading.eyebrow,
-    { chapter: chapterTitle ?? '', position: place.position, total: place.total },
+    headingTitle === undefined ? strings.reading.eyebrowNoChapter : strings.reading.eyebrow,
+    { chapter: headingTitle ?? '', position: place.position, total: place.total },
   );
 
-  // Where the event sits among the life's chapters, in the order the reader is in.
+  // Where the event sits among the life's headings (chapters, or periods), in the order the reader is in.
   const timeline = {
     segments: lifeTimeline(
       steps,
-      contents.chapters.map((chapter) => chapter.id),
+      contents.headings.map((heading) => heading.id),
       current.id,
+      contents.kind,
     ),
-    chapters: contents.chapters,
-    here: { position: place.position, total: place.total, years: current.years },
+    kind: contents.kind,
+    headings: contents.headings,
+    here: {
+      position: place.position,
+      total: place.total,
+      years: current.years,
+      period: contents.periods.find((period) => period.id === current.periodId)?.title ?? null,
+    },
   };
 
   return (
@@ -109,10 +117,11 @@ export default async function ReadLifePage({
                 },
               }
             : {})}
-          // A chapter heading opens the chapter's own page, read as this person.
-          chapters={contents.chapters.map((chapter) => ({
-            ...chapter,
-            href: hrefs.event(release, chapter.id, id),
+          // A heading opens its chapter's or period's own page, read as this person.
+          kind={contents.kind}
+          headings={contents.headings.map((heading) => ({
+            ...heading,
+            href: hrefs.event(release, heading.id, id),
           }))}
           items={contents.items.map(rowOf)}
           unplaced={contents.unplaced.map(rowOf)}

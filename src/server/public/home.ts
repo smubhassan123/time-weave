@@ -86,18 +86,18 @@ function windowOf(window: NumrangeBounds | null): { from?: string; to?: string }
 const TAB_ORDER: readonly EntityType[] = ['person', 'polity', 'group'];
 
 /**
- * How many events each life has to read: those it takes part in, apart from its chapters and
- * its own lifespan (the count of its contents, `getContents`).
+ * How many events each life has to read: those it takes part in, apart from its chapters, the
+ * periods of history and its own lifespan (the count of its contents, `getContents`).
  */
 export function eventCountsOf(
   entities: readonly EntityRecord[],
   participations: readonly ReleasedParticipation[],
-  chapterIds: ReadonlySet<string>,
+  headingIds: ReadonlySet<string>,
 ): (entity: EntityRecord) => number {
   const lifespanEventOf = new Map(entities.map((entity) => [entity.id, entity.lifespan_event_id]));
   const eventsOf = new Map<string, Set<string>>();
   for (const row of participations) {
-    if (!chapterIds.has(row.event_id) && row.event_id !== lifespanEventOf.get(row.entity_id)) {
+    if (!headingIds.has(row.event_id) && row.event_id !== lifespanEventOf.get(row.entity_id)) {
       eventsOf.set(row.entity_id, (eventsOf.get(row.entity_id) ?? new Set()).add(row.event_id));
     }
   }
@@ -151,10 +151,11 @@ export async function lifeTabs(
 /** Every life of the release, and how many events each has to read (`eventCountsOf`). */
 export async function releasedLives(deps: PublicDeps, release: PublishedRelease) {
   const { content } = deps.repos;
-  const [entities, phaseIds, tenureIds] = await Promise.all([
+  const [entities, phaseIds, tenureIds, periodIds] = await Promise.all([
     content.releasedEntities(release),
     content.eventIdsOfClass(release, 'phase'),
     content.eventIdsOfClass(release, 'tenure'),
+    content.eventIdsOfClass(release, 'period'),
   ]);
   const participations = await content.participations(
     release,
@@ -163,7 +164,11 @@ export async function releasedLives(deps: PublicDeps, release: PublishedRelease)
   return {
     entities,
     participations,
-    counts: eventCountsOf(entities, participations, new Set([...phaseIds, ...tenureIds])),
+    counts: eventCountsOf(
+      entities,
+      participations,
+      new Set([...phaseIds, ...tenureIds, ...periodIds]),
+    ),
   };
 }
 

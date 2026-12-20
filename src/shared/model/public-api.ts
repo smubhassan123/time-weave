@@ -298,13 +298,21 @@ export type ContentsOrder = z.infer<typeof contentsOrderSchema>;
 
 /**
  * `GET /r/{release}/entities/{id}/contents`: a life's chapters (its phases and tenures, in time
- * order) and its events. `chapterId` is set only when the engine entails that the event lies
- * inside the chapter. In time order the events that have no calendar bounds at all are listed
- * apart in `unplaced`; in the author's telling every step is an item, in the path's order.
+ * order), the periods of history (the release's placed `period` events, in time order), and its
+ * events. `chapterId` is set only when the engine entails that the event lies inside the chapter.
+ * `periodId` is set when the engine entails it or the whole window the event may fall in lies
+ * inside the period's, and the innermost period is the one named; an event that only might be in
+ * a period has none. A chapter's `periodIds` are the periods it is certainly inside or certainly
+ * overlaps, in time order. In time order the events that have no calendar bounds at all are
+ * listed apart in `unplaced`; in the author's telling every step is an item, in the path's order.
  */
 export const contentsItemSchema = eventSummarySchema.extend({
   chapterId: idSchema.nullable(),
+  periodId: idSchema.nullable(),
   participations: z.array(participationSummarySchema),
+});
+export const contentsChapterSchema = eventSummarySchema.extend({
+  periodIds: z.array(idSchema),
 });
 export const contentsResponseSchema = z.strictObject({
   release: readReleaseSchema,
@@ -312,7 +320,8 @@ export const contentsResponseSchema = z.strictObject({
   order: contentsOrderSchema,
   /** The reading path of the telling; `null` in time order. */
   pathId: idSchema.nullable(),
-  chapters: z.array(eventSummarySchema),
+  chapters: z.array(contentsChapterSchema),
+  periods: z.array(eventSummarySchema),
   items: z.array(contentsItemSchema),
   unplaced: z.array(contentsItemSchema),
 });

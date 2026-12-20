@@ -109,6 +109,14 @@
   color: var(--rubric);
 }
 
+/* The period or periods a chapter is in, in small text under its header. */
+.caption {
+  margin: 0 0 var(--space-1);
+  padding-inline-start: calc(var(--space-3) + var(--space-2));
+  color: var(--faded-ink);
+  font-size: 11px;
+}
+
 .chevron {
   width: 12px;
   color: var(--faded-ink);

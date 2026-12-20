@@ -228,6 +228,14 @@
   letter-spacing: 0;
 }
 
+/* The period or periods a chapter is in, in small text under its title. */
+.caption {
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+
 .rows {
   display: flex;
   flex-direction: column;

@@ -137,7 +137,8 @@ export default async function ReadPathPage({
           honorific={undefined}
           contentsLabel={strings.reading.path.contents}
           summary={contents.summary}
-          chapters={[]}
+          kind="chapter"
+          headings={[]}
           items={contents.steps.map(rowOf)}
           unplaced={[]}
           currentId={current.id}

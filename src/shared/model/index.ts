@@ -659,6 +659,7 @@ export {
   firstEvents,
   foldRun,
   groupByChapter,
+  headingOf,
   lifeTimeline,
   runsByChapter,
   openingPlace,
@@ -668,8 +669,9 @@ export {
   readStateOf,
 } from './reading-order';
 export type {
-  ChapterRun,
   ContentsEntry,
+  HeadingKind,
+  HeadingRun,
   ReadState,
   ReadingPlace,
   ReadingStep,
