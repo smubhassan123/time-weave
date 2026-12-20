@@ -173,7 +173,8 @@
   /*
    * Pinned above the tab bar; the page scrolls under it, and a fade above it lets the rows go.
    * The fade and the gap under the button are 24px and 12px, so the dock is 84px high with the
-   * 48px button, and the page leaves that room under its last row (page.module.css).
+   * 48px button, and the page leaves that room under its last row (page.module.css). Until a
+   * life or a period is picked there is no bar: nothing floats over the suggestions (M106).
    */
   .dock {
     position: fixed;
@@ -183,6 +184,10 @@
     padding: var(--space-5) var(--page-inline) var(--space-3);
     background: linear-gradient(to bottom, transparent, var(--ground) 60%);
     pointer-events: none;
+  }
+
+  .dock[data-picked='false'] {
+    display: none;
   }
 
   .go {

@@ -246,6 +246,18 @@ function BandLabel({ band, href }: { band: PeriodBand; href: string }) {
   );
 }
 
+/**
+ * How tall a row's text is: from the top of its first box (title or date) to the bottom of its
+ * last, whether the date is beside the title or under it, in whole pixels. 0 where nothing is laid
+ * out (a page with no layout engine).
+ */
+function textHeight(button: HTMLElement): number {
+  const boxes = [...button.children].map((child) => child.getBoundingClientRect());
+  const top = Math.min(...boxes.map((box) => box.top));
+  const bottom = Math.max(...boxes.map((box) => box.bottom));
+  return boxes.length === 0 ? 0 : Math.ceil(bottom - top);
+}
+
 /** The part of the canvas that is in view, as the scroller says. */
 const viewOf = (el: HTMLElement): View => ({
   top: el.scrollTop,
@@ -286,6 +298,9 @@ export function StorylineCanvas({
   const width = useElementWidth(scroller, SERVER_WIDTH);
   const [view, setView] = useState<View | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
+  // How tall each drawn row's text is, by event id (M100), once measured; until then the layout
+  // assumes a height (two lines on a phone) so it never overlaps, and tightens.
+  const [heights, setHeights] = useState<ReadonlyMap<string, number>>(new Map());
 
   const periodId = period?.eventId;
   const rangeExtent = range?.extent;
@@ -301,15 +316,27 @@ export function StorylineCanvas({
           sharedOnly,
           ...(periodId === undefined ? {} : { period: periodId }),
           ...(rangeExtent === undefined ? {} : { range: rangeExtent }),
+          rowHeights: heights,
           ...(open === null ? {} : { openEventId: open }),
           ...(keyEventIds === undefined ? {} : { keyEventIds }),
         },
       ),
-    [comparison, lives, phone, width, sharedOnly, periodId, rangeExtent, open, keyEventIds],
+    [
+      comparison,
+      lives,
+      phone,
+      width,
+      sharedOnly,
+      periodId,
+      rangeExtent,
+      heights,
+      open,
+      keyEventIds,
+    ],
   );
   const counts = useMemo(() => passagesByEvent(passages, bands), [passages, bands]);
 
-  const { rows, maybe, columns, unit } = storyline;
+  const { rows, maybe, columns } = storyline;
   // The header band of a period, or of a range of years: its title, and the links under it.
   const head =
     period !== undefined
@@ -357,11 +384,48 @@ export function StorylineCanvas({
       })
     : null;
   const near = nearView(seen);
-  const inView = (y: number) => near({ y0: y - unit / 2, y1: y + unit / 2 });
   // The open row and the one in focus are always drawn, so the keyboard never loses its element.
   const drawn = rows.flatMap((row, at) =>
-    inView(row.y) || row.eventId === open || row.eventId === focused ? [{ row, at }] : [],
+    near({ y0: row.y - row.height / 2, y1: row.y + row.height / 2 }) ||
+    row.eventId === open ||
+    row.eventId === focused
+      ? [{ row, at }]
+      : [],
   );
+
+  // Measures the rows that are drawn, and again when one changes size (its width, the font, a name
+  // in the display settings). A height is set only when it changes, so this settles at once.
+  const drawnKey = [
+    ...drawn.map(({ row }) => row.eventId),
+    ...maybe.map((row) => row.eventId),
+  ].join(' ');
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el === null) {
+      return undefined;
+    }
+    const buttons = [...el.querySelectorAll<HTMLElement>('[data-row]')];
+    const measure = () => {
+      setHeights((before) => {
+        const next = new Map(before);
+        for (const button of buttons) {
+          const height = textHeight(button);
+          if (height > 0) {
+            next.set(button.dataset.event ?? '', height);
+          }
+        }
+        return [...next].every(([id, height]) => before.get(id) === height) ? before : next;
+      });
+    };
+    measure();
+    const watcher = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    for (const child of buttons.flatMap((button) => [...button.children])) {
+      watcher?.observe(child);
+    }
+    return () => {
+      watcher?.disconnect();
+    };
+  }, [drawnKey]);
 
   // An arrow key to a row that is not drawn asks for it by setting `focused`, which draws it; the
   // browser scrolls to it when it takes the focus here.
@@ -455,7 +519,7 @@ export function StorylineCanvas({
     <li
       key={row.eventId}
       className={styles.item}
-      style={{ top: row.y }}
+      style={{ top: row.y, ...vars({ '--row': `${String(row.height)}px` }) }}
       aria-posinset={position}
       aria-setsize={size}
     >
@@ -463,6 +527,7 @@ export function StorylineCanvas({
         type="button"
         className={[styles.row, row.key ? styles.key : ''].join(' ')}
         data-row={at}
+        data-event={row.eventId}
         aria-current={row.eventId === open ? 'true' : undefined}
         onClick={() => {
           onOpen(row.eventId);
@@ -508,7 +573,6 @@ export function StorylineCanvas({
           className={styles.plane}
           style={{
             ...vars({
-              '--row': `${String(unit)}px`,
               '--gutter': `${String(gutter)}px`,
               '--inset': `${String(labelled ? LABEL_WIDTH : 0)}px`,
               // Beside the pane the canvas narrows to this and then scrolls sideways.
@@ -558,8 +622,14 @@ export function StorylineCanvas({
                 ]
               : [],
           )}
-          {storyline.selected === null ? null : (
-            <div className={styles.selected} style={{ top: storyline.selected.y - unit / 2 }} />
+          {openRow === undefined ? null : (
+            <div
+              className={styles.selected}
+              style={{
+                top: openRow.y - openRow.height / 2,
+                ...vars({ '--row': `${String(openRow.height)}px` }),
+              }}
+            />
           )}
           <svg
             className={styles.drawing}

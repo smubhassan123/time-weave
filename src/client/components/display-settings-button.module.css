@@ -50,14 +50,29 @@
     gap: 0;
   }
 
+  /*
+   * Each button grows to fit its words (M102): no fixed height, the words wrap and stay centred,
+   * and the row's buttons stretch to the tallest one.
+   */
   .option {
     flex: 1;
     min-height: 44px;
-    padding: 0 var(--space-2);
+    padding: var(--space-2);
     border: none;
     border-radius: 18px;
     color: var(--faded-ink);
-    line-height: 1.2;
+    line-height: 1.25;
+    text-align: center;
+    white-space: normal;
+  }
+
+  /* A group with a long option is a list of full-width rows (the honorific). */
+  .options[data-layout='list'] {
+    flex-direction: column;
+  }
+
+  .options[data-layout='list'] .option {
+    flex: none;
   }
 
   .option[aria-checked='true'] {

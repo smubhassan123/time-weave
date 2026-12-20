@@ -18,7 +18,7 @@ import {
   weavePassages,
 } from '../weave/testing/builders';
 
-import { layoutStoryline } from './storyline';
+import { ASSUMED_ROW_HEIGHT, layoutStoryline } from './storyline';
 import type { StorylineOptions } from './storyline';
 import { StorylineCanvas, VIRTUAL_ROWS } from './storyline-canvas';
 import type { CanvasPeriod, CanvasRange, StorylineCanvasProps } from './storyline-canvas';
@@ -689,6 +689,63 @@ describe('a row', () => {
     // Other keys do nothing.
     press(found(buttons[1]), 'ArrowRight');
     expect(document.activeElement).toBe(buttons[1]);
+  });
+});
+
+describe('rows sized by their text (M100)', () => {
+  /** The page's rows are where the layout says (the page writes them to a few digits). */
+  const expectCentres = (page: ParentNode, ys: readonly number[]) => {
+    const written = tops(page);
+    expect(written).toHaveLength(ys.length);
+    written.forEach((y, at) => {
+      expect(y).toBeCloseTo(ys[at] ?? NaN, 1);
+    });
+  };
+  const phoneOptions = { phone: true, width: 375, sharedOnly: false };
+  const tops = (page: ParentNode) =>
+    [...page.querySelectorAll<HTMLElement>('ol li')].map((item) =>
+      Number.parseFloat(item.style.top),
+    );
+
+  it('lays a phone out with two lines a row before the rows are measured, so none is closer than that', () => {
+    phone = true;
+    canvasWidth = 375;
+    const page = draw();
+    const ys = tops(page);
+    expect(ys.length).toBeGreaterThan(3);
+    ys.slice(1).forEach((y, at) => {
+      expect(y - (ys[at] ?? 0)).toBeGreaterThanOrEqual(ASSUMED_ROW_HEIGHT.phone);
+    });
+    const assumed = layout(world, { ...phoneOptions, rowHeights: new Map() });
+    expectCentres(
+      page,
+      assumed.rows.map((row) => row.y),
+    );
+  });
+
+  it('lays the web out as before', () => {
+    expectCentres(
+      draw(),
+      layout(world).rows.map((row) => row.y),
+    );
+  });
+
+  it('tightens to the heights it measures, and gives each row its height', () => {
+    phone = true;
+    canvasWidth = 375;
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => ({ top: 100, bottom: 133 }) as DOMRect);
+    const page = draw();
+    rect.mockRestore();
+    const measured = new Map(layout(world).rows.map((row) => [row.eventId, 33]));
+    const expected = layout(world, { ...phoneOptions, rowHeights: measured });
+    expectCentres(
+      page,
+      expected.rows.map((row) => row.y),
+    );
+    const assumed = layout(world, { ...phoneOptions, rowHeights: new Map() });
+    expect(tops(page).at(-1)).toBeLessThan(assumed.rows.at(-1)?.y ?? 0);
   });
 });
 

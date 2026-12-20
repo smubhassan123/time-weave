@@ -2,7 +2,7 @@
  * The weave v2 storyline (M86, design 1b): one vertical canvas under the toolbar, drawn the same
  * on the web and on a phone. The threads, dots and knots are one SVG that a screen reader skips;
  * the rows are buttons laid over it, one for each event, in time order. Everything is placed by
- * pixels from the layout (`storyline.ts`): a row's `top` is its centre, and --row is its height.
+ * pixels from the layout (`storyline.ts`): a row's `top` is its centre, and --row (set on it) is its height.
  * Titles are never cut: a long one wraps.
  */
 

@@ -2487,7 +2487,7 @@ export const en = {
     title: 'Weave lives together',
     heading: 'Weave lives together',
     intro: 'Pick a period or two or more people, and their events are woven on one timeline.',
-    peopleHeading: 'People or a period',
+    peopleHeading: 'Add people or a period',
     searchLabel: 'Search people, empires, tribes and periods',
     searchPlaceholder: 'Search {count} lives or a period',
     matches: { one: '{count} match', other: '{count} matches' },
