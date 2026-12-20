@@ -542,7 +542,7 @@ describe('the tray on a phone', () => {
     expect(tray(page).querySelector('h2')?.textContent).toBe('Battle of Uḥud');
     const onPhone = layoutStoryline(
       { comparison: world, lives },
-      { phone: true, width: 1280, sharedOnly: false },
+      { phone: true, width: 1280, sharedOnly: false, rowHeights: new Map() },
     ).rows;
     expect(scrollerOf(page).scrollTop).toBe(onPhone[at(UHUD)]?.y);
     expect(button(page, 'Earlier event').disabled).toBe(false);

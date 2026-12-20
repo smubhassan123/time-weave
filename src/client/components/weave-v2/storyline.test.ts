@@ -6,7 +6,7 @@ import type { ComparisonResponse, NumrangeBounds } from '@/shared/model';
 import { listOfWeave } from '../weave/list-rows';
 import { between, comparison, event, id } from '../weave/testing/builders';
 
-import { PHONE_COLUMNS, layoutStoryline } from './storyline';
+import { ASSUMED_ROW_HEIGHT, PHONE_COLUMNS, layoutStoryline } from './storyline';
 import type { Storyline, StorylineOptions, StorylineRow } from './storyline';
 import { KEY_EVENTS, releaseOne } from './testing/release-one';
 
@@ -101,6 +101,95 @@ describe('row spacing', () => {
 
   it('is as tall as the last row and its room', () => {
     expect(rows.height).toBeGreaterThan(rows.rows.at(-1)?.y ?? Infinity);
+  });
+});
+
+describe('rows sized by their text (M100)', () => {
+  const heights = (...each: number[]): StorylineOptions => ({
+    ...phone,
+    rowHeights: new Map(each.map((height, at) => [id(100 + at), height])),
+  });
+  const ys = (storyline: Storyline) => storyline.rows.map((row) => row.y);
+  const gap = (storyline: Storyline, at: number) =>
+    (storyline.rows[at + 1]?.y ?? 0) - (storyline.rows[at]?.y ?? 0);
+
+  it('steps by the half-heights of two same-year rows and a gap of 8px, where that is more than a unit', () => {
+    const tall = layout(oneLife([5, 5, 5]), heights(52, 33, 20));
+    expect(gap(tall, 0)).toBe(52 / 2 + 33 / 2 + 8);
+    // Two short rows still keep the unit.
+    expect(gap(tall, 1)).toBe(40);
+    expect(tall.rows.map((row) => row.height)).toEqual([52, 40, 40]);
+  });
+
+  it('keeps today’s positions with no heights, and with heights that fit in a unit', () => {
+    const at = [0, 0, 1, 7, 27];
+    const today = layout(oneLife(at), phone);
+    expect(ys(layout(oneLife(at), heights(30, 30, 30, 30, 30)))).toEqual(ys(today));
+    expect(today.rows.map((row) => row.height)).toEqual(at.map(() => 40));
+  });
+
+  it('assumes a height for a row that is not measured: two lines on a phone, one on the web', () => {
+    const phoneRows = layout(oneLife([5, 5]), { ...phone, rowHeights: new Map() }).rows;
+    expect(phoneRows.map((row) => row.height)).toEqual([53, 53]);
+    expect(gap(layout(oneLife([5, 5]), { ...phone, rowHeights: new Map() }), 0)).toBe(
+      ASSUMED_ROW_HEIGHT.phone + 8,
+    );
+    const webRows = layout(oneLife([5, 5]), { ...web, rowHeights: new Map() });
+    expect(ys(webRows)).toEqual(ys(layout(oneLife([5, 5]))));
+  });
+
+  it('applies the rule on the web only to a row taller than its step', () => {
+    const long = layout(oneLife([5, 5]), { ...web, rowHeights: new Map([[id(100), 100]]) });
+    expect(gap(long, 0)).toBe(100 / 2 + ASSUMED_ROW_HEIGHT.web / 2 + 8);
+  });
+
+  it('keeps a gap’s label clear of both rows, halfway between their edges', () => {
+    const tall = layout(oneLife([0, 3]), heights(104, 52));
+    const [first, second] = tall.rows;
+    const [label] = tall.gaps;
+    expect(label?.years).toBe(3);
+    // The label is a line of 18px between 8px gaps below one row and above the other.
+    expect(gap(tall, 0)).toBeGreaterThanOrEqual(104 / 2 + 52 / 2 + 18 + 16);
+    expect((label?.y ?? 0) - 9).toBeGreaterThanOrEqual((first?.y ?? 0) + 52 + 8);
+    expect((label?.y ?? 0) + 9).toBeLessThanOrEqual((second?.y ?? 0) - 26 - 8);
+    expect((label?.y ?? 0) - ((first?.y ?? 0) + 52)).toBeCloseTo(
+      (second?.y ?? 0) - 26 - (label?.y ?? 0),
+      6,
+    );
+  });
+
+  it('follows the new centres with the threads, the bands and the height of the canvas', () => {
+    const response = oneLife([5, 5]);
+    const tight = layout(response, phone);
+    const tall = layout(response, heights(120, 120));
+    expect(tall.columns[0]?.thread?.points.at(-1)?.y).toBe(tall.rows[1]?.y);
+    expect(tall.rows[1]?.y).toBeGreaterThan(tight.rows[1]?.y ?? Infinity);
+    expect(tall.height).toBe((tall.rows[1]?.y ?? 0) + 60 + 8);
+    expect(tight.height).toBe((tight.rows[1]?.y ?? 0) + 50);
+  });
+
+  it('stacks the might-fall rows by their heights too', () => {
+    const response = comparison({
+      lives: [{ n: 1, born: years(-10), died: years(500) }],
+      events: [
+        event({ n: 100, start: years(100) }),
+        event({ n: 101, start: window(0, 100) }),
+        event({ n: 102, start: window(10, 90) }),
+      ],
+      parts: [100, 101, 102].map((n) => [1, n] as const),
+    });
+    const period = { ...phone, range: window(90, 110) };
+    const before = layout(response, period);
+    const after = layout(response, {
+      ...period,
+      rowHeights: new Map([
+        [id(101), 70],
+        [id(102), 30],
+      ]),
+    });
+    expect(before.maybe).toHaveLength(2);
+    expect(after.maybe[1]?.y).toBeCloseTo((after.maybe[0]?.y ?? 0) + (70 + 8) / 2 + 20, 6);
+    expect(after.height).toBeGreaterThan(before.height);
   });
 });
 
