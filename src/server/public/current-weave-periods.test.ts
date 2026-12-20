@@ -39,6 +39,6 @@ describe('the periods of a release', () => {
       names: {},
     });
     expect(mocks.timeline).toHaveBeenCalledWith(4);
-    expect(mocks.keys).toContainEqual(['weave-periods', 'v2', 'local']);
+    expect(mocks.keys).toContainEqual(['weave-periods', 'v3', 'local']);
   });
 });

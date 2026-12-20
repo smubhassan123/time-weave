@@ -31,7 +31,7 @@ import { getPinnedWeave } from '@/server/public/pinned-weave';
 import { getCurrentReleaseNumber } from '@/server/public/release';
 import { eventsIn } from '@/server/public/release-timeline';
 import type { ReleaseTimeline } from '@/server/public/release-timeline';
-import { busiestIn } from '@/server/public/weave-periods';
+import { busiestIn, periodNeighbours } from '@/server/public/weave-periods';
 import type { WeavePeriod } from '@/server/public/weave-periods';
 import { labelYearEdges, readYearRange } from '@/shared/calendar';
 import { plural } from '@/shared/helpers';
@@ -148,10 +148,11 @@ async function landing(release: number, pinned: number | null) {
       </div>
     );
   }
-  const options = periods.periods.map(({ id, name, years, events }) => ({
+  const options = periods.periods.map(({ id, name, years, parent, events }) => ({
     id,
     name,
     years,
+    parent,
     events,
   }));
   const pairs = suggested.weaves
@@ -207,15 +208,15 @@ function periodOf(
   periods: readonly WeavePeriod[],
   everyone: number,
 ): WeaveV2Period {
-  const at = periods.findIndex((one) => one.id === period.id);
-  const beside = (one: WeavePeriod | undefined) =>
-    one === undefined ? null : { id: one.id, name: one.name };
+  const { previous, next } = periodNeighbours(period, periods);
+  const beside = (one: WeavePeriod | null) =>
+    one === null ? null : { id: one.id, name: one.name };
   return {
     id: period.id,
     name: period.name,
     years: period.years,
-    previous: beside(periods[at - 1]),
-    next: beside(periods[at + 1]),
+    previous: beside(previous),
+    next: beside(next),
     everyone,
   };
 }

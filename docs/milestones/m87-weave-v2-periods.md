@@ -27,7 +27,7 @@
 - **"Might fall in this period (M)".** Under a rule below the woven rows:
   - One row per `maybe` event, with dashed dots on its lives' columns and its date in words ("between 621–623").
   - Rows are buttons, like the others, and open the event (M88); the arrow keys go on from the last woven row into them.
-- **Moving between periods.** "‹ {previous period}" and "{next period} ›" links at the bottom, by start order of the released periods. Each is left out at its end. They keep `entities=` when the address named lives; a period opened with its busiest people moves on without them, so the next period opens with its own.
+- **Moving between periods.** "‹ {previous period}" and "{next period} ›" links at the bottom, by start order of the released periods (M97: of the top-level periods, or of a nested period's siblings inside its parent). Each is left out at its end. They keep `entities=` when the address named lives; a period opened with its busiest people moves on without them, so the next period opens with its own.
 - **Phone.** Same order. The header band is under the toolbar and scrolls with the canvas.
 - Strings in `strings.weavesV2`.
 
@@ -39,7 +39,7 @@
 - The header counts certain and `maybe` events correctly.
 - "Show all" drops `period=` and keeps the lives.
 - `maybe` rows render under the rule with dashed dots and window words.
-- Previous and next links follow start order, and are left out at the ends.
+- Previous and next links follow start order (M97: among top-level periods, or siblings in the same parent), and are left out at the ends.
 - No period bands inside a period.
 
 **Acceptance criteria**

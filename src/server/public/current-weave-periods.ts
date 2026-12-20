@@ -12,7 +12,7 @@ const readPeriods = cachePerRelease(
     const { deps, release } = await pinnedRelease(releaseNumber);
     return getWeavePeriods(deps, release, await getReleaseTimeline(releaseNumber));
   },
-  ['weave-periods', 'v2'],
+  ['weave-periods', 'v3'],
 );
 
 /** The periods of the release with that number; one that is not published is `not_found`. */

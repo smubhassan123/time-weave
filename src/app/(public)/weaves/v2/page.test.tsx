@@ -91,6 +91,7 @@ const period = (
   name,
   extent: extent(100, 200),
   years: { ce: '570–610 CE', ah: null },
+  parent: null,
   events,
   busiest,
 });
@@ -270,12 +271,23 @@ describe('weave v2’s landing', () => {
     expect(rows[1]?.textContent).toContain('3 events');
   });
 
-  it('suggests at most three periods, those with the most events, and three pairs', async () => {
+  it('suggests at most four top-level periods in time order, and three pairs', async () => {
+    const at = (n: number, extra: Partial<WeavePeriod> = {}): WeavePeriod => ({
+      ...period(id(50 + n), `Period ${String(n)}`, 100 - n, []),
+      ...extra,
+    });
     mocks.periods.mockResolvedValue({
       release: 5,
-      periods: [1, 9, 4, 6, 2].map((events, n) =>
-        period(id(50 + n), `Period ${String(n)}`, events, []),
-      ),
+      periods: [
+        at(0),
+        // Inside Period 0, and open on a side: neither is suggested, however many events they count.
+        at(1, { parent: id(50), events: 500 }),
+        at(2),
+        at(3, { years: null, events: 900 }),
+        at(4),
+        at(5),
+        at(6),
+      ],
     });
     mocks.suggestedPeople.mockResolvedValue({
       release: 5,
@@ -283,10 +295,11 @@ describe('weave v2’s landing', () => {
     });
     const root = await open();
     const text = root.textContent;
-    // The three busiest, in the order the release gives them; the others are found through the search.
-    expect(text.indexOf('Period 1')).toBeLessThan(text.indexOf('Period 2'));
-    expect(text.indexOf('Period 2')).toBeLessThan(text.indexOf('Period 3'));
-    for (const n of [0, 4]) {
+    // The first four top-level periods in the order the release gives them; the others are found through the search.
+    expect(text.indexOf('Period 0')).toBeLessThan(text.indexOf('Period 2'));
+    expect(text.indexOf('Period 2')).toBeLessThan(text.indexOf('Period 4'));
+    expect(text.indexOf('Period 4')).toBeLessThan(text.indexOf('Period 5'));
+    for (const n of [1, 3, 6]) {
       expect(hrefsOf(root)).not.toContain(`/weaves/v2?period=${id(50 + n)}`);
     }
     expect(text.match(/shared events/g)).toHaveLength(3);

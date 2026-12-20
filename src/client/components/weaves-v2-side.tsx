@@ -14,26 +14,26 @@ import styles from './weaves-v2-side.module.css';
 
 const text = strings.weavesV2;
 
-/** How many periods and how many pairs of people the side column suggests (Mubashir, 2026-12-11). */
-export const SUGGESTED_PERIODS = 3;
+/**
+ * How many periods and how many pairs of people the side column suggests: periods of history
+ * (Mubashir, 2026-12-19, M97, after 2026-12-11), pairs as before.
+ */
+export const SUGGESTED_PERIODS = 4;
 export const SUGGESTED_PAIRS = 3;
 
 /** A life of a suggested weave, with the names a row shows it by. */
 export type SuggestedLife = Pick<LifeListItem, 'id' | 'name' | 'arabic' | 'honorific'>;
 
 /**
- * The periods to suggest: the `SUGGESTED_PERIODS` with the most events, kept in the time order
- * they come in. Every other period is found through the search.
+ * The periods to suggest (M97): the top-level periods, those with years on both sides that lie
+ * inside no other period, in the time order they come in, at most `SUGGESTED_PERIODS`. A period
+ * open on a side is never suggested, whatever it counts. Every other period is found through the
+ * search.
  */
 export function suggestedPeriods(periods: readonly PeriodOption[]): PeriodOption[] {
-  const busiest = new Set(
-    periods
-      .map((period, index) => ({ period, index }))
-      .sort((a, b) => b.period.events - a.period.events || a.index - b.index)
-      .slice(0, SUGGESTED_PERIODS)
-      .map(({ period }) => period.id),
-  );
-  return periods.filter((period) => busiest.has(period.id));
+  return periods
+    .filter((period) => period.parent === null && period.years !== null)
+    .slice(0, SUGGESTED_PERIODS);
 }
 
 /** One two-line row of the list: what it opens, its title, the line under it, and a chevron. */
