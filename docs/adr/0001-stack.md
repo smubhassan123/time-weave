@@ -24,7 +24,7 @@ The plan leaves nine decisions open in §17. The milestones README settles the s
 | Background jobs | None: no cron, queue, worker, or outbox. Publishing runs inside the request. Maintenance is `npm run cleanup`, run by hand by the author. |
 | Exports | Deferred to P1. Its table is designed in ADR 0002 and built in P1. |
 | Reader accounts | Deferred to P2. Its tables are designed in ADR 0002 and built in P2. |
-| Hosting and CDN | Vercel for the app and its CDN, Supabase for data and files. Public routes are keyed by release, so they cache indefinitely and need no purging. Only `/releases/current` has a short cache lifetime. The Supabase region is chosen in M3 and recorded in the README, and the Vercel function region is set to match it. |
+| Hosting and CDN | Vercel for the app and its CDN, Supabase for data and files. Public routes are keyed by release, so they cache indefinitely and need no purging. Only `/releases/current` has a short cache lifetime. The Supabase region is chosen in M3 and recorded in [`docs/development.md`](../development.md), and the Vercel function region is set to match it. |
 
 ### Defaults for the open decisions in plan §17
 

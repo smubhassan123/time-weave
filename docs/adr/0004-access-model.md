@@ -102,7 +102,7 @@ The counters live in the memory of one server instance, with a bounded number of
 
 ### Hand checks
 
-**Signing in as the author locally.** The local stack (`supabase start`) has the same auth settings as the hosted project. Create the author user once with the admin API (or the local Studio) using a password, then run `psql "$DB_URL" -v email=author@example.com -f scripts/grant-author.sql` to insert that user into `authors` (idempotent; see the README). Sign in with the password: that session is `aal1` and is enough to edit. TOTP is optional: if you enrol a factor with `POST /auth/v1/factors` and verify it, the session becomes `aal2` and works the same way.
+**Signing in as the author locally.** The local stack (`supabase start`) has the same auth settings as the hosted project. Create the author user once with the admin API (or the local Studio) using a password, then run `psql "$DB_URL" -v email=author@example.com -f scripts/grant-author.sql` to insert that user into `authors` (idempotent; see [`docs/development.md`](../development.md#one-time-author-setup)). Sign in with the password: that session is `aal1` and is enough to edit. TOTP is optional: if you enrol a factor with `POST /auth/v1/factors` and verify it, the session becomes `aal2` and works the same way.
 
 There is no database test suite ([ADR 0005](0005-testing.md)). The PR for each migration (M3, M5, M6, M22) lists these checks and the SQL or requests used. Locally, with `supabase start`:
 
