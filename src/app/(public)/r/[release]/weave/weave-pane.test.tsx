@@ -8,6 +8,7 @@ import { polyfillDialog } from '@/client/components/testing/dialog';
 import canvasStyles from '@/client/components/weave/weave-canvas.module.css';
 import { WeaveView } from '@/client/components/weave/weave-view';
 import type { WeaveViewProps } from '@/client/components/weave/weave-view';
+import type * as Debounced from '@/client/helpers/use-debounced';
 import { getCrossSection } from '@/server/public/cross-section';
 import { getEvent } from '@/server/public/events';
 import {
@@ -30,6 +31,21 @@ import type { ComparisonState } from '@/shared/model';
 
 const events = vi.hoisted(() => ({ read: vi.fn(), crossSection: vi.fn() }));
 vi.mock('@/client/api/use-is-author', () => ({ useIsAuthor: () => false }));
+// The reading line settles SETTLE_MS (200 ms) after it stops, and then writes cursor=date:... into
+// the address. Tests that check the address without waiting for that hold the line still, so a slow
+// runner whose real timer fires mid-test cannot change what they check.
+const line = vi.hoisted(() => ({ hold: false }));
+vi.mock('@/client/helpers/use-debounced', async (importOriginal) => {
+  const { useState } = await import('react');
+  const actual = await importOriginal<typeof Debounced>();
+  return {
+    useDebounced: <T,>(value: T, delay: number): T => {
+      const [first] = useState(value);
+      const settled = actual.useDebounced(value, delay);
+      return line.hold ? first : settled;
+    },
+  };
+});
 vi.mock('@/client/api/public-api', () => ({
   publicApi: { event: events.read, crossSection: events.crossSection },
 }));
@@ -108,6 +124,7 @@ const layOut = () => {
 };
 
 afterEach(() => {
+  line.hold = false;
   rect?.mockRestore();
   rect = null;
   act(() => {
@@ -317,6 +334,10 @@ describe('opening an event from the weave', () => {
 });
 
 describe('the pane state in the address', () => {
+  beforeEach(() => {
+    line.hold = true;
+  });
+
   it('pane state is kept in the URL: open, as, step, and close', async () => {
     await mount();
     const zoom = (): number => {
@@ -428,6 +449,10 @@ describe('stepping through the weave with the pane open', () => {
 });
 
 describe('the View menu and the floating controls', () => {
+  beforeEach(() => {
+    line.hold = true;
+  });
+
   // The address a view is kept at, as the weave writes it for the lives of the mount.
   const expectedAt = (view: Omit<ComparisonState, 'entities'>) =>
     hrefs.comparison(1, { entities: [ALI, ABU_BAKR], ...view });
